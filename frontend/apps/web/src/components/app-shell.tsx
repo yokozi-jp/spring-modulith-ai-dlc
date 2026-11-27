@@ -19,11 +19,12 @@ const submitAfterSessionReset = async (form: HTMLFormElement): Promise<void> => 
 export const AppShell = (): ReactElement => {
   const { t } = useTranslation();
   const logoutStarted = useRef(false);
-  // bfcache から戻った画面は ref が true のままなので、ボタンが効かなくなる。
+  // ログアウトの後に bfcache から戻った画面は、DOM と QueryClient の業務データを残している。
+  // 読み直して memory を捨てる。session が切れていればログインへ進み、POST が失敗していれば新しい文書でログアウトし直せる。
   // React Compiler が関数を安定させるので、listener は form の表示から破棄まで一度だけ付く。
   const reopen = (event: PageTransitionEvent): void => {
-    if (event.persisted) {
-      logoutStarted.current = false;
+    if (event.persisted && logoutStarted.current) {
+      globalThis.location.reload();
     }
   };
   const watchPageShow = (): (() => void) => {

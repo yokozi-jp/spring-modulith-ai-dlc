@@ -79,34 +79,45 @@ describe("アプリシェルのログアウトのフォーム", () => {
     expect(unpause).not.toHaveBeenCalled();
   });
 
-  it("bfcache から戻った画面では、もう一度ログアウトできる", async () => {
+  it("ログアウトを始めた画面が bfcache から戻ったら、文書を読み直して memory の業務データを捨てる", async () => {
     const user = userEvent.setup();
     const nativeSubmit = vi.spyOn(HTMLFormElement.prototype, "submit").mockImplementation(noop);
     replaceTelemetryForTesting({ api: { pushError: vi.fn<Sink["api"]["pushError"]>() } });
     await renderLogoutForm();
-    const button = screen.getByRole("button", { name: "Log out" });
 
-    await user.click(button);
+    await user.click(screen.getByRole("button", { name: "Log out" }));
     await expect.poll(() => nativeSubmit).toHaveBeenCalledOnce();
+    const reload = vi.fn<() => void>();
+    vi.stubGlobal("location", { reload });
     globalThis.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
-    await user.click(button);
 
-    await expect.poll(() => nativeSubmit).toHaveBeenCalledTimes(2);
+    expect(reload).toHaveBeenCalledOnce();
   });
 
-  it("bfcache から戻ったのでない表示では、ログアウトを押し直しても 2 回目を送信しない", async () => {
+  it("ログアウトを始めていない画面が bfcache から戻っても、文書を読み直さない", async () => {
+    replaceTelemetryForTesting({ api: { pushError: vi.fn<Sink["api"]["pushError"]>() } });
+    await renderLogoutForm();
+    const reload = vi.fn<() => void>();
+    vi.stubGlobal("location", { reload });
+
+    globalThis.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("ログアウトを始めた画面でも、bfcache から戻ったのでない表示では、文書を読み直さない", async () => {
     const user = userEvent.setup();
     const nativeSubmit = vi.spyOn(HTMLFormElement.prototype, "submit").mockImplementation(noop);
     replaceTelemetryForTesting({ api: { pushError: vi.fn<Sink["api"]["pushError"]>() } });
     await renderLogoutForm();
-    const button = screen.getByRole("button", { name: "Log out" });
 
-    await user.click(button);
+    await user.click(screen.getByRole("button", { name: "Log out" }));
     await expect.poll(() => nativeSubmit).toHaveBeenCalledOnce();
+    const reload = vi.fn<() => void>();
+    vi.stubGlobal("location", { reload });
     globalThis.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: false }));
-    await user.click(button);
 
-    expect(nativeSubmit).toHaveBeenCalledOnce();
+    expect(reload).not.toHaveBeenCalled();
   });
 
   it("__Host-XSRF-TOKEN から作った CSRF の token を hidden の欄に入れ、/logout へ POST する", async () => {

@@ -33,6 +33,7 @@ URLの構成は[フロントエンドのURL設計](url-design.md)、状態の置
 ## API responseのcache
 
 - API responseはTanStack Queryのmemory上のcacheだけで保持し、Web StorageとIndexedDBへ永続化しない。
+- logoutを始めた文書がbfcacheから戻ったら（`pageshow`の`persisted`がtrue）、文書を読み直してmemoryのcacheを捨てる（`AppShell`）。
 - queryの `staleTime` は既定値のまま使い、画面の表示ごとに再取得させる。
 - 古い値を許容でき、呼び出し回数が多いデータ（マスタデータなど）に限り、そのquery optionsで `staleTime` を延ばす。
 - loaderの `preloadQuery` が指定する `staleTime` はloaderで取得するかどうかだけを決め、componentの `useSuspenseQuery` の再取得は上の `staleTime` に従う（[状態表示の分担](routing-and-state.md#状態表示の分担)）。
