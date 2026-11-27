@@ -11,6 +11,22 @@ type Sink = NonNullable<Parameters<typeof replaceTelemetryForTesting>[0]>;
 
 const cookieValue = "0b1e5c1a-4f0e-4c55-9d8e-2f1a3b4c5d6e";
 
+// hidden の _csrf の値を、XorCsrfTokenRequestAttributeHandler と同じく前半の乱数と後半の XOR で戻す（マスクの形は csrf.test.ts で確かめる）。
+const submittedCsrfToken = (form: HTMLFormElement): string => {
+  const field = form.elements.namedItem("_csrf");
+  if (!(field instanceof HTMLInputElement) || field.type !== "hidden") {
+    throw new TypeError("hidden _csrf input not found");
+  }
+  const bytes = Uint8Array.from(
+    atob(field.value.replaceAll("-", "+").replaceAll("_", "/")),
+    (char) => Number(char.codePointAt(0)),
+  );
+  const half = bytes.length / 2;
+  // oxlint-disable-next-line eslint/no-bitwise -- Spring Security のマスクは XOR で定義されている。
+  const token = bytes.slice(half).map((byte, index) => byte ^ Number(bytes[index]));
+  return new TextDecoder().decode(token);
+};
+
 const noop = (): void => {
   // native submit の画面遷移を止める。
 };
@@ -109,22 +125,22 @@ describe("アプリシェルのログアウトのフォーム", () => {
     expect(nativeSubmit).toHaveBeenCalledOnce();
   });
 
-  it("__Host-XSRF-TOKEN から作った CSRF の token を hidden の欄に入れ、/logout へ POST する", async () => {
-    vi.spyOn(document, "cookie", "get").mockReturnValue(
-      `XSRF-TOKEN=old; __Host-XSRF-TOKEN=${cookieValue}`,
-    );
-
+  it("別のタブのログインで __Host-XSRF-TOKEN が入れ替わっても、送信の時点の token をマスクして hidden の欄で /logout へ POST する", async () => {
+    const user = userEvent.setup();
+    let cookie = "__Host-XSRF-TOKEN=token-from-first-login";
+    vi.spyOn(document, "cookie", "get").mockImplementation(() => `XSRF-TOKEN=old; ${cookie}`);
+    const nativeSubmit = vi.spyOn(HTMLFormElement.prototype, "submit").mockImplementation(noop);
+    replaceTelemetryForTesting({ api: { pushError: vi.fn<Sink["api"]["pushError"]>() } });
     const form = await renderLogoutForm();
 
-    expect(form.getAttribute("method")).toBe("post");
-    expect(form.getAttribute("action")).toBe("/logout");
-    const field = form.elements.namedItem("_csrf");
-    if (!(field instanceof HTMLInputElement) || field.type !== "hidden") {
-      throw new TypeError("hidden _csrf input not found");
-    }
-    // マスクした値は乱数と XOR の結果を並べるので、元の token の 2 倍の長さになる（戻せることは csrf.test.ts で確かめる）。
-    expect(atob(field.value.replaceAll("-", "+").replaceAll("_", "/"))).toHaveLength(
-      cookieValue.length * 2,
-    );
+    cookie = `__Host-XSRF-TOKEN=${cookieValue}`;
+    await user.click(screen.getByRole("button", { name: "Log out" }));
+
+    await expect.poll(() => nativeSubmit).toHaveBeenCalledOnce();
+    expect({
+      method: form.getAttribute("method"),
+      action: form.getAttribute("action"),
+      token: submittedCsrfToken(form),
+    }).toStrictEqual({ method: "post", action: "/logout", token: cookieValue });
   });
 });
