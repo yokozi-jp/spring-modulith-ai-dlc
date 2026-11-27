@@ -16,6 +16,8 @@ export const routerDefaults = {
   defaultPreload: "intent",
   // 先読みしたデータの鮮度はTanStack Queryに任せ、ルーター側ではキャッシュしない。
   defaultPreloadStaleTime: 0,
+  // path parameter が変わったら route の component を作り直し、前の値で初期化した state を残さない。
+  defaultRemountDeps: ({ params }: { params: unknown }) => params,
   // ブラウザの戻る操作や進む操作で、遷移前のスクロール位置を復元する。
   scrollRestoration: true,
 } as const;

@@ -194,6 +194,7 @@ Effectの代わりに、次の形で書く。
 - **propsやstateから計算できる値**：stateで持たず、render中に計算する。
 - **利用者の操作に応じた処理**：送信や通知は、その操作のevent handlerで行う。
 - **propが変わったときのstateの初期化**：stateをすべて戻すときは親から `key` を渡してcomponentを作り直し、一部だけを調整するときはrender中に計算する。
+  path parameterが変わったときは、routerの `defaultRemountDeps`（`router-defaults.ts`）がroute componentを作り直すので、`key` を渡さない。
 - **route全体の例外の報告**：routerの `defaultOnCatch` に置く（`router-defaults.ts`）。
 - **server stateの取得**：[ルーティング](#ルーティング)のとおり、loaderとTanStack Queryで取得する。
 
