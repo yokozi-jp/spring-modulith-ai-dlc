@@ -1,9 +1,9 @@
 import { getFindOrderByIdSuspenseQueryOptions } from "@frontend/api/endpoints/ordering/ordering";
 import { getListProductsSuspenseQueryOptions } from "@frontend/api/endpoints/product/product";
-import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useSuspenseQuery } from "@/api/use-suspense-query";
 import type { Notice } from "@/lib/notice";
 
 import { useOrderLinesEditor } from "./use-order-lines-editor";

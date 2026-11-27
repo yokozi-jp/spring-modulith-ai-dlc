@@ -4,9 +4,10 @@ import {
   useSelectTenant,
 } from "@frontend/api/endpoints/tenancy/tenancy";
 import { Button } from "@frontend/ui/button";
-import { useSuspenseQuery } from "@tanstack/react-query";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
+
+import { useSuspenseQuery } from "@/api/use-suspense-query";
 
 export const TenantsPage = (): ReactElement => {
   const { t } = useTranslation();
