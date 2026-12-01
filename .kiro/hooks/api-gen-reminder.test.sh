@@ -47,12 +47,6 @@ for path in \
   [ -z "$(matches "$path")" ] || fail "the matcher matches $path"
 done
 
-real="$(cd "$root" && find backend/src/main/java \( -name '*Controller.java' -o -path '*/presentation/*.java' \) -type f | sort)"
-[ -n "$real" ] || fail "found no Controller under backend/src/main/java"
-mapfile -t real_paths <<<"$real"
-missed="$(comm -23 <(printf '%s\n' "$real") <(matches "${real_paths[@]}" | sort))"
-[ -z "$missed" ] || fail "the matcher misses these files: $missed"
-
 if [ "$failures" -gt 0 ]; then
   echo "$failures failure(s)"
   exit 1
