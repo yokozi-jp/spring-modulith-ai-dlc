@@ -56,7 +56,7 @@ jOOQの生成物の`com.example.demo.jooq`はOPENのモジュールであり、`
 - `infrastructureDependsOnlyOnDomainModel`：`infrastructure`は`application`、`domain.service`、モジュールルートの型に依存せず、機能モジュールの型のうち`domain.model`だけを使う。
 - `sharedModuleIsUsedOnlyByPersistenceAdapters`：`shared`の外で、`shared.persistence`、`shared.eventresubmission`、`shared.locking`の型に依存するクラスは、`infrastructure.persistence`に置く。
   この規則が使う場所を限るのは、この3つである。
-  使う場所を限る`shared`のパッケージの方針は[共有モジュール shared](shared-module.md)に従い、`shared.batch`の制限は[#667](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/667)で足す。
+  使う場所を限る`shared`のパッケージの方針は[共有モジュール shared](shared-module.md)に従う。
   `shared`の中の依存は対象にしない（[ADR-048](../adr/ADR-048-add-shared-module-for-jooq-common-code.md)）。
 - `httpTypesAreNotUsedByInnerLayers`：`shared`と各モジュールの`domain`、`application`、`infrastructure.persistence`は、Spring Web、Springの HTTP、Servletの型に依存しない。HTTPの型を使うのは`presentation`、`infrastructure.client`、`platform`に限る意図だが、規則が検査するのは上の4つのパッケージである。
 - `httpErrorsAreMappedOnlyInPlatformError`：`platform.error`の外のクラスは、`ProblemDetail`、`ErrorResponse`（入れ子の`Builder`と`Interceptor`を含む）、`ErrorResponseException`、`ResponseStatusException`、`@ExceptionHandler`、`@ControllerAdvice`、`@RestControllerAdvice`、`@ResponseStatus`に依存せず、`HttpStatus.CONFLICT`と`HttpStatus.UNPROCESSABLE_CONTENT`を読まない（[ADR-062](../adr/ADR-062-map-business-exceptions-to-404-409-422.md)）。
@@ -90,7 +90,7 @@ jOOQの生成物の`com.example.demo.jooq`はOPENのモジュールであり、`
 `platform`が機能モジュールに依存しないことは、ArchUnitの規則を足さず、`platform`の`@ApplicationModule(allowedDependencies = "shared :: *")`と`ApplicationModuleArchitectureTest`が検査する。
 
 業務のバッチの`<module>.batch`と`shared.batch`（[ADR-115](../adr/ADR-115-build-business-batches-with-spring-batch.md)）の規則は、まだない。
-`batch`を`dependenciesPointInward`の層と`classesResideInKnownPackages`の一覧に足すこと、`shared.batch`を使えるクラスを`batch`に限ること、`batch`の依存方向を検査することは、Jobを足す[#667](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/667)で行う。
+`batch`を`dependenciesPointInward`の層と`PackageRolesArchTest`の表に足すこと、`shared.batch`を使えるクラスを`batch`に限ること、`shared.batch`のAspectを`tenantIsBoundOnlyByAllowedCallers`の許可先に足すこと、`batch`の依存方向を検査することは、Jobを足す[#667](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/667)で行う。
 `batch`を足すまでは、`<module>.batch`のクラスは`dependenciesPointInward`の所属検査と`classesResideInKnownPackages`で失敗する。
 
 共有モジュール`shared`（[ADR-048](../adr/ADR-048-add-shared-module-for-jooq-common-code.md)）のために、ほかの規則へ例外を足していない。
@@ -103,27 +103,32 @@ jOOQの生成物の`com.example.demo.jooq`はOPENのモジュールであり、`
 
 ## パッケージの一覧と型の名前
 
-`PackageRolesArchTest`は、型を置けるパッケージの一覧と、パッケージごとに置ける型の名前を検査する（[ADR-144](../adr/ADR-144-split-packages-by-role-and-add-platform-module.md)）。
-一覧のパッケージと名前の表は、[バックエンドアーキテクチャのパッケージ構成](architecture.md#パッケージ構成)に示す。
-規則のコードでは、一覧を`MODULE_PACKAGES`と`PLATFORM_PACKAGES`が、名前の表を`PACKAGE_ROLES`が持つ。
-どれもベースパッケージより後ろのArchUnitのパターン（`.*.presentation.web`、`.platform.security`）で書き、`*`はモジュールの名前の1つのパッケージに一致する。
+`PackageRolesArchTest`は、型を置けるパッケージ、パッケージごとに置ける型の名前、モジュールの中のパッケージの間の循環を検査する（[ADR-144](../adr/ADR-144-split-packages-by-role-and-add-platform-module.md)）。
+置けるパッケージと名前は、[バックエンドアーキテクチャのパッケージ構成](architecture.md#パッケージ構成)に示す。
+規則のコードは、置けるパッケージごとに1行を持つ表を1つだけ持ち、行はArchUnitのパッケージのパターンと名前の述語の組である。
+パターンの`*`はモジュールの名前の1つのパッケージに一致する。
+名前を縛らないパッケージの行は、すべての名前に一致する述語（説明は`any name`）を持つ。
 
-- `classesResideInKnownPackages`：`shared`とjOOQの生成コードを除くベースパッケージの下の型を、ベースパッケージ、モジュールの一覧のパッケージ、`platform`の一覧のパッケージのどれかに置く。
-  一覧は閉じており、一覧のパッケージの下に作ったパッケージ（`application.support`、`presentation.web.dto`、`platform.security.oidc`）に置いた型も失敗する。
-  そのため`packagesHoldOnlyTheirRoles`の表は、サブパッケージを含まないパターンでパッケージを指せば足りる。
+- `classesResideInKnownPackages`：ベースパッケージの直下には、`@SpringBootApplication`を付けた起動クラスと`package-info`だけを置く。
+  `shared`とjOOQの生成コードを除くほかの型は、表のパッケージのどれかに置く。
+  表は閉じており、表のパッケージの下に作ったパッケージ（`application.support`、`presentation.web.dto`、`platform.security.oidc`）に置いた型も失敗する。
+  そのため表は、サブパッケージを含まないパターンでパッケージを指せば足りる。
   対象は`package-info`を除くすべての型であり、package-privateの型と入れ子の型も含む。
-  モジュールの名前の`*`は`platform`にも一致するため、`platform`の下の型は、モジュールの一覧と照らさず、`platform`の一覧だけと照らす。
+  モジュールの名前の`*`は`platform`にも一致するため、`platform`の下の型は`platform`の下の行だけと照らし、ほかの型は`platform`の外の行だけと照らす。
   `platform`のルートには`package-info.java`だけを置ける。
-  業務のバッチの`<module>.batch`は一覧にないため、置くとこの規則で失敗する。
-  一覧と名前の表に`batch`を足すのは[#667](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/667)である。
-- `packagesHoldOnlyTheirRoles`：名前の表に載せたパッケージの型のうち、トップレベルのpublicの型と、`@Component`を直接かメタアノテーションとして持つトップレベルのBeanを、その行の名前にする。
+- `packagesHoldOnlyTheirRoles`：表の行ごとに規則を1つ作り、`CompositeArchRule`で束ねる。
+  各規則は、その行のパッケージのトップレベルのpublicの型と、`@Component`を直接かメタアノテーションとして持つトップレベルのBeanを、その行の名前にする。
   入れ子のpublicの型と、`@Bean`のメソッドで作るBeanは見ない。
-  package-privateでBeanでない補助の型（`ordering.application.OrderedItems`、`mail.infrastructure.client.AllowedRecipients`）は、パッケージの外から使えず役割を名乗らないため、対象から除く。
-  名前の述語はArchUnitの`simpleNameEndingWith`と`simpleNameStartingWith`を`or`と`not`で組み合わせ、失敗の文は検出した行のパターンと述語の説明を示す。
-  表にない一覧のパッケージ（ベースパッケージ、モジュールのルート、`domain.service`、`presentation.security`、`platform.error`）の名前は縛らず、ほかの規則が形を見る。
+  package-privateでBeanでない補助の型は、パッケージの外から使えず役割を名乗らないため、対象から除く。
+  名前の述語はArchUnitの`simpleName`、`simpleNameEndingWith`、`simpleNameStartingWith`を`or`と`not`で組み合わせる。
+  失敗の文は、検出した行のパターンと述語の説明を示す。
   規則が見るのはパッケージから名前への向きだけである。
   `@Controller`と`@RestController`の型、`*Request`、`*Response`、`*Command`、`*Result`を決まったパッケージに置くことは、`controllersResideInPresentationWeb`、`requestsAndResponsesArePresentationWebRecords`、`commandsAndResultsAreApplicationRecords`が見る。
-  そのため表は、`presentation.security`の名前を縛らず、`domain.model`で`*Request`、`*Response`、`*Command`を重ねて禁じない。
+- `modulePackagesAreFreeOfCycles`：各モジュールのルートより下のパッケージを1つずつArchUnitのsliceにし、sliceの間の依存に循環を作らない。
+  `presentation.web`と`presentation.security`のように同じ層のパッケージでも、依存は片方向にする。
+  モジュールのルートのパッケージはsliceに入れない。
+  sliceはモジュールをまたいで作るため、モジュールの間の循環も検出するが、それは`ApplicationModuleArchitectureTest`も拒否する。
+  コンパイル時の定数の参照はバイトコードに残らないため、定数だけを参照し合うパッケージは循環に数えない。
 
 ## クラスの役割
 
@@ -156,7 +161,6 @@ jOOQの生成物の`com.example.demo.jooq`はOPENのモジュールであり、`
 - `tenantIsBoundOnlyByAllowedCallers`：`TenantContext.call`を呼べるクラスは、`tenancy.presentation.security.TenantSelectionFilter`、`shared.tenancy.TenantListenerAspect`、`shared.persistence.IdempotencyKeyPurge`の3つだけにする。
   CommandHandlerやControllerや別のfilterが束縛を切り替えて、認証の権限やイベントに無関係なテナントを操作することを防ぐ。メソッド参照も検出する（[ADR-105](../adr/ADR-105-bind-tenant-to-request-and-event-context.md)）。
   違反フィクスチャの`TenantSwitchingCommandHandler`（直接の呼び出し）と`HeaderTenantFilter`（別のモジュールのfilterのメソッド参照）で確かめ、規約どおりのフィクスチャの`TenantSelectionFilter`が通ることを確かめる。
-  業務のバッチの`shared.batch`のAspectを許可先に足すのは、Aspectを作る[#667](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/667)である（[ADR-105](../adr/ADR-105-bind-tenant-to-request-and-event-context.md)）。
 - `unboundTenantIsReadOnlyByTransactionManager`：本番のコードで`TenantContext.findCurrent`を呼べるクラスは、`shared.persistence.ModuleRoleTransactionManager`だけにする。
   ArchUnitは本番のクラスだけを解析するので、テストの補助（`AsTenant`など）は対象の外である。
   `findCurrent`は束縛のないことを空で返すため、業務の処理が使うと、テナントを束縛し忘れた呼び出しをテナントのない処理として通す。
@@ -258,13 +262,13 @@ H6は、`UnversionedOrderRepository`（集約ルートではなく識別子を�
 `httpErrorsAreMappedOnlyInPlatformError`は、違反フィクスチャの`presentation.web`の`OrderErrorAdvice`（`@RestControllerAdvice`、`@ExceptionHandler`、`@ResponseStatus`、`ProblemDetail`の戻り値）、`OrderStatusAdvice`（`@ControllerAdvice`）、`OrderRejectedException`（`ErrorResponseException`の継承）、`OrderResponseStatuses`（`ErrorResponse.builder`、`HttpStatus.UNPROCESSABLE_CONTENT`と`HttpStatus.CONFLICT`の読み出し、`@ResponseStatus(HttpStatus.CREATED)`、値を省いた`@ResponseStatus`）と、`HttpStatusCommandHandler`（`ResponseStatusException`の生成）を、型、注釈、定数ごとに1行ずつ検出する。
 `controllersResideInPresentationWeb`は、違反フィクスチャの`presentation`の`OrderResource`（`presentation.web`の外に`*Resource`と命名して置く）と`presentation.web.request`の`OrderLineController`を検出し、規約どおりのフィクスチャの`platform.error`の`ApiErrorController`を誤検出しないことを確かめる。
 `requestsAndResponsesArePresentationWebRecords`は、違反フィクスチャの`presentation.web`の`PlaceOrderRequest`（recordでなく、`presentation.web.request`の外に置く）、`presentation.security`の`SignInRequest`、`presentation.web`の`OrderSummaryResponse`（`presentation.web.response`の外に置く）を、recordでないことと置き場所の違いごとに1行ずつ検出する。
-`classesResideInKnownPackages`は、違反フィクスチャの`application.support`の`OrderLineFormatter`（一覧のパッケージの下に作ったパッケージのpackage-privateの型）と、`platform`のルートの`PlatformDefaults`を検出する。
-`PlatformDefaults`は、モジュールの名前の`*`が`platform`に一致しても、`platform`の型を`platform`の一覧だけと照らすことを確かめる。
-規約どおりのフィクスチャでは、すべての型が一覧のパッケージにあることを確かめる。
-`packagesHoldOnlyTheirRoles`は、表の行ごとに違反フィクスチャを置き、失敗の文が示すパッケージのパターンで、どの行が検出したかまで確かめる。
-違反フィクスチャは、`OrderSummaryResponse`（`presentation.web`）、`OrderLineController`（`presentation.web.request`）、`OrderLineView`（`presentation.web.response`）、`OrderCleanupJob`（`application`に置いたpackage-privateのBean）、`ShippingConfig`と`JooqOrderRow`（`domain.model`）、`OrderRowMapper`（`infrastructure.persistence`）、`PaymentRetrySettings`（`infrastructure.client`）、`platform.security`の`SessionCookies`、`platform.web`の`LocaleCookies`、`platform.observability`の`TraceAttributes`である。
-`platform`の3つの行は同じ名前の述語を使うが、パターンの書き誤りを見つけるため、行ごとに違反フィクスチャを置く。
-規約どおりのフィクスチャでは、`OrderLines`（`application`に置いたpackage-privateでBeanでない補助の型）、`platform.security`の`SecurityConfig`、`platform.error`の`ApiErrorController`を誤検出しないことを確かめる。
+`classesResideInKnownPackages`は、ベースパッケージの直下、表のパッケージの下に作ったパッケージ、`platform`のルートに置いた型を、違反フィクスチャで1行ずつ検出する。
+`platform`のルートの行は、モジュールの名前の`*`が`platform`に一致しても、`platform`の型を`platform`の下の行だけと照らすことを確かめる。
+`packagesHoldOnlyTheirRoles`は、名前を縛る行ごとに違反フィクスチャを置き、失敗の文が示すパッケージのパターンで、どの行が検出したかまで確かめる。
+`platform`の行は名前の述語を共有するが、パターンの書き誤りを見つけるため、行ごとに違反フィクスチャを置く。
+`application`の行の違反フィクスチャはpackage-privateの`@Service`にし、`@Component`をメタアノテーションとして持つBeanも対象になることを確かめる。
+`modulePackagesAreFreeOfCycles`は、違反フィクスチャの`presentation.web`と`presentation.security`の型が互いのメソッドを呼ぶ循環を検出する。
+規約どおりのフィクスチャでは、すべての型が表のパッケージにあり、package-privateでBeanでない補助の型と`platform`の設定の型を誤検出しないことを確かめる。
 `failureReasonsAreModuleEnums`は、違反フィクスチャの`ordering.domain.model`の`OrderRejectionReason`（enumでないrecord）とベースパッケージの直下の`RootFailure`を検出し、規約どおりのフィクスチャの`OrderFailure`（定数の本体を持つ定数を含む）を誤検出しないことを確かめる。
 `domainModelDependsOnlyOnAllowedTypes`は、違反フィクスチャの`LoggingOrder`（SLF4Jの`Logger`）、`RemoteOrderLookup`（`java.net.http.HttpClient`）、`TenantReadingOrder`（`TenantContext`）を検出する。規約どおりの`OrderTenantPolicy`（Domain Serviceが`TenantId`を使う）は`domainServicesDependOnlyOnDomainAndJava`が通す。
 MapStruct、ModelMapper、Dozerはテストのクラスパスにないため、`mappingLibrariesAreNotUsed`のフィクスチャは`DefaultRecordMapper`と`DefaultRecordUnmapper`への依存だけで確かめる。

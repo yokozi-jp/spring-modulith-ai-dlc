@@ -6,7 +6,6 @@ import com.example.demo.shared.tenancy.TenantContext;
 import com.example.demo.shared.tenancy.TenantId;
 import com.example.demo.tenancy.MembershipSummary;
 import com.example.demo.tenancy.TenancyQueries;
-import com.example.demo.tenancy.presentation.web.TenancyPaths;
 import io.micrometer.common.KeyValue;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

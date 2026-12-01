@@ -135,7 +135,8 @@ backend/src/main/java/com/example/demo/
     │   │       └── <QueryResult>Response.java
     │   └── security/
     │       ├── package-info.java
-    │       └── <Spring Security の拡張点>.java
+    │       ├── <Spring Security の拡張点>.java
+    │       └── <Feature>Paths.java
     │
     └── infrastructure/
         ├── persistence/
@@ -149,21 +150,24 @@ backend/src/main/java/com/example/demo/
 `<Event>Listener` は、イベントを受信する側のモジュールの `application` に置く。
 
 パッケージは上の図にあるものだけを作り、そのサブパッケージを作らない。
+ベースパッケージの直下には `@SpringBootApplication` のクラスだけを置く。
+モジュールの中のパッケージの依存は循環させない。`presentation.web` は `presentation.security` に依存してよいが、逆は依存しない。
 `batch` は [#667](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/667) で検査に足すまで作れない。
 各パッケージに置ける型の名前は、次の一覧で閉じる。
 一覧で縛るのは、トップレベルの型のうち public の型と Spring の Bean であり、package-private で Bean でない補助のクラスの名前は縛らない。
-検査は ArchUnit の `classesResideInKnownPackages` と `packagesHoldOnlyTheirRoles` が行う（[ADR-144](../adr/ADR-144-split-packages-by-role-and-add-platform-module.md)）。
+検査は ArchUnit の `classesResideInKnownPackages`、`packagesHoldOnlyTheirRoles`、`modulePackagesAreFreeOfCycles` が行う（[ADR-144](../adr/ADR-144-split-packages-by-role-and-add-platform-module.md)）。
 
-- **`presentation.web`**：`*Controller`、`*Paths`（Controller とセキュリティの規則が共に使う API のパス）
+- **`presentation.web`**：`*Controller`
 - **`presentation.web.request`**：`*Request`
 - **`presentation.web.response`**：`*Response`
 - **`application`**：`*Command`、`*CommandHandler`、`*Result`、`*QueryService`、`*Listener`
-- **`domain.model`**：業務の言葉の名前。`*Controller`、`*Handler`、`*Config`、`*Client`、`Jooq*` は使わない
+- **`domain.model`**：業務の言葉の名前。`*Controller`、`*Handler`、`*Config`、`*Client`、`Jooq*`、`*Mapper`、`*Dto`、`*Util`、`*Utils`、`*Helper`、`*Impl`、`*Listener`、`*Service` は使わない
+- **`presentation.security`**：`*Controller`、`*Request`、`*Response`、`*Command`、`*Result`、`*Repository`、`*Mapper`、`*Dto`、`*Util`、`*Utils`、`*Helper`、`*Impl` は使わない。Controller とセキュリティの規則が共に使う API のパスは `<Feature>Paths` に置く
 - **`infrastructure.persistence`**：`Jooq*Repository`
 - **`infrastructure.client`**：`*Client`、`*Config`、`*Predicate`
-- **`platform.security`、`platform.web`、`platform.observability`**：`*Config`、`*Filter`、`*Handler`、`*Initializer`、`*Convention`、`*Support`
+- **`platform.security`、`platform.web`、`platform.observability`**：`*Config`、`*Filter`、`*Handler`、`*Initializer`、`*Convention`、`LocaleSupport`
 
-モジュールルート、`domain.service`、`presentation.security`、`platform.error` の名前は、この一覧では縛らない（ほかの役割の規則は当てはまる）。
+モジュールルート、`domain.service`、`platform.error` の名前は、この一覧では縛らない（ほかの役割の規則は当てはまる）。
 
 各役割の定義、必須の記述、例、作成時のチェックリストは、次の文書に示す。
 役割の一覧は [クラスの役割](class-roles/index.md) にある。
@@ -235,7 +239,7 @@ infrastructure.persistence ─────────────────�
 infrastructure.client ──────────────────────────────────────┘
 ```
 
-- `presentation.web` は `application` とモジュールルートに依存し、Domain には依存しない。
+- `presentation.web` は `application`、`presentation.security`、モジュールルートに依存し、Domain には依存しない。
 - `application` は `domain.service`、`domain.model`、モジュールルートに依存する。
 - `domain.service` は `domain.model` に依存する。
 - `batch` は `application` の Command、Result、CommandHandler、自分のモジュールのルート、`tenancy` のルート、`shared.batch` に依存し、Domain と Infrastructure に依存しない。
@@ -243,7 +247,7 @@ infrastructure.client ───────────────────�
 - `infrastructure.persistence` と `infrastructure.client` は `domain.model` のインタフェースを実装し、`application`、`domain.service`、モジュールルートに依存しない。
 - `infrastructure.persistence` は `shared.persistence` に依存してよい。
   ほかの層は `shared.persistence` に依存しない。
-- 使う場所を限る `shared` のパッケージ以外は、どの層も依存してよい（[共有モジュール shared](shared-module.md)）。`error` の `presentation.web` も、4 つの例外を 403、404、409、422 にするために依存する。
+- 使う場所を限る `shared` のパッケージ以外は、どの層も依存してよい（[共有モジュール shared](shared-module.md)）。`platform.error` も、4 つの例外を 403、404、409、422 にするために依存する。
 - モジュールルートの型は、標準型と同じルートの型のほかに、イベントが運ぶテナントの `shared.tenancy.TenantId` と `shared.tenancy.TenantScoped` だけに依存してよい。`TenantContext` には依存できない。
 - `domain.model` と `domain.service` が使える `shared` の型は、`shared.concurrency`、`shared.failure`、`shared.tenancy.TenantId` に限る（`domain.service` は `shared.failure` と `TenantId`）。
 - Domain と Application は、Presentation、Batch、Infrastructure に依存しない。

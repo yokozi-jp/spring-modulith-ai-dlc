@@ -32,12 +32,12 @@ ADR-058 の `/problems/<kebab-case>` のままでは、モジュールをまた�
 名前のないモジュールでは、sealed の型の permits が同じパッケージに限られ、`javac` が止めるためである（[#317](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/317)）。
 
 この版は、Pull Request #737 のレビューを受けて Decision を書き直した。
-
-[ADR-144](ADR-144-split-packages-by-role-and-add-platform-module.md) は `error` モジュールを `platform.error` へ移した。そこで、パッケージと ArchUnit の規則の名前を書き直した。
 前の版は、`shared` の `FailureReason` が type と `title` のキーを作り、`error` の `ApiProblemDetails` が同じ接頭辞を別に持っていた。
 モジュールによらない type の名前は、`ApiProblemDetails` の定数、競合の種類の `switch`、OpenAPI の一覧、2 つのテストに手で書かれていた。
 その後、#540 で [ADR-126](ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md) の `Idempotency-Key` の type を `CommonProblem` に足したので、`CommonProblem` の記述を中身の一覧から置く規則に変えた。
 同じ #540 で、例外の理由から type を選ぶ `switch` を、競合の種類のほかに `Idempotency-Key` の誤りの理由にも使った。
+
+[ADR-144](ADR-144-split-packages-by-role-and-add-platform-module.md) は `error` モジュールを `platform.error` へ移した。そこで、パッケージと ArchUnit の規則の名前を書き直した。
 
 ## Decision
 

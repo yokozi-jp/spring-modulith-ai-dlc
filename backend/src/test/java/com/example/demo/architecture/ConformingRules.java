@@ -191,6 +191,9 @@ final class ConformingRules {
             "packagesHoldOnlyTheirRoles",
             PackageRolesArchTest.packagesHoldOnlyTheirRolesRule(basePackage)),
         entry(
+            "modulePackagesAreFreeOfCycles",
+            PackageRolesArchTest.modulePackagesAreFreeOfCyclesRule(basePackage)),
+        entry(
             "queryServicesImplementModuleQueries",
             ClassRoleArchTest.queryServicesImplementModuleQueries),
         entry(

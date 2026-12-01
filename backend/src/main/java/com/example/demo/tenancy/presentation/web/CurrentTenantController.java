@@ -5,6 +5,7 @@ import com.example.demo.shared.security.AppUserPrincipal;
 import com.example.demo.shared.security.TenantNotSelectedException;
 import com.example.demo.tenancy.MembershipSummary;
 import com.example.demo.tenancy.TenancyQueries;
+import com.example.demo.tenancy.presentation.security.TenancyPaths;
 import com.example.demo.tenancy.presentation.security.TenantSession;
 import com.example.demo.tenancy.presentation.web.request.SelectTenantRequest;
 import com.example.demo.tenancy.presentation.web.response.MembershipResponse;

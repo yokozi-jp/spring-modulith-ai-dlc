@@ -1,7 +1,7 @@
 package com.example.demo.architecture;
 
 import static com.example.demo.architecture.PackageByFeatureOnionArchitectureTest.EXTERNAL_SYSTEM_INTERFACE;
-import static com.example.demo.architecture.PackageByFeatureOnionArchitectureTest.PACKAGE_LAYOUT_ADR;
+import static com.example.demo.architecture.PackageRolesArchTest.ADR_144;
 import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
@@ -114,12 +114,6 @@ class ClassRoleArchTest {
 
   /** Result の名前の末尾。 */
   private static final String RESULT = "Result";
-
-  /** Request の名前の末尾。 */
-  private static final String REQUEST = "Request";
-
-  /** Response の名前の末尾。 */
-  private static final String RESPONSE = "Response";
 
   /** Result の役割を定めた文書のパス。 */
   private static final String RESULT_DOC = "docs/backend/class-roles/result.md";
@@ -744,8 +738,8 @@ class ClassRoleArchTest {
   /* package */ static ArchRule requestsAndResponsesArePresentationWebRecordsRule(
       final String basePackage) {
     return CompositeArchRule.of(
-            presentationWebRecordsRule(basePackage, REQUEST, ".*.presentation.web.request"))
-        .and(presentationWebRecordsRule(basePackage, RESPONSE, ".*.presentation.web.response"))
+            presentationWebRecordsRule(basePackage, "Request", ".*.presentation.web.request"))
+        .and(presentationWebRecordsRule(basePackage, "Response", ".*.presentation.web.response"))
         .because(
             "リクエストボディと応答は HTTP の利用者との契約であり、ユースケースの入力や参照の結果とは別に変わるため。"
                 + "直し方：<UseCase>Request を <モジュール>.presentation.web.request の record に、"
@@ -754,7 +748,7 @@ class ClassRoleArchTest {
                     "docs/backend/class-roles/request.md",
                     "docs/backend/class-roles/response.md",
                     ADR_050,
-                    PACKAGE_LAYOUT_ADR));
+                    ADR_144));
   }
 
   /** 名前が {@code suffix} で終わる型を、{@code pattern}（基底パッケージより後ろ）の record に限る規則を組み立てる。 */

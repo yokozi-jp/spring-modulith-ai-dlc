@@ -989,7 +989,7 @@ tasks:
     dir: backend
     deps: [_ensure-test-env]
     cmds:
-      - ./gradlew test --tests com.example.demo.OpenApiContractTest -PopenapiExport=true -PtestEnvFile="../{{.TEST_ENV_FILE}}"
+      - ./gradlew test --tests com.example.demo.platform.web.OpenApiContractTest -PopenapiExport=true -PtestEnvFile="../{{.TEST_ENV_FILE}}"
       - task: api-lint
 
   be-openapi-check:

@@ -2,6 +2,7 @@ package com.example.demo.tenancy.presentation.web;
 
 import com.example.demo.shared.security.AppUserPrincipal;
 import com.example.demo.tenancy.TenancyQueries;
+import com.example.demo.tenancy.presentation.security.TenancyPaths;
 import com.example.demo.tenancy.presentation.web.response.MembershipListResponse;
 import com.example.demo.tenancy.presentation.web.response.MembershipResponse;
 import io.swagger.v3.oas.annotations.Operation;

@@ -6,8 +6,11 @@ import static com.example.demo.architecture.ViolatingFixtures.row;
 import com.example.demo.architecture.ViolatingFixtures.FixtureRow;
 import java.util.stream.Stream;
 
-/** {@link ArchitectureRuleFixtureTest} が使う、クラスの役割と配置の規則と、それを検出する違反フィクスチャの対応の行。 */
-final class ClassRoleFixtureRows {
+/**
+ * {@link ArchitectureRuleFixtureTest} が使う、{@link PackageByFeatureOnionArchitectureTest}、{@link
+ * PackageRolesArchTest}、{@link ClassRoleArchTest} などの規則と、それを検出する違反フィクスチャの対応の行。
+ */
+final class ArchRuleFixtureRows {
 
   /** リフレクションで対応づける違反フィクスチャのクラス名。 */
   private static final String REFLECTIVE_READER =
@@ -397,6 +400,10 @@ final class ClassRoleFixtureRows {
             ClassRoleArchTest.requestsAndResponsesArePresentationWebRecordsRule(VIOLATING),
             "ordering.presentation.web.OrderSummaryResponse> does not reside in a package"),
         row(
+            "classesResideInKnownPackages: ベースパッケージ",
+            PackageRolesArchTest.classesResideInKnownPackagesRule(VIOLATING),
+            "RootFailure> is not annotated with @SpringBootApplication"),
+        row(
             "classesResideInKnownPackages: モジュールの一覧のパッケージの下",
             PackageRolesArchTest.classesResideInKnownPackagesRule(VIOLATING),
             "ordering.application.support.OrderLineFormatter> does not reside in any package"),
@@ -405,18 +412,25 @@ final class ClassRoleFixtureRows {
             PackageRolesArchTest.classesResideInKnownPackagesRule(VIOLATING),
             "platform.PlatformDefaults> does not reside in any package"),
         roleRow(".*.presentation.web", "ordering.presentation.web.OrderSummaryResponse"),
+        roleRow(".*.presentation.web", "ordering.presentation.web.OrderPaths"),
         roleRow(
             ".*.presentation.web.request", "ordering.presentation.web.request.OrderLineController"),
         roleRow(".*.presentation.web.response", "ordering.presentation.web.response.OrderLineView"),
+        roleRow(".*.presentation.security", "ordering.presentation.security.OrderSessionHelper"),
         roleRow(".*.application", "ordering.application.OrderCleanupJob"),
         roleRow(".*.domain.model", "ordering.domain.model.ShippingConfig"),
         roleRow(".*.domain.model", "ordering.domain.model.JooqOrderRow"),
+        roleRow(".*.domain.model", "ordering.domain.model.OrderMapper"),
         roleRow(
             ".*.infrastructure.persistence", "ordering.infrastructure.persistence.OrderRowMapper"),
         roleRow(".*.infrastructure.client", "ordering.infrastructure.client.PaymentRetrySettings"),
         roleRow(".platform.security", "platform.security.SessionCookies"),
-        roleRow(".platform.web", "platform.web.LocaleCookies"),
+        roleRow(".platform.web", "platform.web.CookieSupport"),
         roleRow(".platform.observability", "platform.observability.TraceAttributes"),
+        row(
+            "modulePackagesAreFreeOfCycles",
+            PackageRolesArchTest.modulePackagesAreFreeOfCyclesRule(VIOLATING),
+            "ordering.presentation.security.OrderSessionHelper"),
         row(
             "queryServicesImplementModuleQueries",
             ClassRoleArchTest.queryServicesImplementModuleQueries,
@@ -482,5 +496,5 @@ final class ClassRoleFixtureRows {
         violation);
   }
 
-  private ClassRoleFixtureRows() {}
+  private ArchRuleFixtureRows() {}
 }

@@ -44,9 +44,9 @@ ADR は Proposed のままであるため、新しい ADR を起こさず、こ�
 [#317](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/317) で、422 の例外に理由をモジュールごとの enum で渡すと決めた。
 409 は、モジュールの理由を持たせず、`ConflictException.Kind` の種類ごとに共通の `type` を付けると [#309](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/309) で決めた。
 この ADR は Proposed のままであるため、同じ版で Decision を書き直す。
+`type` と `title` のキーの形は [ADR-127](ADR-127-derive-problem-types-from-failure-reasons.md) が決める。
 
 [ADR-144](ADR-144-split-packages-by-role-and-add-platform-module.md) は `error` モジュールを `platform.error` へ移した。そこで、パッケージと ArchUnit の規則の名前を書き直した。
-`type` と `title` のキーの形は [ADR-127](ADR-127-derive-problem-types-from-failure-reasons.md) が決める。
 
 ## Decision
 

@@ -260,7 +260,7 @@ tasks.named('test') {
     // SchemaInspectionTest は保持期限の一覧を読むため、一覧を変えたらテストをやり直す。
     inputs.file(layout.projectDirectory.file('../docs/database/table-retention-and-personal-data.md')).withPropertyName('retentionDocument')
     // -PopenapiExport=true のときだけ、OpenApiContractTest に契約を書き出させる（ADR-064）。
-    // 契約だけを再生成するときは --tests com.example.demo.OpenApiContractTest で絞る（ADR-085）。
+    // 契約だけを再生成するときは --tests com.example.demo.platform.web.OpenApiContractTest で絞る（ADR-085）。
     // 出力に宣言しないと、build cache の復元時に契約が書かれず、drift 検査が素通りになる。
     if (providers.gradleProperty('openapiExport').isPresent()) {
         systemProperty 'openapi.output', openApiSpec.absolutePath

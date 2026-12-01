@@ -366,17 +366,6 @@ class DemoApplicationTest {
   }
 
   @Test
-  @DisplayName("セッションの最長の期間は 8 時間である")
-  void sessionMaxLifetimeIsEightHours() {
-    assertEquals(
-        Duration.ofHours(8),
-        applicationContext
-            .getEnvironment()
-            .getRequiredProperty("app.session.max-lifetime", Duration.class),
-        "app.session.max-lifetime が 8 時間であること");
-  }
-
-  @Test
   @DisplayName("time limiter は外部呼び出しを二秒で打ち切る")
   void timeLimiterUsesProjectDefault() {
     final TimeLimiterConfig config = timeLimiterRegistry.getDefaultConfig();

@@ -1,5 +1,6 @@
 package com.example.demo.architecture;
 
+import static com.example.demo.architecture.PackageRolesArchTest.ADR_144;
 import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.ANNOTATIONS;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.INTERFACES;
@@ -98,10 +99,6 @@ class PackageByFeatureOnionArchitectureTest {
 
   /** クラスの役割を決めた ADR のパス。 */
   private static final String ADR_050 = "docs/adr/ADR-050-define-backend-class-roles-and-naming.md";
-
-  /** パッケージを役割で分け、platform モジュールを足すと決めた ADR のパス。 */
-  /* package */ static final String PACKAGE_LAYOUT_ADR =
-      "docs/adr/ADR-144-split-packages-by-role-and-add-platform-module.md";
 
   /** shared モジュールを決めた ADR のパス。 */
   private static final String ADR_048 =
@@ -273,7 +270,7 @@ class PackageByFeatureOnionArchitectureTest {
                   + "規約：docs/backend/class-roles/controller.md、"
                   + ADR_050
                   + "、"
-                  + PACKAGE_LAYOUT_ADR);
+                  + ADR_144);
 
   /** Spring の Repository を Persistence Adapter に置く。 */
   @ArchTest
@@ -429,7 +426,7 @@ class PackageByFeatureOnionArchitectureTest {
                 + "規約：docs/backend/architecture.md、"
                 + ADR_002
                 + "、"
-                + PACKAGE_LAYOUT_ADR);
+                + ADR_144);
   }
 
   /**
@@ -550,7 +547,7 @@ class PackageByFeatureOnionArchitectureTest {
                 + "例外の変換と Problem Details の組み立ては platform.error の ApiExceptionHandler と "
                 + "ApiProblemDetails に置く。"
                 + "規約：docs/backend/class-roles/business-exception.md、docs/web-api/status-codes.md、"
-                + PACKAGE_LAYOUT_ADR);
+                + ADR_144);
   }
 
   /**
