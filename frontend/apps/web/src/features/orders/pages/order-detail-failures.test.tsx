@@ -3,6 +3,7 @@
 import { getListProductsMockHandler } from "@frontend/api/mocks/product/product.msw";
 import type { OrderDetailsResponse } from "@frontend/api/models";
 import { screen, waitFor, within } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
@@ -28,7 +29,7 @@ const conflictTitle = "ほかの操作が先に更新しました";
 const versionConflict = { type: "/problems/version-conflict" };
 
 /** 最初の明細の変更だけを 409 にし、その間に注文を数量 5、lockNo 2 へ進める。 */
-function conflictOnce(detail: { order: OrderDetailsResponse }) {
+const conflictOnce = (detail: { order: OrderDetailsResponse }): unknown[] => {
   let conflicted = false;
   return serveUpdate("put", "lines", () => {
     if (conflicted) {
@@ -42,23 +43,27 @@ function conflictOnce(detail: { order: OrderDetailsResponse }) {
     });
     return problemResponse(409, conflictTitle, versionConflict);
   });
-}
+};
 
 /** 数量を 3 にして送り、409 の通知が出るまで待つ。 */
-async function submitConflictingChange() {
+const submitConflictingChange = async (): Promise<{ user: UserEvent; bodies: unknown[] }> => {
   const bodies = conflictOnce(serveDetail(draftOrder()));
   const { user } = await renderRoute(detailPath);
   await saveQuantity(user, "3");
   await expect(within(getNotice()).findByText(conflictTitle)).resolves.toBeTruthy();
   return { user, bodies };
-}
+};
 
 /** 確定と明細の変更の要求の Idempotency-Key を記録し、responses を順に返す（最後の応答を繰り返す）。 */
-function serveKeyed(method: "put" | "post", path: string, ...responses: (() => Response)[]) {
+const serveKeyed = (
+  method: "put" | "post",
+  path: string,
+  ...responses: (() => Response)[]
+): (string | null)[] => {
   const { keys, resolver } = recordKeysAndRespond(...responses);
   server.use(http[method](`*/api/v1/orders/:orderId/${path}`, resolver));
   return keys;
-}
+};
 
 const inProgressTitle = "同じ Idempotency-Key の要求を処理しています";
 const inProgress = { type: "/problems/idempotency-key-in-progress" };

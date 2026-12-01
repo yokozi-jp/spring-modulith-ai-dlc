@@ -10,7 +10,7 @@ import { orderId, orderSummary } from "@/testing/orders";
 import { renderRoute } from "@/testing/render-route";
 
 /** 一覧の要求の status を記録する。status がない要求は "(all)" とする。 */
-function serveOrders(items: OrderSummaryResponse[] = [orderSummary()]) {
+const serveOrders = (items: OrderSummaryResponse[] = [orderSummary()]): string[] => {
   const statuses: string[] = [];
   server.use(
     getListOrdersMockHandler(({ request }) => {
@@ -19,17 +19,16 @@ function serveOrders(items: OrderSummaryResponse[] = [orderSummary()]) {
     }),
   );
   return statuses;
-}
+};
 
-async function rowsOf(items: OrderSummaryResponse[]) {
+const rowsOf = async (items: OrderSummaryResponse[]): Promise<HTMLElement[]> => {
   serveOrders(items);
   await renderRoute("/orders");
   return within(await screen.findByRole("table")).getAllByRole("row");
-}
+};
 
-function currentOf(name: string) {
-  return screen.getByRole("link", { name }).getAttribute("aria-current");
-}
+const currentOf = (name: string): string | null =>
+  screen.getByRole("link", { name }).getAttribute("aria-current");
 
 describe("注文の一覧の画面", () => {
   it("一覧の行に客先注文番号、状態、合計金額、詳細へのリンクを出す", async () => {

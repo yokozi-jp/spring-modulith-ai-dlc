@@ -1,5 +1,3 @@
 import { useListOrders } from "@frontend/api/endpoints/ordering/ordering";
 
-export function useOrderQuery() {
-  return useListOrders();
-}
+export const useOrderQuery = (): ReturnType<typeof useListOrders> => useListOrders();

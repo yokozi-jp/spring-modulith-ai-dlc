@@ -4,11 +4,12 @@ import {
   useFindCurrentTenantSuspense,
 } from "@frontend/api/endpoints/tenancy/tenancy";
 import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router";
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 import { preloadQuery } from "@/api/preload-query";
 
-function TenantLayout() {
+const TenantLayout = (): ReactElement => {
   const { t } = useTranslation();
   const { data } = useFindCurrentTenantSuspense();
 
@@ -25,7 +26,7 @@ function TenantLayout() {
       <Outlet />
     </>
   );
-}
+};
 
 export const Route = createFileRoute("/_authenticated/_tenant")({
   beforeLoad: async ({ context }) => {

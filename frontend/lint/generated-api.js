@@ -5,23 +5,21 @@
 // Oxlint の JS plugin API は alpha である。
 
 /** @param {Set<string>} names */
-function generatedImports(names) {
-  return {
-    ImportDeclaration(node) {
-      if (String(node.source.value).startsWith("@frontend/api/endpoints/")) {
-        for (const specifier of node.specifiers) {
-          names.add(String(specifier.local.name));
-        }
+const generatedImports = (names) => ({
+  ImportDeclaration(node) {
+    if (String(node.source.value).startsWith("@frontend/api/endpoints/")) {
+      for (const specifier of node.specifiers) {
+        names.add(String(specifier.local.name));
       }
-    },
-  };
-}
+    }
+  },
+});
 
 /**
  * @param {Set<string>} names
  * @returns {boolean}
  */
-function isInGeneratedCall(property, names) {
+const isInGeneratedCall = (property, names) => {
   let current = property;
   while (current.parent?.type === "ObjectExpression" || current.parent?.type === "Property") {
     current = current.parent;
@@ -33,21 +31,20 @@ function isInGeneratedCall(property, names) {
     names.has(String(call.callee.name)) &&
     call.arguments.includes(current) === true
   );
-}
+};
 
 /** @returns {string | undefined} */
-function keyOf(property) {
-  return property.computed === true ? undefined : String(property.key?.name ?? property.key?.value);
-}
+const keyOf = (property) =>
+  property.computed === true ? undefined : String(property.key?.name ?? property.key?.value);
 
 /** @returns {string} */
-function typeWithoutAssertion(node) {
+const typeWithoutAssertion = (node) => {
   let current = node;
   while (current?.type === "TSAsExpression" || current?.type === "TSSatisfiesExpression") {
     current = current.expression;
   }
   return String(current?.type);
-}
+};
 
 export const noHandwrittenQueryKey = {
   meta: {

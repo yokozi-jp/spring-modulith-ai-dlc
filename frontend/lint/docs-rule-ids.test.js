@@ -33,17 +33,14 @@ const definedRules = new Set(definedByPlugin.flat());
  * @param {string} directory
  * @returns {string[]}
  */
-function markdownFiles(directory) {
-  /** @type {Array<{ name: string, isDirectory(): boolean }>} */
-  const entries = readdirSync(directory, { withFileTypes: true });
-  return entries.flatMap((entry) => {
+const markdownFiles = (directory) =>
+  readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const entryPath = path.join(directory, entry.name);
     if (entry.isDirectory()) {
       return markdownFiles(entryPath);
     }
     return entry.name.endsWith(".md") ? [entryPath] : [];
   });
-}
 
 const ruleIdPattern = new RegExp(
   `(?<![\\w./-])(?:${localPlugins.map((plugin) => plugin.name).join("|")})/[a-z][a-z-]*`,

@@ -47,17 +47,14 @@ let storedSessionKey = "";
 const trustedRoutes = new Set<string>();
 const reported = new WeakSet<Error>();
 
-function noop(): void {
+const noop = (): void => {
   // テストが使わない SDK method を補う。
-}
+};
 
-function validRouteTemplate(value: string | undefined): value is string {
-  return (
-    value !== undefined && value.startsWith("/") && !value.includes("?") && !value.includes("#")
-  );
-}
+const validRouteTemplate = (value: string | undefined): value is string =>
+  value !== undefined && value.startsWith("/") && !value.includes("?") && !value.includes("#");
 
-function processRoute(template: string, sink: TelemetrySink | undefined): void {
+const processRoute = (template: string, sink: TelemetrySink | undefined): void => {
   if (!sink || sendingSuppressed) {
     return;
   }
@@ -74,11 +71,11 @@ function processRoute(template: string, sink: TelemetrySink | undefined): void {
   } catch {
     // テレメトリの失敗で画面遷移を止めない。
   }
-}
+};
 
 /** TanStack Router が解決した route template を View として送る。 */
-export function bindRouterTelemetry(router: RouterTelemetrySource): () => void {
-  return router.subscribe("onResolved", ({ hrefChanged }) => {
+export const bindRouterTelemetry = (router: RouterTelemetrySource): (() => void) =>
+  router.subscribe("onResolved", ({ hrefChanged }) => {
     if (!hrefChanged || !telemetryEnabled || sendingSuppressed) {
       return;
     }
@@ -91,24 +88,21 @@ export function bindRouterTelemetry(router: RouterTelemetrySource): () => void {
       processRoute(template, sink);
     })();
   });
-}
 
-function testTelemetrySink(sink: TelemetryTestSink): TelemetrySink {
-  return {
-    api: {
-      pushError: sink.api.pushError,
-      pushEvent: sink.api.pushEvent ?? noop,
-      setSession: sink.api.setSession ?? noop,
-      setView: sink.api.setView ?? noop,
-    },
-    pause: sink.pause ?? noop,
-    unpause: sink.unpause ?? noop,
-    genShortID: sink.genShortID ?? (() => "Abc2345678"),
-  };
-}
+const testTelemetrySink = (sink: TelemetryTestSink): TelemetrySink => ({
+  api: {
+    pushError: sink.api.pushError,
+    pushEvent: sink.api.pushEvent ?? noop,
+    setSession: sink.api.setSession ?? noop,
+    setView: sink.api.setView ?? noop,
+  },
+  pause: sink.pause ?? noop,
+  unpause: sink.unpause ?? noop,
+  genShortID: sink.genShortID ?? (() => "Abc2345678"),
+});
 
 /** テストから SDK 境界の送り先を差し替える。 */
-export function replaceTelemetryForTesting(sink?: TelemetryTestSink): void {
+export const replaceTelemetryForTesting = (sink?: TelemetryTestSink): void => {
   telemetryEnabled = sink !== undefined;
   sendingSuppressed = false;
   currentView = "";
@@ -118,10 +112,10 @@ export function replaceTelemetryForTesting(sink?: TelemetryTestSink): void {
     trustedRoutes.add(route);
   }
   faroReady = sink ? Promise.resolve(testTelemetrySink(sink)) : undefined;
-}
+};
 
 /** composition root から一度だけ呼ぶ。SDK の読み込みを待たない。 */
-export function initTelemetry(): void {
+export const initTelemetry = (): void => {
   if (__TELEMETRY_ENABLED__) {
     telemetryEnabled = true;
     // SDK の STORAGE_KEY と同じ値。SDK が 500 ms 以内に読み込まれなくても消せるよう直書きし、切り替えは e2e で確かめる。
@@ -170,9 +164,9 @@ export function initTelemetry(): void {
       }
     })();
   }
-}
+};
 
-export function reportCaughtError(error: unknown): void {
+export const reportCaughtError = (error: unknown): void => {
   if (!(error instanceof Error) || reported.has(error) || sendingSuppressed) {
     return;
   }
@@ -181,9 +175,9 @@ export function reportCaughtError(error: unknown): void {
     const faro = await faroReady;
     faro?.api.pushError(error);
   })();
-}
+};
 
-function removeStoredSession(): void {
+const removeStoredSession = (): void => {
   if (storedSessionKey === "") {
     return;
   }
@@ -192,19 +186,18 @@ function removeStoredSession(): void {
   } catch {
     // storage が使えなくても logout を続ける。
   }
-}
+};
 
-function sinkWithin(milliseconds: number): Promise<TelemetrySink | undefined> {
-  return Promise.race([
+const sinkWithin = (milliseconds: number): Promise<TelemetrySink | undefined> =>
+  Promise.race([
     faroReady,
     // oxlint-disable-next-line promise/avoid-new -- setTimeout を待つ標準の Promise がない。
     new Promise<undefined>((resolve) => {
       setTimeout(resolve, milliseconds);
     }),
   ]);
-}
 
-function switchSession(sink: TelemetrySink): void {
+const switchSession = (sink: TelemetrySink): void => {
   try {
     sink.pause();
     sendingSuppressed = true;
@@ -219,13 +212,13 @@ function switchSession(sink: TelemetrySink): void {
   } catch {
     // 旧 session へ新しい signal を加えないため pause のままにする。
   }
-}
+};
 
 /** logout の送信前に匿名の Faro session を切り替える。 */
-export async function resetTelemetrySession(): Promise<void> {
+export const resetTelemetrySession = async (): Promise<void> => {
   removeStoredSession();
   const sink = await sinkWithin(500);
   if (sink && !sendingSuppressed) {
     switchSession(sink);
   }
-}
+};

@@ -1,3 +1,1 @@
-export function isMissing(value: string | undefined) {
-  return value === undefined;
-}
+export const isMissing = (value: string | undefined): boolean => value === undefined;

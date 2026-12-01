@@ -20,13 +20,10 @@ const tenantNotSelectedType = "/problems/tenant-not-selected";
  * テナントを選ぶ前に業務の API を呼んだ 403 なら true を返す。権限不足の 403（about:blank）と CSRF の 403 は false にする。
  * @public
  */
-export function isTenantNotSelected(error: unknown): error is ApiProblemError {
-  return (
-    error instanceof ApiProblemError &&
-    error.status === 403 &&
-    error.problem?.type === tenantNotSelectedType
-  );
-}
+export const isTenantNotSelected = (error: unknown): error is ApiProblemError =>
+  error instanceof ApiProblemError &&
+  error.status === 403 &&
+  error.problem?.type === tenantNotSelectedType;
 
 /** 同じ Idempotency-Key の要求をサーバーが処理している 409 の problem type（ADR-126）。 */
 const idempotencyKeyInProgressType = "/problems/idempotency-key-in-progress";
@@ -35,23 +32,17 @@ const idempotencyKeyInProgressType = "/problems/idempotency-key-in-progress";
  * 同じ Idempotency-Key の要求の処理中の 409 なら true を返す。版の競合などほかの 409 は false にする。
  * @public
  */
-export function isIdempotencyKeyInProgress(error: unknown): error is ApiProblemError {
-  return (
-    error instanceof ApiProblemError &&
-    error.status === 409 &&
-    error.problem?.type === idempotencyKeyInProgressType
-  );
-}
+export const isIdempotencyKeyInProgress = (error: unknown): error is ApiProblemError =>
+  error instanceof ApiProblemError &&
+  error.status === 409 &&
+  error.problem?.type === idempotencyKeyInProgressType;
 
 /**
  * 同じ Idempotency-Key の要求の処理中でない 409（版の競合など）なら true を返す。
  * @public
  */
-export function isStateConflict(error: unknown): error is ApiProblemError {
-  return (
-    error instanceof ApiProblemError && error.status === 409 && !isIdempotencyKeyInProgress(error)
-  );
-}
+export const isStateConflict = (error: unknown): error is ApiProblemError =>
+  error instanceof ApiProblemError && error.status === 409 && !isIdempotencyKeyInProgress(error);
 
 /** 同じ要求を再試行する回数の上限。 */
 const maxRetries = 3;
@@ -60,7 +51,7 @@ const maxRetries = 3;
 const retryableClientErrors = new Set([408, 429]);
 
 /** 408 と 429 以外の 4xx の ApiProblemError は再試行しても結果が変わらないため、再試行しない。 */
-export function retryUnlessClientError(failureCount: number, error: unknown): boolean {
+export const retryUnlessClientError = (failureCount: number, error: unknown): boolean => {
   if (
     error instanceof ApiProblemError &&
     error.status >= 400 &&
@@ -71,14 +62,14 @@ export function retryUnlessClientError(failureCount: number, error: unknown): bo
   }
   // ponytail: 429 の Retry-After を見ず、TanStack Query の既定の間隔で再試行する。バックエンドに rate limit を入れるときに Retry-After を見る。
   return failureCount < maxRetries;
-}
+};
 
 /**
  * mutation を同じ変数（同じ Idempotency-Key）で再試行するかを決める（ADR-126）。
  * ネットワークの失敗（fetch の TypeError）、5xx、408、429、処理中の 409 だけを、3 回まで再試行する。
  * ほかの 4xx と、版の競合などほかの 409 は再試行しない。
  */
-export function retryIdempotentMutation(failureCount: number, error: unknown): boolean {
+export const retryIdempotentMutation = (failureCount: number, error: unknown): boolean => {
   if (failureCount >= maxRetries) {
     return false;
   }
@@ -92,4 +83,4 @@ export function retryIdempotentMutation(failureCount: number, error: unknown): b
     retryableClientErrors.has(error.status) ||
     isIdempotencyKeyInProgress(error)
   );
-}
+};

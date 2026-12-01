@@ -4,9 +4,10 @@ import {
   useSelectTenant,
 } from "@frontend/api/endpoints/tenancy/tenancy";
 import { Button } from "@frontend/ui/button";
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
-export function TenantsPage() {
+export const TenantsPage = (): ReactElement => {
   const { t } = useTranslation();
   const { data } = useListMembershipsSuspense();
   const { items } = data.data;
@@ -66,4 +67,4 @@ export function TenantsPage() {
       <output className="block">{failure}</output>
     </section>
   );
-}
+};

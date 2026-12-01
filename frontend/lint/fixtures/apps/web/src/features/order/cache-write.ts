@@ -1,7 +1,7 @@
 import { getListOrdersQueryKey } from "@frontend/api/endpoints/ordering/ordering";
 import type { QueryClient } from "@tanstack/react-query";
 
-export async function writeCache(queryClient: QueryClient, items: Set<string>) {
+export const writeCache = async (queryClient: QueryClient, items: Set<string>): Promise<unknown> => {
   const queryKey = getListOrdersQueryKey();
   queryClient.setQueryData(queryKey, []);
   queryClient.setQueriesData({ queryKey }, []);
@@ -13,4 +13,4 @@ export async function writeCache(queryClient: QueryClient, items: Set<string>) {
   queryClient.clear();
   items.clear();
   return queryClient.getQueryData(queryKey);
-}
+};

@@ -1,4 +1,6 @@
-export function Flags({
+import type { ReactElement } from "react";
+
+export const Flags = ({
   isOpen,
   hasError,
   canEdit,
@@ -10,6 +12,6 @@ export function Flags({
   canEdit: boolean;
   shouldFocus?: boolean;
   value: boolean | string;
-}) {
-  return <p>{String(isOpen && hasError && canEdit && shouldFocus === true && value !== "")}</p>;
-}
+}): ReactElement => (
+  <p>{String(isOpen && hasError && canEdit && shouldFocus === true && value !== "")}</p>
+);

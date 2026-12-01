@@ -12,7 +12,7 @@ type Router = Parameters<typeof bindRouterTelemetry>[0];
 
 type Listener = Parameters<Router["subscribe"]>[1];
 
-function router(fullPath: string) {
+const router = (fullPath: string): { source: Router; resolve: (hrefChanged?: boolean) => void } => {
   const listeners: Listener[] = [];
   const source: Router = {
     state: { matches: [{ fullPath }] },
@@ -21,13 +21,13 @@ function router(fullPath: string) {
       return vi.fn<() => void>();
     },
   };
-  function resolve(hrefChanged = true): void {
+  const resolve = (hrefChanged = true): void => {
     for (const listener of listeners) {
       listener({ hrefChanged });
     }
-  }
+  };
   return { source, resolve };
-}
+};
 
 describe("画面遷移のテレメトリ", () => {
   afterEach(() => {
@@ -109,11 +109,11 @@ describe("resetTelemetrySession", () => {
     "%s が失敗すると一時停止したままにする",
     async (failure) => {
       const unpause = vi.fn<() => void>();
-      function fail(name: string): void {
+      const fail = (name: string): void => {
         if (failure === name) {
           throw new Error(`${name} failed`);
         }
-      }
+      };
       replaceTelemetryForTesting({
         api: {
           pushError: vi.fn<Sink["api"]["pushError"]>(),
@@ -138,9 +138,9 @@ describe("resetTelemetrySession", () => {
     async (failure) => {
       const setSession = vi.fn<NonNullable<Sink["api"]["setSession"]>>();
       const pushError = vi.fn<Sink["api"]["pushError"]>();
-      function fail(): never {
+      const fail = (): never => {
         throw new Error(`${failure} failed`);
-      }
+      };
       replaceTelemetryForTesting({
         api: { pushError, setSession },
         ...(failure === "pause" ? { pause: fail } : { unpause: fail }),

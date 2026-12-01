@@ -10,6 +10,7 @@ import { draftOrderHeaderIdempotencyKeyRegExp } from "@frontend/api/zod/ordering
 import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import type { JsonBodyType } from "msw";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { csrfCookieValue, stubCsrfCookie } from "@/testing/csrf-cookie";
@@ -35,12 +36,11 @@ interface SentRequest {
 const uniqueViolationTitle = "同じ値がすでに使われています";
 
 /** 客先注文番号の一意制約に違反した 409。 */
-function uniqueViolation() {
-  return problemResponse(409, uniqueViolationTitle, { type: "/problems/unique-violation" });
-}
+const uniqueViolation = (): HttpResponse<JsonBodyType> =>
+  problemResponse(409, uniqueViolationTitle, { type: "/problems/unique-violation" });
 
 /** 作成の要求を記録し、respond の応答を返す。 */
-function serveDraftOrder(respond: () => Response) {
+const serveDraftOrder = (respond: () => Response): SentRequest[] => {
   const sent: SentRequest[] = [];
   server.use(
     http.post("*/api/v1/orders", async ({ request }) => {
@@ -53,26 +53,24 @@ function serveDraftOrder(respond: () => Response) {
     }),
   );
   return sent;
-}
+};
 
-async function fillForm(user: UserEvent) {
+const fillForm = async (user: UserEvent): Promise<void> => {
   await user.type(await screen.findByLabelText("客先注文番号"), "C-001");
   await user.selectOptions(screen.getByLabelText("商品"), "ボールペン");
   const quantity = screen.getByLabelText("数量");
   await user.clear(quantity);
   await user.type(quantity, "2");
-}
+};
 
-async function submitFilledForm() {
+const submitFilledForm = async (): Promise<UserEvent> => {
   const { user } = await renderRoute("/orders/new");
   await fillForm(user);
   await user.click(screen.getByRole("button", { name: "作成する" }));
   return user;
-}
+};
 
-function notice() {
-  return screen.getByRole("status");
-}
+const notice = (): HTMLElement => screen.getByRole("status");
 
 // oxlint-disable-next-line max-statements -- 注文の作成の画面のテストを 1 つの describe に置き、準備を共有する。
 describe("注文の作成の画面", () => {

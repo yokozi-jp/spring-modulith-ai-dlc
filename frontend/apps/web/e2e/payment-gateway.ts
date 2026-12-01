@@ -11,15 +11,24 @@ export type ChargeFailure =
   | { kind: "delay"; milliseconds: number }
   | { kind: "declined" };
 
-function charged(orderId: string, status: "SUCCEEDED" | "DECLINED") {
-  return {
-    status: 201,
-    headers: { "Content-Type": "application/json" },
-    jsonBody: { chargeId: `ch_${orderId}`, status },
-  };
+type ChargeStatus = "SUCCEEDED" | "DECLINED";
+
+interface StubResponse {
+  status: number;
+  headers: { "Content-Type": string };
+  jsonBody: { chargeId: string; status: ChargeStatus };
 }
 
-function chargeResponse(orderId: string, failure: ChargeFailure) {
+const charged = (orderId: string, status: ChargeStatus): StubResponse => ({
+  status: 201,
+  headers: { "Content-Type": "application/json" },
+  jsonBody: { chargeId: `ch_${orderId}`, status },
+});
+
+const chargeResponse = (
+  orderId: string,
+  failure: ChargeFailure,
+): StubResponse | { status: number } | (StubResponse & { fixedDelayMilliseconds: number }) => {
   if (failure.kind === "status") {
     return { status: failure.status };
   }
@@ -27,20 +36,20 @@ function chargeResponse(orderId: string, failure: ChargeFailure) {
     return { ...charged(orderId, "SUCCEEDED"), fixedDelayMilliseconds: failure.milliseconds };
   }
   return charged(orderId, "DECLINED");
-}
+};
 
 // 実行中に足したスタブを消し、docker/wiremock/mappings の共有のスタブだけに戻す。
 // 前の実行で後片付けが走らずに残った注文ごとのスタブを持ち越さないよう、E2E の開始時に一度呼ぶ。
-export async function resetPaymentGatewayStubs(request: APIRequestContext): Promise<void> {
+export const resetPaymentGatewayStubs = async (request: APIRequestContext): Promise<void> => {
   const reset = await request.post(`${paymentGatewayUrl}/__admin/mappings/reset`);
   expect(reset.ok(), "決済代行の WireMock のスタブの初期化").toBe(true);
-}
+};
 
 // 決済代行の WireMock が、注文 ID を冪等性キーにした請求を受けた回数。backend の本番の Client が呼んだことを確かめる。
-export async function chargeRequestCount(
+export const chargeRequestCount = async (
   request: APIRequestContext,
   orderId: string,
-): Promise<number> {
+): Promise<number> => {
   const response = await request.post(`${paymentGatewayUrl}/__admin/requests/count`, {
     data: {
       method: "POST",
@@ -51,15 +60,15 @@ export async function chargeRequestCount(
   expect(response.ok(), `orderId=${orderId} の請求の回数`).toBe(true);
   const body = await readJson<{ count: number }>(response);
   return body.count;
-}
+};
 
 // 注文 ID の請求だけを失敗させる、または拒否させるスタブを、WireMock の管理 API で実行中に足し、取り除く関数を返す。
 // 冪等性キー（注文 ID）で絞り、共有のスタブより優先度を高くするため、並列のテストと他の注文は成功のままになる。
-export async function failChargesFor(
+export const failChargesFor = async (
   request: APIRequestContext,
   orderId: string,
   failure: ChargeFailure,
-): Promise<() => Promise<void>> {
+): Promise<() => Promise<void>> => {
   const response = chargeResponse(orderId, failure);
   // 取り除くときに指す ID を自分で決めて渡し、応答の本文を読まずに済ませる。
   const id = crypto.randomUUID();
@@ -80,4 +89,4 @@ export async function failChargesFor(
     const removed = await request.delete(`${paymentGatewayUrl}/__admin/mappings/${id}`);
     expect(removed.ok(), `orderId=${orderId} の失敗のスタブ ${id} の削除`).toBe(true);
   };
-}
+};

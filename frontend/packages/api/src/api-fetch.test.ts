@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 
 import { http, HttpResponse } from "msw";
+import type { JsonBodyType } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { server } from "./testing/msw";
@@ -13,33 +14,32 @@ let api = await import("./api-fetch");
 // resetModules の後に読み直さないと、api-fetch が投げる ApiProblemError と別の class になる。
 let { ApiProblemError } = await import("./api-error");
 
-async function fetchError(path: string): Promise<unknown> {
+const fetchError = async (path: string): Promise<unknown> => {
   try {
     await api.apiFetch(`${baseUrl}${path}`, {});
   } catch (error) {
     return error;
   }
   throw new Error("apiFetch did not throw");
-}
+};
 
 const csrfTokenInvalidType = "/problems/csrf-token-invalid";
 const csrfProblem = { type: csrfTokenInvalidType, title: "Invalid", status: 403 };
 const permissionProblem = { type: "about:blank", title: "Forbidden", status: 403 };
 
-function forbidden(problem: object) {
-  return HttpResponse.json(problem, {
+const forbidden = (problem: object): HttpResponse<JsonBodyType> =>
+  HttpResponse.json(problem, {
     status: 403,
     headers: { "Content-Type": "application/problem+json" },
   });
-}
 
-async function post(): Promise<unknown> {
+const post = async (): Promise<unknown> => {
   try {
     return await api.apiFetch(`${baseUrl}/api/items`, { method: "POST", body: "{}" });
   } catch (error) {
     return error;
   }
-}
+};
 
 describe("api-fetch", () => {
   beforeEach(async () => {
@@ -168,10 +168,10 @@ describe("api-fetch", () => {
       );
     });
 
-    async function send(init: RequestInit, origin = baseUrl): Promise<Headers | undefined> {
+    const send = async (init: RequestInit, origin = baseUrl): Promise<Headers | undefined> => {
       await api.apiFetch(`${origin}/api/echo`, init);
       return received.at(-1);
-    }
+    };
 
     it.each(["POST", "PUT", "PATCH", "DELETE", "post", "patch"])(
       "%s に Cookie と同じ値の X-XSRF-TOKEN を付ける",
@@ -230,7 +230,7 @@ describe("api-fetch", () => {
 
     // 応答の Set-Cookie と同じく、403 を返すたびにブラウザの Cookie を新しい値にする。
     // rotateCookie を false にすると、Cookie がある不一致の枝のように、403 でも Cookie を変えない。
-    function respondWith(responses: (() => Response)[], rotateCookie = true) {
+    const respondWith = (responses: (() => Response)[], rotateCookie = true): void => {
       server.use(
         http.post(`${baseUrl}/api/items`, ({ request }) => {
           tokens.push(request.headers.get("X-XSRF-TOKEN") ?? undefined);
@@ -241,7 +241,7 @@ describe("api-fetch", () => {
           return respond === undefined ? new HttpResponse(undefined, { status: 500 }) : respond();
         }),
       );
-    }
+    };
 
     beforeEach(() => {
       tokens.length = 0;

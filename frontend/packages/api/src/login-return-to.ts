@@ -4,20 +4,20 @@ const returnToKey = "auth.returnTo";
 /** ログインの後に着く画面。戻り先にしても `/` から動かないので保存しない。 */
 const landingPaths = new Set(["/", "/tenants"]);
 
-function resolveUrl(value: string): URL | undefined {
+const resolveUrl = (value: string): URL | undefined => {
   try {
     return new URL(value, globalThis.location.origin);
   } catch {
     // `/\^@` のように host として解析できない値は、URL が例外を投げる。
     return undefined;
   }
-}
+};
 
 /**
  * 戻り先として使える値を、同一オリジンの path、query、hash に作り直して返す。使えない値は undefined にする。
  * ブラウザの URL の解析で解決し、`\`、tab、改行の扱いを遷移の先と食い違わせない。
  */
-export function parseReturnTo(value: unknown): string | undefined {
+export const parseReturnTo = (value: unknown): string | undefined => {
   if (typeof value !== "string" || !value.startsWith("/")) {
     return undefined;
   }
@@ -31,21 +31,21 @@ export function parseReturnTo(value: unknown): string | undefined {
     return undefined;
   }
   return resolved;
-}
+};
 
-function removeStored(): void {
+const removeStored = (): void => {
   try {
     globalThis.sessionStorage.removeItem(returnToKey);
   } catch {
     // storage が使えないときは、消す値もない。
   }
-}
+};
 
 /**
  * ログインへ遷移する前に、いまの path、query、hash を戻り先として 1 つだけ保存する。
  * ログインの後に着く画面（`/`、`/tenants`）は保存せず、前の値も消す。
  */
-export function saveReturnTo(): void {
+export const saveReturnTo = (): void => {
   const { pathname, search, hash } = globalThis.location;
   if (landingPaths.has(pathname)) {
     removeStored();
@@ -56,10 +56,10 @@ export function saveReturnTo(): void {
   } catch {
     // 戻り先なしで `/` に着く。
   }
-}
+};
 
 /** 保存した戻り先を 1 回だけ読み、消す。保存がないか、使えない値のときは undefined にする。 */
-export function takeReturnTo(): string | undefined {
+export const takeReturnTo = (): string | undefined => {
   let stored: string | null = "";
   try {
     stored = globalThis.sessionStorage.getItem(returnToKey);
@@ -68,7 +68,7 @@ export function takeReturnTo(): string | undefined {
   }
   removeStored();
   return parseReturnTo(stored);
-}
+};
 
 /** 保存した戻り先を、使わずに消す。 */
 export const clearReturnTo = removeStored;

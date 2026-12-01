@@ -1,8 +1,8 @@
-import { Link } from "@tanstack/react-router";
-
 import { Button } from "@frontend/ui/button";
+import { Link } from "@tanstack/react-router";
+import type { ReactElement } from "react";
 
-export function ButtonInLink({ label }: { label: string }) {
+export const ButtonInLink = ({ label }: { label: string }): ReactElement => {
   return (
     <>
       <Link to="/">
@@ -31,4 +31,4 @@ export function ButtonInLink({ label }: { label: string }) {
       />
     </>
   );
-}
+};

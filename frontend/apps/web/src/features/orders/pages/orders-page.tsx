@@ -1,6 +1,7 @@
 import { useListOrdersSuspense } from "@frontend/api/endpoints/ordering/ordering";
 import { buttonVariants } from "@frontend/ui/button";
 import { getRouteApi, Link } from "@tanstack/react-router";
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 import { OrderStatusFilter } from "@/features/orders/components/order-status-filter";
@@ -9,7 +10,7 @@ import { listOrdersParams } from "@/features/orders/order-status";
 
 const routeApi = getRouteApi("/_authenticated/_tenant/orders/");
 
-export function OrdersPage() {
+export const OrdersPage = (): ReactElement => {
   const { t } = useTranslation();
   const { status } = routeApi.useLoaderDeps();
   const { data } = useListOrdersSuspense(listOrdersParams(status));
@@ -34,4 +35,4 @@ export function OrdersPage() {
       )}
     </section>
   );
-}
+};

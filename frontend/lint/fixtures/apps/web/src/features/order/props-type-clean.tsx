@@ -1,10 +1,10 @@
 import type { ErrorComponentProps } from "@tanstack/react-router";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactElement } from "react";
 
-export function Failure({
+export const Failure = ({
   text,
   error,
   ...props
-}: { text: string } & ErrorComponentProps & Omit<ComponentProps<"p">, "children">) {
-  return <p {...props}>{text + String(error)}</p>;
-}
+}: { text: string } & ErrorComponentProps & Omit<ComponentProps<"p">, "children">): ReactElement => (
+  <p {...props}>{text + String(error)}</p>
+);

@@ -97,40 +97,39 @@ export const tradingTenant: MembershipResponse = {
 典型的な例は、`apps/web/src/testing/orders.ts` の、値を変えられる fixture と、失敗の応答と、生成 handler を足す関数である（抜粋）。
 
 ```ts
-export function draftOrder(overrides: Partial<OrderDetailsResponse> = {}): OrderDetailsResponse {
-  return {
-    orderId,
-    customerOrderCode: "C-001",
-    status: "DRAFT",
-    orderedAt: "2026-10-05T01:02:03.123456Z",
-    totalAmount: 240,
-    lockNo: 1,
-    lines: [{ lineNumber: 1, productId: penId, quantity: 2, unitPrice: 120, amount: 240 }],
-    ...overrides,
-  };
-}
+export const draftOrder = (
+  overrides: Partial<OrderDetailsResponse> = {},
+): OrderDetailsResponse => ({
+  orderId,
+  customerOrderCode: "C-001",
+  status: "DRAFT",
+  orderedAt: "2026-10-05T01:02:03.123456Z",
+  totalAmount: 240,
+  lockNo: 1,
+  lines: [{ lineNumber: 1, productId: penId, quantity: 2, unitPrice: 120, amount: 240 }],
+  ...overrides,
+});
 
 /** backend と同じ application/problem+json の失敗の応答。 */
-export function problemResponse(
+export const problemResponse = (
   status: number,
   title: string,
   extra: Record<string, unknown> = {},
-) {
-  return HttpResponse.json(
+): HttpResponse<JsonBodyType> =>
+  HttpResponse.json(
     { type: "about:blank", title, status, ...extra },
     { status, headers: { "Content-Type": "application/problem+json" } },
   );
-}
 
 /** 詳細の GET が返す注文を、テストの途中で差し替えられるようにする。決済の参照は既定で 0 件を返す。 */
-export function serveDetail(initial: OrderDetailsResponse) {
+export const serveDetail = (initial: OrderDetailsResponse): { order: OrderDetailsResponse } => {
   const state = { order: initial };
   server.use(
     getFindOrderByIdMockHandler(() => state.order),
     getListPaymentsMockHandler({ items: [] }),
   );
   return state;
-}
+};
 ```
 
 テストは fixture を生成 handler に渡し、`renderRoute` で画面を描画する（`features/orders/pages/order-detail-payment.test.tsx`）。

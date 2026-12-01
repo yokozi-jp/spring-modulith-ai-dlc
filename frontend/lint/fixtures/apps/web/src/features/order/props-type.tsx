@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactElement } from "react";
 
 interface TotalProps {
   total: number;
@@ -6,10 +6,9 @@ interface TotalProps {
 
 type LabelProps = { text: string };
 
-export function Total({ total }: TotalProps) {
-  return <p>{total}</p>;
-}
+export const Total = ({ total }: TotalProps): ReactElement => <p>{total}</p>;
 
-export function Label({ text, ...props }: LabelProps & Omit<ComponentProps<"p">, "children">) {
-  return <p {...props}>{text}</p>;
-}
+export const Label = ({
+  text,
+  ...props
+}: LabelProps & Omit<ComponentProps<"p">, "children">): ReactElement => <p {...props}>{text}</p>;

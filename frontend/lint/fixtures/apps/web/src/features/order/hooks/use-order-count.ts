@@ -1,3 +1,1 @@
-export function useOrderCount() {
-  return 0;
-}
+export const useOrderCount = (): number => 0;

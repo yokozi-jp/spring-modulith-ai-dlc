@@ -1,5 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 import { useState } from "react";
 
-export function useOrderState() {
-  return useState(0);
-}
+export const useOrderState = (): [number, Dispatch<SetStateAction<number>>] => useState(0);

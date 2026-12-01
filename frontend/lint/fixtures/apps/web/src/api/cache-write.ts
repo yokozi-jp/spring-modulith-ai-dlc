@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 
-export function resetCache(queryClient: QueryClient) {
+export const resetCache = async (queryClient: QueryClient): Promise<void> => {
   queryClient.removeQueries();
   queryClient.clear();
-  return queryClient.invalidateQueries();
-}
+  await queryClient.invalidateQueries();
+};

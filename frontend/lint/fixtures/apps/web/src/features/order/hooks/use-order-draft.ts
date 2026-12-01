@@ -1,11 +1,17 @@
+import type { Dispatch, SetStateAction } from "react";
 import { useState } from "react";
 
 import { orderTotal } from "@/features/order/order-total";
 
-export function useOrderDraft() {
+export const useOrderDraft = (): {
+  total: number;
+  setTotal: Dispatch<SetStateAction<number>>;
+  label: () => string;
+} => {
   const [total, setTotal] = useState(orderTotal);
-  function isEmpty() {
-    return total === 0;
-  }
-  return { total, setTotal, isEmpty };
-}
+  const label = (): string => {
+    const unit = total === 1 ? "item" : "items";
+    return `${total} ${unit}`;
+  };
+  return { total, setTotal, label };
+};

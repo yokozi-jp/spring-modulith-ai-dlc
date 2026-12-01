@@ -48,8 +48,8 @@ const rules = [
  * @param {string[]} files features/ からの相対パス（orders/pages/orders-page.tsx など）
  * @returns {string[]}
  */
-function layoutViolations(files) {
-  return files.flatMap((file) => {
+const layoutViolations = (files) =>
+  files.flatMap((file) => {
     const [, ...inFeature] = file.split("/");
     const name = inFeature.at(-1) ?? file;
     /** @type {Entry} */
@@ -63,7 +63,6 @@ function layoutViolations(files) {
     const broken = rules.find(({ applies }) => applies(entry));
     return broken ? [`${file}: ${broken.message}`] : [];
   });
-}
 
 // Hook は component のテストを通して確かめるため、検査の対象にしない（docs/frontend/test-strategy.md）。
 /** @type {Record<string, string>} */
@@ -76,17 +75,16 @@ const untestedModules = {
 };
 
 /** @param {string} root */
-function filesUnder(root) {
-  return readdirSync(root, { recursive: true, withFileTypes: true })
+const filesUnder = (root) =>
+  readdirSync(root, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) => `${entry.parentPath}/${entry.name}`.slice(root.length + 1));
-}
 
 /**
  * @param {string[]} files
  * @returns {string[]}
  */
-function modulesWithoutTest(files) {
+const modulesWithoutTest = (files) => {
   const present = new Set(files);
   return files.filter(
     (file) =>
@@ -94,7 +92,7 @@ function modulesWithoutTest(files) {
       !/\.(?:test|d)\.ts$/u.test(file) &&
       !present.has(file.replace(/\.ts$/u, ".test.ts")),
   );
-}
+};
 
 describe("module のテストファイル", () => {
   it("features/<feature>/ と lib/ の直下の module は、隣に .test.ts を持つか、例外の一覧に理由とともに載る", () => {

@@ -2,9 +2,10 @@ import { takeReturnTo } from "@frontend/api/login-return-to";
 import { Button } from "@frontend/ui/button";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
-function HomePage() {
+const HomePage = (): ReactElement => {
   const [count, setCount] = useState(0);
   const { t } = useTranslation();
 
@@ -91,9 +92,9 @@ function HomePage() {
       </div>
     </div>
   );
-}
+};
 
-function beforeLoad({ preload }: { preload: boolean }) {
+const beforeLoad = ({ preload }: { preload: boolean }): void => {
   // 先読みで戻り先を消さない。
   if (preload) {
     return;
@@ -103,7 +104,7 @@ function beforeLoad({ preload }: { preload: boolean }) {
     // oxlint-disable-next-line typescript/only-throw-error -- TanStack Router は redirect を throw で受け取る。
     throw redirect({ href: returnTo });
   }
-}
+};
 
 export const Route = createFileRoute("/_authenticated/_tenant/")({
   beforeLoad,

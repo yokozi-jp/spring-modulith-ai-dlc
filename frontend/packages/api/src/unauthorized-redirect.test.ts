@@ -4,24 +4,27 @@ const loginPath = "/oauth2/authorization/web";
 const assign = vi.fn<(url: string) => void>();
 
 // fallback の memory の値はモジュールの変数なので、テストごとに読み直した module から作る。
-async function loadRedirect() {
+const loadRedirect = async (): Promise<{
+  ApiProblemError: typeof ApiProblemError;
+  redirect: { onSuccess: () => void; onError: (error: unknown) => void };
+}> => {
   vi.resetModules();
   const { ApiProblemError } = await import("./api-error");
   const { createUnauthorizedRedirect } = await import("./unauthorized-redirect");
   return { ApiProblemError, redirect: createUnauthorizedRedirect() };
-}
+};
 
-function failStorage(): never {
+const failStorage = (): never => {
   throw new Error("storage is disabled");
-}
+};
 
-function stubThrowingSessionStorage() {
+const stubThrowingSessionStorage = (): void => {
   vi.stubGlobal("sessionStorage", {
     getItem: failStorage,
     setItem: failStorage,
     removeItem: failStorage,
   });
-}
+};
 
 describe("createUnauthorizedRedirect", () => {
   beforeEach(() => {

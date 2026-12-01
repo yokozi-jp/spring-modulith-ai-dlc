@@ -32,11 +32,11 @@ packageの`vite.config.ts`に`lint`か`fmt`があると、`vp lint`をpackageで
   `import/no-default-export`はerrorにし、default exportを読む道具のファイル（`**/*.config.ts`と`lint/*.js`）だけでoffにする。
 - **CSSの読込**：`import/no-unassigned-import`で`**/*.css`を許可する。
 - **modernな構文**：`oxc/no-async-await`、`oxc/no-optional-chaining`、`oxc/no-rest-spread-properties`をoffにする。
-- **型の明示**：`typescript/explicit-function-return-type`、`typescript/explicit-module-boundary-types`、`typescript/prefer-readonly-parameter-types`、`typescript/promise-function-async`をoffにする。
+- **型の明示**：`typescript/explicit-module-boundary-types`、`typescript/prefer-readonly-parameter-types`、`typescript/promise-function-async`をoffにする。
 - **`void`**：`no-void`を`allowAsStatement: true`にする（後述）。
 - **`undefined`**：`no-undefined`をoffにし、`x === undefined`で比較する。
 - **一律のstyle規則**：`capitalized-comments`、`max-lines-per-function`、`no-magic-numbers`、`no-ternary`、`one-var`、`sort-imports`、`sort-keys`をoffにする。
-- **関数の書き方**：`func-style`を`"declaration"`にする（後述）。
+- **関数の書き方**：`func-style`を`"expression"`にし、`react/function-component-definition`をアロー関数にし、`typescript/explicit-function-return-type`を`allowExpressions: true`で有効にする（後述）。
 - **短い識別子**：`id-length`で`t`だけを例外にする。
 - **ビルド時の定数**：`no-underscore-dangle`で`__TELEMETRY_ENABLED__`と`__TELEMETRY_APP__`だけを許可する。
 - **型のimport**：`no-duplicate-imports`を`allowSeparateTypeImports: true`にする。
@@ -148,7 +148,9 @@ cacheの書き換えの禁止は外れない。
 `apps/web/e2e/**`では、Playwright TestのAPIにvitest pluginの規則が当たるため、`vitest/consistent-test-filename`と`vitest/prefer-importing-vitest-globals`を外す。
 
 次のjsPluginの規則のうち、範囲を書いていないものはすべてのファイルに効く。
-名前が大文字で始まる関数宣言と関数式をcomponentとみなし、アロー関数は見ない。
+関数の名前は、関数宣言と名前付きの関数式では自身の名前、変数に代入したアロー関数と関数式では変数の名前とする（`as`と`satisfies`は外して見る）。
+名前が大文字で始まる関数をcomponentとみなす。
+`memo(...)`などの呼び出しに渡した無名の関数は、名前がないので見ない。
 生成の関数は`@frontend/api/endpoints/`からimportした名前で見分けるので、変数に入れてから渡したoptionsと、生成の関数を包んだ自前の関数は検出しない。
 
 - **`feature-boundaries/no-cross-feature-import`**：`apps/*/src/features/**`で、feature間のimportを禁じる（[フロントエンドアーキテクチャ](architecture.md#境界の検査)）。
@@ -157,11 +159,11 @@ cacheの書き換えの禁止は外れない。
   要素は名前だけで判定するので、別名でimportしたcomponent、変数に入れてから返す要素、条件演算子で返す要素は検出しない。
 - **`react-rules/no-effect`**：`react`の`useEffect`、`useLayoutEffect`、`useInsertionEffect`、`useEffectEvent`の、名前付きimportと再export、default importの名前（`React.useEffect`）の参照、分割代入を報告する（[Effectの禁止](routing-and-state.md#effectの禁止)）。
   自前の関数で包んだEffectは検出しない。
-- **`react-rules/no-hook-definition`**：`apps/*/src/features/**`で、custom Hookの定義（`use`で始まる関数宣言）を報告し、`features/*/hooks/**`とテストファイルだけで外す。
+- **`react-rules/no-hook-definition`**：`apps/*/src/features/**`で、custom Hookの定義（名前が`use`で始まる関数）を報告し、`features/*/hooks/**`とテストファイルだけで外す。
   テストファイルでは、`renderHook`のwrapperなどの補助のHookを書ける。
-  関数宣言だけを見て、`const useX = () => {}`は`func-style`に任せる。
-  `createFormHook`が返す`useAppForm`は関数宣言ではないので対象外である。
-- **`react-rules/hook-returns-object`**：`features/*/hooks/**`だけで、`use`で始まるexportした関数宣言がobject literal以外を返すと報告する（[featureのHook](file-roles/feature-hook.md#必須の記述)）。
+  `createFormHook`が返す`useAppForm`は関数ではなく関数を返す呼び出しの結果なので対象外である。
+- **`react-rules/hook-returns-object`**：`features/*/hooks/**`だけで、名前が`use`で始まるexportした関数がobject literal以外を返すと報告する（[featureのHook](file-roles/feature-hook.md#必須の記述)）。
+  アロー関数の式の本体は戻り値とみなす。
 - **`component-props/no-props-parameter`**：componentの最初の引数を分割代入せず、型の参照、型のliteral、交差型の注釈を付けた1つの名前で受けると報告する。
 - **`component-props/inline-props-type`**：componentの最初の引数の型に、同じファイルで宣言したinterfaceかtype aliasを使うと報告する（[featureのcomponent](file-roles/feature-component.md#必須の記述)）。
   importした型（`ErrorComponentProps`）と、`Omit`などの型の関数は許す。
@@ -172,8 +174,9 @@ cacheの書き換えの禁止は外れない。
 - **`generated-api/no-handwritten-query-key`**：`apps/*/src/**`で、`queryKey`に配列のliteralを書くと報告し、`src/api/**`だけで外す。
 - **`generated-api/no-query-fn-override`**：`apps/*/src/**`で、生成の関数の引数に`queryFn`を書くと報告し、`src/api/**`だけで外す（[ルーティング](routing-and-state.md#ルーティング)）。
 
-featureのファイルの置き場所は、Lintではなく`frontend/lint/feature-layout.test.js`が検査する。
+docsのチェックリストの「Oxlint で検査」に挙げた規則がLintの設定で有効かどうかは、`frontend/lint/docs-rule-claims.test.js`が検査する。
 この文書と他の docs が挙げる自作の規則の ID と anchor は、`frontend/lint/docs-rule-ids.test.js`が検査する。
+featureのファイルの置き場所は、Lintではなく`frontend/lint/feature-layout.test.js`が検査する。
 検査は`task fe-verify`とCIで走り、`task fe-check`では走らない。
 次の規則を、パスの一覧に対して確かめる。
 
@@ -197,26 +200,30 @@ jsPluginやoverrideの挙動を試すときも、一時ディレクトリへ設�
 
 ## Lintを通る書き方
 
-名前を付ける関数は、トップレベルでもcomponentやHookの中でも関数宣言で書く。
-その場で渡すコールバックはアロー関数で書く（`prefer-arrow-callback`）。
-関数の型注釈から引数を推論させる必要がある場合だけ、理由を付けて`func-style`を行単位で抑制し、アロー関数を変数に代入してよい。
-`allowTypeAnnotation`は使わない。
+関数はすべてアロー関数で書く。
+名前を付ける関数は、トップレベルでもcomponentやHookの中でも`const`に代入する（`func-style`の`"expression"`）。関数宣言は書かない。
+その場で渡すコールバックもアロー関数で書く（`prefer-arrow-callback`）。
+`.tsx`でジェネリックなアロー関数を書くときは、型引数の後ろにカンマを付ける（`<T,>(items: readonly T[]) => ...`）。`.ts`では`<T>`と書く。
+`const`に代入するアロー関数には、戻り値の型を書く（`typescript/explicit-function-return-type`、`allowExpressions: true`）。
+関数型の注釈を付けた変数（`const f: Formatter = (value) => ...`）と、callbackは対象外である。
+`const`に代入した関数式と、`export default`の関数宣言は、jsPluginの`function-style/arrow-only`が禁じる。オブジェクトのpropertyに渡す関数式（field groupの`render`）は対象外である。
+ドメインの振る舞いに関数型（`type OrderPolicy = (order: Order) => Decision`）があるときは、その型を変数に付けて実装する。どの関数がドメインの振る舞いかはlintで判定できないので、レビューで確かめる。
+推論された型が長すぎて書き下せないとき（TanStack Formの`form`など）だけ、理由を付けて`typescript/explicit-function-return-type`を行単位で抑制してよい。
 
 ```tsx
-function OrderRow({
+const OrderRow = ({
   order,
   onSelect,
 }: {
   order: { id: string; code: string };
   onSelect: (id: string) => void;
-}) {
-  function handleSelect() {
+}): ReactElement => {
+  const handleSelect = (): void => {
     onSelect(order.id);
-  }
+  };
   return <Button onClick={handleSelect}>{order.code}</Button>;
-}
+};
 
-// oxlint-disable-next-line func-style -- ChangeEventHandlerからeventの型を推論させる。
 const onChange: ChangeEventHandler<HTMLInputElement> = (event) => {
   setCode(event.target.value);
 };

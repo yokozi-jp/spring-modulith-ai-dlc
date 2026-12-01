@@ -179,14 +179,13 @@ const restrictedAppClasses = [
 const webStyleEntryPoint = `${import.meta.dirname}/apps/web/src/style.css`;
 
 // entryPoint の相対パスは cwd 基準で、vp run -r は package の dir で走るため解決しない。呼び出し側は設定ファイルの場所から作った絶対パスを渡す（ADR-092）。
-function tailwindRules(entryPoint: string) {
-  return Object.fromEntries(
+const tailwindRules = (entryPoint: string): Record<string, ["error", { entryPoint: string }]> =>
+  Object.fromEntries(
     tailwindRuleNames.map((name): [string, ["error", { entryPoint: string }]] => [
       `better-tailwindcss/${name}`,
       ["error", { entryPoint }],
     ]),
   );
-}
 
 // 生成物。整形と静的解析から除外する。
 const generatedFiles = ["apps/*/src/routeTree.gen.ts", "packages/api/src/generated/**"];
@@ -226,6 +225,7 @@ export default defineConfig({
       { name: "feature-boundaries", specifier: "./lint/feature-boundaries.js" },
       { name: "ui-composition", specifier: "./lint/ui-composition.js" },
       { name: "react-rules", specifier: "./lint/react-rules.js" },
+      { name: "function-style", specifier: "./lint/function-style.js" },
       { name: "generated-api", specifier: "./lint/generated-api.js" },
       { name: "component-props", specifier: "./lint/component-props.js" },
       { name: "test-queries", specifier: "./lint/test-queries.js" },
@@ -250,12 +250,16 @@ export default defineConfig({
       // settings の jsx-a11y.components で Link を a に対応づけた組。
       "jsx-a11y/anchor-is-valid": ["error", { specialLink: ["to"] }],
       "no-undefined": "off",
-      "typescript/explicit-function-return-type": "off",
+      "typescript/explicit-function-return-type": ["error", { allowExpressions: true }],
       "typescript/explicit-module-boundary-types": "off",
       "typescript/prefer-readonly-parameter-types": "off",
       "typescript/promise-function-async": "off",
       "capitalized-comments": "off",
-      "func-style": ["error", "declaration"],
+      "func-style": ["error", "expression"],
+      "react/function-component-definition": [
+        "error",
+        { namedComponents: "arrow-function", unnamedComponents: "arrow-function" },
+      ],
       "id-length": ["error", { exceptions: ["t"] }],
       "no-underscore-dangle": ["error", { allow: ["__TELEMETRY_ENABLED__", "__TELEMETRY_APP__"] }],
       "max-lines-per-function": "off",
@@ -293,6 +297,7 @@ export default defineConfig({
       "disable-reason/require-disable-reason": "error",
       "feature-boundaries/no-cross-feature-import": "error",
       "ui-composition/no-button-in-link": "error",
+      "function-style/arrow-only": "error",
       "react-rules/no-effect": "error",
       "component-props/no-props-parameter": "error",
       "component-props/boolean-prop-name": "error",

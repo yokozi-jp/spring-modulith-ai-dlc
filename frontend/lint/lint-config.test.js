@@ -15,28 +15,25 @@ const diagnostics = lintFixtureProject(".");
  * @param {string} file package の src からの相対パス
  * @param {string} [directory] file を置いた package。省略するとアプリ
  */
-function codesIn(file, directory = appDirectory) {
-  return diagnostics
+const codesIn = (file, directory = appDirectory) =>
+  diagnostics
     .filter((diagnostic) => diagnostic.filename === `${directory}/src/${file}`)
     .map((diagnostic) => diagnostic.code);
-}
 
 /**
  * @param {string} file
  * @param {string} code
  * @param {string} [directory]
  */
-function countIn(file, code, directory = appDirectory) {
-  return codesIn(file, directory).filter((found) => found === code).length;
-}
+const countIn = (file, code, directory = appDirectory) =>
+  codesIn(file, directory).filter((found) => found === code).length;
 
 /** @param {string} file */
-function canonicalMessagesOf(file) {
-  return diagnostics
+const canonicalMessagesOf = (file) =>
+  diagnostics
     .filter((diagnostic) => diagnostic.filename.endsWith(file))
     .filter((diagnostic) => diagnostic.code === "better-tailwindcss(enforce-canonical-classes)")
     .map((diagnostic) => diagnostic.message);
-}
 
 describe("fixture に適用したプロジェクトの lint 設定", () => {
   describe("feature 間の境界", () => {
@@ -270,6 +267,21 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
       ).toBe(1);
     });
 
+    it("関数式と export default の関数宣言の custom Hook の定義を禁止する", () => {
+      expect(
+        countIn("features/order/hook-function-expression.tsx", "react-rules(no-hook-definition)"),
+      ).toBe(1);
+      expect(
+        countIn("features/order/hook-default-export.tsx", "react-rules(no-hook-definition)"),
+      ).toBe(1);
+    });
+
+    it("関数を返す呼び出しの結果と、use で始まらない名前を許可する", () => {
+      expect(countIn("features/order/hook-from-call.ts", "react-rules(no-hook-definition)")).toBe(
+        0,
+      );
+    });
+
     it("hooks/ の中の custom Hook の定義を許可する", () => {
       expect(codesIn("features/order/hooks/use-order-draft.ts")).toStrictEqual([]);
     });
@@ -282,7 +294,7 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
       expect(codesIn("features/order/effect-clean.tsx")).toStrictEqual([]);
     });
 
-    it("feature の Hook が useState の組、生成の Hook の結果、配列、primitive を返すのを禁止する", () => {
+    it("feature の Hook が useState の組、生成の Hook の結果、配列、primitive を返すのを、式を本体にしたアロー関数でも禁止する", () => {
       for (const hook of [
         "use-order-state",
         "use-order-query",
@@ -295,15 +307,16 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
       }
     });
 
-    it("feature の Hook の値のない return を許可する", () => {
+    it("feature の Hook の値のない return と、object literal を式の本体にしたアロー関数を許可する", () => {
       expect(codesIn("features/order/hooks/use-order-title.ts")).toStrictEqual([]);
+      expect(codesIn("features/order/hooks/use-order-summary.ts")).toStrictEqual([]);
     });
 
     describe("component の props", () => {
-      it("component の props を分割代入せずに 1 つの引数で受けるのを禁止する", () => {
+      it("component の props を分割代入せずに 1 つの引数で受けるのを、アロー関数、as で包んだアロー関数、関数式で禁止する", () => {
         expect(
           countIn("features/order/props-parameter.tsx", "component-props(no-props-parameter)"),
-        ).toBe(3);
+        ).toBe(4);
       });
 
       it("分割代入した props と、keyword 型の引数と、小文字で始まる関数の引数を許可する", () => {
@@ -537,12 +550,30 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
     });
 
     describe("関数の定義", () => {
-      it("変数に代入した arrow function と関数式を禁止する", () => {
-        expect(countIn("lib/arrow-function.ts", "eslint(func-style)")).toBe(2);
+      it("関数宣言を禁止する", () => {
+        expect(countIn("lib/function-declaration.ts", "eslint(func-style)")).toBe(1);
       });
 
-      it("型注釈を付けた関数式を禁止する", () => {
-        expect(countIn("lib/typed-function-expression.ts", "eslint(func-style)")).toBe(1);
+      it("変数に代入した関数式と export default の関数宣言を禁止する", () => {
+        expect(countIn("lib/arrow-function.ts", "function-style(arrow-only)")).toBe(1);
+        expect(
+          countIn("features/order/hook-default-export.tsx", "function-style(arrow-only)"),
+        ).toBe(1);
+      });
+
+      it("component の関数式を禁止する", () => {
+        expect(
+          countIn(
+            "features/order/component-function-expression.tsx",
+            "react(function-component-definition)",
+          ),
+        ).toBe(1);
+      });
+
+      it("戻り値の型がない arrow function と関数式を禁止する", () => {
+        expect(countIn("lib/arrow-function.ts", "typescript(explicit-function-return-type)")).toBe(
+          2,
+        );
       });
 
       it("型注釈を付けた arrow function と、callback の arrow function を許可する", () => {

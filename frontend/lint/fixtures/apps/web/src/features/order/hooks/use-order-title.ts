@@ -1,6 +1,6 @@
-export function useOrderTitle(title: string | undefined) {
+export const useOrderTitle = (title: string | undefined): void => {
   if (title === undefined) {
     return;
   }
   document.title = title;
-}
+};

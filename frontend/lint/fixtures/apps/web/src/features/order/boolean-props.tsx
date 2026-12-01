@@ -1,16 +1,16 @@
+import type { ReactElement } from "react";
+
 interface FlagProps {
   open: boolean;
   isOpen: boolean;
 }
 
-export function Flag({ open, isOpen }: FlagProps) {
-  return <p>{String(open && isOpen)}</p>;
-}
+export const Flag = ({ open, isOpen }: FlagProps): ReactElement => <p>{String(open && isOpen)}</p>;
 
-export function Toggle({
+export const Toggle = ({
   pending,
   canEdit,
   label,
-}: { pending: boolean; canEdit?: boolean; label: string } & { selected?: boolean | undefined }) {
-  return <p>{String(pending && canEdit === true) + label}</p>;
-}
+}: { pending: boolean; canEdit?: boolean; label: string } & {
+  selected?: boolean | undefined;
+}): ReactElement => <p>{String(pending && canEdit === true) + label}</p>;

@@ -1,7 +1,3 @@
-export function Percent(ratio: number) {
-  return ratio * 100;
-}
+export const Percent = (ratio: number): number => ratio * 100;
 
-export function amountOf(total: { amount: number }) {
-  return total.amount;
-}
+export const amountOf = (total: { amount: number }): number => total.amount;

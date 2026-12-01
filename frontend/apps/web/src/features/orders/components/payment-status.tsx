@@ -3,6 +3,7 @@ import type { PaymentSummaryResponse } from "@frontend/api/models";
 import { Button } from "@frontend/ui/button";
 import type { TFunction } from "i18next";
 import { useState } from "react";
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 // 確定の後、Listener が決済記録を作るまで読み直す間隔と期間。
@@ -12,7 +13,7 @@ const PAYMENT_POLL_WINDOW_MS = 15_000;
 
 // 決済記録の結果（ADR-072）。拒否と契約の不備は再投入を待たないため、処理中の文言と分ける。
 // 知らない状態は決済済みと見なさず、不明として出す。
-function resultMessage(t: TFunction, payment: PaymentSummaryResponse): string {
+const resultMessage = (t: TFunction, payment: PaymentSummaryResponse): string => {
   if (payment.status === "PAID") {
     return t("orders.payment.paid");
   }
@@ -23,9 +24,9 @@ function resultMessage(t: TFunction, payment: PaymentSummaryResponse): string {
     return t("orders.payment.failed");
   }
   return t("orders.payment.unknown");
-}
+};
 
-function paymentMessage(
+const paymentMessage = (
   t: TFunction,
   state: {
     isPending: boolean;
@@ -34,7 +35,7 @@ function paymentMessage(
     orderStatus: string | undefined;
     awaiting: boolean;
   },
-): string {
+): string => {
   if (state.isPending) {
     return t("orders.payment.loading");
   }
@@ -50,47 +51,46 @@ function paymentMessage(
   return state.orderStatus === "CONFIRMED"
     ? t("orders.payment.notYet")
     : t("orders.payment.notApplicable");
-}
+};
 
 // 金額と時刻は live region の外に置き、読み上げは状態の文言の変化で伝える。
 // 時刻は請求の結果を記録した時刻で、意味は状態の文言が決める。
-function paymentDetails(t: TFunction, language: string, payment: PaymentSummaryResponse) {
-  return (
-    <dl className="grid max-w-md grid-cols-2 gap-x-4 gap-y-2">
-      <dt className="text-muted-foreground">{t("orders.payment.chargedAmount")}</dt>
-      <dd>{t("orders.amount", { value: payment.amount })}</dd>
-      <dt className="text-muted-foreground">{t("orders.payment.recordedAt")}</dt>
-      <dd>
-        {/* タイムゾーンは指定せず、ブラウザの既定で表示する（ADR-047）。 */}
-        <time dateTime={payment.recordedAt}>
-          {Temporal.Instant.from(payment.recordedAt).toLocaleString(language, {
-            dateStyle: "medium",
-            timeStyle: "medium",
-          })}
-        </time>
-      </dd>
-    </dl>
-  );
-}
+const paymentDetails = (
+  t: TFunction,
+  language: string,
+  payment: PaymentSummaryResponse,
+): ReactElement => (
+  <dl className="grid max-w-md grid-cols-2 gap-x-4 gap-y-2">
+    <dt className="text-muted-foreground">{t("orders.payment.chargedAmount")}</dt>
+    <dd>{t("orders.amount", { value: payment.amount })}</dd>
+    <dt className="text-muted-foreground">{t("orders.payment.recordedAt")}</dt>
+    <dd>
+      {/* タイムゾーンは指定せず、ブラウザの既定で表示する（ADR-047）。 */}
+      <time dateTime={payment.recordedAt}>
+        {Temporal.Instant.from(payment.recordedAt).toLocaleString(language, {
+          dateStyle: "medium",
+          timeStyle: "medium",
+        })}
+      </time>
+    </dd>
+  </dl>
+);
 
 // 注文の詳細とは別に決済の参照を suspense なしで読み、失敗しても注文の表示と操作を残す。
 // 確定した注文に決済記録がない間は、mount から上限の期間だけ読み直す。期間の起点は、親が key で作り直すか、ボタンで戻す。
-export function PaymentStatus({
+export const PaymentStatus = ({
   orderId,
   orderStatus,
 }: {
   orderId: string;
   orderStatus: string | undefined;
-}) {
+}): ReactElement => {
   const { t, i18n } = useTranslation();
   const [pollingSince, setPollingSince] = useState(() => Date.now());
-  function awaitingResult(items: readonly PaymentSummaryResponse[], updatedAt: number) {
-    return (
-      orderStatus === "CONFIRMED" &&
-      items.length === 0 &&
-      updatedAt - pollingSince < PAYMENT_POLL_WINDOW_MS
-    );
-  }
+  const awaitingResult = (items: readonly PaymentSummaryResponse[], updatedAt: number): boolean =>
+    orderStatus === "CONFIRMED" &&
+    items.length === 0 &&
+    updatedAt - pollingSince < PAYMENT_POLL_WINDOW_MS;
   // 再試行しない。mutation の後の全 query の無効化はこの query の再取得も待つため、
   // 5xx の再試行の待ちの間、確定や明細の変更が「送信しています」のまま残る。
   // 失敗したら読み直しをやめ、ボタンで読み直させる。
@@ -140,4 +140,4 @@ export function PaymentStatus({
       ) : undefined}
     </section>
   );
-}
+};

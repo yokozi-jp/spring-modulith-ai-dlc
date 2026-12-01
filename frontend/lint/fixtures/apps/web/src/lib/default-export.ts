@@ -1,3 +1,3 @@
-export default function total() {
-  return 1;
-}
+const total = (): number => 1;
+
+export default total;

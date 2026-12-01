@@ -30,33 +30,31 @@ test.use({ storageState: { cookies: [], origins: [] } });
 const endSessionEndpoint = `${idpOrigin}/realms/spring-modulith/protocol/openid-connect/logout?`;
 
 // hidden input は role を持たないため、規約の例外として locator で取る。
-function csrfInput(page: Page): Locator {
-  return page.locator('input[name="_csrf"]');
-}
+const csrfInput = (page: Page): Locator => page.locator('input[name="_csrf"]');
 
 // ログアウトの前の __Host-APP_SESSION を送り直すため、browser の Cookie を共有しない request で確かめる。
-async function replayedApiStatus(request: APIRequestContext, session: string): Promise<number> {
+const replayedApiStatus = async (request: APIRequestContext, session: string): Promise<number> => {
   const response = await request.get("/api/missing", {
     headers: { Cookie: `${sessionCookieName}=${session}` },
   });
   return response.status();
-}
+};
 
-async function expectApplicationSessionEnded(
+const expectApplicationSessionEnded = async (
   context: BrowserContext,
   request: APIRequestContext,
   oldSession: string,
-): Promise<void> {
+): Promise<void> => {
   // ログアウトの応答は __Host-APP_SESSION を消す。
   const cookies = await context.cookies();
   expect(cookies.map(({ name }) => name)).not.toContain(sessionCookieName);
   // ログアウト前の __Host-APP_SESSION を送り直しても、サーバ側のセッションが消えていれば 401 になる。
   expect(await replayedApiStatus(request, oldSession)).toBe(401);
-}
+};
 
 // 改変したフォームで送ると 403 になり、ログアウトせずに認証済みのまま残ることを確かめる。
 // 改変が送信に届いたことを呼び出し側で確かめられるよう、送った _csrf の値を返す。
-async function expectLogoutRejected(page: Page): Promise<string | null> {
+const expectLogoutRejected = async (page: Page): Promise<string | null> => {
   const logoutResponse = page.waitForResponse(
     (response) =>
       response.request().method() === "POST" && new URL(response.url()).pathname === "/logout",
@@ -71,20 +69,20 @@ async function expectLogoutRejected(page: Page): Promise<string | null> {
   await page.goto("/");
   await expectAuthenticatedHome(page);
   return submittedToken;
-}
+};
 
 // 再読み込みしても同じ session のまま、URL の query と fragment を送らないことを確かめる。
-async function reloadWithSecretUrl(page: Page): Promise<void> {
+const reloadWithSecretUrl = async (page: Page): Promise<void> => {
   await page.goto("/?token=secret-query#secret-fragment");
   await expect(homeHeading(page)).toBeVisible();
-}
+};
 
 // ログアウトの後の画面遷移が、前と違う session ID を持つことを確かめて返す。
-async function logOutToNewSession(
+const logOutToNewSession = async (
   page: Page,
   payloads: string[],
   oldSession: string,
-): Promise<string> {
+): Promise<string> => {
   await logoutButton(page).click();
   await expectLoggedOutPage(page);
   await waitForTelemetry(payloads, '"toView":"/logged-out"');
@@ -93,16 +91,16 @@ async function logOutToNewSession(
   );
   expect(newSession).not.toBe(oldSession);
   return newSession;
-}
+};
 
 // もう一度ログインし、その前に届いていた payload の数を返す。
-async function logInAgain(page: Page, payloads: string[]): Promise<number> {
+const logInAgain = async (page: Page, payloads: string[]): Promise<number> => {
   const startIndex = payloads.length;
   await page.getByRole("link", { name: "もう一度ログイン" }).click();
   await signInAndChooseTenant(page);
   await expectAuthenticatedHome(page);
   return startIndex;
-}
+};
 
 let cspMessages: string[] = [];
 
