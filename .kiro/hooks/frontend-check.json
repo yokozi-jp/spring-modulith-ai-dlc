@@ -1,0 +1,36 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "frontend-check-record",
+      "trigger": "PostFileSave",
+      "description": "Records the git root of each file the agent writes under frontend/, so that the Stop hook frontend-check also checks the worktree the session writes to. Prints nothing. Fail-open.",
+      "matcher": "(^|/)frontend/",
+      "action": {
+        "type": "command",
+        "command": "bash .kiro/hooks/frontend-check.sh"
+      },
+      "timeout": 5
+    },
+    {
+      "name": "frontend-check",
+      "trigger": "Stop",
+      "description": "When the agent ends its turn, runs `vp lint` (no --fix) on the changed frontend files, and the lint-config and feature-layout tests when the lint config or the feature layout changed, and keeps the agent working with the failures. Kiro runs it once per prompt. Fail-open.",
+      "action": {
+        "type": "command",
+        "command": "bash .kiro/hooks/frontend-check.sh"
+      },
+      "timeout": 240
+    },
+    {
+      "name": "frontend-check-subagent",
+      "trigger": "SubagentStop",
+      "description": "The same check as frontend-check when a subagent ends, on the files that the subagent's session changed. Kiro runs it once per subagent prompt. Fail-open.",
+      "action": {
+        "type": "command",
+        "command": "bash .kiro/hooks/frontend-check.sh"
+      },
+      "timeout": 240
+    }
+  ]
+}
