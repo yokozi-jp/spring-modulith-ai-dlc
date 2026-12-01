@@ -2,10 +2,11 @@ name: Mutation Testing ☕
 
 on:
   workflow_dispatch:
-  # 全体の実行は 1 回が約 2 時間かかるため、main への push ごとではなく週 1 回にする（ADR-076）。
+  # 全体の実行は 1 回が約 140 分かかるため、main への push ごとではなく週 1 回にする（ADR-076）。
+  # 毎時 0 分は GitHub の負荷が高く、遅れや取りこぼしがあるので、分をずらす。
   schedule:
-    - cron: "0 3 * * 0"
-  # 必須チェックにしないため、PR では Backend CI の push と同じ path filter で起動を絞る（ADR-076）。
+    - cron: "23 3 * * 0"
+  # 必須チェックにしないため、PR では Backend CI の path filter から PIT に関係しないものを除いた一覧で起動を絞る（ADR-076）。
   pull_request:
     branches: ["**"]
     paths:
@@ -35,8 +36,8 @@ jobs:
   mutation:
     name: Mutation Testing ☕
     runs-on: ubuntu-latest
-    # PR は差分のクラスとそのパッケージのテストに絞るため 60 分、全体を変異させる schedule と手動実行は 180 分を上限にする。
-    timeout-minutes: ${{ github.event_name == 'pull_request' && 60 || 180 }}
+    # PR は差分のクラスとそのパッケージのテストに絞るため 60 分、全体の実行は 240 分を上限にする。全体の実行は変異の数に比例して伸び、週 1 回なので 1 回の取り消しが基準値の 1 週間の欠けになる。
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 60 || 240 }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -68,7 +69,7 @@ jobs:
           restore-keys: |
             gradle-${{ runner.os }}-test-
 
-      # PR では base との差分のクラスだけを、そのパッケージのテストで変異させ、schedule と手動実行では全体を変異させる。
+      # PR では base との差分のクラスだけを、そのパッケージのテストで変異させ、PR 以外では全体を変異させる。
       # 対象の求め方は Taskfile の be-mutation-test にある。
       - name: Run mutation tests
         env:
@@ -82,4 +83,5 @@ jobs:
           name: pitest-report
           path: backend/build/reports/pitest/
           if-no-files-found: ignore
-          retention-days: 14
+          # 全体の実行のレポートは基準値として比べるので、PR より長く残す。
+          retention-days: ${{ github.event_name == 'pull_request' && 14 || 90 }}
