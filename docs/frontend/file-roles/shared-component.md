@@ -224,7 +224,7 @@ jsdom の component test で、role と label から要素を探し、利用者�
 - [ ] 文言を JSX に直接書かず、`t` で catalog から出す。［JSX の子は Oxlint で検査：react/jsx-no-literals。属性の文言は自分で点検］
 - [ ] `error.message` と `detail` を表示しない。［自分で点検］
 - [ ] backend の `title` は独立した要素に出し、catalog の文言と連結しない。［自分で点検］
-- [ ] 状態の変化を読み上げる領域を `<output>` にする。［Oxlint で検査：jsx-a11y/prefer-tag-over-role（`role="status"` を書いた場合だけ。領域の要否は自分で点検）］
+- [ ] 状態の変化を読み上げる領域を `<output>` にする。［自分で点検］
 - [ ] 通知の `<output>` を、通知がない間も描画する。［自分で点検］
 - [ ] button の見た目の link を `buttonVariants` で書く。［Oxlint で検査：ui-composition/no-button-in-link］
 - [ ] `@frontend/ui` の部品の見た目の class を `className` で上書きしない。［Oxlint で検査：shadcn/no-restyle］

@@ -144,6 +144,7 @@ featureのcustom Hookの定義（`use`で始まる名前の関数宣言と、そ
 変数宣言は初期値が関数のものだけを見る（`as`と`satisfies`は外して見る）。`createFormHook`が返す`useAppForm`は関数ではなく関数を返す呼び出しの結果なので対象外である。
 `features/`の外には効かない。
 
+docsのチェックリストの「Oxlint で検査」に挙げた規則がLintの設定で有効かどうかは、`frontend/lint/docs-rule-claims.test.js`が検査する。
 featureのファイルの置き場所は、Lintではなく`frontend/lint/feature-layout.test.js`が検査する。
 検査は`task fe-verify`とCIで走り、`task fe-check`では走らない。
 次の規則を、パスの一覧に対して確かめる。
