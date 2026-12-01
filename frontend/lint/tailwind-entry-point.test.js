@@ -19,7 +19,7 @@ describe("package の Tailwind CSS の entry point", () => {
       expect(messages).toHaveLength(1);
       expect(messages[0]).toContain('simplified to "bg-primary"');
     },
-    // vp lint を別プロセスで起動する時間が、既定の 5 秒を超える。lint-project.js の打ち切りと同じ 60 秒にする。
-    60_000,
+    // vp lint を別プロセスで起動する時間が、既定の 5 秒を超える。lint-project.js の打ち切り（180 秒）より長くする。
+    200_000,
   );
 });

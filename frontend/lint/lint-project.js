@@ -82,7 +82,7 @@ function linkDependencies(directory) {
  */
 function runLint(directory, cwd, targets) {
   // vp lint をプロセスとして起動しプロジェクトの設定と plugin を読み込むため、所要時間は CPU の空きに比例する。
-  // local-security.test.js と同じく、ハング検出として十分な 60 秒で打ち切る。
+  // 負荷の高い開発機で 60 秒を超えることがあるため、ハング検出として 180 秒で打ち切る。
   /** @type {{ error?: Error, status: number | null, stderr: string, stdout: string }} */
   const { error, status, stderr, stdout } = spawnSync(
     "vp",
@@ -93,7 +93,7 @@ function runLint(directory, cwd, targets) {
       // 複製先に version.txt はない。シェルで有効にしていても、アプリの設定には無効を読ませる。
       // better-tailwindcss は class の照会を worker に任せ、30 秒で打ち切る。負荷が高いと、打ち切られた規則は診断を出さずに通る。
       env: { ...process.env, FRONTEND_OTEL_ENABLED: "false", SYNCKIT_TIMEOUT: "60000" },
-      timeout: 60_000,
+      timeout: 180_000,
     },
   );
   if (error) {
