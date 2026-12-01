@@ -173,6 +173,7 @@ cacheの書き換えの禁止は外れない。
 - **`generated-api/no-query-fn-override`**：`apps/*/src/**`で、生成の関数の引数に`queryFn`を書くと報告し、`src/api/**`だけで外す（[ルーティング](routing-and-state.md#ルーティング)）。
 
 featureのファイルの置き場所は、Lintではなく`frontend/lint/feature-layout.test.js`が検査する。
+この文書と他の docs が挙げる自作の規則の ID と anchor は、`frontend/lint/docs-rule-ids.test.js`が検査する。
 検査は`task fe-verify`とCIで走り、`task fe-check`では走らない。
 次の規則を、パスの一覧に対して確かめる。
 
