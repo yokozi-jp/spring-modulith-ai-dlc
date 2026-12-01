@@ -233,7 +233,7 @@ Docker Compose の操作（サービスの起動、停止、状態確認、Keycl
 - バックエンド変更時は push 前に `task verify`（静的解析、OpenAPI 契約検査と、使い捨てDBでのマイグレーション検証とテスト、CI と同じ内容）を実行します。
 - 入力範囲が広い契約にはQuickTheoriesによるプロパティベーステストを使い、通常のテストと一緒に実行します。
 - テストの検出力を確認するときは `task mutation-test` でPITを実行しますが、実行コストが高いため `task verify` には含めません。
-  CIでは必須でないMutation TestingのワークフローがPRの差分のクラスと、mainへのpushで全体を変異させます。
+  CIでは必須でないMutation TestingのワークフローがPRの差分のクラスと、週1回のscheduleで全体を変異させます。
 
 ### フロントエンド
 
