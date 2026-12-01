@@ -10,6 +10,10 @@ describe("snapshot の matcher", () => {
     await expect(Promise.resolve(1)).resolves.toMatchSnapshot();
     await expect(Promise.reject(new Error("x"))).rejects.toThrowErrorMatchingInlineSnapshot();
     expect(1).not.toMatchSnapshot();
+    await expect(Promise.resolve(1)).resolves.not.toMatchSnapshot();
+    await expect(Promise.reject(new Error("x"))).rejects.not.toMatchInlineSnapshot();
+    expect.soft(1).toMatchSnapshot();
+    expect.soft(1).not.toMatchInlineSnapshot();
   });
 
   it("値を直接比べる", () => {

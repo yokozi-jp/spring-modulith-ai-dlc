@@ -73,11 +73,14 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
       expect(codesIn("features/order/module-react.test.ts")).toStrictEqual([]);
     });
 
-    it("form.ts と queries.ts は TanStack の react-* を使えるが、React 本体は禁止する", () => {
+    it("form.ts は TanStack の react-* を使えるが、React 本体は禁止する", () => {
       expect(codesIn("features/order/form.ts")).toStrictEqual([]);
-      expect(codesIn("features/order/queries.ts")).toStrictEqual([]);
       expect(countIn("features/customer/form.ts", "eslint(no-restricted-imports)")).toBe(1);
-      expect(codesIn("features/customer/queries.ts")).toStrictEqual([]);
+    });
+
+    // query は生成の Hook から読み、queries.ts は作らない（ADR-144）。queryOptions に渡した queryFn は、生成の関数ではないので no-query-fn-override の対象外である。
+    it("queries.ts からも TanStack の react-* の import を禁止する", () => {
+      expect(codesIn("features/order/queries.ts")).toStrictEqual(["eslint(no-restricted-imports)"]);
     });
 
     // 実物のアプリが 1 つの間は、apps/web の設定を複製した fixture のアプリで、規則が apps/* に効くことを確かめる。
@@ -279,18 +282,27 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
       expect(codesIn("features/order/effect-clean.tsx")).toStrictEqual([]);
     });
 
-    it("feature の Hook が useState の組、生成の Hook の結果、配列を返すのを禁止する", () => {
-      for (const hook of ["use-order-state", "use-order-query", "use-order-tuple"]) {
+    it("feature の Hook が useState の組、生成の Hook の結果、配列、primitive を返すのを禁止する", () => {
+      for (const hook of [
+        "use-order-state",
+        "use-order-query",
+        "use-order-tuple",
+        "use-order-count",
+      ]) {
         expect(countIn(`features/order/hooks/${hook}.ts`, "react-rules(hook-returns-object)")).toBe(
           1,
         );
       }
     });
 
+    it("feature の Hook の値のない return を許可する", () => {
+      expect(codesIn("features/order/hooks/use-order-title.ts")).toStrictEqual([]);
+    });
+
     describe("component の props", () => {
       it("component の props を分割代入せずに 1 つの引数で受けるのを禁止する", () => {
         expect(
-          countIn("features/order/props-parameter.tsx", "react-rules(no-props-parameter)"),
+          countIn("features/order/props-parameter.tsx", "component-props(no-props-parameter)"),
         ).toBe(3);
       });
 
@@ -300,17 +312,23 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
       });
 
       it("is、has、can、should で始まらない boolean の props を禁止する", () => {
-        expect(countIn("features/order/boolean-props.tsx", "react-rules(boolean-prop-name)")).toBe(
-          3,
-        );
+        expect(
+          countIn("features/order/boolean-props.tsx", "component-props(boolean-prop-name)"),
+        ).toBe(3);
       });
 
       it("is、has、can、should で始まる boolean の props と、boolean 以外を含む union を許可する", () => {
         expect(codesIn("features/order/boolean-props-clean.tsx")).toStrictEqual([]);
       });
 
+      it("shadcn から取り込む @frontend/ui の部品では、is などで始まらない boolean の props を許可する", () => {
+        expect(codesIn("dialog-props.tsx", uiDirectory)).toStrictEqual([]);
+      });
+
       it("同じファイルで宣言した interface と type を props の型に使うのを禁止する", () => {
-        expect(countIn("features/order/props-type.tsx", "react-rules(inline-props-type)")).toBe(2);
+        expect(countIn("features/order/props-type.tsx", "component-props(inline-props-type)")).toBe(
+          2,
+        );
       });
 
       it("引数に書いた型の literal と、import した型と、Omit などの型の関数を許可する", () => {
@@ -352,20 +370,29 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
       expect(codesIn("api/cache-write.ts")).toStrictEqual([]);
     });
 
-    it("配列で書いた queryKey と、生成の Hook に渡した queryFn を禁止し、生成の queryKey を許可する", () => {
+    it("配列で書いた queryKey を禁止し、生成の queryKey を許可する", () => {
       expect(
         countIn(
           "features/order/hooks/use-query-overrides.ts",
-          "react-rules(no-handwritten-query-key)",
+          "generated-api(no-handwritten-query-key)",
         ),
-      ).toBe(3);
+      ).toBe(2);
+    });
+
+    it("生成の Hook に渡した queryFn を禁止する", () => {
+      expect(
+        countIn(
+          "features/order/hooks/use-query-overrides.ts",
+          "generated-api(no-query-fn-override)",
+        ),
+      ).toBe(1);
     });
 
     it("生成の Hook の mutation の option の onSuccess、onError、onSettled を禁止し、retry と mutate に渡す callback を許可する", () => {
       expect(
         countIn(
           "features/order/hooks/use-mutation-callbacks.ts",
-          "react-rules(no-mutation-callbacks-in-options)",
+          "generated-api(no-mutation-callbacks-in-options)",
         ),
       ).toBe(3);
     });
@@ -447,12 +474,12 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
       });
 
       it("data-testid の属性と、*ByTestId の query を禁止する", () => {
-        expect(countIn("features/order/test-id.test.tsx", "react-rules(no-test-id)")).toBe(3);
+        expect(countIn("features/order/test-id.test.tsx", "test-queries(no-test-id)")).toBe(3);
       });
 
-      it("not、resolves、rejects の付いた形を含めて snapshot の matcher を禁止する", () => {
+      it("soft、not、resolves、rejects の付いた形を含めて snapshot の matcher を禁止する", () => {
         expect(countIn("features/order/snapshot.test.ts", "vitest(no-restricted-matchers)")).toBe(
-          8,
+          12,
         );
       });
     });

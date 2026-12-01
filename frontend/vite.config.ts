@@ -22,16 +22,19 @@ const waitMessage =
   "Use findBy or waitFor from Testing Library, expect.poll, or createGate from src/testing/gate.ts.";
 const snapshotMessage =
   "Assert the value the user sees with toStrictEqual, toHaveTextContent or toHaveAccessibleName instead of a snapshot.";
-// 規則は expect の chain 全体と一致させるため、not、resolves、rejects の付いた形も並べる。
+// 規則は expect の chain 全体と一致させるため、soft、not、resolves、rejects の付いた形も並べる。expect.soft(x) の chain は soft. で始まる。
+const snapshotModifiers = ["", "not.", "resolves.", "rejects.", "resolves.not.", "rejects.not."];
 const snapshotMatchers = Object.fromEntries(
-  ["", "not.", "resolves.", "rejects."].flatMap((modifier) =>
-    [
-      "toMatchSnapshot",
-      "toMatchInlineSnapshot",
-      "toThrowErrorMatchingSnapshot",
-      "toThrowErrorMatchingInlineSnapshot",
-      "toMatchFileSnapshot",
-    ].map((matcher) => [`${modifier}${matcher}`, snapshotMessage]),
+  ["", "soft."].flatMap((soft) =>
+    snapshotModifiers.flatMap((modifier) =>
+      [
+        "toMatchSnapshot",
+        "toMatchInlineSnapshot",
+        "toThrowErrorMatchingSnapshot",
+        "toThrowErrorMatchingInlineSnapshot",
+        "toMatchFileSnapshot",
+      ].map((matcher) => [`${soft}${modifier}${matcher}`, snapshotMessage]),
+    ),
   ),
 );
 const networkGlobals = ["fetch", "XMLHttpRequest"].map((name) => ({ name, message: apiMessage }));
@@ -142,13 +145,9 @@ const telemetrySdkImports = {
   message: "Call the telemetry SDK only through src/lib/telemetry.ts (ADR-068).",
 };
 
-const featurePatterns = [
-  featureImports,
-  ...dataAccessImports,
-  baseUiImports,
-  testOnlyImports,
-  telemetrySdkImports,
-];
+// apps/*/src の層が共通に持つ禁止。層ごとの override は、これに層の禁止を足す。
+const appBaseImports = [...dataAccessImports, baseUiImports, testOnlyImports, telemetrySdkImports];
+const featurePatterns = [featureImports, ...appBaseImports];
 
 // better-tailwindcss の規則。entryPoint を option で渡すため、規則の一覧をここに持つ。
 const tailwindRuleNames = [
@@ -176,6 +175,8 @@ const restrictedAppClasses = [
       "Show the loading state with text in an <output> (RoutePending) instead of animate-pulse.",
   },
 ];
+
+const webStyleEntryPoint = `${import.meta.dirname}/apps/web/src/style.css`;
 
 // entryPoint の相対パスは cwd 基準で、vp run -r は package の dir で走るため解決しない。呼び出し側は設定ファイルの場所から作った絶対パスを渡す（ADR-092）。
 function tailwindRules(entryPoint: string) {
@@ -225,6 +226,9 @@ export default defineConfig({
       { name: "feature-boundaries", specifier: "./lint/feature-boundaries.js" },
       { name: "ui-composition", specifier: "./lint/ui-composition.js" },
       { name: "react-rules", specifier: "./lint/react-rules.js" },
+      { name: "generated-api", specifier: "./lint/generated-api.js" },
+      { name: "component-props", specifier: "./lint/component-props.js" },
+      { name: "test-queries", specifier: "./lint/test-queries.js" },
       { name: "testing-library", specifier: "eslint-plugin-testing-library" },
     ],
     rules: {
@@ -290,11 +294,11 @@ export default defineConfig({
       "feature-boundaries/no-cross-feature-import": "error",
       "ui-composition/no-button-in-link": "error",
       "react-rules/no-effect": "error",
-      "react-rules/no-props-parameter": "error",
-      "react-rules/no-mutation-callbacks-in-options": "error",
-      "react-rules/boolean-prop-name": "error",
-      "react-rules/no-test-id": "error",
-      "react-rules/inline-props-type": "error",
+      "component-props/no-props-parameter": "error",
+      "component-props/boolean-prop-name": "error",
+      "component-props/inline-props-type": "error",
+      "generated-api/no-mutation-callbacks-in-options": "error",
+      "test-queries/no-test-id": "error",
       // nursery の規則はカテゴリ指定で有効にならないため、個別に有効にする。
       "no-unreachable-loop": "error",
       // テスト名は日本語で書く。describe だけは、空白を含まない 1 語のコードの名前も許す（docs/frontend/testing.md）。
@@ -325,13 +329,10 @@ export default defineConfig({
       {
         files: ["apps/web/**"],
         rules: {
-          ...tailwindRules(`${import.meta.dirname}/apps/web/src/style.css`),
+          ...tailwindRules(webStyleEntryPoint),
           "better-tailwindcss/no-restricted-classes": [
             "error",
-            {
-              entryPoint: `${import.meta.dirname}/apps/web/src/style.css`,
-              restrict: restrictedAppClasses,
-            },
+            { entryPoint: webStyleEntryPoint, restrict: restrictedAppClasses },
           ],
         },
       },
@@ -377,19 +378,15 @@ export default defineConfig({
       {
         files: ["apps/*/src/**"],
         rules: {
-          "no-restricted-imports": [
-            "error",
-            {
-              patterns: [...dataAccessImports, baseUiImports, testOnlyImports, telemetrySdkImports],
-            },
-          ],
+          "no-restricted-imports": ["error", { patterns: appBaseImports }],
           "no-restricted-properties": [
             "error",
             ...htmlSinkProperties,
             ...networkProperties,
             ...cacheWriteProperties,
           ],
-          "react-rules/no-handwritten-query-key": "error",
+          "generated-api/no-handwritten-query-key": "error",
+          "generated-api/no-query-fn-override": "error",
         },
       },
       {
@@ -402,24 +399,14 @@ export default defineConfig({
             },
           ],
           "no-restricted-properties": ["error", ...htmlSinkProperties, ...networkProperties],
-          "react-rules/no-handwritten-query-key": "off",
+          "generated-api/no-handwritten-query-key": "off",
+          "generated-api/no-query-fn-override": "off",
         },
       },
       {
         files: ["apps/*/src/i18n/**"],
         rules: {
-          "no-restricted-imports": [
-            "error",
-            {
-              patterns: [
-                sharedLayerImports,
-                ...dataAccessImports,
-                baseUiImports,
-                testOnlyImports,
-                telemetrySdkImports,
-              ],
-            },
-          ],
+          "no-restricted-imports": ["error", { patterns: [sharedLayerImports, ...appBaseImports] }],
         },
       },
       {
@@ -443,18 +430,7 @@ export default defineConfig({
       {
         files: ["apps/*/src/lib/**"],
         rules: {
-          "no-restricted-imports": [
-            "error",
-            {
-              patterns: [
-                libLayerImports,
-                ...dataAccessImports,
-                baseUiImports,
-                testOnlyImports,
-                telemetrySdkImports,
-              ],
-            },
-          ],
+          "no-restricted-imports": ["error", { patterns: [libLayerImports, ...appBaseImports] }],
         },
       },
       // テレメトリの SDK を呼ぶ唯一のファイル（ADR-068）。
@@ -493,9 +469,9 @@ export default defineConfig({
           ],
         },
       },
-      // form.ts は @tanstack/react-form、queries.ts は @tanstack/react-query を使う。React 本体と画面、component、Hook には依存しない。
+      // form.ts は @tanstack/react-form を使う。React 本体と画面、component、Hook には依存しない。query は生成の Hook から読み、queries.ts は作らない（ADR-144）。
       {
-        files: ["apps/*/src/features/*/{form,queries}.ts"],
+        files: ["apps/*/src/features/*/form.ts"],
         rules: {
           "no-restricted-imports": [
             "error",
@@ -513,6 +489,8 @@ export default defineConfig({
           "shadcn/require-static-classes": "off",
           "no-restricted-imports": ["error", { patterns: [testOnlyImports, telemetrySdkImports] }],
           "react/only-export-components": "off",
+          // shadcn が生成する部品の props（showCloseButton、inset）の名前を、取り込んだまま保つ。
+          "component-props/boolean-prop-name": "off",
         },
       },
       // fetch と XMLHttpRequest を使える唯一の package（ADR-092）。
