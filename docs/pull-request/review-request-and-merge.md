@@ -34,6 +34,9 @@ CIの完了は、必須チェックだけに絞って待つ。
 gh pr checks <番号> --required --watch --fail-fast
 ```
 
+E2E、CodeQL、PRのmutation testはDraftの間は動かず、Ready for reviewにした時点で動く（[Lintとテストのリファレンス](../tooling/lint-and-test.md)）。
+この3つは必須でないので、Ready for reviewにした後に失敗したら、Draftに戻して直す。
+
 `--required`を付けないと、必須でないE2Eなどの完了まで待つ。
 必須の`CI gate`は全検査の終わりを待ってから報告するため、`--fail-fast`でも失敗が分かるのは一番遅い検査の終わりになる。
 エージェントは、このコマンドを長時間の処理としてbackgroundで実行する。

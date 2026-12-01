@@ -6,6 +6,7 @@ on:
   # docker/initdb/** と .env.test.example（task e2e が .env.test へコピーする）は compose-test がマウントまたは参照する入力として含める。
   pull_request:
     branches: ["**"]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     paths:
       - "frontend/**"
       - "backend/**"
@@ -30,6 +31,8 @@ permissions:
 jobs:
   e2e:
     name: Run E2E tests 🎭
+    # Draft の間と release-please の PR では動かさず、Ready for review にした時点で動かす。Draft に戻すと、実行中の run は後の push の run が取り消す（ADR-143）。
+    if: github.event.pull_request.draft != true && !startsWith(github.head_ref, 'release-please--')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

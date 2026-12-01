@@ -3,6 +3,6 @@ conventional-commits.yml	PR タイトルの編集（edited）で再検査する�
 api-contract.yml	ラベルの付け外し（labeled、unlabeled）で再判定するため、単独の必須チェックに残す（ADR-087）
 e2e.yml	必須にしない（ADR-057）
 mutation-test.yml	必須にしない（ADR-076）
-codeql.yml	PR でも動くが、必須にしない
+codeql.yml	PR でも動くが、必須にしない（ADR-083）
 release-please.yml	validate は release の設定の検査で、merge の条件にしない
 dependabot-auto-merge.yml	contents と pull-requests の write を持つため、呼ばない

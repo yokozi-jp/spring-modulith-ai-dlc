@@ -18,6 +18,10 @@ USES_LOCAL = re.compile(r"^\./\.github/workflows/([^/@]+\.ya?ml)$")
 SETUP_MISE = "./.github/actions/setup-mise"
 # setup-mise が入れる道具の版と入れ方を決めるファイル。setup-mise を使う workflow は、これらの変更でも走らせる。
 TOOLCHAIN = {"mise.toml", "mise.lock", ".github/actions/setup-mise/**"}
+# Draft と release-please の PR で動かさず、Ready for review で動かす workflow。全 job にこの if を付ける（docs/adr/ADR-143）。
+# push、schedule、workflow_dispatch では draft が null なので、!= true は真になり動く。
+DRAFT_SKIP = {"e2e.yml", "mutation-test.yml", "codeql.yml"}
+DRAFT_SKIP_IF = "github.event.pull_request.draft != true && !startsWith(github.head_ref, 'release-please--')"
 # mise.lock を通さずに道具を入れる action。
 BANNED_USES = ("go-task/setup-task@", "actions/setup-go@", "actions/setup-java@")
 
@@ -109,6 +113,20 @@ def check_toolchain(name, workflow):
     ]
 
 
+def check_draft_skip(name, workflow):
+    if name not in DRAFT_SKIP:
+        return []
+    errors = []
+    if "ready_for_review" not in ((triggers(workflow).get("pull_request") or {}).get("types") or []):
+        errors.append(f"{name} の pull_request の types に ready_for_review がありません。Draft を飛ばすと、Ready にしても動きません。")
+    errors += [
+        f"{name} の {job_id} の if が {DRAFT_SKIP_IF!r} ではありません。Draft と release-please の PR でも動いてしまいます。"
+        for job_id, job in (workflow.get("jobs") or {}).items()
+        if str(job.get("if", "")).strip() != DRAFT_SKIP_IF
+    ]
+    return errors
+
+
 def main():
     directory = Path(sys.argv[1] if len(sys.argv) > 1 else ".github/workflows")
     excluded = read_excluded(Path(sys.argv[2] if len(sys.argv) > 2 else Path(__file__).with_name("excluded.tsv")))
@@ -132,7 +150,7 @@ def main():
         errors += check_called(name, workflows[name]) + check_paths(name, workflows[name]) if name in workflows else [f"ci.yml が呼ぶ {name} がありません。"]
 
     for name, workflow in workflows.items():
-        errors += check_toolchain(name, workflow)
+        errors += check_toolchain(name, workflow) + check_draft_skip(name, workflow)
         if name != "ci.yml" and "pull_request" in triggers(workflow) and name not in called | excluded.keys():
             errors.append(f"{name} は pull_request で動きますが、ci.yml から呼ばれておらず、除外の一覧にもありません。")
 
