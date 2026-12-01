@@ -8,7 +8,7 @@ tags: [convention, frontend, file-role]
 # ファイルの役割：feature の画面
 
 feature の画面は、一つの URL の画面の表示と利用者の操作を持つ React component であり、`features/<feature>/pages/<画面>-page.tsx` に置いて `<画面>Page` を export する。
-初期描画の data は、route の loader と同じ生成 query options を `useSuspenseQuery` で読み、Empty と Content だけを分ける。
+初期描画の data は、route の loader と同じ引数で生成の `use<Operation>Suspense()` を呼んで読み、Empty と Content だけを分ける。
 route の情報は `getRouteApi` で取り、route を import しない。
 
 ## 定義
@@ -33,7 +33,7 @@ Loading、Error、存在しない resource の表示は、画面ではなく rou
 
 - `export function <画面>Page()` の関数宣言にする。他の feature の component を内側に置くときだけ、route から `children` か slot の props で受ける（[業務機能の境界](../architecture.md#業務機能の境界)）。
 - route の情報は、module の先頭で `const routeApi = getRouteApi("<route id>")` を作り、`routeApi.useParams()` か `routeApi.useLoaderDeps()` で読む。
-- 初期描画の data は、loader と同じ引数の `get<Operation>SuspenseQueryOptions(...)` を `useSuspenseQuery` で読む。
+- 初期描画の data は、loader が `get<Operation>SuspenseQueryOptions(...)` に渡すのと同じ引数で、生成の `use<Operation>Suspense(...)` を呼んで読む（[状態表示の分担](../routing-and-state.md#状態表示の分担)）。
   loader と画面が同じ引数を組むときは、引数を組む関数を [feature の module](feature-module.md) に置く（`listOrdersParams`）。
 - 画面の中に `<title>` を描画する（[Effectの禁止](../routing-and-state.md#effectの禁止)）。
 - `<h1>` に id を付け、画面を包む `<section>` の `aria-labelledby` で指す。
@@ -44,8 +44,8 @@ Loading、Error、存在しない resource の表示は、画面ではなく rou
 
 ## 依存してよいもの、してはいけないもの
 
-- **依存してよいもの**：`@frontend/api/endpoints/<tag>/<tag>` の生成 query options と生成 Hook（他の tag も使ってよい）、`@frontend/api/models` の型、`@frontend/api/api-error` の `ApiProblemError`、`@frontend/ui/<部品>`、`@tanstack/react-query`、`@tanstack/react-router` の `getRouteApi` と `Link`、`react`、`react-i18next`、`@/components/` の共有の component、`@/lib/`、同じ feature の component、Hook、module。
-- **依存してはいけないもの**：`@/routes/**` と `@/routeTree.gen`、他の feature、Base UI（`@base-ui/**`）、テスト用の部品、テレメトリの SDK、global の `fetch` と `XMLHttpRequest`。
+- **依存してよいもの**：`@frontend/api/endpoints/<tag>/<tag>` の生成 Hook（他の tag も使ってよい）、`@frontend/api/models` の型、`@frontend/api/api-error` の `ApiProblemError`、`@frontend/ui/<部品>`、`@tanstack/react-query` の `useQueryClient`（cache を読むときだけ）、`@tanstack/react-router` の `getRouteApi` と `Link`、`react`、`react-i18next`、`@/components/` の共有の component、`@/lib/`、同じ feature の component、Hook、module。
+- **依存してはいけないもの**：`@/routes/**` と `@/routeTree.gen`、他の feature、TanStack Query の取得と mutation の Hook（`useQuery`、`useSuspenseQuery`、`useMutation` など）、`@frontend/api/api-fetch`、Base UI（`@base-ui/**`）、テスト用の部品、テレメトリの SDK、global の `fetch` と `XMLHttpRequest`。
 
 ## 最小の例と典型的な例
 
@@ -53,9 +53,8 @@ Loading、Error、存在しない resource の表示は、画面ではなく rou
 loader と同じ引数で一覧を読み、件数が 0 なら Empty の文言を、それ以外は一覧の表を出す。
 
 ```tsx
-import { getListOrdersSuspenseQueryOptions } from "@frontend/api/endpoints/ordering/ordering";
+import { useListOrdersSuspense } from "@frontend/api/endpoints/ordering/ordering";
 import { buttonVariants } from "@frontend/ui/button";
-import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
@@ -68,7 +67,7 @@ const routeApi = getRouteApi("/_authenticated/_tenant/orders/");
 export function OrdersPage() {
   const { t } = useTranslation();
   const { status } = routeApi.useLoaderDeps();
-  const { data } = useSuspenseQuery(getListOrdersSuspenseQueryOptions(listOrdersParams(status)));
+  const { data } = useListOrdersSuspense(listOrdersParams(status));
   const { items } = data.data;
 
   return (
@@ -100,7 +99,7 @@ form の状態と送信は `useDraftOrderForm` に、入力欄は field group �
 export function OrderNewPage() {
   const { t } = useTranslation();
   const idPrefix = useId();
-  const { data: products } = useSuspenseQuery(getListProductsSuspenseQueryOptions());
+  const { data: products } = useListProductsSuspense();
   const { form, notice, serverErrors, handleFieldChange } = useDraftOrderForm();
 
   return (
@@ -170,7 +169,7 @@ role と label で要素を見つけ、`renderRoute` が返す `user` で操作�
 
 ## アンチパターン
 
-- loader と異なる引数の query options で読む。
+- loader と異なる引数で生成 Hook を呼ぶ。
   query key が一致せず、loader が入れた cache を使わずに取得し直す。
 - 画面の中に、読み込み中、取得の失敗、存在しない resource の表示を書く。
 - `error.message` を画面に出す。
@@ -188,15 +187,16 @@ role と label で要素を見つけ、`renderRoute` が返す `user` で操作�
 - [ ] 画面のファイルから component 以外を export しない。［Oxlint で検査：react/only-export-components］
 - [ ] route を import せず、route の情報は `getRouteApi` で取る。Base UI、テスト用の部品、テレメトリの SDK も import しない。［Oxlint で検査：no-restricted-imports］
 - [ ] 他の feature を import しない。［Oxlint で検査：feature-boundaries/no-cross-feature-import］
-- [ ] 初期描画の data は、loader と同じ引数の生成 suspense query options を `useSuspenseQuery` で読む。［自分で点検］
+- [ ] 初期描画の data は、loader と同じ引数で生成の `use<Operation>Suspense()` を呼んで読む。［TanStack Query の取得の Hook の import は Oxlint で検査：no-restricted-imports。引数が loader と同じかは自分で点検］
 - [ ] Loading、Error、Not Found を画面に書かず、Empty と Content だけを分ける。［自分で点検］
 - [ ] `<title>` を描画し、`<h1>` の id を `<section>` の `aria-labelledby` で指す。［自分で点検］
 - [ ] 文言を JSX に直接書かず、catalog の key を `t` で引く。［JSX の子は Oxlint で検査：react/jsx-no-literals。属性の文言は自分で点検］
 - [ ] Effect を使わない。［Oxlint で検査：react-rules/no-effect］
-- [ ] mutation の後の画面遷移と通知を、`mutate` に渡す callback に置く。［自分で点検］
+- [ ] mutation の後の画面遷移と通知を、`mutate` に渡す callback に置く。［Oxlint で検査：react-rules/no-mutation-callbacks-in-options］
 - [ ] form に `noValidate` を付け、送信の button を入力の誤りで `disabled` にしない。［自分で点検］
 - [ ] async 関数を event handler に直接渡さない。［Oxlint で検査：typescript/no-misused-promises］
 - [ ] import の上限に当たったら、責務の境界で component か Hook に分ける。［Oxlint で検査：import/max-dependencies（分け方は自分で点検）］
 - [ ] `fetch` と `XMLHttpRequest` を直接使わない。［Oxlint で検査：no-restricted-globals、no-restricted-properties］
 - [ ] 画面のテストを画面の隣に置き、`renderRoute` で描画して、画面が出す状態を確かめる。［自分で点検］
-- [ ] テスト名を、利用者から見える振る舞いの日本語で書く。［Oxlint で検査：vitest/valid-title（日本語を含むことだけ。振る舞いかは自分で点検）］
+- [ ] テスト名を、利用者から見える振る舞いの日本語で書き、「こと」で終えない。［Oxlint で検査：vitest/valid-title（日本語を含むことと「こと」で終わらないことだけ。振る舞いかは自分で点検）］
+- [ ] テストで `data-testid`、`*ByTestId` の query、snapshot を使わない。［Oxlint で検査：react-rules/no-test-id、vitest/no-restricted-matchers］

@@ -56,6 +56,7 @@ API 層は業務の処理を持たない。
 - `main.tsx` は `createQueryClient()` で `QueryClient` を作り、テストの `createTestQueryClient()`（`src/testing/query-client.ts`）も同じ関数から作る。
 - `createQueryClient()` は、`createUnauthorizedRedirect()` が返す `onSuccess` と `onError` を `QueryCache` と `MutationCache` に、`defaultOptions.queries.retry` に `retryUnlessClientError` を、`defaultOptions.mutations.retry` に `retryIdempotentMutation` を渡し、`MutationCache` の `onSettled` で全 query を無効化する（[mutationの後のcache](../routing-and-state.md#mutationの後のcache)）。
 - `preloadQuery` は `queryClient.query()` を呼び、無効化された query だけを取得し直す（[状態表示の分担](../routing-and-state.md#状態表示の分担)）。
+- アプリで cache を書き換える `queryClient` の method（`setQueryData`、`invalidateQueries` など）を呼べるのは、`src/api/` だけである（[mutationの後のcache](../routing-and-state.md#mutationの後のcache)）。
 
 ## 生成物の扱い
 
@@ -92,10 +93,11 @@ export const Route = createFileRoute("/_authenticated/_tenant/orders/new")({
 });
 ```
 
-component は同じ生成 query options を `useSuspenseQuery` で読む（`frontend/apps/web/src/features/tenancy/pages/tenant-members-page.tsx`）。
+component は、同じ引数で生成の `use<Operation>Suspense()` を呼んで読む（`frontend/apps/web/src/features/tenancy/pages/tenant-members-page.tsx`）。
+生成 Hook は中で同じ `get<Operation>SuspenseQueryOptions()` を作るので、loader と同じ query key になる。
 
 ```tsx
-  const { data, error } = useSuspenseQuery(getListTenantMembersSuspenseQueryOptions());
+  const { data, error } = useListTenantMembersSuspense();
 ```
 
 典型的な例は `createQueryClient` である（`frontend/apps/web/src/api/query-client.ts`）。
@@ -184,9 +186,9 @@ export function createQueryClient(): QueryClient {
 - [ ] custom mutator は、組み込みの Fetch で表せない transport の要件があるときだけ足す。［自分で点検］
 - [ ] 非 2xx を `ApiProblemError` で投げ、`detail` を `message` に入れない。［自分で点検］
 - [ ] problem type を文字列のまま比べ、比べる値がコミット済みの契約にあることをテストで確かめる。［自分で点検］
-- [ ] loader は `preloadQuery` と生成した `get<Operation>SuspenseQueryOptions()` を使い、component は同じ options を `useSuspenseQuery` で読む。［自分で点検］
+- [ ] loader は `preloadQuery` と生成した `get<Operation>SuspenseQueryOptions()` を使い、component は同じ引数で生成の `use<Operation>Suspense()` を呼ぶ。［自分で点検］
 - [ ] `ensureQueryData` を呼ばない。［Oxlint で検査：typescript/no-deprecated］
-- [ ] 個別の無効化は `get<Operation>QueryKey()` を使い、key を手書きしない。［自分で点検］
+- [ ] 個別の無効化を含む cache の書き換えは `src/api/` に置き、key に `get<Operation>QueryKey()` を使う。［`src/api/` の外の書き換えは Oxlint で検査：no-restricted-properties。`src/api/` の中の key は自分で点検］
 - [ ] 生成した MSW の handler とテスト用部品を production source から import しない。［Oxlint で検査：no-restricted-imports］
 - [ ] アプリの `src/api/` から feature、route、route tree を import しない。［Oxlint で検査：no-restricted-imports］
 - [ ] `@frontend/api` の `package.json` に `@frontend/ui` とアプリを書かない。［Vitest で検査：lint/workspace-layout.test.js］

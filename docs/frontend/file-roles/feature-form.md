@@ -117,4 +117,4 @@ form の組み立てだけを確かめるテストは書かない。
 - [ ] 関数を関数宣言で書く。［Oxlint で検査：func-style］
 - [ ] 画面、component、Hook、`schemas.ts` を import しない。［Oxlint で検査：no-restricted-imports（`schemas.ts` は自分で点検）］
 - [ ] 他の feature を import しない。［Oxlint で検査：feature-boundaries/no-cross-feature-import］
-- [ ] 補助関数の unit test を隣に置く。［自分で点検］
+- [ ] 補助関数の unit test を隣の `form.test.ts` に置く。［配置の検査：frontend/lint/feature-layout.test.js］

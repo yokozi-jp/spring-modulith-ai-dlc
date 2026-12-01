@@ -19,6 +19,7 @@ Proposed
 
 > 書き直し：React Doctor を外したため（[ADR-098](ADR-098-remove-react-doctor-over-license-restriction.md)）、Decision から React Doctor の記述を除いた。
 > 書き直し：規約文書 `lint-config.md` から理由を除くため（Issue #532）、個別の例外の理由を Decision の 1 つの一覧に集めた。
+> 書き直し：default export の禁止、nursery の規則の個別の有効化、data の読み書きと cache の書き換えの制限を決めたため（[ADR-144](ADR-144-read-frontend-data-through-generated-hooks-and-tighten-lint.md)）、Decision の該当する箇所を改めた。
 
 Frontend は Vite+ をツールチェーンの単一入口とし、Node.js は Vite+ が管理する。
 これまで Node.js の版はプロジェクトに明示されておらず、Vite+ はローカルで LTS を選び、Frontend CI は `actions/setup-node` にメジャー版 `22` だけを渡していた。
@@ -43,15 +44,16 @@ Vite+ は `.node-version` を最優先で解決し、Frontend CI も `node-versi
 Vite+ と Vite 互換コアは catalog で完全固定（`1.6.0`）し、更新は明示的な依存更新の PR で行う。
 
 Oxlint の `correctness`、`suspicious`、`pedantic`、`perf`、`style`、`restriction` をすべてエラーにする。
-開発中の `nursery` は有効化しない。
+開発中の `nursery` はカテゴリでは有効化せず、使う規則だけを個別に有効にする（`no-unreachable-loop`、[ADR-144](ADR-144-read-frontend-data-through-generated-hooks-and-tighten-lint.md)）。
 組み込みプラグインは eslint core に加えて `unicorn`、`typescript`、`oxc`、`react`、`import`、`vitest`、`jsx-a11y`、`promise` を有効にする。
 `denyWarnings` で警告も CI を止め、`reportUnusedDisableDirectives` で不要になった抑制コメントをエラーとして検出する。
 `typeAware` と `typeCheck` は維持する。
 
 カテゴリ全体を維持したうえで、次のものに限って個別規則を無効化または調整する。
-相互に矛盾する規則（named/default export の強制など）、automatic JSX runtime で不要な規則、Vite の default export や TanStack Router の named export や CSS の副作用 import、React の `className` と props spread、modern な async / optional chaining / rest、Vitest の hook や import に関する標準構文、Oxfmt や型推論と役割が重複するか可読性を下げる規則である。
+相互に矛盾する規則（default export の強制など）、automatic JSX runtime で不要な規則、TanStack Router の named export や CSS の副作用 import、React の `className` と props spread、modern な async / optional chaining / rest、Vitest の hook や import に関する標準構文、Oxfmt や型推論と役割が重複するか可読性を下げる規則である。
 加えて、次の規則を調整する。
 
+- `import/no-default-export` は有効にし、default export を読む Vite、Playwright、Orval の設定ファイル（`**/*.config.ts`）と jsPlugin の module（`lint/*.js`）だけで無効にする（[ADR-144](ADR-144-read-frontend-data-through-generated-hooks-and-tighten-lint.md)）。
 - `no-void` を `allowAsStatement: true` にする。
   event handler から呼ぶ Promise を捨てる書き方が、`void`、async handler、`.catch` を含めてすべて違反になるためである。
   `void` を付けてよいのは、reject しない Promise（`invalidateQueries`、`refetchQueries`、`refetch`）、内部で失敗を処理した Promise、`onSubmit` が例外を投げない場合の `form.handleSubmit()` に限る。
@@ -88,6 +90,7 @@ import と global の静的な制限は、組み込みの `no-restricted-imports
 共有層（`src/{api,components,lib,i18n}/**`）から feature と route を、feature（`src/features/**`）から route を、`src/components/ui/**` 以外から `@base-ui/**` を禁じる。
 `src/api/**` 以外では global の `fetch` と `XMLHttpRequest`、`window.fetch`、`globalThis.fetch` を禁じる。
 テストファイルと `src/testing/**` 以外では `msw`、`msw/**`、`@/api/generated/mocks/**`、`@/testing/**`、`@testing-library/**` を禁じる。
+`src/api/**`、`src/testing/**`、テストファイル以外では TanStack Query の取得と mutation の Hook と `apiFetch` の import を、`src/api/**` 以外では query client の cache を書き換える method を禁じる（[ADR-144](ADR-144-read-frontend-data-through-generated-hooks-and-tighten-lint.md)）。
 override の option はマージされず後の override で置き換わるため、既存の `DOMParser` と HTML 系 property の禁止を含めて禁止の一覧を `vite.config.ts` の定数に分け、override ごとに組み合わせる。
 組み合わせた結果は、違反例の fixture（`lint/fixtures/**`、通常の Lint から除外）を実際の設定で Lint するテストで確かめる。
 feature 間の import は、動的な規則が要るため jsPlugin の `feature-boundaries/no-cross-feature-import` で禁じる（[ADR-032](ADR-032-organize-frontend-by-business-feature.md)）。
@@ -151,6 +154,7 @@ feature 間の import は、動的な規則が要るため jsPlugin の `feature
 - [Vite+: Environment（Node.js 選択）](https://viteplus.dev/guide/env)
 - [Oxlint: Configuring（overrides）](https://oxc.rs/docs/guide/usage/linter/config.html)
 - [ADR-032: Frontendを業務機能単位で構成する](ADR-032-organize-frontend-by-business-feature.md)
+- [ADR-144: フロントエンドの data を生成 Hook だけで読み書きし、書き方の規則を Oxlint で止める](ADR-144-read-frontend-data-through-generated-hooks-and-tighten-lint.md)
 - `frontend/lint/lint-config.test.js`
 - `frontend/vite.config.ts`
 - `frontend/.node-version`

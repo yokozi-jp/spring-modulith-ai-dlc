@@ -49,6 +49,10 @@ feature固有styleは対象componentの近くへ置く。
 - **空状態、確認dialog、skeleton**：shadcnの `Empty`、`AlertDialog`、`Skeleton` を、最初に使う時点でregistryから `packages/ui` へ追加する。
 - **読み込み中の表示**：skeletonの装飾は `aria-hidden` にし、読み込み中の文言を一つだけ支援技術に伝える。
 - **live region**：状態の変化を読み上げる領域にはlintの推奨どおり `<output>` を使う（`components/route-pending.tsx`）。
+- **アプリで使わないclass**：`apps/web` では次のclassを使わない。variant（`md:`）と負の値（`-z-10`）を付けた形も含め、Oxlintの `better-tailwindcss/no-restricted-classes` が検査する。`packages/ui` の部品は重なりと読み込み中の表示を持つため、この禁止を受けない。
+  - `space-x-*` と `space-y-*`：親を `flex` か `grid` にし、`gap-*` で間隔を空ける。
+  - `z-*`：重なりを持つ `@frontend/ui` の部品を使う。
+  - `animate-pulse`：読み込み中は `<output>` の文言で伝える（`RoutePending`）。skeletonが要るときは `@frontend/ui` の `Skeleton` を使う。
 - **値で変わるclass**：`` `pl-${depth}` `` のように値からclass名を組み立てない。
   Tailwindはソースに完全な文字列として現れるclassだけを生成するため、組み立てたclassはstyleが当たらない。
   完全なclass名を並べた配列やobjectから選ぶ。

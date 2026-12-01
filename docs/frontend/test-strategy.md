@@ -38,6 +38,10 @@ E2E testの書き方と実行環境は[E2Eテストの方針と書き方](../e2e
 ## 観点ごとのテスト
 
 - **業務ロジックとutility関数**：Node環境のunit testで検証する。
+  `apps/web/src` の `features/<feature>/` と `lib/` の直下の `.ts`（`.test.ts` と `.d.ts` を除く）は、隣に同じ名前の `.test.ts` を置く。
+  隣にテストを置かないmoduleは、`frontend/lint/feature-layout.test.js` の `untestedModules` に、どのテストが確かめるかを理由として書く。
+  `feature-layout.test.js` が、`task fe-verify` とCIでこの対応を検査する。
+  `hooks/`、`pages/`、`components/` の下のファイルは対象にしない。
 - **custom Hookと状態の内部ロジック**：Hookを使うcomponentを通して、component testで検証する。
   複数のfeatureが使う共有のHookで、代表となるcomponentが無い場合だけ、`renderHook`で検証する。
   Hookが同期する外部system（`matchMedia`など）は`vi.stubGlobal`で置き換え、Hook自体をmockしない。

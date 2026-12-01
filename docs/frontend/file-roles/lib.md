@@ -121,7 +121,8 @@ export function reportCaughtError(error: unknown): void {
 
 ## 対応するテスト
 
-Node 環境の unit test を対象と同じディレクトリに置く（[観点ごとのテスト](../test-strategy.md#観点ごとのテスト)）。
+Node 環境の unit test を対象と同じディレクトリに置く。
+隣に `.test.ts` を置かないときの扱いは[観点ごとのテスト](../test-strategy.md#観点ごとのテスト)にある。
 
 - catalog の文言が要るテストは、`src/testing/catalog-i18n.ts` の `t` を使う。
   `@/i18n` は `document` を使うため、Node のテストでは catalog だけを読んだ instance を使う。
@@ -167,5 +168,5 @@ Node 環境の unit test を対象と同じディレクトリに置く（[観点
 - [ ] `title` と catalog の文言を連結せず、分岐を `status` と `problem.type` で行う。［自分で点検］
 - [ ] テレメトリの SDK は、ビルド時の定数が真のときだけ動的 import で読み込む。［自分で点検］
 - [ ] テレメトリの失敗で、描画、画面遷移、ログアウトを止めない。［自分で点検］
-- [ ] Node 環境の unit test を対象と同じディレクトリに置く。［自分で点検］
+- [ ] Node 環境の unit test を対象と同じディレクトリに置く。［配置の検査：frontend/lint/feature-layout.test.js（隣の `.test.ts` があることだけ。Node 環境かは自分で点検）］
 - [ ] テストで `vi.mock` と `vi.doMock` を使わない。［Oxlint で検査：vitest/no-restricted-vi-methods］

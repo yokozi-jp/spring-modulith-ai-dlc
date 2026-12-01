@@ -37,6 +37,12 @@ UI primitive は `@frontend/ui` から使い、文言は catalog から引き、
 
 - `export function <名前>({ ... }: { ... })` の関数宣言で書く。
   field group だけは `export const <名前> = withFieldGroup({ ... })` にし、`render` に `<名前>Render` の名前付きの関数式を渡す。
+- props は引数の分割代入で受け、props の型は引数に型の literal で書く。
+  同じファイルに props の名前付きの型（`type OrdersTableProps`）を宣言しない。
+  import した型（`ErrorComponentProps`）と、`Omit` などの型の関数は使ってよい。
+- boolean の props は `is`、`has`、`can`、`should` で始める（`isPending`、`hasError`）。
+- component の中で定義して event の props に渡す関数は、`handle<操作>` と名付ける（`handleSelect`）。
+  props で受けた callback は、名前を変えずにそのまま渡してよい（`onClick={onDiscard}`）。
 - 一つのファイルに component を一つだけ置き、component 以外を export しない。
 - 文言は `useTranslation` の `t` で catalog から引く。
 - 区分値の表示名は、[feature の module](feature-module.md) の関数か、catalog の key の対応で引く（[区分値の表示](../component-design.md#区分値の表示)）。
@@ -188,6 +194,9 @@ coverage のファイルごとの下限は component にもかかる（[coverage
 - [ ] component を関数宣言で書き、一つのファイルに一つだけ書く。［Oxlint で検査：func-style、react/function-component-definition、react/no-multi-comp］
 - [ ] component 以外を export しない。［Oxlint で検査：react/only-export-components］
 - [ ] data と操作を props で受け、event を受ける props を `on` で始める。［自分で点検］
+- [ ] props を引数で分割代入し、props の型を引数に型の literal で書く。［Oxlint で検査：react-rules/no-props-parameter、react-rules/inline-props-type］
+- [ ] boolean の props を `is`、`has`、`can`、`should` で始める。［Oxlint で検査：react-rules/boolean-prop-name］
+- [ ] component の中で定義する event handler を `handle<操作>` と名付ける。［自分で点検］
 - [ ] 補足の欄の例外を除き、取得を画面に任せる。［自分で点検］
 - [ ] 文言を JSX に直接書かず、catalog の key を `t` で引く。［JSX の子は Oxlint で検査：react/jsx-no-literals。属性の文言は自分で点検］
 - [ ] 区分値の表示名を feature の module か catalog の key の対応で引く。［自分で点検］
@@ -198,4 +207,4 @@ coverage のファイルごとの下限は component にもかかる（[coverage
 - [ ] Effect を使わない。［Oxlint で検査：react-rules/no-effect］
 - [ ] route、Base UI、テスト用の部品、テレメトリの SDK を import しない。［Oxlint で検査：no-restricted-imports］
 - [ ] 他の feature を import しない。［Oxlint で検査：feature-boundaries/no-cross-feature-import］
-- [ ] 使う画面のテストで、role と label から操作して確かめる。［自分で点検］
+- [ ] 使う画面のテストで、role と label から操作して確かめる。［`data-testid` を使わないことは Oxlint で検査：react-rules/no-test-id。操作の仕方と確かめる観点は自分で点検］
