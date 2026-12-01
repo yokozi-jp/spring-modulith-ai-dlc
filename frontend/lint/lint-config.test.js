@@ -123,6 +123,32 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
       expect(countIn("lib/component-import.ts", "eslint(no-restricted-imports)")).toBe(1);
     });
 
+    it("lib から api と i18n の import、api-fetch と生成 API の import を禁止する", () => {
+      expect(countIn("lib/app-layer-import.ts", "eslint(no-restricted-imports)")).toBe(2);
+      expect(countIn("lib/generated-api-import.ts", "eslint(no-restricted-imports)")).toBe(4);
+    });
+
+    it("i18n から api と components、api から components、components から api の import を禁止する", () => {
+      expect(countIn("i18n/upper-layer-import.ts", "eslint(no-restricted-imports)")).toBe(2);
+      expect(countIn("api/component-import.ts", "eslint(no-restricted-imports)")).toBe(1);
+      expect(countIn("components/api-import.ts", "eslint(no-restricted-imports)")).toBe(1);
+    });
+
+    it("テストでも層の import を禁止し、テスト用部品の import は許可する", () => {
+      expect(countIn("lib/layer-import.test.ts", "eslint(no-restricted-imports)")).toBe(1);
+      expect(countIn("components/layer-import.test.ts", "eslint(no-restricted-imports)")).toBe(1);
+      expect(countIn("features/order/route-import.test.ts", "eslint(no-restricted-imports)")).toBe(
+        1,
+      );
+    });
+
+    it("値の循環と、型だけの循環を禁止する", () => {
+      expect(countIn("lib/cycle-a.ts", "import(no-cycle)")).toBe(1);
+      expect(countIn("lib/cycle-b.ts", "import(no-cycle)")).toBe(1);
+      expect(countIn("lib/type-cycle-a.ts", "import(no-cycle)")).toBe(1);
+      expect(countIn("lib/type-cycle-b.ts", "import(no-cycle)")).toBe(1);
+    });
+
     it("共有コードから API client の import を許可する", () => {
       expect(codesIn("lib/clean.ts")).toStrictEqual([]);
     });

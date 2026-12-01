@@ -327,21 +327,26 @@ components -> @frontend/ui
 
 `components` が参照できる `@frontend/api` の入口は、`api-error`、`csrf`、`unauthorized-redirect` だけである。
 送信の `api-fetch` と、`endpoints`、`models`、`zod` は参照せず、データの取得はrouteとfeatureが行う。
+`lib` も同じ入口だけを参照できる。
 
-`lib` は最下層であり、`components` も参照しない。
+アプリ内の共有層は、上から `components`、`api`（`apps/web/src/api`）、`i18n`、`lib` の順に並び、上の層だけが下の層を参照できる。
+
+- `components` は `api` を参照しない。
+- `api` は `components` を参照しない。
+- `i18n` は `components` と `api` を参照しない。
+- `lib` は `components`、`api`、`i18n` を参照しない。`lib` は最下層である。
 
 `@frontend/ui` からアプリのコードを参照しない。
 
 `@frontend/api` は `@frontend/ui` を `package.json` に書かないので、UIを参照できない。
 
-`lib` から `@frontend/api`、`i18n` から `components`、`components` から `api`（`apps/web/src/api`）の向きは、図に定めがないためlintでは止めていない。
-使う場面が出たら、図に向きを書いてから検査を加えるか外す。
-
 featureからrouteを参照せず、routeの情報は `getRouteApi` で取る。
 
 feature間のimportと循環依存を作らない。
+循環は `import/no-cycle` が検査し、型だけのimportも数える。
 
 これらの向きは[境界の検査](#境界の検査)に書いたlintが検査する。
+テストファイルも、テスト用部品（`msw`、`@/testing/**`、`@testing-library/**`）を除いて、同じ向きの制限を受ける。
 
 ## テストの置き場所
 
