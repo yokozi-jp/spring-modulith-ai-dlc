@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
   bindRouterTelemetry,
@@ -30,10 +30,6 @@ const router = (fullPath: string): { source: Router; resolve: (hrefChanged?: boo
 };
 
 describe("画面遷移のテレメトリ", () => {
-  afterEach(() => {
-    replaceTelemetryForTesting();
-  });
-
   it("解決した遷移を順に記録し、URL が変わらない再解決（invalidate）は無視する", async () => {
     const setView = vi.fn<NonNullable<Sink["api"]["setView"]>>();
     const pushEvent = vi.fn<NonNullable<Sink["api"]["pushEvent"]>>();
@@ -70,12 +66,6 @@ describe("画面遷移のテレメトリ", () => {
 });
 
 describe("resetTelemetrySession", () => {
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-    replaceTelemetryForTesting();
-  });
-
   it("保存したセッションを消して一時停止し、新しい短い ID を設定してから再開する", async () => {
     const calls: string[] = [];
     vi.stubGlobal("sessionStorage", {
@@ -158,10 +148,6 @@ describe("resetTelemetrySession", () => {
 });
 
 describe("reportCaughtError", () => {
-  afterEach(() => {
-    replaceTelemetryForTesting();
-  });
-
   it("同じ Error は 1 回だけ送る", async () => {
     const pushError = vi.fn<NonNullable<Sink["api"]>["pushError"]>();
     replaceTelemetryForTesting({ api: { pushError }, trustedRoutes: [] });

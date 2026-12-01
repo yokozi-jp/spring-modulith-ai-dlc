@@ -41,6 +41,12 @@ const messagesIn = (file) =>
     )
     .map((diagnostic) => diagnostic.help);
 
+/** @param {string} file アプリの e2e からの相対パス */
+const e2eCodesIn = (file) =>
+  diagnostics
+    .filter((diagnostic) => diagnostic.filename === `${appDirectory}/e2e/${file}`)
+    .map((diagnostic) => diagnostic.code);
+
 /** @param {string} file */
 const canonicalMessagesOf = (file) =>
   diagnostics
@@ -504,5 +510,47 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
     it("kebab-case のファイル名を許可する", () => {
       expect(codesIn("features/order/order-summary.tsx")).toStrictEqual([]);
     });
+  });
+});
+
+describe("fixture に適用したテストの準備と E2E の lint 設定", () => {
+  it("テストファイルで hook と、ファイルの直下の処理を禁止する", () => {
+    const codes = codesIn("features/order/hooks-in-test.test.ts");
+    expect(codes.filter((code) => code === "vitest(no-hooks)")).toHaveLength(2);
+    expect(codes.filter((code) => code === "vitest(require-hook)")).toHaveLength(1);
+  });
+
+  it("each-test.ts の hook を許可する", () => {
+    expect(codesIn("testing/each-test.ts")).toStrictEqual([]);
+  });
+
+  it("spec で test id、CSS の locator、固定時間の待ちを禁止する", () => {
+    expect(e2eCodesIn("locator.spec.ts").toSorted()).toStrictEqual([
+      "playwright(no-raw-locators)",
+      "playwright(no-restricted-locators)",
+      "playwright(no-wait-for-timeout)",
+    ]);
+  });
+
+  it("ページオブジェクトから expect と fixtures の import を禁止する", () => {
+    expect(e2eCodesIn("order-page.ts")).toStrictEqual([
+      "eslint(no-restricted-imports)",
+      "eslint(no-restricted-imports)",
+    ]);
+  });
+
+  it("spec でページオブジェクトを new することを禁止する", () => {
+    expect(e2eCodesIn("new-page.spec.ts")).toStrictEqual(["e2e(no-new-page-object)"]);
+  });
+
+  it("spec で @playwright/test の test の import と、test の extend を禁止する", () => {
+    expect(e2eCodesIn("extend.spec.ts")).toStrictEqual([
+      "e2e(use-shared-test)",
+      "e2e(use-shared-test)",
+    ]);
+  });
+
+  it("role と名前で探し web-first assertion で待つ spec を許可する", () => {
+    expect(e2eCodesIn("ok.spec.ts")).toStrictEqual([]);
   });
 });

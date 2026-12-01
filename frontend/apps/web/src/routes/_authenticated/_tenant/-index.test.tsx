@@ -2,17 +2,18 @@
 
 import { getListOrdersMockHandler } from "@frontend/api/mocks/ordering/ordering.msw";
 import { screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { server } from "@/testing/msw";
 import { renderRoute } from "@/testing/render-route";
 
-describe("ホームの画面", () => {
-  beforeEach(() => {
-    globalThis.sessionStorage.clear();
-  });
+const prepareEmptySessionStorage = (): void => {
+  globalThis.sessionStorage.clear();
+};
 
+describe("ホームの画面", () => {
   it("アプリシェルの中にホームの画面を出す", async () => {
+    prepareEmptySessionStorage();
     await renderRoute("/", { locale: "en" });
 
     const banner = await screen.findByRole("banner");
@@ -21,6 +22,7 @@ describe("ホームの画面", () => {
   });
 
   it("言語を title と lang に反映し、カウンターを押すと数を 1 増やす", async () => {
+    prepareEmptySessionStorage();
     const { user } = await renderRoute("/", { locale: "en" });
 
     const counter = await screen.findByRole("button", { name: "Count: 0" });
@@ -34,6 +36,7 @@ describe("ホームの画面", () => {
   });
 
   it("保存した戻り先があれば、その画面へ移し、1 回で消す", async () => {
+    prepareEmptySessionStorage();
     server.use(getListOrdersMockHandler());
     globalThis.sessionStorage.setItem("auth.returnTo", "/orders?page=2#top");
 
@@ -45,6 +48,7 @@ describe("ホームの画面", () => {
   });
 
   it("保存した値が使えなければ `/` のまま表示し、値を消す", async () => {
+    prepareEmptySessionStorage();
     globalThis.sessionStorage.setItem("auth.returnTo", "//evil.example");
 
     const { router } = await renderRoute("/", { locale: "en" });
@@ -54,6 +58,7 @@ describe("ホームの画面", () => {
   });
 
   it("先読みでは戻り先を読まず、消さない", async () => {
+    prepareEmptySessionStorage();
     const { router } = await renderRoute("/logged-out", { locale: "en" });
     globalThis.sessionStorage.setItem("auth.returnTo", "/orders");
 

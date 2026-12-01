@@ -105,7 +105,7 @@ if (!("Temporal" in globalThis)) {
 ponyfillはすべてのブラウザに配られ、ブラウザが`Temporal`を持っていても使われず、外すときにすべてのimportを直すことになるためである。
 コードはグローバルの`Temporal`を使い、SafariがTemporalを出荷したら読み込みの数行を消すだけで外せるようにする。
 
-Node.jsはTemporalを持たないため、テストのsetup（`frontend/apps/web/src/testing/setup.ts`）では常に`import "temporal-polyfill/global"`で読み込む。
+Node.jsはTemporalを持たないため、テストのsetup（`frontend/apps/web/src/testing/each-test.ts`）では常に`import "temporal-polyfill/global"`で読み込む。
 型は`frontend/apps/web/tsconfig.json`の`lib`に`"ESNext.Temporal"`を足して得る。
 SafariがTemporalを出荷し、[対応ブラウザとWeb機能の採用基準](../frontend/browser-support.md)で使える状態になったら、ポリフィルを外す。
 

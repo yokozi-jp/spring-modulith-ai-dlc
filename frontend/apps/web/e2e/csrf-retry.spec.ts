@@ -26,5 +26,5 @@ test("CSRF の Cookie を失った状態で注文を作成すると、403 の後
     },
   );
 
-  expect(statuses).toEqual([403, 201]);
+  expect(statuses).toStrictEqual([403, 201]);
 });

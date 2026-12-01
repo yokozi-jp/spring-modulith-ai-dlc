@@ -1,4 +1,5 @@
 // oxlint-disable max-lines -- lint と fmt の設定を 1 つの defineConfig に集める正本のため、行数で分割しない。
+import playwright from "eslint-plugin-playwright";
 import { defineConfig } from "vite-plus";
 
 import { lintTestTimeoutMs } from "./lint/timeouts.js";
@@ -109,6 +110,16 @@ const telemetrySdkImports = {
   message: "Call the telemetry SDK only through src/lib/telemetry.ts (ADR-068).",
 };
 
+// eslint-plugin-playwright の規則は全部 error にし、合わない規則だけを下で off にする。
+// 版を上げて増えた規則も error で入る。Oxlint の category を全部 error にしているのと同じ考え方である（ADR-034）。
+const playwrightRules = Object.fromEntries(
+  Object.keys(playwright.rules).map((name): [string, "error"] => [`playwright/${name}`, "error"]),
+);
+// assertion を、画面の確認をまとめた補助（expectLoggedOutPage、openExpectingLogin など）に任せる。
+const playwrightAssertFunctions = { assertFunctionPatterns: ["^expect", "Expecting"] };
+const pageObjectMessage =
+  "A page object must not assert. Return a Locator and call expect in the spec (docs/e2e/testing-strategy.md#ページオブジェクト).";
+
 const productionBaseline = [baseUiImports, testOnlyImports, telemetrySdkImports];
 // 領域の制限を、テストにも戻すために分けて持つ。テスト用部品はテストなので許す。
 const testBaseline = [baseUiImports, telemetrySdkImports];
@@ -187,6 +198,8 @@ export default defineConfig({
       { name: "react-rules", specifier: "./lint/react-rules.js" },
       { name: "function-style", specifier: "./lint/function-style.js" },
       { name: "testing-library", specifier: "eslint-plugin-testing-library" },
+      { name: "playwright", specifier: "eslint-plugin-playwright" },
+      { name: "e2e", specifier: "./lint/e2e-rules.js" },
     ],
     rules: {
       "react/react-in-jsx-scope": "off",
@@ -297,9 +310,9 @@ export default defineConfig({
           "testing-library/prefer-user-event": "error",
         },
       },
-      // Vitest は globals を渡さないので、Testing Library の自動 cleanup が効かない。setup.ts の cleanup() が唯一の後片付けである。
+      // Vitest は globals を渡さないので、Testing Library の自動 cleanup が効かない。each-test.ts の cleanup() が唯一の後片付けである。
       {
-        files: ["apps/*/src/testing/setup.ts"],
+        files: ["apps/*/src/testing/each-test.ts"],
         rules: { "testing-library/no-manual-cleanup": "off" },
       },
       {
@@ -395,6 +408,9 @@ export default defineConfig({
         rules: {
           "react/jsx-no-literals": "off",
           "import/max-dependencies": "off",
+          // 全テストの前後の処理は each-test.ts に、1 つのテストの準備は prepare の関数に置く（docs/frontend/testing.md）。
+          "vitest/no-hooks": "error",
+          "vitest/require-hook": "error",
         },
       },
       // Playwright Test の API に vitest plugin の規則が当たるため。
@@ -403,6 +419,74 @@ export default defineConfig({
         rules: {
           "vitest/consistent-test-filename": "off",
           "vitest/prefer-importing-vitest-globals": "off",
+          // hook は playwright/no-hooks と playwright/require-hook が禁じる。vitest の規則は test.use を知らない。
+          "vitest/no-hooks": "off",
+          "vitest/require-hook": "off",
+          ...playwrightRules,
+          "playwright/expect-expect": ["error", playwrightAssertFunctions],
+          // try と finally で WireMock のスタブを取り除くテストは、assertion で終われない。assertion があることは expect-expect が確かめる。
+          "playwright/prefer-ending-with-an-expect": "off",
+          "playwright/no-restricted-locators": [
+            "error",
+            [
+              {
+                type: "getByTestId",
+                message:
+                  "Find elements by role and accessible name, label or visible text, not by test id (docs/e2e/testing-strategy.md#ページオブジェクト).",
+              },
+            ],
+          ],
+          // 1 つのテストが複数の画面にまたがる流れを確かめるため、assertion の数を区切らない。
+          "playwright/max-expects": "off",
+          // 失敗した時点で止め、壊れた状態のまま後の操作を続けない。
+          "playwright/require-soft-assertions": "off",
+          // tag で実行を分けない。
+          "playwright/require-tags": "off",
+          // 1 つのファイルが 1 つの流れを持つため、describe で包まない。
+          "playwright/require-top-level-describe": "off",
+          // title は日本語で書く（vitest/prefer-lowercase-title と同じ）。
+          "playwright/prefer-lowercase-title": "off",
+          // a11y.spec.ts は画面と配色の表からテストを作り、title に表の名前を入れる。
+          "playwright/no-template-literal-title": "off",
+        },
+      },
+      // spec はページオブジェクトを fixtures.ts の fixture で受け取る。
+      {
+        files: ["apps/*/e2e/*.spec.ts"],
+        rules: {
+          "e2e/no-new-page-object": "error",
+        },
+      },
+      // test を広げてよいのは、each-test.ts（全テストの前後の処理）と fixtures.ts（部品）だけである。
+      {
+        files: ["apps/*/e2e/**"],
+        excludeFiles: ["apps/*/e2e/each-test.ts", "apps/*/e2e/fixtures.ts"],
+        rules: {
+          "e2e/use-shared-test": "error",
+        },
+      },
+      // setup project はログインと WireMock の初期化をするだけで、確かめることを持たない。
+      {
+        files: ["apps/*/e2e/*.setup.ts"],
+        rules: {
+          "playwright/expect-expect": "off",
+        },
+      },
+      {
+        files: ["apps/*/e2e/*-page.ts"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              paths: [
+                { name: "@playwright/test", importNames: ["expect"], message: pageObjectMessage },
+              ],
+              patterns: [
+                ...productionBaseline,
+                { group: ["./fixtures", "./fixtures.ts"], message: pageObjectMessage },
+              ],
+            },
+          ],
         },
       },
       // option が置き換わるため、テストはここで制限をテスト用部品なしに組み直し、領域ごとの層の制限は、後ろの override が戻す。

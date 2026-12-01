@@ -14,7 +14,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { I18nextProvider } from "react-i18next";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { i18n } from "@/i18n";
 import { replaceTelemetryForTesting } from "@/lib/telemetry";
@@ -48,17 +48,21 @@ const renderRouter = (tree: AnyRoute, path: string, defaultPendingMs?: number): 
   );
 };
 
+const prepareRouter = async (): Promise<void> => {
+  await i18n.changeLanguage("en");
+  vi.spyOn(globalThis, "scrollTo").mockReturnValue();
+};
+
+// router と React は、想定した loader のエラーを console へ出す。
+const prepareLoaderFailure = async (): Promise<void> => {
+  await prepareRouter();
+  vi.spyOn(console, "warn").mockReturnValue();
+  vi.spyOn(console, "error").mockReturnValue();
+};
+
 describe("router の既定値", () => {
-  beforeEach(async () => {
-    await i18n.changeLanguage("en");
-    vi.spyOn(globalThis, "scrollTo").mockReturnValue();
-  });
-
-  afterEach(() => {
-    replaceTelemetryForTesting();
-  });
-
   it("存在しない path では、言語に合わせた not found の表示と、ホームへ戻るリンクを出す", async () => {
+    await prepareRouter();
     renderRouter(routeTree, "/no-such-page");
 
     await expect(screen.findByRole("heading", { name: "Page not found" })).resolves.toBeTruthy();
@@ -66,9 +70,7 @@ describe("router の既定値", () => {
   });
 
   it("loader が失敗したらエラーの詳細を出さず、再試行すると読み込んだ画面を出す", async () => {
-    // The router and React report the expected loader error to the console.
-    vi.spyOn(console, "warn").mockReturnValue();
-    vi.spyOn(console, "error").mockReturnValue();
+    await prepareLoaderFailure();
     const loader = vi
       .fn<() => Promise<void>>()
       .mockRejectedValueOnce(new Error("internal detail"))
@@ -97,8 +99,7 @@ describe("router の既定値", () => {
   ])(
     "loader がテナントを選ぶ前でない 403 を返したら、%s でも再試行ではなくホームへのリンクを出す",
     async (_label, problem) => {
-      vi.spyOn(console, "warn").mockReturnValue();
-      vi.spyOn(console, "error").mockReturnValue();
+      await prepareLoaderFailure();
       renderRouter(
         treeWithLoader(() => Promise.reject(new ApiProblemError(403, problem))),
         "/",
@@ -112,8 +113,7 @@ describe("router の既定値", () => {
   );
 
   it("loader が 5xx を返したら、再試行を出す", async () => {
-    vi.spyOn(console, "warn").mockReturnValue();
-    vi.spyOn(console, "error").mockReturnValue();
+    await prepareLoaderFailure();
     renderRouter(
       treeWithLoader(() =>
         Promise.reject(
@@ -128,8 +128,7 @@ describe("router の既定値", () => {
   });
 
   it("loader が投げたエラーをテレメトリへ送る", async () => {
-    vi.spyOn(console, "warn").mockReturnValue();
-    vi.spyOn(console, "error").mockReturnValue();
+    await prepareLoaderFailure();
     const pushError = vi.fn<Sink["api"]["pushError"]>();
     replaceTelemetryForTesting({ api: { pushError } });
     const error = new Error("internal detail");
@@ -142,6 +141,7 @@ describe("router の既定値", () => {
   });
 
   it("loader の実行中は、言語に合わせた読み込み中の表示を出す", async () => {
+    await prepareRouter();
     const loader = createGate();
     renderRouter(
       treeWithLoader(() => loader.promise),

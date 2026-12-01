@@ -109,7 +109,24 @@ PITのHTMLとXMLのレポートは、変異対象がある場合に`backend/buil
 
 `eslint-plugin-testing-library`はOxlintの`jsPlugins`で読み込み、`apps/*/src`のテストと`src/testing/`に`await-async-queries`、`await-async-utils`、`no-container`、`no-manual-cleanup`、`no-node-access`、`no-unnecessary-act`、`no-wait-for-multiple-assertions`、`no-wait-for-side-effects`、`prefer-find-by`、`prefer-screen-queries`、`prefer-user-event`をerrorで適用する。
 Oxlintで読めることを確かめて入れた。依存を1つ足すだけで外せるので、ADRは起こさない。
-Vitestは`globals`を渡さず、Testing Libraryの自動cleanupが効かない。そのため`src/testing/setup.ts`の`cleanup()`が唯一の後片付けで、このファイルだけ`no-manual-cleanup`を`off`にする。
+
+`eslint-plugin-playwright`も`jsPlugins`で読み込み、`apps/*/e2e/**`に全規則をerrorで適用する。
+Oxlintのcategoryを全部errorにしているのと同じく、版を上げて増えた規則もerrorで入る（[ADR-034](../adr/ADR-034-pin-frontend-runtime-and-enforce-oxlint-categories.md)）。
+`no-restricted-locators`は`getByTestId`を禁じる。
+`expect-expect`は、名前が`expect`で始まるか`Expecting`を含む補助の関数もassertionとして数える。
+外す規則と理由は次のとおりである。
+
+- `max-expects`：1つのテストが複数の画面にまたがる流れを確かめる。
+- `require-soft-assertions`：失敗した時点で止め、壊れた状態のまま後の操作を続けない。
+- `require-tags`：tagで実行を分けない。
+- `require-top-level-describe`：1つのファイルが1つの流れを持つ。
+- `prefer-lowercase-title`：titleを日本語で書く。
+- `no-template-literal-title`：`a11y.spec.ts`が画面と配色の表からテストを作る。
+- `prefer-ending-with-an-expect`：`try`と`finally`でWireMockのスタブを取り除くテストは、assertionで終われない。
+- `expect-expect`（`*.setup.ts`だけ）：setup projectは確かめることを持たない。
+
+`eslint-plugin-testing-library`と同じ理由で、ADRは起こさない。
+Vitestは`globals`を渡さず、Testing Libraryの自動cleanupが効かない。そのため`src/testing/each-test.ts`の`cleanup()`が唯一の後片付けで、このファイルだけ`no-manual-cleanup`を`off`にする。
 
 フロントエンドのLintの例外と調整、ファイルの範囲ごとの制限、Lintを通る書き方は[フロントエンドのLint設定](../frontend/lint-config.md)にある。
 

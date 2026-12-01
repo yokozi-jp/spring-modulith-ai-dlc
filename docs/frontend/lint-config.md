@@ -130,6 +130,15 @@ packageの`vite.config.ts`に`lint`か`fmt`があると、`vp lint`をpackageで
 `packages/ui`のテストファイルもこのoverrideに当たるため、Base UIのimportは禁止のままである。
 
 `apps/web/e2e/**`では、Playwright TestのAPIにvitest pluginの規則が当たるため、`vitest/consistent-test-filename`と`vitest/prefer-importing-vitest-globals`を外す。
+同じ範囲に`eslint-plugin-playwright`の全規則をerrorで当てる（[Lintとテストのリファレンス](../tooling/lint-and-test.md#フロントエンド)）。
+`apps/*/e2e/*-page.ts`（ページオブジェクト）は、`@playwright/test`の`expect`と`./fixtures`のimportを禁じる。
+アサーションはspecに置く規約（[E2Eテストの方針と書き方](../e2e/testing-strategy.md#ページオブジェクト)）を、importで強制する。
+`apps/*/e2e/*.spec.ts`では、jsPluginの`e2e/no-new-page-object`が、名前が`Page`で終わるクラスの`new`を禁じる。
+ページオブジェクトは`fixtures.ts`のfixtureで受け取る。
+別名でimportしたクラスは検出しない。
+`apps/*/e2e/**`では、`each-test.ts`と`fixtures.ts`を除き、jsPluginの`e2e/use-shared-test`が`@playwright/test`の`test`のimportと`extend`の呼び出しを禁じる（[E2Eテストの方針と書き方](../e2e/testing-strategy.md#準備と後片付け)）。
+テストのファイルでは`vitest/no-hooks`と`vitest/require-hook`をerrorにする（[フロントエンドのテスト](testing.md#準備と後片付け)）。
+`apps/*/e2e/**`では、Playwrightの`test.use`を知らないためこの2つを外し、`playwright/no-hooks`と`playwright/require-hook`が代わりに当たる。
 
 feature間のimportは、これとは別にjsPluginの`feature-boundaries/no-cross-feature-import`が`apps/*/src/features/**`のファイルで禁じる（[フロントエンドアーキテクチャ](architecture.md#境界の検査)）。
 

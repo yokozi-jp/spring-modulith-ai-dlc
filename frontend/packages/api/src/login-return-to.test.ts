@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { parseReturnTo, saveReturnTo, takeReturnTo, clearReturnTo } from "./login-return-to";
 
@@ -26,11 +26,11 @@ const stubLocation = (pathname: string, search = "", hash = ""): void => {
   vi.stubGlobal("location", { origin, pathname, search, hash });
 };
 
-describe("login-return-to", () => {
-  beforeEach(() => {
-    stubLocation("/");
-  });
+const prepareLocation = (): void => {
+  stubLocation("/");
+};
 
+describe("login-return-to", () => {
   describe("parseReturnTo", () => {
     it.each([
       ["/", "/"],
@@ -39,6 +39,7 @@ describe("login-return-to", () => {
       ["/a//b", "/a//b"],
       [String.raw`/a\b`, "/a/b"],
     ])("同一オリジンの path として通す: %j", (value, expected) => {
+      prepareLocation();
       expect(parseReturnTo(value)).toBe(expected);
     });
 
@@ -59,16 +60,19 @@ describe("login-return-to", () => {
       "",
       " /claims",
     ])("拒む: %j", (value) => {
+      prepareLocation();
       expect(parseReturnTo(value)).toBeUndefined();
     });
 
     it.each([undefined, 1, {}, ["/claims"]])("文字列でない値は拒む: %j", (value) => {
+      prepareLocation();
       expect(parseReturnTo(value)).toBeUndefined();
     });
   });
 
   describe("saveReturnTo と takeReturnTo", () => {
     it("path、query、hash を保存し、1 回読むと消える", () => {
+      prepareLocation();
       stubSessionStorage();
       stubLocation("/orders/1", "?tab=a", "#top");
 
@@ -79,6 +83,7 @@ describe("login-return-to", () => {
     });
 
     it("保存は 1 つだけで、後の保存が前を置き換える", () => {
+      prepareLocation();
       stubSessionStorage();
       stubLocation("/a");
       saveReturnTo();
@@ -89,6 +94,7 @@ describe("login-return-to", () => {
     });
 
     it("使えない値が保存されていれば undefined にして消す", () => {
+      prepareLocation();
       stubSessionStorage();
       globalThis.sessionStorage.setItem("auth.returnTo", "//evil.example");
 
@@ -97,6 +103,7 @@ describe("login-return-to", () => {
     });
 
     it("clearReturnTo は保存を使わずに消す", () => {
+      prepareLocation();
       stubSessionStorage();
       stubLocation("/orders/1");
       saveReturnTo();
@@ -107,6 +114,7 @@ describe("login-return-to", () => {
     });
 
     it("sessionStorage が例外を投げても例外を出さず、戻り先なしになる", () => {
+      prepareLocation();
       stubThrowingSessionStorage();
       stubLocation("/orders/new");
 
@@ -117,6 +125,7 @@ describe("login-return-to", () => {
     });
 
     it.each(["/", "/tenants"])("ログインの後に着く %s は保存せず、前の値も消す", (path) => {
+      prepareLocation();
       stubSessionStorage();
       stubLocation("/orders/1");
       saveReturnTo();

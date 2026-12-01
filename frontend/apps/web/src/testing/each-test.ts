@@ -6,6 +6,8 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, configure } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, inject, vi } from "vite-plus/test";
 
+import { replaceTelemetryForTesting } from "@/lib/telemetry";
+
 import { server } from "./msw";
 
 // Vitest の setupFiles。Node と jsdom の全テストで、Testing Library の待つ上限、MSW の server、後片付けをまとめる（docs/frontend/testing.md）。
@@ -21,7 +23,9 @@ afterEach(async () => {
   server.resetHandlers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.useRealTimers();
+  replaceTelemetryForTesting();
   // @/i18n は import の時点で document を使うため（languageChanged の listener）、jsdom のテストでだけ読み込む。
   if (typeof document !== "undefined") {
     const { i18n } = await import("@/i18n");

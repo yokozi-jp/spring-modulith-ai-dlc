@@ -2,9 +2,9 @@
 
 import { getListPaymentsMockHandler } from "@frontend/api/mocks/payment/payment.msw";
 import { getListProductsMockHandler } from "@frontend/api/mocks/product/product.msw";
-import type { PaymentSummaryResponse } from "@frontend/api/models";
+import type { OrderDetailsResponse, PaymentSummaryResponse } from "@frontend/api/models";
 import { screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { stubCsrfCookie } from "@/testing/csrf-cookie";
 import { server } from "@/testing/msw";
@@ -48,16 +48,14 @@ const servePayments = (items: () => PaymentSummaryResponse[]): { requests: numbe
   return counter;
 };
 
+/** CSRF の cookie と商品の一覧を用意し、注文の詳細の応答を order にする。 */
+const prepareOrderDetail = (order: OrderDetailsResponse): void => {
+  stubCsrfCookie();
+  server.use(getListProductsMockHandler(products));
+  serveDetail(order);
+};
+
 describe("注文の詳細の画面の決済の状態", () => {
-  beforeEach(() => {
-    stubCsrfCookie();
-    server.use(getListProductsMockHandler(products));
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   it.each([
     ["PAID", "決済済み"],
     ["DECLINED", "決済代行が決済を拒否しました。"],
@@ -65,7 +63,7 @@ describe("注文の詳細の画面の決済の状態", () => {
   ])(
     "決済記録が %s なら、その結果と金額と記録した時刻を出し、time に recordedAt を入れる",
     async (status, message) => {
-      serveDetail(draftOrder({ status: "CONFIRMED" }));
+      prepareOrderDetail(draftOrder({ status: "CONFIRMED" }));
       server.use(getListPaymentsMockHandler({ items: [payment({ status })] }));
 
       await renderRoute(detailPath);
@@ -85,7 +83,7 @@ describe("注文の詳細の画面の決済の状態", () => {
   );
 
   it("決済記録の状態が知らない値なら、決済済みとせず不明を出す", async () => {
-    serveDetail(draftOrder({ status: "CONFIRMED" }));
+    prepareOrderDetail(draftOrder({ status: "CONFIRMED" }));
     server.use(getListPaymentsMockHandler({ items: [payment({ status: "REFUNDED" })] }));
 
     await renderRoute(detailPath);
@@ -97,8 +95,8 @@ describe("注文の詳細の画面の決済の状態", () => {
   });
 
   it("確定した注文で決済記録がまだなければ処理中を出し、記録ができたら操作なしで結果を出す", async () => {
+    prepareOrderDetail(draftOrder({ status: "CONFIRMED" }));
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    serveDetail(draftOrder({ status: "CONFIRMED" }));
     const counter = servePayments(() => (counter.requests < 3 ? [] : [payment()]));
 
     await renderRoute(detailPath);
@@ -110,8 +108,8 @@ describe("注文の詳細の画面の決済の状態", () => {
   });
 
   it("読み直しの期間が過ぎても記録がなければ、読み直しをやめてまだ受け付けていないことを出す", async () => {
+    prepareOrderDetail(draftOrder({ status: "CONFIRMED" }));
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    serveDetail(draftOrder({ status: "CONFIRMED" }));
     const counter = servePayments(() => []);
     await renderRoute(detailPath);
     await expectPaymentStatus("決済の結果を確かめています。");
@@ -127,8 +125,8 @@ describe("注文の詳細の画面の決済の状態", () => {
   });
 
   it("読み直しの期間が過ぎた後に読み直しのボタンを押すと、記録の結果を出す", async () => {
+    prepareOrderDetail(draftOrder({ status: "CONFIRMED" }));
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    serveDetail(draftOrder({ status: "CONFIRMED" }));
     let items: PaymentSummaryResponse[] = [];
     servePayments(() => items);
     const { user } = await renderRoute(detailPath);
@@ -144,8 +142,8 @@ describe("注文の詳細の画面の決済の状態", () => {
   });
 
   it("下書きの注文では決済の参照を読み直さない", async () => {
+    prepareOrderDetail(draftOrder());
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    serveDetail(draftOrder());
     const counter = servePayments(() => []);
 
     await renderRoute(detailPath);
@@ -158,7 +156,7 @@ describe("注文の詳細の画面の決済の状態", () => {
   it.each(["DRAFT", "CANCELLED"])(
     "%s で決済記録がなければ、決済の対象ではないことを出す",
     async (status) => {
-      serveDetail(draftOrder({ status }));
+      prepareOrderDetail(draftOrder({ status }));
 
       await renderRoute(detailPath);
 

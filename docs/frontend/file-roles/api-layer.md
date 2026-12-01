@@ -133,7 +133,7 @@ export const createQueryClient = (): QueryClient => {
 
 ## 対応するテスト
 
-- `@frontend/api` のテストは Node で走り、`src/testing/setup.ts` が MSW の server の起動と後片付けを全テストで行う。
+- `@frontend/api` のテストは Node で走り、`src/testing/each-test.ts` が MSW の server の起動と後片付けを全テストで行う。
   生成した handler がない transport の検査は、テストの中で `server.use()` に手書きの handler を渡す（[配置と実行環境](../testing.md#配置と実行環境)）。
   `document` と `location` は `vi.stubGlobal` で置く。
 - `api-error.test.ts` は、比べる problem type がコミット済みの `openapi/openapi.yaml` にあることも確かめる。

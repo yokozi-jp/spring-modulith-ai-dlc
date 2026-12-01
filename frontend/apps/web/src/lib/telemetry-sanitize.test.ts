@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { sanitizeTelemetryItem } from "./telemetry-sanitize";
 
@@ -49,15 +49,11 @@ const measurement = (values: object): TelemetryItem =>
     meta,
   );
 
+const prepareLocation = (): void => {
+  vi.stubGlobal("location", { origin });
+};
+
 describe("sanitizeTelemetryItem の URL", () => {
-  beforeEach(() => {
-    vi.stubGlobal("location", { origin });
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it.each([
     ["https://host/orders/42?token=x#f", "[redacted-url]"],
     ["HTTPS://HOST/orders/42?token=x#f", "[redacted-url]"],
@@ -78,6 +74,7 @@ describe("sanitizeTelemetryItem の URL", () => {
     [String.raw`https://host/x?q=1\nnext`, String.raw`[redacted-url]\nnext`],
     ["a/b?c", "a/b?c"],
   ])("%s の URL token 全体を [redacted-url] に置き換える", (value, expected) => {
+    prepareLocation();
     const sanitized = sanitizeTelemetryItem(exceptionItem(value, value), root);
 
     expect(sanitized?.payload).toMatchObject({
@@ -98,6 +95,7 @@ describe("sanitizeTelemetryItem の URL", () => {
   ])(
     "stack frame のファイル名 %s では、同一オリジンのビルドの asset の path だけを残す",
     (filename, expected) => {
+      prepareLocation();
       const sanitized = sanitizeTelemetryItem(exceptionItem("failed", filename), root);
 
       expect(sanitized?.payload).toMatchObject({
@@ -114,6 +112,7 @@ describe("sanitizeTelemetryItem の URL", () => {
     [`at r (${origin}/assets/index-abc.js?v=1:10:5)`, "at r ([redacted-url]"],
     ["at r (https://other.test/assets/index-abc.js:10:5)", "at r ([redacted-url]"],
   ])("文字列 %s では、同一オリジンのビルドの asset の path と行と列を残す", (value, expected) => {
+    prepareLocation();
     const sanitized = sanitizeTelemetryItem(exceptionItem(value, "x"), root);
 
     expect(sanitized?.payload).toMatchObject({ value: expected });

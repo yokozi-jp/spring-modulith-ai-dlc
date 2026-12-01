@@ -11,7 +11,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import type { JsonBodyType } from "msw";
-import { beforeEach, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { csrfCookieValue, stubCsrfCookie } from "@/testing/csrf-cookie";
 import { createGate } from "@/testing/gate";
@@ -72,14 +72,30 @@ const submitFilledForm = async (): Promise<UserEvent> => {
 
 const notice = (): HTMLElement => screen.getByRole("status");
 
-// oxlint-disable-next-line max-statements -- 注文の作成の画面のテストを 1 つの describe に置き、準備を共有する。
-describe("注文の作成の画面", () => {
-  beforeEach(() => {
-    stubCsrfCookie();
-    server.use(getListProductsMockHandler(products));
-  });
+/** CSRF の cookie と商品の一覧を用意する。 */
+const prepareOrderScreen = (): void => {
+  stubCsrfCookie();
+  server.use(getListProductsMockHandler(products));
+};
 
+/** 画面を用意し、作成の要求に 400 の errors を返す。 */
+const prepareValidationErrors = (): void => {
+  prepareOrderScreen();
+  serveDraftOrder(() =>
+    problemResponse(400, "入力が正しくありません", {
+      type: "/problems/validation-error",
+      errors: [
+        { pointer: "/customerOrderCode", detail: "客先注文番号の形式が正しくありません" },
+        { pointer: "/lines/0/quantity", detail: "数量が大きすぎます" },
+        { pointer: "/unknown", detail: "ほかの誤り" },
+      ],
+    }),
+  );
+};
+
+describe("注文の作成の画面", () => {
   it("作成に成功すると、Location の注文の詳細へ遷移し、要求に CSRF の header を付ける", async () => {
+    prepareOrderScreen();
     const sent = serveDraftOrder(
       () =>
         new HttpResponse(undefined, {
@@ -110,6 +126,7 @@ describe("注文の作成の画面", () => {
   });
 
   it("押すたびに、引用符で囲んだ UUID の新しい Idempotency-Key を送る", async () => {
+    prepareOrderScreen();
     const sent = serveDraftOrder(() => problemResponse(409, "競合が発生しました"));
     const user = await submitFilledForm();
     await expect(within(notice()).findByText("競合が発生しました")).resolves.toBeTruthy();
@@ -129,6 +146,7 @@ describe("注文の作成の画面", () => {
     ["別の origin", { Location: `https://other.example/api/v1/orders/${orderId}` }],
     ["ない", {}],
   ] as const)("Location が%sなら一覧へ遷移する", async (_case, headers) => {
+    prepareOrderScreen();
     serveDraftOrder(() => new HttpResponse(undefined, { status: 201, headers }));
     server.use(getListOrdersMockHandler({ items: [] }));
 
@@ -138,6 +156,7 @@ describe("注文の作成の画面", () => {
   });
 
   it("送信中は 2 回目を送らず、送信中であることを通知する", async () => {
+    prepareOrderScreen();
     const create = createGate();
     const sent = serveDraftOrder(() => uniqueViolation());
     server.use(http.post("*/api/v1/orders", () => create.promise, { once: true }));
@@ -152,6 +171,7 @@ describe("注文の作成の画面", () => {
   });
 
   it("そのほかの失敗は一般の文言を通知し、detail を出さない", async () => {
+    prepareOrderScreen();
     serveDraftOrder(() => problemResponse(500, "Internal Server Error", { detail: "stack trace" }));
 
     await submitFilledForm();
@@ -161,6 +181,7 @@ describe("注文の作成の画面", () => {
   });
 
   it("送信時の検証の誤りを入力欄の直下に出し、送信しない", async () => {
+    prepareOrderScreen();
     const sent = serveDraftOrder(() => new HttpResponse(undefined, { status: 201 }));
     const { user } = await renderRoute("/orders/new");
     await user.clear(await screen.findByLabelText("数量"));
@@ -179,20 +200,8 @@ describe("注文の作成の画面", () => {
   });
 
   describe("400 の errors", () => {
-    beforeEach(() => {
-      serveDraftOrder(() =>
-        problemResponse(400, "入力が正しくありません", {
-          type: "/problems/validation-error",
-          errors: [
-            { pointer: "/customerOrderCode", detail: "客先注文番号の形式が正しくありません" },
-            { pointer: "/lines/0/quantity", detail: "数量が大きすぎます" },
-            { pointer: "/unknown", detail: "ほかの誤り" },
-          ],
-        }),
-      );
-    });
-
     it("入力欄の近くに出し、写せないものは通知に並べる", async () => {
+      prepareValidationErrors();
       await submitFilledForm();
 
       await waitFor(() => {
@@ -206,6 +215,7 @@ describe("注文の作成の画面", () => {
     });
 
     it("入力を直すと、その欄のサーバーの誤りを消す", async () => {
+      prepareValidationErrors();
       const user = await submitFilledForm();
       const code = screen.getByLabelText("客先注文番号");
       await waitFor(() => {
@@ -235,6 +245,7 @@ describe("注文の作成の画面", () => {
   ] as const)(
     "$status の $type では入力を残し、title と操作の説明を通知に出す",
     async ({ status, type, title, description }) => {
+      prepareOrderScreen();
       serveDraftOrder(() => problemResponse(status, title, { type }));
 
       await submitFilledForm();
@@ -248,6 +259,7 @@ describe("注文の作成の画面", () => {
   );
 
   it("販売終了の商品を選択肢に出さない", async () => {
+    prepareOrderScreen();
     await renderRoute("/orders/new");
 
     const options = within(await screen.findByLabelText("商品")).getAllByRole("option");
@@ -259,6 +271,7 @@ describe("注文の作成の画面", () => {
   });
 
   it("keyboard だけで入力して送信できる", async () => {
+    prepareOrderScreen();
     const sent = serveDraftOrder(() => uniqueViolation());
     const { user } = await renderRoute("/orders/new");
 
