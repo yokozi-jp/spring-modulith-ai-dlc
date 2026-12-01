@@ -115,8 +115,6 @@ const telemetrySdkImports = {
 const playwrightRules = Object.fromEntries(
   Object.keys(playwright.rules).map((name): [string, "error"] => [`playwright/${name}`, "error"]),
 );
-// assertion を、画面の確認をまとめた補助（expectLoggedOutPage、openExpectingLogin など）に任せる。
-const playwrightAssertFunctions = { assertFunctionPatterns: ["^expect", "Expecting"] };
 const pageObjectMessage =
   "A page object must not assert. Return a Locator and call expect in the spec (docs/e2e/testing-strategy.md#ページオブジェクト).";
 
@@ -408,10 +406,20 @@ export default defineConfig({
         rules: {
           "react/jsx-no-literals": "off",
           "import/max-dependencies": "off",
-          // 全テストの前後の処理は each-test.ts に、1 つのテストの準備は prepare の関数に置く（docs/frontend/testing.md）。
-          "vitest/no-hooks": "error",
-          "vitest/require-hook": "error",
         },
+      },
+      // 全テストの前後の処理は each-test.ts に、1 つのテストの準備は prepare の関数に置く（docs/frontend/testing.md）。
+      {
+        files: [
+          "**/*.{test,spec}.{ts,tsx,js,jsx}",
+          "apps/*/src/testing/**",
+          "packages/*/src/testing/**",
+        ],
+        rules: { "vitest/no-hooks": "error", "vitest/require-hook": "error" },
+      },
+      {
+        files: ["apps/*/src/testing/each-test.ts", "packages/*/src/testing/each-test.ts"],
+        rules: { "vitest/no-hooks": "off", "vitest/require-hook": "off" },
       },
       // Playwright Test の API に vitest plugin の規則が当たるため。
       {
@@ -423,7 +431,11 @@ export default defineConfig({
           "vitest/no-hooks": "off",
           "vitest/require-hook": "off",
           ...playwrightRules,
-          "playwright/expect-expect": ["error", playwrightAssertFunctions],
+          // assertion を、画面の確認をまとめた補助（expectLoggedOutPage、openExpectingLogin など）に任せる。
+          "playwright/expect-expect": [
+            "error",
+            { assertFunctionPatterns: ["^expect", "Expecting"] },
+          ],
           // try と finally で WireMock のスタブを取り除くテストは、assertion で終われない。assertion があることは expect-expect が確かめる。
           "playwright/prefer-ending-with-an-expect": "off",
           "playwright/no-restricted-locators": [
@@ -454,10 +466,10 @@ export default defineConfig({
       {
         files: ["apps/*/e2e/*.spec.ts"],
         rules: {
-          "e2e/no-new-page-object": "error",
+          "e2e/no-page-object-import": "error",
         },
       },
-      // test を広げてよいのは、each-test.ts（全テストの前後の処理）と fixtures.ts（部品）だけである。
+      // test を @playwright/test から受け取ってよいのは、each-test.ts（全テストの前後の処理）と fixtures.ts（部品）だけである。
       {
         files: ["apps/*/e2e/**"],
         excludeFiles: ["apps/*/e2e/each-test.ts", "apps/*/e2e/fixtures.ts"],
@@ -472,6 +484,7 @@ export default defineConfig({
           "playwright/expect-expect": "off",
         },
       },
+      // option は override ごとに置き換わるので、共通の制限も一緒に渡す。
       {
         files: ["apps/*/e2e/*-page.ts"],
         rules: {

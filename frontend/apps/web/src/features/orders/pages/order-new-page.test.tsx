@@ -5,7 +5,6 @@ import {
   getListOrdersMockHandler,
 } from "@frontend/api/mocks/ordering/ordering.msw";
 import { getListPaymentsMockHandler } from "@frontend/api/mocks/payment/payment.msw";
-import { getListProductsMockHandler } from "@frontend/api/mocks/product/product.msw";
 import { draftOrderHeaderIdempotencyKeyRegExp } from "@frontend/api/zod/ordering/ordering.zod";
 import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
@@ -13,7 +12,7 @@ import { http, HttpResponse } from "msw";
 import type { JsonBodyType } from "msw";
 import { describe, expect, it } from "vite-plus/test";
 
-import { csrfCookieValue, stubCsrfCookie } from "@/testing/csrf-cookie";
+import { csrfCookieValue } from "@/testing/csrf-cookie";
 import { createGate } from "@/testing/gate";
 import { server } from "@/testing/msw";
 import {
@@ -21,8 +20,8 @@ import {
   notebookId,
   orderId,
   penId,
+  prepareOrderScreen,
   problemResponse,
-  products,
 } from "@/testing/orders";
 import { renderRoute } from "@/testing/render-route";
 
@@ -71,12 +70,6 @@ const submitFilledForm = async (): Promise<UserEvent> => {
 };
 
 const notice = (): HTMLElement => screen.getByRole("status");
-
-/** CSRF の cookie と商品の一覧を用意する。 */
-const prepareOrderScreen = (): void => {
-  stubCsrfCookie();
-  server.use(getListProductsMockHandler(products));
-};
 
 /** 画面を用意し、作成の要求に 400 の errors を返す。 */
 const prepareValidationErrors = (): void => {

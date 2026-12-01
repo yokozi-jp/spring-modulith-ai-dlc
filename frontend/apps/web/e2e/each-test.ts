@@ -8,11 +8,11 @@ export const test = base.extend<{ cspMessages: string[] }>({
     await context.route("**/collect", (route) => route.fulfill({ status: 202 }));
     await provide(context);
   },
-  // Content Security Policy の違反は console に出る。Keycloak の画面のメッセージも区別せずに集め、テストの終わりに違反がないことを確かめる。
+  // Content Security Policy の違反は console に出る。開いたすべてのタブと、Keycloak の画面のメッセージも区別せずに集め、テストの終わりに違反がないことを確かめる。
   cspMessages: [
-    async ({ page }, provide) => {
+    async ({ context }, provide) => {
       const cspMessages: string[] = [];
-      page.on("console", (message) => {
+      context.on("console", (message) => {
         if (message.text().includes("Content Security Policy")) {
           cspMessages.push(message.text());
         }

@@ -45,7 +45,7 @@ setupFiles（`each-test.ts`）は、次を守る。
 
 - 全テストに要る準備と後片付けを `each-test.ts` にまとめ、テストで `configure` を呼ばない。テストのファイルには hook を書かない（[準備と後片付け](../testing.md#準備と後片付け)）。
 - `afterEach` で、`cleanup`、`server.resetHandlers()`、`vi.restoreAllMocks()`、`vi.unstubAllGlobals()`、`vi.unstubAllEnvs()`、`vi.useRealTimers()` を呼ぶ。
-  `apps/web` は、jsdom のときだけ `@/i18n` を動的に import して `ja` に戻す。
+  `apps/web` は、さらに `replaceTelemetryForTesting()` でテレメトリの差し替えを解く。jsdom のときだけ、`sessionStorage` を消し、`@/i18n` を動的に import して `ja` に戻す。
 - `server.listen({ onUnhandledRequest: "error" })` で、handler のない要求をエラーにする。
 - Testing Library の待つ上限は、`inject("asyncWaitTimeoutMs")` で `apps/web/vite.config.ts` から受け取り、値を `each-test.ts` に書かない。
 - hook は全テストに効かせるため `describe` の外に置き、`vitest/require-top-level-describe` を理由付きのコメントで外す。

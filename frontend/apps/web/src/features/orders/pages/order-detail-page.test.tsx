@@ -1,12 +1,9 @@
 /* @vitest-environment jsdom */
 
-import { getListProductsMockHandler } from "@frontend/api/mocks/product/product.msw";
-import type { OrderDetailsResponse } from "@frontend/api/models";
 import { screen, waitFor, within } from "@testing-library/react";
 import { http } from "msw";
 import { describe, expect, it } from "vite-plus/test";
 
-import { stubCsrfCookie } from "@/testing/csrf-cookie";
 import { createGate } from "@/testing/gate";
 import { server } from "@/testing/msw";
 import { getFirstLineRow, getNotice, saveQuantity } from "@/testing/order-detail-screen";
@@ -16,27 +13,15 @@ import {
   noContent,
   orderId,
   penId,
+  prepareOrderDetail,
+  prepareOrderScreen,
   problemResponse,
-  products,
-  serveDetail,
   serveDetailFailingRefetch,
   serveUpdate,
 } from "@/testing/orders";
 import { renderRoute } from "@/testing/render-route";
 
 const detailPath = `/orders/${orderId}`;
-/** CSRF の cookie と商品の一覧を用意する。 */
-const prepareOrderScreen = (): void => {
-  stubCsrfCookie();
-  server.use(getListProductsMockHandler(products));
-};
-
-/** 画面を用意し、注文の詳細の応答を order にする。 */
-const prepareOrderDetail = (order: OrderDetailsResponse): { order: OrderDetailsResponse } => {
-  prepareOrderScreen();
-  return serveDetail(order);
-};
-
 describe("注文の詳細の画面", () => {
   it("詳細と明細を表示し、下書きなら明細の変更と確定と取消を出す", async () => {
     prepareOrderDetail(draftOrder());

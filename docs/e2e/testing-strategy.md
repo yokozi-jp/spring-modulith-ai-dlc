@@ -138,28 +138,19 @@ Cookie を外した要求は、DB のセッションを消した要求と同じ�
 - Lint はルートの `frontend/vite.config.ts` の設定で `vp check` が検査する。
   Playwright Test の API に当たる vitest plugin の規則だけを `apps/web/e2e/**` で外している（[フロントエンドのLint設定](../frontend/lint-config.md#ファイルの範囲ごとの制限)）。
   `eslint-plugin-playwright` の規則は全部 error で当たる（外す規則は [Lintとテストのリファレンス](../tooling/lint-and-test.md#フロントエンド)）。
-  CSS と test id の locator、固定時間の待ち、`waitForSelector`、`isVisible()` を `expect` に渡す書き方、`force`、`.skip`、`.slow` は lint が失敗にする。
   規約の例外（`html` の `lang`、hidden input、名前を持たない表の行と列、待ちの長いテストの `test.slow()`）は、`oxlint-disable-next-line` に理由を書いて残す。
   `apps/web/e2e/**` からもテレメトリの SDK（`@grafana/*`）を import できない。
 
 ## 準備と後片付け
 
-テストのファイルに hook（`beforeEach`、`afterEach`、`beforeAll`、`afterAll`）を書かない（[ADR-145](../adr/ADR-145-ban-test-hooks-and-share-setup-in-each-test-file.md)）。
-準備と後片付けは、役割ごとに次の場所に置く。Vitest と Playwright で同じ表である。
+準備と後片付けの置き場と `prepare` の関数は、[フロントエンドのテスト](../frontend/testing.md#準備と後片付け)の表に従う。
+Playwright では次のとおりである。
 
-| 役割                 | Vitest                                    | Playwright                                                            |
-| -------------------- | ----------------------------------------- | --------------------------------------------------------------------- |
-| 実行の最初に 1 回    | 使わない                                  | `*.setup.ts`（setup project）                                         |
-| 全テストの前後に毎回 | `src/testing/each-test.ts`（setupFiles）  | `e2e/each-test.ts`（`auto: true` の fixture）                         |
-| 1 つのテストの準備   | テストの最初で呼ぶ `prepare` で始まる関数 | テストの最初で呼ぶ `prepare` で始まる関数か、`fixtures.ts` の fixture |
-
-ファイルの直下で書き換える状態（`let`）を持たない。
-
-- `e2e/each-test.ts` は、`/collect` を 202 で応答する `context` と、Content Security Policy の違反を集めてテストの終わりに 0 件であることを確かめる `cspMessages` を持つ。
-- spec は `test` を `fixtures.ts` から受け取り、spec の中で `test.extend` を書かない。`fixtures.ts` は `each-test.ts` の `test` を広げる。
-- 1 つのテストの準備は、`prepare<対象>()` としてファイルの直下に置き、テストの最初の文で呼ぶ。後片付けが要るものは `fixtures.ts` の fixture にする。
-- `playwright/no-hooks` と `playwright/require-hook` が hook とファイルの直下の処理を、jsPlugin の `e2e/use-shared-test` が spec での `@playwright/test` の `test` の import と `extend` を禁止する。
-- `playwright/require-hook` の文言は hook へ移すよう促すが、hook ではなく fixture か `prepare` の関数へ移す。
+- `e2e/each-test.ts` は、`/collect` を 202 で応答する `context` と、開いたすべてのタブの Content Security Policy の違反を集めてテストの終わりに 0 件であることを確かめる `cspMessages`（`auto: true`）を持つ。
+- spec は `test` を `fixtures.ts` から受け取る。`fixtures.ts` は `each-test.ts` の `test` を広げ、ページオブジェクトなどの fixture を足す。
+- 後片付けが要る準備は `fixtures.ts` の fixture にする。
+- `playwright/no-hooks` と `playwright/require-hook` が hook とファイルの直下の処理を禁止する。`require-hook` の文言は hook へ移すよう促すが、hook ではなく fixture か `prepare` の関数へ移す。
+- jsPlugin の `e2e/use-shared-test` が、`each-test.ts` と `fixtures.ts` を除く E2E のファイルで、`@playwright/test` の `test` の import と再 export を禁止する。
 
 ## アクセシビリティの検査
 
@@ -177,7 +168,7 @@ Cookie を外した要求は、DB のセッションを消した要求と同じ�
 
 画面の操作と要素の探し方は、画面ごとのクラス（ページオブジェクト）に置く。
 spec は `new` せず、`fixtures.ts` の `test.extend` が注入する fixture（`orderCreatePage`、`orderListPage`、`orderDetailPage`）で受け取る。
-spec で名前が `Page` で終わるクラスを `new` すると、lint（`e2e/no-new-page-object`）が失敗にする。
+spec で `*-page.ts` を値として import すると、lint（`e2e/no-page-object-import`）が失敗にする。型としての import は許す。
 
 - クラスは、画面の操作のメソッドと、要素の Locator と、画面の定数を持つ。
   固定の Locator は getter、引数を取る Locator は引数付きのメソッドにする。

@@ -1,14 +1,12 @@
 /* @vitest-environment jsdom */
 
 import { getListPaymentsMockHandler } from "@frontend/api/mocks/payment/payment.msw";
-import { getListProductsMockHandler } from "@frontend/api/mocks/product/product.msw";
-import type { OrderDetailsResponse, PaymentSummaryResponse } from "@frontend/api/models";
+import type { PaymentSummaryResponse } from "@frontend/api/models";
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { stubCsrfCookie } from "@/testing/csrf-cookie";
 import { server } from "@/testing/msw";
-import { draftOrder, orderId, products, serveDetail } from "@/testing/orders";
+import { draftOrder, orderId, prepareOrderDetail } from "@/testing/orders";
 import { renderRoute } from "@/testing/render-route";
 
 const detailPath = `/orders/${orderId}`;
@@ -46,13 +44,6 @@ const servePayments = (items: () => PaymentSummaryResponse[]): { requests: numbe
     }),
   );
   return counter;
-};
-
-/** CSRF の cookie と商品の一覧を用意し、注文の詳細の応答を order にする。 */
-const prepareOrderDetail = (order: OrderDetailsResponse): void => {
-  stubCsrfCookie();
-  server.use(getListProductsMockHandler(products));
-  serveDetail(order);
 };
 
 describe("注文の詳細の画面の決済の状態", () => {

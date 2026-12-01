@@ -40,10 +40,11 @@ E2E の書き方を `eslint-plugin-playwright` の全規則で固めるにあた
 | 1 つのテストの準備   | テストの最初で呼ぶ `prepare` で始まる関数 | テストの最初で呼ぶ `prepare` で始まる関数か、`fixtures.ts` の fixture |
 
 - Vitest の `prepare` の関数が後片付けを要するときは、関数の中で `onTestFinished` に登録する。
-- E2E の spec は `test` を `fixtures.ts` から受け取り、spec の中で `test.extend` を書かない。
+- E2E の spec は `test` を `fixtures.ts` から受け取る。`fixtures.ts` は `each-test.ts` の `test` を広げる。
 - lint で強制する。
   テストのファイルに `vitest/no-hooks` と `vitest/require-hook`、E2E に `playwright/no-hooks` と `playwright/require-hook` を error で当てる。
-  E2E の spec での `@playwright/test` の `test` の import と `extend` は、jsPlugin の `e2e/use-shared-test` が禁じる。
+  `each-test.ts` と `fixtures.ts` を除く E2E のファイルでの `@playwright/test` の `test` の import と再 export は、jsPlugin の `e2e/use-shared-test` が禁じる。
+  `src/testing/` の補助での hook も、`each-test.ts` を除いて禁じる。
 - `prepare` の名前は lint で強制せず、docs の規約にする。
 
 ## Consequences
@@ -53,7 +54,7 @@ E2E の書き方を `eslint-plugin-playwright` の全規則で固めるにあた
 - 全テストの前後に何が起きるかは、Vitest でも Playwright でも `each-test.ts` を 1 つ開けば分かる。
 - 1 つのテストの準備は、そのテストの最初の行に見える。`describe` の入れ子をたどらずに読める。
 - ファイルの直下で書き換える状態がなくなり、テストの間で状態が漏れない。
-- E2E の CSP の違反の検査が、ログアウトの spec だけでなく全 E2E に効く。
+- E2E の CSP の違反の検査が、ログアウトの spec だけでなく、全 E2E の全タブに効く。
 
 ### Negative
 

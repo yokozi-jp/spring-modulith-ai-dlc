@@ -1,13 +1,11 @@
 /* @vitest-environment jsdom */
 
-import { getListProductsMockHandler } from "@frontend/api/mocks/product/product.msw";
 import type { OrderDetailsResponse } from "@frontend/api/models";
 import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vite-plus/test";
 
-import { stubCsrfCookie } from "@/testing/csrf-cookie";
 import { recordKeysAndRespond } from "@/testing/idempotency-keys";
 import { server } from "@/testing/msw";
 import { getFirstLineRow, getNotice, saveQuantity } from "@/testing/order-detail-screen";
@@ -16,8 +14,9 @@ import {
   noContent,
   orderId,
   penId,
+  prepareOrderDetail,
+  prepareOrderScreen,
   problemResponse,
-  products,
   serveDetail,
   serveDetailFailingRefetch,
   serveUpdate,
@@ -27,18 +26,6 @@ import { renderRoute } from "@/testing/render-route";
 const detailPath = `/orders/${orderId}`;
 const conflictTitle = "ほかの操作が先に更新しました";
 const versionConflict = { type: "/problems/version-conflict" };
-
-/** CSRF の cookie と商品の一覧を用意する。 */
-const prepareOrderScreen = (): void => {
-  stubCsrfCookie();
-  server.use(getListProductsMockHandler(products));
-};
-
-/** 画面を用意し、注文の詳細の応答を order にする。 */
-const prepareOrderDetail = (order: OrderDetailsResponse): { order: OrderDetailsResponse } => {
-  prepareOrderScreen();
-  return serveDetail(order);
-};
 
 /** 最初の明細の変更だけを 409 にし、その間に注文を数量 5、lockNo 2 へ進める。 */
 const conflictOnce = (detail: { order: OrderDetailsResponse }): unknown[] => {
