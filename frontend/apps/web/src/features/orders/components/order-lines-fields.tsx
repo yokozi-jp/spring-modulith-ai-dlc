@@ -29,9 +29,7 @@ const defaultProps: OrderLinesFieldsProps = {
 const invalid = (
   text: string | undefined,
   id: string,
-):
-  | { "aria-invalid"?: never; "aria-describedby"?: never }
-  | { "aria-invalid": boolean; "aria-describedby": string } =>
+): { "aria-invalid"?: boolean; "aria-describedby"?: string } =>
   text === undefined ? {} : { "aria-invalid": true, "aria-describedby": id };
 
 /** 欄の直下の誤りの文言。aria-describedby が id で指す。 */

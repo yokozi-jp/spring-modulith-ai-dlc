@@ -66,9 +66,8 @@ feature の中のコードを lib へ移す条件は[共有コード](../archite
 最小の例は、失敗の status を取り出す `problemStatus` である（`frontend/apps/web/src/lib/notice.ts`）。
 
 ```ts
-export const problemStatus = (error: unknown): number | undefined => {
-  return error instanceof ApiProblemError ? error.status : undefined;
-};
+export const problemStatus = (error: unknown): number | undefined =>
+  error instanceof ApiProblemError ? error.status : undefined;
 ```
 
 典型的な例は、操作の失敗を通知にする `failureNotice` である（`frontend/apps/web/src/lib/notice.ts`）。
@@ -81,7 +80,11 @@ export const problemStatus = (error: unknown): number | undefined => {
  * conflict は省略できない。409 を呼び出し側で先に扱う場合だけ、明示して undefined を渡す。
  * 404 を操作の失敗として扱う画面だけ、notFound を渡す。
  */
-export const failureNotice = (t: TFunction, error: unknown, descriptions: { conflict: string | undefined; unprocessable: string; notFound?: string }): Notice => {
+export const failureNotice = (
+  t: TFunction,
+  error: unknown,
+  descriptions: { conflict: string | undefined; unprocessable: string; notFound?: string },
+): Notice => {
   const status = problemStatus(error);
   if (status === 404 && descriptions.notFound !== undefined) {
     return problemNotice(t, error, descriptions.notFound);
@@ -155,7 +158,7 @@ Node 環境の unit test を対象と同じディレクトリに置く（[観点
 - [ ] 特定の feature の業務語彙に属さない。feature 以外（`main.tsx`、`components/`）だけが使うときも、描画を持たなければ lib に置く。［自分で点検］
 - [ ] component を置かず、React の state を使わない通常の関数にする。［自分で点検］
 - [ ] ファイル名を kebab-case にする。［Oxlint で検査：unicorn/filename-case］
-- [ ] 関数をアロー関数で書く。［Oxlint で検査：func-style］
+- [ ] 関数をアロー関数で書く。［Oxlint で検査：func-style、function-style/arrow-only］
 - [ ] components、feature、route、route tree、Base UI、テスト用部品を import しない。［Oxlint で検査：no-restricted-imports］
 - [ ] `@grafana/*` を `lib/telemetry.ts` の外で import しない。［Oxlint で検査：no-restricted-imports］
 - [ ] `fetch` と `XMLHttpRequest` を使わない。［Oxlint で検査：no-restricted-globals、no-restricted-properties］

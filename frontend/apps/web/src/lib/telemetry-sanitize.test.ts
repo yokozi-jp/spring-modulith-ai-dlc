@@ -6,11 +6,17 @@ const origin = "http://localhost:5173";
 const root = new Set(["/"]);
 
 // SDK の enum をテストへ import しない。
-const item = (
-  type: string,
-  payload: object,
-  meta: object = {},
-): { type: string; payload: object; meta: object } => ({ type, payload, meta });
+interface TelemetryItem {
+  type: string;
+  payload: object;
+  meta: object;
+}
+
+const item = (type: string, payload: object, meta: object = {}): TelemetryItem => ({
+  type,
+  payload,
+  meta,
+});
 
 const meta = {
   app: { name: "demo-web", namespace: "demo", version: "1.0.0", environment: "local" },
@@ -20,10 +26,7 @@ const meta = {
   user: { email: "person@example.com" },
 };
 
-const exceptionItem = (
-  value: string,
-  filename: string,
-): { type: string; payload: object; meta: object } =>
+const exceptionItem = (value: string, filename: string): TelemetryItem =>
   item(
     "exception",
     {
@@ -36,10 +39,10 @@ const exceptionItem = (
     meta,
   );
 
-const viewEvent = (attributes: object): { type: string; payload: object; meta: object } =>
+const viewEvent = (attributes: object): TelemetryItem =>
   item("event", { name: "view_changed", timestamp: "2026-10-06T00:00:00Z", attributes }, meta);
 
-const measurement = (values: object): { type: string; payload: object; meta: object } =>
+const measurement = (values: object): TelemetryItem =>
   item(
     "measurement",
     { type: "web-vitals", timestamp: "2026-10-06T00:00:00Z", values, context: { secret: "x" } },

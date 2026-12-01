@@ -65,6 +65,7 @@ Oxlint の `correctness`、`suspicious`、`pedantic`、`perf`、`style`、`restr
   関数型（`type OrderPolicy = (order: Order) => Decision` など）を実装側に型注釈で強制でき、型の推論が要る場所で `func-style` の抑制を書かずに済むためである。
   `react/function-component-definition` も component をアロー関数にそろえる。
   `.tsx` のジェネリックなアロー関数は `<T,>` と書く。
+  `func-style` の `"expression"` は関数式と `export default` の関数宣言を許すので、ローカルの `function-style/arrow-only` が `const` に代入した関数式と `export default` の関数宣言を禁じる。
 - `typescript/explicit-function-return-type` を `allowExpressions: true` で有効にし、`const` に代入するアロー関数に戻り値の型を書かせる。
   コードをエージェントが書くため、型を書く負担が小さく、関数の契約が読み取れる利点が勝つ。
   callback と、関数型の注釈を付けた変数は対象外である。
@@ -118,8 +119,8 @@ feature 間の import は、動的な規則が要るため jsPlugin の `feature
 - Node.js の版更新は `.node-version` を書き換えるだけでよい。CI の workflow は `node-version-file` で、Vite+ は `.node-version` で、同じ値を読む。
 - import と global の制限は override の並び順と option の置き換えに依存し、override を並べ替えるときは fixture のテストで組合せを確かめる必要がある。
 - アロー関数にそろえると、`const` への代入が定義の前の呼び出しを許さず、補助の関数を使う側より前に書く必要がある。
-- 型引数が多く書き下せない戻り値には、理由付きの行単位の抑制が残る。
-- 関数式（`const f = function () {}`）は `func-style` の `"expression"` が許すため、アロー関数への統一は lint では強制されない。
+- 型引数が多く書き下せない戻り値（TanStack Form、zod、TanStack Router）には、理由付きの行単位の抑制が残る。
+- アロー関数への統一に、Oxlint の組み込み規則だけでは足りず、ローカルの規則（`function-style/arrow-only`）を保つ必要がある。
 - テストファイルの override は層の import 制限も外すため、テストにも層の制限が要るようになったら dependency-cruiser への移行を判断する必要がある。
 
 ### Neutral

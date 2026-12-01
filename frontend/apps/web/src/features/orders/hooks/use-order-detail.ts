@@ -10,7 +10,7 @@ import { useOrderLinesEditor } from "./use-order-lines-editor";
 import { useOrderStatusActions } from "./use-order-status-actions";
 
 /** 詳細の画面の data と、明細の変更、確定、取消が共有する 1 つの通知。 */
-// oxlint-disable-next-line typescript/explicit-function-return-type -- TanStack Form の form は 12 個の型引数を持ち、書き下せないので useAppForm の推論に任せる。
+// oxlint-disable-next-line typescript/explicit-function-return-type -- TanStack Form の form は 12 個の型引数を持ち、書き下せない。
 export const useOrderDetail = (orderId: string) => {
   const { t } = useTranslation();
   const { data: order } = useSuspenseQuery(getFindOrderByIdSuspenseQueryOptions(orderId));

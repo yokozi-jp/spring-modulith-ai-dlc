@@ -149,6 +149,7 @@ export default defineConfig({
       { name: "feature-boundaries", specifier: "./lint/feature-boundaries.js" },
       { name: "ui-composition", specifier: "./lint/ui-composition.js" },
       { name: "react-rules", specifier: "./lint/react-rules.js" },
+      { name: "function-style", specifier: "./lint/function-style.js" },
       { name: "testing-library", specifier: "eslint-plugin-testing-library" },
     ],
     rules: {
@@ -216,6 +217,7 @@ export default defineConfig({
       "disable-reason/require-disable-reason": "error",
       "feature-boundaries/no-cross-feature-import": "error",
       "ui-composition/no-button-in-link": "error",
+      "function-style/arrow-only": "error",
       "react-rules/no-effect": "error",
       // テスト名は日本語で書く。describe だけは、空白を含まない 1 語のコードの名前も許す（docs/frontend/testing.md）。
       "vitest/valid-title": [

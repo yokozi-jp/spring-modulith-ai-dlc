@@ -27,7 +27,7 @@ const createdOrderId = (location: string | null): string | undefined => {
 const defaultValues: DraftOrderValues = { customerOrderCode: "", lines: [newLine()] };
 
 /** 作成の form。409 と 422 では入力を残して通知し、成功したら作った注文の詳細へ遷移する。 */
-// oxlint-disable-next-line typescript/explicit-function-return-type -- TanStack Form の form は 12 個の型引数を持ち、書き下せないので useAppForm の推論に任せる。
+// oxlint-disable-next-line typescript/explicit-function-return-type -- TanStack Form の form は 12 個の型引数を持ち、書き下せない。
 export const useDraftOrderForm = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();

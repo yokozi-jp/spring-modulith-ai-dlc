@@ -139,9 +139,9 @@ linkとbuttonの入れ子は、jsPluginの`ui-composition/no-button-in-link`が�
 `react`からの名前付きimportと再export、default importの名前（`React.useEffect`）の参照、分割代入を報告する。
 自前の関数で包んだEffectは検出しない。
 
-featureのcustom Hookの定義（`use`で始まる名前の変数に代入したアロー関数と関数式）は、jsPluginの`react-rules/no-hook-definition`が`apps/*/src/features/**`で禁じ、`features/*/hooks/**`とテストファイルだけで外す。
+featureのcustom Hookの定義（`use`で始まる名前の関数宣言と、その名前の変数に代入したアロー関数と関数式）は、jsPluginの`react-rules/no-hook-definition`が`apps/*/src/features/**`で禁じ、`features/*/hooks/**`とテストファイルだけで外す。
 テストファイルでは、`renderHook`のwrapperなどの補助のHookを書ける。
-変数宣言の初期値が関数のものだけを見る。`createFormHook`が返す`useAppForm`は関数ではなく関数を返す呼び出しの結果なので対象外である。
+変数宣言は初期値が関数のものだけを見る（`as`と`satisfies`は外して見る）。`createFormHook`が返す`useAppForm`は関数ではなく関数を返す呼び出しの結果なので対象外である。
 `features/`の外には効かない。
 
 featureのファイルの置き場所は、Lintではなく`frontend/lint/feature-layout.test.js`が検査する。
@@ -174,9 +174,9 @@ jsPluginやoverrideの挙動を試すときも、一時ディレクトリへ設�
 `.tsx`でジェネリックなアロー関数を書くときは、型引数の後ろにカンマを付ける（`<T,>(items: readonly T[]) => ...`）。`.ts`では`<T>`と書く。
 `const`に代入するアロー関数には、戻り値の型を書く（`typescript/explicit-function-return-type`、`allowExpressions: true`）。
 関数型の注釈を付けた変数（`const f: Formatter = (value) => ...`）と、callbackは対象外である。
+`const`に代入した関数式と、`export default`の関数宣言は、jsPluginの`function-style/arrow-only`が禁じる。オブジェクトのpropertyに渡す関数式（field groupの`render`）は対象外である。
 ドメインの振る舞いに関数型（`type OrderPolicy = (order: Order) => Decision`）があるときは、その型を変数に付けて実装する。どの関数がドメインの振る舞いかはlintで判定できないので、レビューで確かめる。
 推論された型が長すぎて書き下せないとき（TanStack Formの`form`など）だけ、理由を付けて`typescript/explicit-function-return-type`を行単位で抑制してよい。
-このページのコード例は、紙面のために戻り値の型を省いたものがある。
 
 ```tsx
 const OrderRow = ({ order }: OrderRowProps): ReactElement => {

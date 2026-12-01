@@ -244,6 +244,21 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
       ).toBe(1);
     });
 
+    it("関数式と export default の関数宣言の custom Hook の定義を禁止する", () => {
+      expect(
+        countIn("features/order/hook-function-expression.tsx", "react-rules(no-hook-definition)"),
+      ).toBe(1);
+      expect(
+        countIn("features/order/hook-default-export.tsx", "react-rules(no-hook-definition)"),
+      ).toBe(1);
+    });
+
+    it("関数を返す呼び出しの結果と、use で始まらない名前を許可する", () => {
+      expect(countIn("features/order/hook-from-call.ts", "react-rules(no-hook-definition)")).toBe(
+        0,
+      );
+    });
+
     it("hooks/ の中の custom Hook の定義を許可する", () => {
       expect(codesIn("features/order/hooks/use-order-draft.ts")).toStrictEqual([]);
     });
@@ -375,6 +390,22 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
     describe("関数の定義", () => {
       it("関数宣言を禁止する", () => {
         expect(countIn("lib/function-declaration.ts", "eslint(func-style)")).toBe(1);
+      });
+
+      it("変数に代入した関数式と export default の関数宣言を禁止する", () => {
+        expect(countIn("lib/arrow-function.ts", "function-style(arrow-only)")).toBe(1);
+        expect(
+          countIn("features/order/hook-default-export.tsx", "function-style(arrow-only)"),
+        ).toBe(1);
+      });
+
+      it("component の関数式を禁止する", () => {
+        expect(
+          countIn(
+            "features/order/component-function-expression.tsx",
+            "react(function-component-definition)",
+          ),
+        ).toBe(1);
       });
 
       it("戻り値の型がない arrow function と関数式を禁止する", () => {

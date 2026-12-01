@@ -75,7 +75,7 @@ production source は `@/testing/**`、`msw`、`@testing-library/**` を import 
 
 ```ts
 /** release を呼ぶまで解決しない promise を作る。待つ上限を持たず、MSW の handler や loader をテストが解放するまで止める。 */
-export const createGate = () => {
+export const createGate = (): { promise: Promise<void>; release: () => void } => {
   // oxlint-disable-next-line eslint/init-declarations -- Promise の executor が同期に代入する。
   let release!: () => void;
   // oxlint-disable-next-line promise/avoid-new -- Promise.withResolvers は tsconfig の lib（ES2023）にない。
@@ -106,7 +106,10 @@ export const createGate = () => {
 
 ```tsx
 /** main.tsx と同じ provider と router の既定値で、path の route を loader から描画する。 */
-export const renderRoute = async (path: string, options?: { locale?: "ja" | "en" }): Promise<{ router: AnyRouter; queryClient: QueryClient; user: UserEvent }> => {
+export const renderRoute = async (
+  path: string,
+  options?: { locale?: "ja" | "en" },
+): Promise<{ router: AnyRouter; queryClient: QueryClient; user: UserEvent }> => {
   await i18n.changeLanguage(options?.locale ?? "ja");
   // jsdom は scrollTo を実装していない（scrollRestoration が呼ぶ）。
   vi.spyOn(globalThis, "scrollTo").mockReturnValue();

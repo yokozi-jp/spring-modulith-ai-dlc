@@ -59,7 +59,7 @@ export const noEffect = {
   },
 };
 
-// Hook の定義は、use で始まる名前の変数に代入した arrow function と関数式を見る。
+// Hook の定義は、use で始まる名前の関数宣言と、その名前の変数に代入した arrow function と関数式を見る。
 const hookName = /^use[A-Z]/u;
 
 export const noHookDefinition = {
@@ -70,13 +70,23 @@ export const noHookDefinition = {
     schema: [],
   },
   create(context) {
+    const report = (id) => {
+      const name = id?.type === "Identifier" ? id.name : undefined;
+      if (typeof name === "string" && hookName.test(name)) {
+        context.report({ node: id, messageId: "hook" });
+      }
+    };
     return {
+      FunctionDeclaration(node) {
+        report(node.id);
+      },
       VariableDeclarator(node) {
-        const isFunction =
-          node.init?.type === "ArrowFunctionExpression" || node.init?.type === "FunctionExpression";
-        const name = node.id.type === "Identifier" ? node.id.name : undefined;
-        if (isFunction && typeof name === "string" && hookName.test(name)) {
-          context.report({ node: node.id, messageId: "hook" });
+        let { init } = node;
+        while (init?.type === "TSAsExpression" || init?.type === "TSSatisfiesExpression") {
+          init = init.expression;
+        }
+        if (init?.type === "ArrowFunctionExpression" || init?.type === "FunctionExpression") {
+          report(node.id);
         }
       },
     };

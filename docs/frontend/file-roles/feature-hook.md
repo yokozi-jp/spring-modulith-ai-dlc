@@ -80,13 +80,22 @@ import type { Notice } from "@/lib/notice";
  * 役割の変更と所属の取り外し。押した時点の表示中の lockNo を送る（表示している版と送る版が同じなので、黙って差し込まない）。
  * 409 は通知だけにし、最新の一覧は全 query の無効化に任せる。自動で再送しない。
  */
-export const useMemberActions = (lockNo: number, setNotice: (notice: Notice | undefined) => void) => {
+export const useMemberActions = (
+  lockNo: number,
+  setNotice: (notice: Notice | undefined) => void,
+): {
+  isPending: boolean;
+  handleChangeRole: (userId: string, role: string) => void;
+  handleRemove: (userId: string) => void;
+} => {
   const { t } = useTranslation();
   // 毎回作り直される mutation の結果ではなく、安定した mutate を取り出して React Compiler の memo を効かせる。
   const { mutate: changeRole, isPending: isChanging } = useChangeTenantMemberRole();
   const { mutate: removeMember, isPending: isRemoving } = useRemoveTenantMember();
 
-  const callbacks = (success: string) => ({
+  const callbacks = (
+    success: string,
+  ): { onSuccess: () => void; onError: (error: unknown) => void } => ({
     onSuccess: () => {
       setNotice({ heading: success });
     },
@@ -137,6 +146,7 @@ import { useOrderLinesEditor } from "./use-order-lines-editor";
 import { useOrderStatusActions } from "./use-order-status-actions";
 
 /** 詳細の画面の data と、明細の変更、確定、取消が共有する 1 つの通知。 */
+// oxlint-disable-next-line typescript/explicit-function-return-type -- TanStack Form の form は 12 個の型引数を持ち、書き下せない。
 export const useOrderDetail = (orderId: string) => {
   const { t } = useTranslation();
   const { data: order } = useSuspenseQuery(getFindOrderByIdSuspenseQueryOptions(orderId));
@@ -204,7 +214,7 @@ Hook は、Hook を使う画面の component test で確かめ、Hook ごとの�
 - [ ] ファイル名を Hook の名前の kebab-case にする。［Oxlint で検査：unicorn/filename-case（名前との一致は自分で点検）］
 - [ ] Hook を呼ぶ関数の名前を `use` で始める。［Oxlint で検査：react/rules-of-hooks］
 - [ ] Hook を呼ばない関数に `use` を付けない。［自分で点検］
-- [ ] アロー関数で書く。［Oxlint で検査：func-style］
+- [ ] アロー関数で書く。［Oxlint で検査：func-style、function-style/arrow-only］
 - [ ] `useState` の戻り値を値と setter の組に分割代入する。［Oxlint で検査：react/hook-use-state］
 - [ ] Effect を使わない。［Oxlint で検査：react-rules/no-effect］
 - [ ] mutation を生成 Hook で送り、画面遷移と通知を `mutate` の callback に置く。［自分で点検］

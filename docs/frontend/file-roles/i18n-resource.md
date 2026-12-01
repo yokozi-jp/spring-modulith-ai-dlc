@@ -82,7 +82,7 @@ backend が返す Problem Details の `title` と `detail` は catalog に置か
 
 ```tsx
 export const OrderNewPage = (): ReactElement => {
-  const { t } = useTranslation();;
+  const { t } = useTranslation();
 ```
 
 ```tsx

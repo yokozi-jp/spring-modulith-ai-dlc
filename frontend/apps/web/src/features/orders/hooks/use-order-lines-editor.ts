@@ -58,7 +58,7 @@ export const useOrderLinesEditor = (
   orderId: string,
   order: OrderDetailsResponse,
   setNotice: (notice: Notice | undefined) => void,
-  // oxlint-disable-next-line typescript/explicit-function-return-type -- TanStack Form の form は 12 個の型引数を持ち、書き下せないので useAppForm の推論に任せる。
+  // oxlint-disable-next-line typescript/explicit-function-return-type -- TanStack Form の form は 12 個の型引数を持ち、書き下せない。
 ) => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();

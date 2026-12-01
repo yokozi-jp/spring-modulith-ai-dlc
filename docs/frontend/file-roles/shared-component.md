@@ -75,6 +75,7 @@ feature の中のコードを components へ移す条件は[共有コード](../
 最小の例は、読み込み中の表示の `RoutePending` である（`frontend/apps/web/src/components/route-pending.tsx`）。
 
 ```tsx
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 export const RoutePending = (): ReactElement => {
@@ -95,6 +96,7 @@ import { Button, buttonVariants } from "@frontend/ui/button";
 import { useQueryErrorResetBoundary } from "@tanstack/react-query";
 import { Link, useRouter } from "@tanstack/react-router";
 import type { ErrorComponentProps } from "@tanstack/react-router";
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 // error.message は内部情報を含みうるため表示せず、カタログの文言だけを出す。
@@ -152,28 +154,28 @@ export const RouteError = ({ error }: ErrorComponentProps): ReactElement => {
 通知の `ProblemNotice` は、見出しと説明を別の要素に分ける（`frontend/apps/web/src/components/problem-notice.tsx`）。
 
 ```tsx
+import type { ReactElement } from "react";
+
 import type { Notice } from "@/lib/notice";
 
 /** 常に描画する live region。output の内容は phrasing content なので、見出しは strong で表す。見出しと説明を別の要素に分け、1 つの文字列に連結しない。 */
-export const ProblemNotice = ({ notice }: { notice: Notice | undefined }): ReactElement => {
-  return (
-    <output className="block space-y-1">
-      {notice === undefined ? undefined : (
-        <>
-          <strong className="block">{notice.heading}</strong>
-          {notice.description === undefined ? undefined : (
-            <span className="block text-muted-foreground">{notice.description}</span>
-          )}
-          {notice.details?.map((detail) => (
-            <span key={detail} className="block text-sm">
-              {detail}
-            </span>
-          ))}
-        </>
-      )}
-    </output>
-  );
-};
+export const ProblemNotice = ({ notice }: { notice: Notice | undefined }): ReactElement => (
+  <output className="block space-y-1">
+    {notice === undefined ? undefined : (
+      <>
+        <strong className="block">{notice.heading}</strong>
+        {notice.description === undefined ? undefined : (
+          <span className="block text-muted-foreground">{notice.description}</span>
+        )}
+        {notice.details?.map((detail) => (
+          <span key={detail} className="block text-sm">
+            {detail}
+          </span>
+        ))}
+      </>
+    )}
+  </output>
+);
 ```
 
 ## 対応するテスト
@@ -215,7 +217,7 @@ jsdom の component test で、role と label から要素を探し、利用者�
 - [ ] `apps/web/src/components/` の直下に置く。［自分で点検］
 - [ ] ファイル名を component 名の kebab-case にする。［Oxlint で検査：unicorn/filename-case］
 - [ ] 1 ファイルに component を 1 つだけ置き、component 以外を export しない。［Oxlint で検査：react/no-multi-comp、react/only-export-components］
-- [ ] component をアロー関数で書く。［Oxlint で検査：func-style、react/prefer-function-component］
+- [ ] component をアロー関数で書く。［Oxlint で検査：func-style、function-style/arrow-only、react/prefer-function-component］
 - [ ] feature、route、route tree、Base UI、テスト用部品、テレメトリ SDK を import しない。［Oxlint で検査：no-restricted-imports］
 - [ ] `@frontend/api` は `api-error`、`csrf`、`unauthorized-redirect` だけを import し、`api-fetch`、`endpoints`、`models`、`zod` を import しない。［Oxlint で検査：no-restricted-imports］
 - [ ] `fetch` と `XMLHttpRequest` を使わない。［Oxlint で検査：no-restricted-globals、no-restricted-properties］

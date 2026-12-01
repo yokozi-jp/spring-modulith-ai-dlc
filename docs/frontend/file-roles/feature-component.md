@@ -61,6 +61,7 @@ UI primitive は `@frontend/ui` から使い、文言は catalog から引き、
 
 ```tsx
 import { Button } from "@frontend/ui/button";
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 /** 409 の後の 2 つの選択肢。live region の外（直後）に置き、読み上げに button の名前を混ぜない。 */
@@ -185,7 +186,7 @@ coverage のファイルごとの下限は component にもかかる（[coverage
 
 - [ ] `features/<feature>/components/` に置き、名前を業務か役割を表す PascalCase にする。［自分で点検］
 - [ ] ファイル名を component の名前の kebab-case にする。［Oxlint で検査：unicorn/filename-case（名前との一致は自分で点検）］
-- [ ] component をアロー関数で書き、一つのファイルに一つだけ書く。［Oxlint で検査：func-style、react/function-component-definition、react/no-multi-comp］
+- [ ] component をアロー関数で書き、一つのファイルに一つだけ書く。［Oxlint で検査：func-style、function-style/arrow-only、react/function-component-definition、react/no-multi-comp］
 - [ ] component 以外を export しない。［Oxlint で検査：react/only-export-components］
 - [ ] data と操作を props で受け、event を受ける props を `on` で始める。［自分で点検］
 - [ ] 補足の欄の例外を除き、取得を画面に任せる。［自分で点検］

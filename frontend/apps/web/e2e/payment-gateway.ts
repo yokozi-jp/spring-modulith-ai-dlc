@@ -11,14 +11,15 @@ export type ChargeFailure =
   | { kind: "delay"; milliseconds: number }
   | { kind: "declined" };
 
-const charged = (
-  orderId: string,
-  status: "SUCCEEDED" | "DECLINED",
-): {
+type ChargeStatus = "SUCCEEDED" | "DECLINED";
+
+interface StubResponse {
   status: number;
   headers: { "Content-Type": string };
-  jsonBody: { chargeId: string; status: "SUCCEEDED" | "DECLINED" };
-} => ({
+  jsonBody: { chargeId: string; status: ChargeStatus };
+}
+
+const charged = (orderId: string, status: ChargeStatus): StubResponse => ({
   status: 201,
   headers: { "Content-Type": "application/json" },
   jsonBody: { chargeId: `ch_${orderId}`, status },
@@ -27,19 +28,7 @@ const charged = (
 const chargeResponse = (
   orderId: string,
   failure: ChargeFailure,
-):
-  | {
-      status: number;
-      headers: { "Content-Type": string };
-      jsonBody: { chargeId: string; status: "SUCCEEDED" | "DECLINED" };
-    }
-  | { status: number }
-  | {
-      fixedDelayMilliseconds: number;
-      status: number;
-      headers: { "Content-Type": string };
-      jsonBody: { chargeId: string; status: "SUCCEEDED" | "DECLINED" };
-    } => {
+): StubResponse | { status: number } | (StubResponse & { fixedDelayMilliseconds: number }) => {
   if (failure.kind === "status") {
     return { status: failure.status };
   }

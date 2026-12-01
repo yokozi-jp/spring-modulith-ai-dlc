@@ -73,7 +73,7 @@ const serveItemsHoldingRefetch = (
 };
 
 /** 描画中の query を QueryObserver で作り、mutation を送って再取得が始まるまで待つ。 */
-// oxlint-disable-next-line typescript/explicit-function-return-type -- QueryObserver と MutationObserver の型引数が多く、テスト内の補助なので推論に任せる。
+// oxlint-disable-next-line typescript/explicit-function-return-type -- QueryObserver と MutationObserver の型引数が多く書き下せない。
 const mutateWhileRefetchIsHeld = async (status: 204 | 409) => {
   const items = serveItemsHoldingRefetch(status);
   const queryClient = createTestQueryClient();

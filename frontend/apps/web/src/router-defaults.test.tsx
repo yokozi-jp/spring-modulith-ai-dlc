@@ -26,8 +26,7 @@ type Sink = NonNullable<Parameters<typeof replaceTelemetryForTesting>[0]>;
 
 const LoadedPage = (): ReactElement => <p>loaded</p>;
 
-// oxlint-disable-next-line typescript/explicit-function-return-type -- TanStack Router の Route の型引数が多く、テスト内の補助なので推論に任せる。
-const treeWithLoader = (loader: () => Promise<unknown>) => {
+const treeWithLoader = (loader: () => Promise<unknown>): AnyRoute => {
   const rootRoute = createRootRoute();
   return rootRoute.addChildren([
     createRoute({ getParentRoute: () => rootRoute, path: "/", loader, component: LoadedPage }),
