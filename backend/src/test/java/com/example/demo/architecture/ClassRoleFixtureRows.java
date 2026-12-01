@@ -387,22 +387,36 @@ final class ClassRoleFixtureRows {
         row(
             "requestsAndResponsesArePresentationWebRecords: presentation.web.request の外の Request",
             ClassRoleArchTest.requestsAndResponsesArePresentationWebRecordsRule(VIOLATING),
-            "ordering.presentation.web.PlaceOrderRequest> is not in"),
+            "ordering.presentation.web.PlaceOrderRequest> does not reside in a package"),
+        row(
+            "requestsAndResponsesArePresentationWebRecords: presentation.security の Request",
+            ClassRoleArchTest.requestsAndResponsesArePresentationWebRecordsRule(VIOLATING),
+            "ordering.presentation.security.SignInRequest> does not reside in a package"),
         row(
             "requestsAndResponsesArePresentationWebRecords: presentation.web.response の外の Response",
             ClassRoleArchTest.requestsAndResponsesArePresentationWebRecordsRule(VIOLATING),
-            "ordering.presentation.web.OrderSummaryResponse> is not in"),
-        roleRow("presentation.web", "ordering.presentation.web.OrderSummaryResponse"),
+            "ordering.presentation.web.OrderSummaryResponse> does not reside in a package"),
+        row(
+            "classesResideInKnownPackages: モジュールの一覧のパッケージの下",
+            PackageRolesArchTest.classesResideInKnownPackagesRule(VIOLATING),
+            "ordering.application.support.OrderLineFormatter> does not reside in any package"),
+        row(
+            "classesResideInKnownPackages: platform のルート",
+            PackageRolesArchTest.classesResideInKnownPackagesRule(VIOLATING),
+            "platform.PlatformDefaults> does not reside in any package"),
+        roleRow(".*.presentation.web", "ordering.presentation.web.OrderSummaryResponse"),
         roleRow(
-            "presentation.web.request", "ordering.presentation.web.request.OrderLineController"),
-        roleRow("presentation.web.response", "ordering.presentation.web.response.OrderLineView"),
-        roleRow("presentation.security", "ordering.presentation.security.SignInRequest"),
-        roleRow("application", "ordering.application.OrderCleanupJob"),
-        roleRow("domain.model", "ordering.domain.model.ShippingConfig"),
-        roleRow("domain.model", "ordering.domain.model.JooqOrderRow"),
-        roleRow("infrastructure.persistence", "ordering.infrastructure.persistence.OrderRowMapper"),
-        roleRow("infrastructure.client", "ordering.infrastructure.client.PaymentRetrySettings"),
-        roleRow("platform.security", "platform.security.SessionCookies"),
+            ".*.presentation.web.request", "ordering.presentation.web.request.OrderLineController"),
+        roleRow(".*.presentation.web.response", "ordering.presentation.web.response.OrderLineView"),
+        roleRow(".*.application", "ordering.application.OrderCleanupJob"),
+        roleRow(".*.domain.model", "ordering.domain.model.ShippingConfig"),
+        roleRow(".*.domain.model", "ordering.domain.model.JooqOrderRow"),
+        roleRow(
+            ".*.infrastructure.persistence", "ordering.infrastructure.persistence.OrderRowMapper"),
+        roleRow(".*.infrastructure.client", "ordering.infrastructure.client.PaymentRetrySettings"),
+        roleRow(".platform.security", "platform.security.SessionCookies"),
+        roleRow(".platform.web", "platform.web.LocaleCookies"),
+        roleRow(".platform.observability", "platform.observability.TraceAttributes"),
         row(
             "queryServicesImplementModuleQueries",
             ClassRoleArchTest.queryServicesImplementModuleQueries,
@@ -446,15 +460,17 @@ final class ClassRoleFixtureRows {
         REFLECTIVE_READER + "." + method + "(");
   }
 
-  /** {@code packagesHoldOnlyTheirRoles} が、表の {@code pkg} の行で違反フィクスチャの型を検出することを確かめる行を作る。 */
-  private static FixtureRow roleRow(final String pkg, final String violatingClass) {
-    final String pattern = pkg.startsWith("platform.") ? "." + pkg : ".." + pkg;
+  /**
+   * {@code packagesHoldOnlyTheirRoles} が、表の {@code
+   * pattern}（基底パッケージより後ろ）の行で違反フィクスチャの型を検出することを確かめる行を作る。
+   */
+  private static FixtureRow roleRow(final String pattern, final String violatingClass) {
     return row(
         "packagesHoldOnlyTheirRoles: "
-            + pkg
+            + pattern
             + " の "
             + violatingClass.substring(violatingClass.lastIndexOf('.') + 1),
-        ClassRoleArchTest.packagesHoldOnlyTheirRolesRule(VIOLATING),
+        PackageRolesArchTest.packagesHoldOnlyTheirRolesRule(VIOLATING),
         violatingClass + "> は " + VIOLATING + pattern + " に置く名前");
   }
 

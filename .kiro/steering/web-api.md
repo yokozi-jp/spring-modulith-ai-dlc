@@ -1,6 +1,6 @@
 ---
 inclusion: fileMatch
-fileMatchPattern: ["backend/src/main/java/**/presentation/**", "backend/src/main/java/com/example/demo/platform/web/OpenApiConfig.java", "backend/src/test/java/com/example/demo/OpenApiContractTest.java", "openapi/**", ".spectral.yaml"]
+fileMatchPattern: ["backend/src/main/java/**/presentation/**", "backend/src/main/java/com/example/demo/platform/web/OpenApiConfig.java", "backend/src/main/java/com/example/demo/platform/error/**", "backend/src/test/java/com/example/demo/OpenApiContractTest.java", "openapi/**", ".spectral.yaml"]
 name: web-api
 description: HTTP API の controller、OpenAPI の設定、API の契約テストを追加や変更するときに使う。パス、メソッド、パラメータ、応答、ステータスコード、互換性の規約の入口を示す。
 ---

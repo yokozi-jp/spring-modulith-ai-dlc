@@ -5,7 +5,6 @@ import com.example.demo.shared.security.TenantNotSelectedException;
 import com.example.demo.tenancy.TenancyQueries;
 import com.example.demo.tenancy.application.ChangeMemberRoleCommandHandler;
 import com.example.demo.tenancy.application.RemoveMemberCommandHandler;
-import com.example.demo.tenancy.presentation.security.TenancyPaths;
 import com.example.demo.tenancy.presentation.security.TenantMembershipAuthority;
 import com.example.demo.tenancy.presentation.security.TenantSession;
 import com.example.demo.tenancy.presentation.web.request.ChangeMemberRoleRequest;

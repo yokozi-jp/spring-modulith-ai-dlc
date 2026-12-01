@@ -1,4 +1,4 @@
-package com.example.demo.tenancy.presentation.security;
+package com.example.demo.tenancy.presentation.web;
 
 /** Controller の mapping とセキュリティの規則が共に使う、tenancy の HTTP API のパス。 */
 public final class TenancyPaths {

@@ -148,21 +148,22 @@ backend/src/main/java/com/example/demo/
 
 `<Event>Listener` は、イベントを受信する側のモジュールの `application` に置く。
 
-各パッケージに置ける型の名前は、次の表で閉じる。
-表で縛るのは、トップレベルの型のうち public の型と Spring の Bean であり、package-private で Bean でない補助のクラスの名前は縛らない。
-検査は ArchUnit の `packagesHoldOnlyTheirRoles` が行う（[ADR-144](../adr/ADR-144-split-packages-by-role-and-add-platform-module.md)）。
+パッケージは上の図にあるものだけを作り、そのサブパッケージを作らない。
+`batch` は [#667](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/667) で検査に足すまで作れない。
+各パッケージに置ける型の名前は、次の一覧で閉じる。
+一覧で縛るのは、トップレベルの型のうち public の型と Spring の Bean であり、package-private で Bean でない補助のクラスの名前は縛らない。
+検査は ArchUnit の `classesResideInKnownPackages` と `packagesHoldOnlyTheirRoles` が行う（[ADR-144](../adr/ADR-144-split-packages-by-role-and-add-platform-module.md)）。
 
-- **`presentation.web`**：`*Controller`
+- **`presentation.web`**：`*Controller`、`*Paths`（Controller とセキュリティの規則が共に使う API のパス）
 - **`presentation.web.request`**：`*Request`
 - **`presentation.web.response`**：`*Response`
-- **`presentation.security`**：`*Controller`、`*Request`、`*Response` 以外
 - **`application`**：`*Command`、`*CommandHandler`、`*Result`、`*QueryService`、`*Listener`
-- **`domain.model`**：業務の言葉の名前。`*Controller`、`*Request`、`*Response`、`*Command`、`*Handler`、`*Config`、`*Client`、`Jooq*` は使わない
+- **`domain.model`**：業務の言葉の名前。`*Controller`、`*Handler`、`*Config`、`*Client`、`Jooq*` は使わない
 - **`infrastructure.persistence`**：`Jooq*Repository`
 - **`infrastructure.client`**：`*Client`、`*Config`、`*Predicate`
 - **`platform.security`、`platform.web`、`platform.observability`**：`*Config`、`*Filter`、`*Handler`、`*Initializer`、`*Convention`、`*Support`
 
-`platform.error` の名前は縛らない。
+モジュールルート、`domain.service`、`presentation.security`、`platform.error` の名前は、この一覧では縛らない（ほかの役割の規則は当てはまる）。
 
 各役割の定義、必須の記述、例、作成時のチェックリストは、次の文書に示す。
 役割の一覧は [クラスの役割](class-roles/index.md) にある。

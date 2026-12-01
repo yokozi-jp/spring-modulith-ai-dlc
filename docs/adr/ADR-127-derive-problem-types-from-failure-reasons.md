@@ -32,6 +32,8 @@ ADR-058 の `/problems/<kebab-case>` のままでは、モジュールをまた�
 名前のないモジュールでは、sealed の型の permits が同じパッケージに限られ、`javac` が止めるためである（[#317](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/317)）。
 
 この版は、Pull Request #737 のレビューを受けて Decision を書き直した。
+
+[ADR-144](ADR-144-split-packages-by-role-and-add-platform-module.md) は `error` モジュールを `platform.error` へ移した。そこで、パッケージと ArchUnit の規則の名前を書き直した。
 前の版は、`shared` の `FailureReason` が type と `title` のキーを作り、`error` の `ApiProblemDetails` が同じ接頭辞を別に持っていた。
 モジュールによらない type の名前は、`ApiProblemDetails` の定数、競合の種類の `switch`、OpenAPI の一覧、2 つのテストに手で書かれていた。
 その後、#540 で [ADR-126](ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md) の `Idempotency-Key` の type を `CommonProblem` に足したので、`CommonProblem` の記述を中身の一覧から置く規則に変えた。
@@ -43,14 +45,14 @@ ADR-058 の「業務固有の problem type は `/problems/<kebab-case>`」を次
 
 - 業務固有の problem は、1 つのパスで識別する。
   type は `/problems/<パス>`、`title` のキーは `problem.title.<パス>` で、同じパスから作る。
-  2 つを作るのは `error.presentation.web` の `ProblemTypes` だけである。
+  2 つを作るのは `platform.error` の `ProblemTypes` だけである。
 - モジュールの業務規則の違反（422）のパスは `<module>/<kebab-case>` にする。
   たとえば `ordering.domain.model.OrderFailure.NOT_DRAFT` は、type が `/problems/ordering/not-draft`、`title` のキーが `problem.title.ordering/not-draft` になる。
   - `<module>` は、`FailureReason` を実装する enum のパッケージ `com.example.demo.<module>` の `<module>` の部分で、`FailureReason` の default method `module()` が返す。
     この名前は Spring Modulith がパッケージから決めるモジュールの名前と同じになる。
   - `<kebab-case>` は、enum の定数の名前を小文字にし、`_` を `-` にしたものである。
   - `FailureReason` は HTTP の語彙（type、`title`）を持たない。
-- モジュールによらない problem のパスは、`error.presentation.web` の enum `CommonProblem` の定数の名前の kebab-case にする。
+- モジュールによらない problem のパスは、`platform.error` の enum `CommonProblem` の定数の名前の kebab-case にする。
   `CommonProblem` には、モジュールの `FailureReason` に属さず、どのモジュールでも同じ意味になる失敗を置き、定数ごとに HTTP の status を持たせる。
   共通の例外が種類か理由の enum を持つときは、その enum から網羅した `switch` で定数を選び、種類か理由を足すとコンパイルが止まるようにする（`ConflictException.Kind` など）。
 - `title` は、日本語と英語の `messages` に置き、コードに既定の文言を書かない。

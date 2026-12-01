@@ -185,8 +185,11 @@ final class ConformingRules {
             "requestsAndResponsesArePresentationWebRecords",
             ClassRoleArchTest.requestsAndResponsesArePresentationWebRecordsRule(basePackage)),
         entry(
+            "classesResideInKnownPackages",
+            PackageRolesArchTest.classesResideInKnownPackagesRule(basePackage)),
+        entry(
             "packagesHoldOnlyTheirRoles",
-            ClassRoleArchTest.packagesHoldOnlyTheirRolesRule(basePackage)),
+            PackageRolesArchTest.packagesHoldOnlyTheirRolesRule(basePackage)),
         entry(
             "queryServicesImplementModuleQueries",
             ClassRoleArchTest.queryServicesImplementModuleQueries),

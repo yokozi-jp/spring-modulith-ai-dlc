@@ -23,17 +23,16 @@ import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaMethodCall;
 import com.tngtech.archunit.core.domain.JavaModifier;
-import com.tngtech.archunit.core.domain.PackageMatcher;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
+import com.tngtech.archunit.lang.CompositeArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.jooq.DSLContext;
 import org.jooq.Record;
@@ -45,7 +44,6 @@ import org.springframework.context.ApplicationListener;
 import org.springframework.context.event.ApplicationEventMulticaster;
 import org.springframework.context.event.EventListener;
 import org.springframework.modulith.events.ApplicationModuleListener;
-import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -122,40 +120,6 @@ class ClassRoleArchTest {
 
   /** Response の名前の末尾。 */
   private static final String RESPONSE = "Response";
-
-  /** platform の設定のパッケージに置ける型の名前。 */
-  private static final DescribedPredicate<String> PLATFORM_ROLES =
-      namedAnyOf("*Config", "*Filter", "*Handler", "*Initializer", "*Convention", "*Support");
-
-  /** 役割で分けたパッケージと、そこに置ける型の名前の表。 */
-  private static final List<PackageRoles> PACKAGE_ROLES =
-      List.of(
-          new PackageRoles("..presentation.web", namedAnyOf("*Controller")),
-          new PackageRoles("..presentation.web.request", namedAnyOf("*Request")),
-          new PackageRoles("..presentation.web.response", namedAnyOf("*Response")),
-          new PackageRoles(
-              "..presentation.security", namedNoneOf("*Controller", "*Request", "*Response")),
-          new PackageRoles(
-              "..application",
-              namedAnyOf("*Command", "*CommandHandler", "*Result", "*QueryService", "*Listener")),
-          new PackageRoles(
-              "..domain.model",
-              namedNoneOf(
-                  "*Controller",
-                  "*Request",
-                  "*Response",
-                  "*Command",
-                  "*Handler",
-                  "*Config",
-                  "*Client",
-                  "Jooq*")),
-          new PackageRoles("..infrastructure.persistence", namedAnyOf("Jooq*Repository")),
-          new PackageRoles(
-              "..infrastructure.client", namedAnyOf("*Client", "*Config", "*Predicate")),
-          new PackageRoles(".platform.security", PLATFORM_ROLES),
-          new PackageRoles(".platform.web", PLATFORM_ROLES),
-          new PackageRoles(".platform.observability", PLATFORM_ROLES),
-          new PackageRoles(".platform.error", namedAnyOf("*")));
 
   /** Result の役割を定めた文書のパス。 */
   private static final String RESULT_DOC = "docs/backend/class-roles/result.md";
@@ -450,11 +414,6 @@ class ClassRoleArchTest {
   @ArchTest
   /* package */ static final ArchRule requestsAndResponsesArePresentationWebRecords =
       requestsAndResponsesArePresentationWebRecordsRule(BASE_PACKAGE);
-
-  /** 役割で分けたパッケージには、そのパッケージの役割の名前の型だけを置く。 */
-  @ArchTest
-  /* package */ static final ArchRule packagesHoldOnlyTheirRoles =
-      packagesHoldOnlyTheirRolesRule(BASE_PACKAGE);
 
   /** QueryService は自モジュールの {@code *Queries} を実装し、public メソッドを読み取り専用トランザクションにする。 */
   @ArchTest
@@ -784,24 +743,9 @@ class ClassRoleArchTest {
    */
   /* package */ static ArchRule requestsAndResponsesArePresentationWebRecordsRule(
       final String basePackage) {
-    return classes()
-        .that(
-            resideInAPackage(basePackage + ".*..")
-                .and(simpleNameEndingWith(REQUEST).or(simpleNameEndingWith(RESPONSE))))
-        .should()
-        .beRecords()
-        .andShould(
-            be(
-                DescribedPredicate.describe(
-                    "in '..presentation.web.request' if named *Request"
-                        + " and in '..presentation.web.response' if named *Response",
-                    (JavaClass javaClass) ->
-                        PackageMatcher.of(
-                                javaClass.getSimpleName().endsWith(REQUEST)
-                                    ? "..presentation.web.request"
-                                    : "..presentation.web.response")
-                            .matches(javaClass.getPackageName()))))
-        .allowEmptyShould(true)
+    return CompositeArchRule.of(
+            presentationWebRecordsRule(basePackage, REQUEST, ".*.presentation.web.request"))
+        .and(presentationWebRecordsRule(basePackage, RESPONSE, ".*.presentation.web.response"))
         .because(
             "リクエストボディと応答は HTTP の利用者との契約であり、ユースケースの入力や参照の結果とは別に変わるため。"
                 + "直し方：<UseCase>Request を <モジュール>.presentation.web.request の record に、"
@@ -813,81 +757,20 @@ class ClassRoleArchTest {
                     PACKAGE_LAYOUT_ADR));
   }
 
-  /** 役割で分けたパッケージ（{@link #PACKAGE_ROLES}）の型を、そのパッケージの役割の名前に限る規則を組み立てる。 */
-  /* package */ static ArchRule packagesHoldOnlyTheirRolesRule(final String basePackage) {
+  /** 名前が {@code suffix} で終わる型を、{@code pattern}（基底パッケージより後ろ）の record に限る規則を組み立てる。 */
+  private static ArchRule presentationWebRecordsRule(
+      final String basePackage, final String suffix, final String pattern) {
     return classes()
         .that()
-        .areTopLevelClasses()
+        .resideInAPackage(basePackage + ".*..")
         .and()
-        .doNotHaveSimpleName("package-info")
-        .and(
-            DescribedPredicate.describe(
-                "are public or Spring beans",
-                (JavaClass javaClass) ->
-                    javaClass.getModifiers().contains(JavaModifier.PUBLIC)
-                        || javaClass.isMetaAnnotatedWith(Component.class)))
-        .should(roleNameOfTheirPackage(basePackage))
-        .allowEmptyShould(true)
-        .because(
-            "パッケージの名前だけで中の型の役割が分かり、機能を足すときに置き場所と名前を迷わないようにするため。"
-                + "直し方：型の名前を失敗の文が示すパッケージの役割の名前にするか、役割に合うパッケージへ移す。"
-                + "ほかのパッケージから使わない補助の型は、package-private にして Bean にしない。"
-                + conventions("docs/backend/architecture.md", PACKAGE_LAYOUT_ADR));
+        .haveSimpleNameEndingWith(suffix)
+        .should()
+        .beRecords()
+        .andShould()
+        .resideInAPackage(basePackage + pattern)
+        .allowEmptyShould(true);
   }
-
-  /** 単純名が {@code globs} のどれかに一致する述語を返す。 */
-  private static DescribedPredicate<String> namedAnyOf(final String... globs) {
-    final List<Pattern> patterns =
-        Arrays.stream(globs).map(ClassRoleArchTest::globPattern).toList();
-    return DescribedPredicate.describe(
-        String.join("、", globs),
-        name -> patterns.stream().anyMatch(pattern -> pattern.matcher(name).matches()));
-  }
-
-  /** 単純名が {@code globs} のどれにも一致しない述語を返す。 */
-  private static DescribedPredicate<String> namedNoneOf(final String... globs) {
-    final DescribedPredicate<String> any = namedAnyOf(globs);
-    return DescribedPredicate.describe(any.getDescription() + " 以外", name -> !any.test(name));
-  }
-
-  /** {@code *} を任意の文字列とする glob を、正規表現にする。 */
-  private static Pattern globPattern(final String glob) {
-    return Pattern.compile(
-        Arrays.stream(glob.split("\\*", -1)).map(Pattern::quote).collect(Collectors.joining(".*")));
-  }
-
-  /** 型が、置かれたパッケージの表の行の名前を持つことを求める。 */
-  private static ArchCondition<JavaClass> roleNameOfTheirPackage(final String basePackage) {
-    return new ArchCondition<>("have a role name of their package") {
-      @Override
-      public void check(final JavaClass item, final ConditionEvents events) {
-        PACKAGE_ROLES.stream()
-            .filter(roles ->
-                PackageMatcher.of(basePackage + roles.pattern()).matches(item.getPackageName()))
-            .filter(roles -> !roles.names().test(item.getSimpleName()))
-            .map(roles ->
-                SimpleConditionEvent.violated(
-                    item,
-                    "Class <"
-                        + item.getName()
-                        + "> は "
-                        + basePackage
-                        + roles.pattern()
-                        + " に置く名前（"
-                        + roles.names().getDescription()
-                        + "）でない"))
-            .forEach(events::add);
-      }
-    };
-  }
-
-  /**
-   * 役割で分けたパッケージと、そこに置いてよい型の名前。
-   *
-   * @param pattern パッケージの ArchUnit のパターンの、基底パッケージより後ろ
-   * @param names 置いてよい型の単純名の述語
-   */
-  private record PackageRoles(String pattern, DescribedPredicate<String> names) {}
 
   /**
    * {@code *Command} は record、{@code *Result} は record か、許可された型がすべて record の sealed interface

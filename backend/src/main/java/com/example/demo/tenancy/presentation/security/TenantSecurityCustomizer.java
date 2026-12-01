@@ -1,6 +1,7 @@
 package com.example.demo.tenancy.presentation.security;
 
 import com.example.demo.tenancy.TenancyQueries;
+import com.example.demo.tenancy.presentation.web.TenancyPaths;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;

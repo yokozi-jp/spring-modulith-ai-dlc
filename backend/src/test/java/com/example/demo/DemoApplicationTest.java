@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.example.demo.payment.domain.model.Money;
 import com.example.demo.payment.domain.model.OrderId;
 import com.example.demo.payment.domain.model.PaymentGateway;
-import com.example.demo.platform.security.SecurityConfig;
 import com.example.demo.testkit.SharedTestConfiguration;
 import com.zaxxer.hikari.HikariDataSource;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
@@ -101,9 +100,6 @@ class DemoApplicationTest {
 
   /** resilience4j の注釈が掛かることを検証する決済代行の Client。 */
   @Autowired private PaymentGateway paymentGateway;
-
-  /** application.yaml から読んだセッションの期間。 */
-  @Autowired private SecurityConfig.SessionLifetimeProperties sessionLifetime;
 
   /** 起動確認の対象となる {@code ApplicationContext}。 */
   @Autowired private ApplicationContext applicationContext;
@@ -373,7 +369,11 @@ class DemoApplicationTest {
   @DisplayName("セッションの最長の期間は 8 時間である")
   void sessionMaxLifetimeIsEightHours() {
     assertEquals(
-        Duration.ofHours(8), sessionLifetime.maxLifetime(), "app.session.max-lifetime が 8 時間であること");
+        Duration.ofHours(8),
+        applicationContext
+            .getEnvironment()
+            .getRequiredProperty("app.session.max-lifetime", Duration.class),
+        "app.session.max-lifetime が 8 時間であること");
   }
 
   @Test

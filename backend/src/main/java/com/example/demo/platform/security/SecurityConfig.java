@@ -218,6 +218,5 @@ public class SecurityConfig {
    */
   /* package */ @ConfigurationProperties("app.session")
   @Validated
-  public record SessionLifetimeProperties(
-      @NotNull @DurationMin(minutes = 1) Duration maxLifetime) {}
+  record SessionLifetimeProperties(@NotNull @DurationMin(minutes = 1) Duration maxLifetime) {}
 }

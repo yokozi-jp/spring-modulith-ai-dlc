@@ -42,13 +42,14 @@ Repository のインタフェースは集約のコレクションを表すドメ
 - 機能横断の設定を置く `platform` モジュールを作り、ベースパッケージ直下の 13 のクラスを用途ごとに `platform.security`、`platform.web`、`platform.observability` へ移す。直下には `DemoApplication` と `package-info` だけを置く。
 - `error` モジュールを `platform.error` へ移す。API のエラー契約も機能横断の設定であり、`platform.web` と同じモジュールに置けば、モジュールの間の依存の宣言が要らない。
 - `platform` は `@ApplicationModule(allowedDependencies = "shared :: *")` で、機能モジュールに依存しないことを宣言する。オニオンの層の所属検査からは、`shared` と同じく除く。
-- `@Modulithic(sharedModules = {"shared", "platform"})` で、モジュール単位の統合テスト（`@ApplicationModuleTest`）でも `platform` を起動する。直下にあった API の版や Security の設定は、どのモジュールのテストでも起動していたため、移動の後も同じにする。`platform` は名前付きインタフェースを持たないので、暗黙の許可先に入っても、機能モジュールから `platform` の型は使えない。
+- `@Modulithic(sharedModules = {"shared", "platform"})` で、モジュール単位の統合テスト（`@ApplicationModuleTest`）でも `platform` を起動する。直下にあった API の版や Security の設定は、どのモジュールのテストでも起動していたため、移動の後も同じにする。以前は起動しなかった `error` の Bean（`ApiExceptionHandler` など）も、モジュールのテストで起動するようになる。`platform` は名前付きインタフェースを持たないので、暗黙の許可先に入っても、機能モジュールから `platform` の型は使えない。
 - 機能モジュールの `presentation` を次のように分ける。
-  - `presentation.web`：`<Aggregate>Controller`
+  - `presentation.web`：`<Aggregate>Controller` と、Controller とセキュリティの規則が共に使う API のパスの定数（`<Feature>Paths`）
   - `presentation.web.request`：`<UseCase>Request`
   - `presentation.web.response`：`<QueryResult>Response`
   - `presentation.security`：Spring Security の拡張点（Filter、`OAuth2UserService`、成功の handler、セッションの部品）
 - `domain.model` と `application` は分けない。`domain.model` は集約が増えて読みにくくなったときに、集約ごとのサブパッケージを改めて検討する。
+- 機能モジュールと `platform` に作れるパッケージを、ArchUnit の `classesResideInKnownPackages` で上の一覧に閉じる。サブパッケージは作れない。
 - パッケージごとに置ける役割の名前を、ArchUnit の `packagesHoldOnlyTheirRoles` で閉じる。検査の対象は、トップレベルの型のうち public の型と Spring の Bean とする。package-private で Bean でない補助のクラスは、パッケージの外から見えないので名前を縛らない。
 - `domain.model` の型は業務の言葉で名付けるため、許す名前ではなく、他の層の接尾辞を禁じる。`platform.error` は Problem Details の部品が役割名を持たないため、名前を縛らない。
 
@@ -60,13 +61,13 @@ Repository のインタフェースは集約のコレクションを表すドメ
 ### Positive
 
 - パッケージの名前だけで、中の型の役割が分かる。
-- 新しい機能が規約にない名前の public の型や Bean を足すと、ArchUnit が失敗し、置くべきパッケージを示す。
+- 新しい機能が一覧にないパッケージを作るか、名前を縛るパッケージに規約にない名前の public の型や Bean を足すと、ArchUnit が失敗する。モジュールルート、`domain.service`、`presentation.security`、`platform.error` の名前は縛らず、入れ子の型と `@Bean` メソッドの Bean も検査しない。
 - ベースパッケージ直下が起動クラスだけになり、横断の設定を探す場所が `platform` の 4 つのサブパッケージに決まる。
 
 ### Negative
 
-- tenancy の Controller が `presentation.security` の `TenantSession` と `TenantSelectionFailure` を使うため、この 2 つを public にした。モジュールの外からの参照は、Spring Modulith がモジュールの内部の型として拒む。
-- Controller が package-private なので、セキュリティの規則が使う API のパスを Controller に置けない。パスの定数は `presentation.security` の `TenancyPaths` に移した。
+- tenancy の Controller が `presentation.security` の `TenantSession` を使うため、`TenantSession` を public にした。モジュールの外からの参照は、Spring Modulith がモジュールの内部の型として拒む。
+- Controller が package-private なので、セキュリティの規則が使う API のパスを Controller に置けない。パスの定数は `presentation.web` の `TenancyPaths` に移した。
 - import が増え、移動したファイルのパスを指す docs とスキルを書き換えた。
 
 ### Neutral
