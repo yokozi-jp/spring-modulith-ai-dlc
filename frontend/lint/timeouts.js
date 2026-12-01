@@ -1,0 +1,5 @@
+// lint の検査は vp lint を別プロセスで起動し、所要時間は CPU の空きに比例する。
+// 他の worktree の検査と並ぶ pre-push では、5 秒の既定も 60 秒の打ち切りも超えた。
+// 打ち切りと test の制限時間は、ここだけで決める。
+export const lintProcessTimeoutMs = 120_000;
+export const lintTestTimeoutMs = lintProcessTimeoutMs + 30_000;

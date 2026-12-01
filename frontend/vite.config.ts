@@ -1,6 +1,8 @@
 // oxlint-disable max-lines -- lint と fmt の設定を 1 つの defineConfig に集める正本のため、行数で分割しない。
 import { defineConfig } from "vite-plus";
 
+import { lintTestTimeoutMs } from "./lint/timeouts.js";
+
 const restrictedHtmlProperties = [
   "innerHTML",
   "outerHTML",
@@ -30,25 +32,42 @@ const networkProperties = [
   { object: "window", property: "fetch", message: apiMessage },
   { object: "globalThis", property: "fetch", message: apiMessage },
 ];
-const sharedLayerImports = {
+interface ImportPattern {
+  group: string[];
+  message: string;
+}
+
+const sharedLayerImports: ImportPattern = {
   group: ["@/features/**", "@/routes/**", "@/routeTree.gen"],
   message: "Shared code must not depend on features or routes.",
 };
-// lib は最下層であり、共有層の禁止に加えて components も参照しない。
-const libLayerImports = {
-  group: [...sharedLayerImports.group, "@/components/**"],
-  message: "lib must not depend on components, features or routes.",
+// アプリの共有層を上から段に分ける。同じ段の層どうしと、上の段の層は参照しない。lib は最下層である。
+const appLayerTiers = [["components", "api"], ["i18n"], ["lib"]] as const;
+type AppLayer = (typeof appLayerTiers)[number][number];
+const layerImports = (layer: AppLayer): ImportPattern => {
+  const tier = appLayerTiers.findIndex((layers) => (layers as readonly AppLayer[]).includes(layer));
+  const forbidden = appLayerTiers
+    .slice(0, tier + 1)
+    .flat()
+    .filter((other) => other !== layer);
+  return {
+    group: [
+      ...sharedLayerImports.group,
+      ...forbidden.flatMap((other) => [`@/${other}`, `@/${other}/**`]),
+    ],
+    message: `${layer} must not depend on ${[...forbidden, "features", "routes"].join(", ")}.`,
+  };
 };
-// components が使える @frontend/api の入口は api-error、csrf、unauthorized-redirect だけである。送信とデータの取得は route と feature が行う。
-const componentLayerImports = {
+// components と lib が使える @frontend/api の入口は api-error、csrf、unauthorized-redirect だけである。送信とデータの取得は route と feature が行う。
+const frontendApiEntryImports: ImportPattern = {
   group: [
-    "@frontend/api/api-fetch",
-    "@frontend/api/endpoints/**",
-    "@frontend/api/models",
-    "@frontend/api/zod/**",
+    "@frontend/api/**",
+    "!@frontend/api/api-error",
+    "!@frontend/api/csrf",
+    "!@frontend/api/unauthorized-redirect",
   ],
   message:
-    "components may use only @frontend/api/api-error, @frontend/api/csrf and @frontend/api/unauthorized-redirect.",
+    "Use only @frontend/api/api-error, @frontend/api/csrf and @frontend/api/unauthorized-redirect here.",
 };
 const featureImports = {
   group: ["@/routes/**", "@/routeTree.gen"],
@@ -90,7 +109,23 @@ const telemetrySdkImports = {
   message: "Call the telemetry SDK only through src/lib/telemetry.ts (ADR-068).",
 };
 
-const featurePatterns = [featureImports, baseUiImports, testOnlyImports, telemetrySdkImports];
+const productionBaseline = [baseUiImports, testOnlyImports, telemetrySdkImports];
+// 領域の制限を、テストにも戻すために分けて持つ。テスト用部品はテストなので許す。
+const testBaseline = [baseUiImports, telemetrySdkImports];
+// option は override ごとに置き換わるので、領域の制限と共通の制限を一緒に渡す。
+const restrictedImports = (
+  patterns: ImportPattern[],
+): { "no-restricted-imports": ["error", { patterns: ImportPattern[] }] } => ({
+  "no-restricted-imports": ["error", { patterns }],
+});
+const sharedLayerPatterns = {
+  api: [layerImports("api")],
+  i18n: [layerImports("i18n")],
+  components: [layerImports("components"), frontendApiEntryImports],
+  lib: [layerImports("lib"), frontendApiEntryImports],
+};
+
+const featurePatterns = [featureImports, ...productionBaseline];
 
 // better-tailwindcss の規則。entryPoint を option で渡すため、規則の一覧をここに持つ。
 const tailwindRuleNames = [
@@ -117,6 +152,7 @@ const generatedFiles = ["apps/*/src/routeTree.gen.ts", "packages/api/src/generat
 const lintFixtures = ["lint/fixtures/**"];
 
 export default defineConfig({
+  test: { testTimeout: lintTestTimeoutMs },
   fmt: { ignorePatterns: [...generatedFiles, ...lintFixtures], sortImports: true },
   lint: {
     ignorePatterns: [...generatedFiles, ...lintFixtures],
@@ -207,15 +243,14 @@ export default defineConfig({
         "error",
         { mock: mockMessage, doMock: mockMessage, waitFor: waitMessage, waitUntil: waitMessage },
       ],
-      "no-restricted-imports": [
-        "error",
-        { patterns: [baseUiImports, testOnlyImports, telemetrySdkImports] },
-      ],
+      "no-restricted-imports": ["error", { patterns: productionBaseline }],
       "no-restricted-globals": ["error", ...htmlSinkGlobals, ...networkGlobals],
       "no-restricted-properties": ["error", ...htmlSinkProperties, ...networkProperties],
       "local-security/no-jsx-srcdoc": "error",
       "disable-reason/require-disable-reason": "error",
       "feature-boundaries/no-cross-feature-import": "error",
+      // 型だけの import も循環に数える。既定は型を無視する。
+      "import/no-cycle": ["error", { ignoreTypes: false }],
       "ui-composition/no-button-in-link": "error",
       "function-style/arrow-only": "error",
       "react-rules/no-effect": "error",
@@ -279,52 +314,17 @@ export default defineConfig({
           "typescript/no-unsafe-member-access": "off",
         },
       },
-      {
-        files: ["apps/*/src/{api,i18n}/**"],
-        rules: {
-          "no-restricted-imports": [
-            "error",
-            {
-              patterns: [sharedLayerImports, baseUiImports, testOnlyImports, telemetrySdkImports],
-            },
-          ],
-        },
-      },
-      {
-        files: ["apps/*/src/components/**"],
-        rules: {
-          "no-restricted-imports": [
-            "error",
-            {
-              patterns: [
-                sharedLayerImports,
-                componentLayerImports,
-                baseUiImports,
-                testOnlyImports,
-                telemetrySdkImports,
-              ],
-            },
-          ],
-        },
-      },
-      {
-        files: ["apps/*/src/lib/**"],
-        rules: {
-          "no-restricted-imports": [
-            "error",
-            {
-              patterns: [libLayerImports, baseUiImports, testOnlyImports, telemetrySdkImports],
-            },
-          ],
-        },
-      },
+      ...Object.entries(sharedLayerPatterns).map(([layer, patterns]) => ({
+        files: [`apps/*/src/${layer}/**`],
+        rules: restrictedImports([...patterns, ...productionBaseline]),
+      })),
       // テレメトリの SDK を呼ぶ唯一のファイル（ADR-068）。
       {
         files: ["apps/*/src/lib/telemetry.ts"],
         rules: {
           "no-restricted-imports": [
             "error",
-            { patterns: [libLayerImports, baseUiImports, testOnlyImports] },
+            { patterns: [...sharedLayerPatterns.lib, baseUiImports, testOnlyImports] },
           ],
         },
       },
@@ -379,10 +379,7 @@ export default defineConfig({
       {
         files: ["packages/api/**"],
         rules: {
-          "no-restricted-imports": [
-            "error",
-            { patterns: [baseUiImports, testOnlyImports, telemetrySdkImports] },
-          ],
+          "no-restricted-imports": ["error", { patterns: productionBaseline }],
           "no-restricted-globals": ["error", ...htmlSinkGlobals],
           "no-restricted-properties": ["error", ...htmlSinkProperties],
         },
@@ -408,8 +405,7 @@ export default defineConfig({
           "vitest/prefer-importing-vitest-globals": "off",
         },
       },
-      // ponytail: option が置き換わるため、テストでは層の import 制限も外れる。
-      // テストにも層の制限が要るようになったら dependency-cruiser へ移る。
+      // option が置き換わるため、テストはここで制限をテスト用部品なしに組み直し、領域ごとの層の制限は、後ろの override が戻す。
       {
         files: [
           "**/*.{test,spec}.{ts,tsx,js,jsx}",
@@ -417,11 +413,18 @@ export default defineConfig({
           "packages/*/src/testing/**",
         ],
         rules: {
-          "no-restricted-imports": ["error", { patterns: [baseUiImports, telemetrySdkImports] }],
+          ...restrictedImports(testBaseline),
           // renderHook の wrapper など、テストの補助の Hook を許す。
           "react-rules/no-hook-definition": "off",
         },
       },
+      // 上の override が置き換えた層の制限を、テストにも領域ごとに戻す。テスト用部品は、テストなので許す。
+      ...Object.entries({ ...sharedLayerPatterns, features: [featureImports] }).map(
+        ([layer, patterns]) => ({
+          files: [`apps/*/src/${layer}/**/*.{test,spec}.{ts,tsx,js,jsx}`],
+          rules: restrictedImports([...patterns, ...testBaseline]),
+        }),
+      ),
     ],
     settings: {
       // shadcn の部品を別 package の @frontend/ui から import するため、components.json の alias に加えて import 元でも部品と認識させる（ADR-092）。
