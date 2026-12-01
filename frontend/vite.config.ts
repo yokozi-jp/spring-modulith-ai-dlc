@@ -1,6 +1,8 @@
 // oxlint-disable max-lines -- lint と fmt の設定を 1 つの defineConfig に集める正本のため、行数で分割しない。
 import { defineConfig } from "vite-plus";
 
+import { lintTestTimeoutMs } from "./lint/timeouts.js";
+
 const restrictedHtmlProperties = [
   "innerHTML",
   "outerHTML",
@@ -150,6 +152,7 @@ const generatedFiles = ["apps/*/src/routeTree.gen.ts", "packages/api/src/generat
 const lintFixtures = ["lint/fixtures/**"];
 
 export default defineConfig({
+  test: { testTimeout: lintTestTimeoutMs },
   fmt: { ignorePatterns: [...generatedFiles, ...lintFixtures], sortImports: true },
   lint: {
     ignorePatterns: [...generatedFiles, ...lintFixtures],

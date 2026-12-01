@@ -48,7 +48,5 @@ describe("HTML sink の制限", () => {
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }
-    // vp lint をプロセスとして起動しプロジェクトの設定と plugin を読み込むため、所要時間は CPU の空きに比例する。
-    // pre-push の並列実行では 15 秒を超えたので、ハング検出として十分な 60 秒にする。
-  }, 60_000);
+  });
 });
