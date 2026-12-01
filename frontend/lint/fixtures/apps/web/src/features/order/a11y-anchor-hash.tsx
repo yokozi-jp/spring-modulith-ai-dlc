@@ -1,3 +1,3 @@
-export function A11yAnchorHash({ label }: { label: string }) {
-  return <a href="#">{label}</a>;
-}
+import type { ReactElement } from "react";
+
+export const A11yAnchorHash = ({ label }: { label: string }): ReactElement => <a href="#">{label}</a>;

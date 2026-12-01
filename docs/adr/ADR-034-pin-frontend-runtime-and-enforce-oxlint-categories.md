@@ -18,6 +18,7 @@ Proposed
 ## Context
 
 > 書き直し：React Doctor を外したため（[ADR-098](ADR-098-remove-react-doctor-over-license-restriction.md)）、Decision から React Doctor の記述を除いた。
+> 書き直し：関数の書き方を関数宣言からアロー関数へ改め、戻り値の型を書かせるため。`func-style` を `"expression"` にし、`typescript/explicit-function-return-type` を有効にした。
 > 書き直し：規約文書 `lint-config.md` から理由を除くため（Issue #532）、個別の例外の理由を Decision の 1 つの一覧に集めた。
 
 Frontend は Vite+ をツールチェーンの単一入口とし、Node.js は Vite+ が管理する。
@@ -60,9 +61,14 @@ Oxlint の `correctness`、`suspicious`、`pedantic`、`perf`、`style`、`restr
   有効なままだと型名と比べる形しか通らないためであり、上書きと shadowing は有効なままの `no-global-assign` と `no-shadow-restricted-names` が防ぐ。
 - `better-tailwindcss/enforce-canonical-classes` を有効にし、class の表記を正規形にそろえる。
   `enforce-shorthand-classes` は役割が重なるため有効にしない。
-- `func-style` は関数宣言にそろえる。
-  関数の型注釈から引数を推論させる必要があるアロー関数だけを、理由付きの行単位の抑制で許す。
-  `allowTypeAnnotation` は型注釈付きの関数式も許し、宣言にそろえる意味が薄れるため使わない。
+- `func-style` は `"expression"` にし、名前を付ける関数をアロー関数にそろえる。
+  関数型（`type OrderPolicy = (order: Order) => Decision` など）を実装側に型注釈で強制でき、型の推論が要る場所で `func-style` の抑制を書かずに済むためである。
+  `react/function-component-definition` も component をアロー関数にそろえる。
+  `.tsx` のジェネリックなアロー関数は `<T,>` と書く。
+- `typescript/explicit-function-return-type` を `allowExpressions: true` で有効にし、`const` に代入するアロー関数に戻り値の型を書かせる。
+  コードをエージェントが書くため、型を書く負担が小さく、関数の契約が読み取れる利点が勝つ。
+  callback と、関数型の注釈を付けた変数は対象外である。
+  型引数が多く書き下せない戻り値（TanStack Form の `form` など）だけ、理由付きの行単位の抑制で許す。
 - `react/jsx-filename-extension` は、既定が `.jsx` だけを許すため、`.tsx` も許可する。
 - `id-length` は、react-i18next の翻訳関数の慣用名である `t` だけを例外にする。
 - `no-underscore-dangle` は、`apps/web/vite.config.ts` の `define` が置き換える `__TELEMETRY_ENABLED__` と `__TELEMETRY_APP__` だけを許可する。
@@ -111,6 +117,9 @@ feature 間の import は、動的な規則が要るため jsPlugin の `feature
 - Oxlint の更新で規則やカテゴリの内容が変わると、例外リストの見直しが必要になる。
 - Node.js の版更新は `.node-version` を書き換えるだけでよい。CI の workflow は `node-version-file` で、Vite+ は `.node-version` で、同じ値を読む。
 - import と global の制限は override の並び順と option の置き換えに依存し、override を並べ替えるときは fixture のテストで組合せを確かめる必要がある。
+- アロー関数にそろえると、`const` への代入が定義の前の呼び出しを許さず、補助の関数を使う側より前に書く必要がある。
+- 型引数が多く書き下せない戻り値には、理由付きの行単位の抑制が残る。
+- 関数式（`const f = function () {}`）は `func-style` の `"expression"` が許すため、アロー関数への統一は lint では強制されない。
 - テストファイルの override は層の import 制限も外すため、テストにも層の制限が要るようになったら dependency-cruiser への移行を判断する必要がある。
 
 ### Neutral

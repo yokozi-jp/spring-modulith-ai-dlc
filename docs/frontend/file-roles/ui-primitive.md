@@ -86,12 +86,12 @@ import { cva } from "class-variance-authority";
 部品の本体と export は次のとおりである。
 
 ```tsx
-function Button({
+const Button = ({
   className,
   variant = "default",
   size = "default",
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>): ReactElement => {
   return (
     <ButtonPrimitive
       data-slot="button"
@@ -99,7 +99,7 @@ function Button({
       {...props}
     />
   );
-}
+};
 
 export { Button, buttonVariants };
 ```

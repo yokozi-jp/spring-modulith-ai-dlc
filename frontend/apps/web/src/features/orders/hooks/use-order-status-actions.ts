@@ -9,11 +9,11 @@ import type { Notice } from "@/lib/notice";
  * 確定と取消。押した時点の表示中の lockNo を本文で送る（表示している版と送る版が同じなので、黙って差し込まない）。
  * 409 は通知だけにし、最新の表示は全 query の無効化に任せる。
  */
-export function useOrderStatusActions(
+export const useOrderStatusActions = (
   orderId: string,
   lockNo: number,
   setNotice: (notice: Notice | undefined) => void,
-) {
+): { isPending: boolean; handleConfirm: () => void; handleCancel: () => void } => {
   const { t } = useTranslation();
   // 毎回作り直される mutation の結果ではなく、安定した mutate を取り出して React Compiler の memo を効かせる。
   const { mutate: confirm, isPending: isConfirming } = useConfirmOrder();
@@ -21,14 +21,14 @@ export function useOrderStatusActions(
   const data = { lockNo };
   const isPending = isConfirming || isCancelling;
 
-  function onError(error: unknown) {
+  const onError = (error: unknown): void => {
     setNotice(
       failureNotice(t, error, {
         conflict: t("orders.notice.actionConflict"),
         unprocessable: t("orders.notice.actionUnprocessable"),
       }),
     );
-  }
+  };
 
   return {
     isPending,
@@ -65,4 +65,4 @@ export function useOrderStatusActions(
       );
     },
   };
-}
+};

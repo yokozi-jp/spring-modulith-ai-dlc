@@ -20,18 +20,17 @@ const repositoryRoot = `${import.meta.dirname}/../../..`;
 const generatedFiles = ["src/routeTree.gen.ts"];
 
 // ルートの.envは秘密情報も含むため、proxyに必要な変数だけを読み込む。
-function portFromEnv(mode: string, name: string, fallback: string): number {
+const portFromEnv = (mode: string, name: string, fallback: string): number => {
   const value = loadEnv(mode, repositoryRoot, name)[name] ?? fallback;
   const port = Number(value);
   if (!/^\d+$/u.test(value) || !Number.isInteger(port) || port < 1 || port > 65_535) {
     throw new Error(`${name} must be an integer between 1 and 65535: ${value}`);
   }
   return port;
-}
+};
 
 // Reporting API は同一オリジンの報告に Cookie を付ける。
 // Collector は認証に使わないので、資格情報の header を Collector へ渡さない（ADR-068）。
-// oxlint-disable-next-line func-style -- ProxyOptions の callback 型から proxy の型を推論させる。
 const withoutCredentials: ProxyOptions["configure"] = (proxy) => {
   proxy.on("proxyReq", (proxyReq) => {
     for (const name of ["cookie", "authorization", "proxy-authorization"]) {
@@ -41,7 +40,9 @@ const withoutCredentials: ProxyOptions["configure"] = (proxy) => {
 };
 
 // src/lib/telemetry.ts が参照するビルド時の定数（ADR-068）。
-function telemetryDefine(mode: string) {
+const telemetryDefine = (
+  mode: string,
+): { __TELEMETRY_ENABLED__: string; __TELEMETRY_APP__: string } => {
   // ルートの.envは秘密情報も含むため、テレメトリに必要な変数だけを読み込む（VITE_接頭辞で公開しない）。
   const telemetryEnv = loadEnv(mode, repositoryRoot, [
     "FRONTEND_OTEL_",
@@ -68,7 +69,7 @@ function telemetryDefine(mode: string) {
     __TELEMETRY_ENABLED__: JSON.stringify(telemetryEnabled),
     __TELEMETRY_APP__: JSON.stringify(telemetryApp),
   };
-}
+};
 
 // findBy、waitFor、expect.poll が待つ上限。testTimeout より短くし、待った対象を示すエラーで失敗させる。
 // ponytail: Playwright の assertion の既定と同じ値にした。これでも足りない負荷が出たら、この値だけを上げる。

@@ -6,17 +6,17 @@ const csrfCookieName = "__Host-XSRF-TOKEN";
  * browser だけで呼ぶ前提で document を読む。
  * Node のテストでは document を stub する。
  */
-export function csrfToken(): string | undefined {
+export const csrfToken = (): string | undefined => {
   const value = document.cookie
     .split("; ")
     .find((cookie) => cookie.startsWith(`${csrfCookieName}=`))
     ?.slice(csrfCookieName.length + 1);
   return value === "" ? undefined : value;
-}
+};
 
 // csrf.spa() はフォームの _csrf を XorCsrfTokenRequestAttributeHandler で検証するので、Cookie の値をマスクして送る。
 // header（X-XSRF-TOKEN）で送るならマスクは要らない。
-export function maskedCsrfToken() {
+export const maskedCsrfToken = (): string => {
   const bytes = new TextEncoder().encode(csrfToken() ?? "");
   const random = crypto.getRandomValues(new Uint8Array(bytes.length));
   // oxlint-disable-next-line eslint/no-bitwise -- Spring Security のマスクは XOR で定義されている。
@@ -24,4 +24,4 @@ export function maskedCsrfToken() {
   return btoa(String.fromCodePoint(...random, ...xored))
     .replaceAll("+", "-")
     .replaceAll("/", "_");
-}
+};

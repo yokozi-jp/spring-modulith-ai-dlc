@@ -4,6 +4,7 @@ import { idempotencyKeyHeaders } from "@frontend/api/idempotency-key";
 import { MutationObserver, QueryObserver } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
+import type { JsonBodyType } from "msw";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 
 import { createGate } from "@/testing/gate";
@@ -20,7 +21,7 @@ const conflict = {
   status: 409,
 };
 
-function respondToUpdate(status: 204 | 409) {
+const respondToUpdate = (status: 204 | 409): HttpResponse<JsonBodyType> => {
   if (status === 409) {
     return HttpResponse.json(conflict, {
       status,
@@ -29,30 +30,33 @@ function respondToUpdate(status: 204 | 409) {
   }
   // oxlint-disable-next-line unicorn/no-null -- 204 は本文を持てない。
   return new HttpResponse(null, { status });
-}
+};
 
 /** 送った要求の Idempotency-Key を記録し、responses を順に返す（最後の応答を繰り返す）。 */
-function serveUpdates(...responses: (() => Response)[]) {
+const serveUpdates = (...responses: (() => Response)[]): (string | null)[] => {
   const { keys, resolver } = recordKeysAndRespond(...responses);
   server.use(http.post(itemsUrl, resolver));
   return keys;
-}
+};
 
-function problem(status: number, type: string) {
-  return () => problemResponse(status, "problem", { type });
-}
+const problem =
+  (status: number, type: string): (() => HttpResponse<JsonBodyType>) =>
+  () =>
+    problemResponse(status, "problem", { type });
 
 /** 生成の mutation と同じく、変数の headers を送る mutation を 1 回の操作として送る。 */
-function mutateWithKey() {
+const mutateWithKey = (): Promise<{ status: number }> => {
   const mutation = new MutationObserver(createTestQueryClient(), {
     mutationFn: ({ headers }: { headers: Record<string, string> }) =>
       apiFetch<{ status: number }>(itemsUrl, { method: "POST", headers }),
   });
   return mutation.mutate({ headers: idempotencyKeyHeaders() });
-}
+};
 
 /** 最初の GET はすぐ返し、2 回目以降の GET（再取得）は release を呼ぶまで返さない。 */
-function serveItemsHoldingRefetch(status: 204 | 409) {
+const serveItemsHoldingRefetch = (
+  status: 204 | 409,
+): { release: () => void; fetchCount: () => number } => {
   const refetch = createGate();
   let fetchCount = 0;
   server.use(
@@ -66,10 +70,11 @@ function serveItemsHoldingRefetch(status: 204 | 409) {
     http.post(itemsUrl, () => respondToUpdate(status)),
   );
   return { release: refetch.release, fetchCount: () => fetchCount };
-}
+};
 
 /** 描画中の query を QueryObserver で作り、mutation を送って再取得が始まるまで待つ。 */
-async function mutateWhileRefetchIsHeld(status: 204 | 409) {
+// oxlint-disable-next-line typescript/explicit-function-return-type -- QueryObserver と MutationObserver の型引数が多く、テスト内の補助なので推論に任せる。
+const mutateWhileRefetchIsHeld = async (status: 204 | 409) => {
   const items = serveItemsHoldingRefetch(status);
   const queryClient = createTestQueryClient();
   const query = new QueryObserver(queryClient, {
@@ -84,18 +89,17 @@ async function mutateWhileRefetchIsHeld(status: 204 | 409) {
   const result = mutation.mutate();
   await expect.poll(() => items.fetchCount()).toBe(2);
   return { query, mutation, result, release: items.release };
-}
+};
 
 const okUrl = "http://localhost/api/ok";
 
-function unauthorized() {
-  return HttpResponse.json(
+const unauthorized = (): HttpResponse<JsonBodyType> =>
+  HttpResponse.json(
     { type: "about:blank", title: "Unauthorized", status: 401 },
     { status: 401, headers: { "Content-Type": "application/problem+json" } },
   );
-}
 
-function serveUnauthorizedItems() {
+const serveUnauthorizedItems = (): void => {
   server.use(
     http.get(okUrl, () => HttpResponse.json({ ok: true })),
     // oxlint-disable-next-line unicorn/no-null -- 204 は本文を持てない。
@@ -103,16 +107,20 @@ function serveUnauthorizedItems() {
     http.get(itemsUrl, unauthorized),
     http.post(itemsUrl, unauthorized),
   );
-}
+};
 
-function send(queryClient: QueryClient, kind: "query" | "mutation", url: string) {
+const send = (
+  queryClient: QueryClient,
+  kind: "query" | "mutation",
+  url: string,
+): Promise<unknown> => {
   if (kind === "query") {
     return queryClient.query({ queryKey: [url], queryFn: () => apiFetch(url, {}) });
   }
   return new MutationObserver(queryClient, {
     mutationFn: () => apiFetch(url, { method: "POST" }),
   }).mutate();
-}
+};
 
 describe("createQueryClient", () => {
   const assign = vi.fn<(url: string) => void>();

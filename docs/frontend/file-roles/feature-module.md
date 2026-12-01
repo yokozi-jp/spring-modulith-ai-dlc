@@ -34,7 +34,7 @@ query options を合成する `queries.ts` も module ではなく、`@tanstack/
 
 ## 必須の記述
 
-- 関数は関数宣言で書き、named export にする。
+- 関数はアロー関数で書き、named export にする。
 - 文言が要る関数は、i18next の `TFunction` を最初の引数 `t` で受ける（`orderStatusLabel(t, status)`、`formFailure(t, error, descriptions)`）。
 - 戻り値は文字列、通知の `Notice`、`ServerFieldErrors` のような data にし、JSX を返さない。
 - 区分値の表示名は、catalog の key の対応を `as const satisfies Record<区分値, string>` で書き、対応にない値はコード値をそのまま返す（[区分値の表示](../component-design.md#区分値の表示)）。
@@ -72,29 +72,29 @@ const salesStatusLabels = {
   DISCONTINUED: "orders.salesStatus.discontinued",
 } as const satisfies Record<"ON_SALE" | "DISCONTINUED", string>;
 
-export function isOrderStatus(value: string | null | undefined): value is OrderStatus {
+export const isOrderStatus = (value: string | null | undefined): value is OrderStatus => {
   return typeof value === "string" && Object.hasOwn(orderStatusLabels, value);
-}
+};
 
 /** 対応にない値はコード値をそのまま、値がなければ catalog の「なし」を返す。 */
-export function orderStatusLabel(t: TFunction, status?: string): string {
+export const orderStatusLabel = (t: TFunction, status?: string): string => {
   if (status === undefined) {
     return t("orders.missingValue");
   }
   return isOrderStatus(status) ? t(orderStatusLabels[status]) : status;
-}
+};
 
-export function salesStatusLabel(t: TFunction, status?: string): string {
+export const salesStatusLabel = (t: TFunction, status?: string): string => {
   if (status === "ON_SALE" || status === "DISCONTINUED") {
     return t(salesStatusLabels[status]);
   }
   return status ?? t("orders.missingValue");
-}
+};
 
 /** loader と component が同じ query key を作るよう、一覧の引数をここで組む。 */
-export function listOrdersParams(status: OrderStatus | undefined): ListOrdersParams | undefined {
+export const listOrdersParams = (status: OrderStatus | undefined): ListOrdersParams | undefined => {
   return status === undefined ? undefined : { status };
-}
+};
 ```
 
 典型的な例は、作成と明細の変更の失敗を振り分ける `features/orders/notice.ts` である。
@@ -110,11 +110,7 @@ import { failureNotice, problemNotice } from "@/lib/notice";
 import type { Notice } from "@/lib/notice";
 
 /** 作成と明細の変更の失敗を、通知と入力欄のサーバーのエラーに分ける。入力は呼び出し側が残す。 */
-export function formFailure(
-  t: TFunction,
-  error: unknown,
-  descriptions: { conflict: string | undefined; unprocessable: string },
-): { notice: Notice; serverErrors: ServerFieldErrors } {
+export const formFailure = (t: TFunction, error: unknown, descriptions: { conflict: string | undefined; unprocessable: string }): { notice: Notice; serverErrors: ServerFieldErrors } => {
   const fieldErrors = serverFieldErrors(error);
   if (fieldErrors !== undefined) {
     return {
@@ -126,14 +122,10 @@ export function formFailure(
     };
   }
   return { notice: failureNotice(t, error, descriptions), serverErrors: noServerErrors };
-}
+};
 
 /** 明細の変更の 409 の後の通知と、2 つの選択肢を出すか。 */
-export function linesConflictOutcome(
-  t: TFunction,
-  error: unknown,
-  latest: OrderDetailsResponse | undefined,
-): { notice: Notice; conflict: boolean } {
+export const linesConflictOutcome = (t: TFunction, error: unknown, latest: OrderDetailsResponse | undefined): { notice: Notice; conflict: boolean } => {
   if (latest === undefined) {
     return {
       notice: problemNotice(t, error, t("orders.notice.conflictReloadFailed")),
@@ -144,7 +136,7 @@ export function linesConflictOutcome(
     return { notice: problemNotice(t, error, t("orders.notice.notEditable")), conflict: false };
   }
   return { notice: problemNotice(t, error, t("orders.notice.linesConflict")), conflict: true };
-}
+};
 ```
 
 ## 対応するテスト
@@ -209,7 +201,7 @@ describe("注文の入力の失敗の通知", () => {
 
 - [ ] `features/<feature>/` の直下に、関心を表す名詞の名前の `.ts` で置く。直下に `.tsx` は置かない。［配置の検査：frontend/lint/feature-layout.test.js（名前は自分で点検）］
 - [ ] ファイル名を kebab-case にする。［Oxlint で検査：unicorn/filename-case］
-- [ ] 関数を関数宣言で書く。［Oxlint で検査：func-style］
+- [ ] 関数をアロー関数で書く。［Oxlint で検査：func-style］
 - [ ] Hook を呼ばず、文言が要る関数は `t` を引数で受ける。［Oxlint で検査：react/rules-of-hooks（`t` の受け方は自分で点検）］
 - [ ] `react`、`react-i18next`、`@tanstack/react-*`、`@frontend/ui`、`lucide-react`、同じ feature の画面、component、Hook に依存しない（alias と `./` の両方）。［Oxlint で検査：no-restricted-imports。React に依存する新しい package は自分で点検］
 - [ ] 区分値の表示名を `as const satisfies Record<区分値, string>` の対応で書き、対応にない値はコード値を返す。［自分で点検］

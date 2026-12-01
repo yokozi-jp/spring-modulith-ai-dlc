@@ -58,11 +58,11 @@ schema は、[feature の Hook](feature-hook.md) が TanStack Form の `validato
 
 ```ts
 /** 明細の変更の送信時の検証。lockNo は form の値に持たず、送るときに足す。 */
-export function changeOrderLinesFormSchema(t: TFunction) {
+export const changeOrderLinesFormSchema = (t: TFunction) => {
   return ChangeOrderLinesBody.pick({ lines: true }).extend({
     lines: orderLinesSchema(t, changeOrderLinesBodyLinesMax),
   });
-}
+};
 ```
 
 `lockNo` を form の値に持たないのは、編集を始めた版を Hook が持ち続けるためである（[入力と版](../update-conflicts.md#入力と版)）。
@@ -97,15 +97,15 @@ export interface DraftOrderValues extends OrderLinesValues {
   customerOrderCode: string;
 }
 
-export function newLine(): OrderLineValues {
+export const newLine = (): OrderLineValues => {
   return { rowKey: crypto.randomUUID(), productId: "", quantity: "1" };
-}
+};
 export const quantityMin = 1;
 export const quantityMax = draftOrderBodyLinesItemQuantityMax;
 export const customerOrderCodeMax = draftOrderBodyCustomerOrderCodeMax;
 
 // 生成 Zod は明細の件数を min(0)、数量を任意としているため、画面の入力条件（1 行以上、数量は必須）を重ねる。
-function orderLinesSchema(t: TFunction, max: number) {
+const orderLinesSchema = (t: TFunction, max: number) => {
   const quantityRange = t("orders.form.errors.quantityRange", {
     min: quantityMin,
     max: quantityMax,
@@ -133,10 +133,10 @@ function orderLinesSchema(t: TFunction, max: number) {
     .array(line)
     .min(1, { error: t("orders.form.errors.linesRequired") })
     .max(max, { error: t("orders.form.errors.linesTooMany", { max }) });
-}
+};
 
 /** 作成の送信時の検証。客先注文番号は前後の空白を除いて 1 文字以上 30 文字以下にする。 */
-export function draftOrderFormSchema(t: TFunction) {
+export const draftOrderFormSchema = (t: TFunction) => {
   return DraftOrderBody.extend({
     customerOrderCode: zod
       .string()
@@ -147,7 +147,7 @@ export function draftOrderFormSchema(t: TFunction) {
       }),
     lines: orderLinesSchema(t, draftOrderBodyLinesMax),
   });
-}
+};
 ```
 
 ## 対応するテスト
@@ -175,6 +175,6 @@ export function draftOrderFormSchema(t: TFunction) {
 - [ ] 表示している入力の条件と同じ条件だけを検証する。［自分で点検］
 - [ ] form の値の型を input の値のまま持ち、送らない値と型の変換を `transform` で書く。［自分で点検］
 - [ ] 生成 schema に条件を重ねる理由をコメントに書く。［自分で点検］
-- [ ] 関数を関数宣言で書く。［Oxlint で検査：func-style］
+- [ ] 関数をアロー関数で書く。［Oxlint で検査：func-style］
 - [ ] 他の feature を import しない。［Oxlint で検査：feature-boundaries/no-cross-feature-import］
 - [ ] form を持つ画面のテストで、手書きの条件の誤りと、要求を送らないことを確かめる。［自分で点検］

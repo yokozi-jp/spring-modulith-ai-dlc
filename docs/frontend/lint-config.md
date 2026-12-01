@@ -30,11 +30,11 @@ packageの`vite.config.ts`に`lint`か`fmt`があると、`vp lint`をpackageで
 - **exportの形**：`import/no-default-export`、`import/no-named-export`、`import/prefer-default-export`、`import/exports-last`、`import/group-exports`をoffにする。
 - **CSSの読込**：`import/no-unassigned-import`で`**/*.css`を許可する。
 - **modernな構文**：`oxc/no-async-await`、`oxc/no-optional-chaining`、`oxc/no-rest-spread-properties`をoffにする。
-- **型の明示**：`typescript/explicit-function-return-type`、`typescript/explicit-module-boundary-types`、`typescript/prefer-readonly-parameter-types`、`typescript/promise-function-async`をoffにする。
+- **型の明示**：`typescript/explicit-module-boundary-types`、`typescript/prefer-readonly-parameter-types`、`typescript/promise-function-async`をoffにする。
 - **`void`**：`no-void`を`allowAsStatement: true`にする（後述）。
 - **`undefined`**：`no-undefined`をoffにし、`x === undefined`で比較する。
 - **一律のstyle規則**：`capitalized-comments`、`max-lines-per-function`、`no-magic-numbers`、`no-ternary`、`one-var`、`sort-imports`、`sort-keys`をoffにする。
-- **関数の書き方**：`func-style`を`"declaration"`にする（後述）。
+- **関数の書き方**：`func-style`を`"expression"`にし、`react/function-component-definition`をアロー関数にし、`typescript/explicit-function-return-type`を`allowExpressions: true`で有効にする（後述）。
 - **短い識別子**：`id-length`で`t`だけを例外にする。
 - **ビルド時の定数**：`no-underscore-dangle`で`__TELEMETRY_ENABLED__`と`__TELEMETRY_APP__`だけを許可する。
 - **型のimport**：`no-duplicate-imports`を`allowSeparateTypeImports: true`にする。
@@ -139,9 +139,9 @@ linkとbuttonの入れ子は、jsPluginの`ui-composition/no-button-in-link`が�
 `react`からの名前付きimportと再export、default importの名前（`React.useEffect`）の参照、分割代入を報告する。
 自前の関数で包んだEffectは検出しない。
 
-featureのcustom Hookの定義（`use`で始まる関数宣言）は、jsPluginの`react-rules/no-hook-definition`が`apps/*/src/features/**`で禁じ、`features/*/hooks/**`とテストファイルだけで外す。
+featureのcustom Hookの定義（`use`で始まる名前の変数に代入したアロー関数と関数式）は、jsPluginの`react-rules/no-hook-definition`が`apps/*/src/features/**`で禁じ、`features/*/hooks/**`とテストファイルだけで外す。
 テストファイルでは、`renderHook`のwrapperなどの補助のHookを書ける。
-関数宣言だけを見る。`const useX = () => {}`は`func-style`が禁じる。`createFormHook`が返す`useAppForm`は関数宣言ではないので対象外である。
+変数宣言の初期値が関数のものだけを見る。`createFormHook`が返す`useAppForm`は関数ではなく関数を返す呼び出しの結果なので対象外である。
 `features/`の外には効かない。
 
 featureのファイルの置き場所は、Lintではなく`frontend/lint/feature-layout.test.js`が検査する。
@@ -168,20 +168,24 @@ jsPluginやoverrideの挙動を試すときも、一時ディレクトリへ設�
 
 ## Lintを通る書き方
 
-名前を付ける関数は、トップレベルでもcomponentやHookの中でも関数宣言で書く。
-その場で渡すコールバックはアロー関数で書く（`prefer-arrow-callback`）。
-関数の型注釈から引数を推論させる必要がある場合だけ、理由を付けて`func-style`を行単位で抑制し、アロー関数を変数に代入してよい。
-`allowTypeAnnotation`は使わない。
+関数はすべてアロー関数で書く。
+名前を付ける関数は、トップレベルでもcomponentやHookの中でも`const`に代入する（`func-style`の`"expression"`）。関数宣言は書かない。
+その場で渡すコールバックもアロー関数で書く（`prefer-arrow-callback`）。
+`.tsx`でジェネリックなアロー関数を書くときは、型引数の後ろにカンマを付ける（`<T,>(items: readonly T[]) => ...`）。`.ts`では`<T>`と書く。
+`const`に代入するアロー関数には、戻り値の型を書く（`typescript/explicit-function-return-type`、`allowExpressions: true`）。
+関数型の注釈を付けた変数（`const f: Formatter = (value) => ...`）と、callbackは対象外である。
+ドメインの振る舞いに関数型（`type OrderPolicy = (order: Order) => Decision`）があるときは、その型を変数に付けて実装する。どの関数がドメインの振る舞いかはlintで判定できないので、レビューで確かめる。
+推論された型が長すぎて書き下せないとき（TanStack Formの`form`など）だけ、理由を付けて`typescript/explicit-function-return-type`を行単位で抑制してよい。
+このページのコード例は、紙面のために戻り値の型を省いたものがある。
 
 ```tsx
-function OrderRow({ order }: OrderRowProps) {
-  function handleSelect() {
+const OrderRow = ({ order }: OrderRowProps): ReactElement => {
+  const handleSelect = (): void => {
     onSelect(order.id);
-  }
+  };
   return <Button onClick={handleSelect}>{order.code}</Button>;
-}
+};
 
-// oxlint-disable-next-line func-style -- ChangeEventHandlerからeventの型を推論させる。
 const onChange: ChangeEventHandler<HTMLInputElement> = (event) => {
   setCode(event.target.value);
 };

@@ -11,18 +11,18 @@ type Sink = NonNullable<Parameters<typeof replaceTelemetryForTesting>[0]>;
 
 const cookieValue = "0b1e5c1a-4f0e-4c55-9d8e-2f1a3b4c5d6e";
 
-function noop(): void {
+const noop = (): void => {
   // native submit の画面遷移を止める。
-}
+};
 
-async function renderLogoutForm() {
+const renderLogoutForm = async (): Promise<HTMLFormElement> => {
   await renderRoute("/", { locale: "en" });
   const button = await screen.findByRole("button", { name: "Log out" });
   if (!(button instanceof HTMLButtonElement) || !button.form) {
     throw new Error("Log out button is not inside a form");
   }
   return button.form;
-}
+};
 
 describe("アプリシェルのログアウトのフォーム", () => {
   afterEach(() => {

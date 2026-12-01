@@ -19,7 +19,7 @@ Hook を作る条件、名前、置き場所の正文は [React Hooksと状態](
 
 Hook は、呼び出し元が一つの画面だけでも作る。
 再利用の有無は、置き場所の判断に使わない（[ADR-032](../../adr/ADR-032-organize-frontend-by-business-feature.md)）。
-`form.ts` の `useAppForm` と `withFieldGroup` は、`createFormHook` が返す値であり関数宣言ではないので、`hooks/` の外にあってよい（[feature の form の組み立て](feature-form.md)）。
+`form.ts` の `useAppForm` と `withFieldGroup` は、`createFormHook` が返す値であり、自分で定義した関数ではないので、`hooks/` の外にあってよい（[feature の form の組み立て](feature-form.md)）。
 
 今の feature の Hook は、次のどれかを持つ。
 
@@ -39,7 +39,7 @@ React の state を使わない処理は Hook にせず、[feature の module](f
 
 ## 必須の記述
 
-- `export function use<用途>(...)` の関数宣言にし、ファイルに一つだけ export する。
+- `export const use<用途> = (...) => { ... }` のアロー関数にし、ファイルに一つだけ export する。
 - mutation は `@frontend/api/endpoints/<tag>/<tag>` の生成の `use<Operation>()` で送る。
 - `Idempotency-Key` を求める mutation は、利用者が操作するたびに `idempotencyKeyHeaders()` を呼び、`mutate` の変数の `headers` に入れる（[ADR-126](../../adr/ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md)）。
   同じ値を送るのは、同じ変数で呼ばれる自動の再試行だけにする。
@@ -80,28 +80,26 @@ import type { Notice } from "@/lib/notice";
  * 役割の変更と所属の取り外し。押した時点の表示中の lockNo を送る（表示している版と送る版が同じなので、黙って差し込まない）。
  * 409 は通知だけにし、最新の一覧は全 query の無効化に任せる。自動で再送しない。
  */
-export function useMemberActions(lockNo: number, setNotice: (notice: Notice | undefined) => void) {
+export const useMemberActions = (lockNo: number, setNotice: (notice: Notice | undefined) => void) => {
   const { t } = useTranslation();
   // 毎回作り直される mutation の結果ではなく、安定した mutate を取り出して React Compiler の memo を効かせる。
   const { mutate: changeRole, isPending: isChanging } = useChangeTenantMemberRole();
   const { mutate: removeMember, isPending: isRemoving } = useRemoveTenantMember();
 
-  function callbacks(success: string) {
-    return {
-      onSuccess: () => {
-        setNotice({ heading: success });
-      },
-      onError: (error: unknown) => {
-        setNotice(
-          failureNotice(t, error, {
-            notFound: t("tenancy.members.notice.notFound"),
-            conflict: t("tenancy.members.notice.conflict"),
-            unprocessable: t("tenancy.members.notice.lastAdmin"),
-          }),
-        );
-      },
-    };
-  }
+  const callbacks = (success: string) => ({
+    onSuccess: () => {
+      setNotice({ heading: success });
+    },
+    onError: (error: unknown) => {
+      setNotice(
+        failureNotice(t, error, {
+          notFound: t("tenancy.members.notice.notFound"),
+          conflict: t("tenancy.members.notice.conflict"),
+          unprocessable: t("tenancy.members.notice.lastAdmin"),
+        }),
+      );
+    },
+  });
 
   return {
     isPending: isChanging || isRemoving,
@@ -120,7 +118,7 @@ export function useMemberActions(lockNo: number, setNotice: (notice: Notice | un
       );
     },
   };
-}
+};
 ```
 
 典型的な例は、注文の詳細の画面の `features/orders/hooks/use-order-detail.ts` である。
@@ -139,7 +137,7 @@ import { useOrderLinesEditor } from "./use-order-lines-editor";
 import { useOrderStatusActions } from "./use-order-status-actions";
 
 /** 詳細の画面の data と、明細の変更、確定、取消が共有する 1 つの通知。 */
-export function useOrderDetail(orderId: string) {
+export const useOrderDetail = (orderId: string) => {
   const { t } = useTranslation();
   const { data: order } = useSuspenseQuery(getFindOrderByIdSuspenseQueryOptions(orderId));
   const { data: products } = useSuspenseQuery(getListProductsSuspenseQueryOptions());
@@ -157,7 +155,7 @@ export function useOrderDetail(orderId: string) {
     // lockNo と orderId は契約で必須なので、下書きなら更新の操作を出す。
     editable: order.data.status === "DRAFT",
   };
-}
+};
 ```
 
 409 の後に「変更を捨てる」と「適用し直す」を選ばせる form は、`features/orders/hooks/use-order-lines-editor.ts` が持つ。
@@ -206,7 +204,7 @@ Hook は、Hook を使う画面の component test で確かめ、Hook ごとの�
 - [ ] ファイル名を Hook の名前の kebab-case にする。［Oxlint で検査：unicorn/filename-case（名前との一致は自分で点検）］
 - [ ] Hook を呼ぶ関数の名前を `use` で始める。［Oxlint で検査：react/rules-of-hooks］
 - [ ] Hook を呼ばない関数に `use` を付けない。［自分で点検］
-- [ ] 関数宣言で書く。［Oxlint で検査：func-style］
+- [ ] アロー関数で書く。［Oxlint で検査：func-style］
 - [ ] `useState` の戻り値を値と setter の組に分割代入する。［Oxlint で検査：react/hook-use-state］
 - [ ] Effect を使わない。［Oxlint で検査：react-rules/no-effect］
 - [ ] mutation を生成 Hook で送り、画面遷移と通知を `mutate` の callback に置く。［自分で点検］

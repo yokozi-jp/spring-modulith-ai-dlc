@@ -12,17 +12,16 @@ import { failChargesFor } from "./payment-gateway";
 test.use({ storageState: { cookies: [], origins: [] } });
 
 // backend の Client と同じ形で、決済代行の WireMock へ直接請求する。
-function charge(request: APIRequestContext, orderId: string): Promise<APIResponse> {
-  return request.post(`${paymentGatewayUrl}/v1/charges`, {
+const charge = (request: APIRequestContext, orderId: string): Promise<APIResponse> =>
+  request.post(`${paymentGatewayUrl}/v1/charges`, {
     headers: { "Idempotency-Key": orderId },
     data: { orderId, amount: 240, currency: "JPY" },
   });
-}
 
-async function chargeStatus(request: APIRequestContext, orderId: string): Promise<number> {
+const chargeStatus = async (request: APIRequestContext, orderId: string): Promise<number> => {
   const response = await charge(request, orderId);
   return response.status();
-}
+};
 
 test.describe("決済代行の WireMock のスタブと管理 API の補助（backend を通した請求の切り替えは order-payment.spec.ts で検証する）", () => {
   test("決済代行の WireMock は、共有のスタブで注文 ID から決めた識別子を返す", async ({

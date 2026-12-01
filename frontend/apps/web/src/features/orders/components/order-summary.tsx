@@ -1,4 +1,5 @@
 import type { OrderDetailsResponse } from "@frontend/api/models";
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 import { orderStatusLabel } from "@/features/orders/order-status";
@@ -7,7 +8,13 @@ import { PaymentStatus } from "./payment-status";
 
 // この画面は作成の時刻を出さない。出すときは ADR-047 に従い Temporal.Instant で読む。
 // 決済の状態は、注文の要約の後に別の見出しの欄で出す。
-export function OrderSummary({ order, orderId }: { order: OrderDetailsResponse; orderId: string }) {
+export const OrderSummary = ({
+  order,
+  orderId,
+}: {
+  order: OrderDetailsResponse;
+  orderId: string;
+}): ReactElement => {
   const { t } = useTranslation();
 
   return (
@@ -24,4 +31,4 @@ export function OrderSummary({ order, orderId }: { order: OrderDetailsResponse; 
       <PaymentStatus key={order.status} orderId={orderId} orderStatus={order.status} />
     </>
   );
-}
+};

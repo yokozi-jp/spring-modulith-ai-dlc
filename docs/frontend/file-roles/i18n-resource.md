@@ -81,8 +81,8 @@ backend が返す Problem Details の `title` と `detail` は catalog に置か
 `features/orders/pages/order-new-page.tsx` は、`useTranslation` の `t` で key を引く（抜粋）。
 
 ```tsx
-export function OrderNewPage() {
-  const { t } = useTranslation();
+export const OrderNewPage = (): ReactElement => {
+  const { t } = useTranslation();;
 ```
 
 ```tsx

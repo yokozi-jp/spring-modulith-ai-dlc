@@ -12,7 +12,7 @@ import { noServerErrors, withoutField } from "@/features/orders/server-errors";
 import type { Notice } from "@/lib/notice";
 
 // Location は絶対 URI（ServletUriComponentsBuilder）で返るため、URL として解決し、同じ origin のときだけ path から読む。
-function createdOrderId(location: string | null): string | undefined {
+const createdOrderId = (location: string | null): string | undefined => {
   if (location === null) {
     return undefined;
   }
@@ -21,13 +21,14 @@ function createdOrderId(location: string | null): string | undefined {
     return undefined;
   }
   return /^\/api\/v[1-9][0-9]*\/orders\/(?<orderId>[^/]+)$/u.exec(url.pathname)?.groups?.orderId;
-}
+};
 
 // module の読み込みで 1 回だけ作り、描画のたびに明細の rowKey を作り直さない。
 const defaultValues: DraftOrderValues = { customerOrderCode: "", lines: [newLine()] };
 
 /** 作成の form。409 と 422 では入力を残して通知し、成功したら作った注文の詳細へ遷移する。 */
-export function useDraftOrderForm() {
+// oxlint-disable-next-line typescript/explicit-function-return-type -- TanStack Form の form は 12 個の型引数を持ち、書き下せないので useAppForm の推論に任せる。
+export const useDraftOrderForm = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const mutation = useDraftOrder();
@@ -73,4 +74,4 @@ export function useDraftOrderForm() {
       setServerErrors((errors) => withoutField(errors, name));
     },
   };
-}
+};

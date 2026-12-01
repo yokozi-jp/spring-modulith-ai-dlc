@@ -6,6 +6,7 @@ import type {
   ProductSummaryListResponse,
 } from "@frontend/api/models";
 import { http, HttpResponse } from "msw";
+import type { DefaultBodyType, JsonBodyType } from "msw";
 
 import { server } from "./msw";
 
@@ -41,55 +42,58 @@ export const products: ProductSummaryListResponse = {
   ],
 };
 
-export function orderSummary(overrides: Partial<OrderSummaryResponse> = {}): OrderSummaryResponse {
-  return {
-    orderId,
-    customerOrderCode: "C-001",
-    status: "DRAFT",
-    orderedAt: "2026-10-05T01:02:03.123456Z",
-    totalAmount: 240,
-    lockNo: 1,
-    ...overrides,
-  };
-}
+export const orderSummary = (
+  overrides: Partial<OrderSummaryResponse> = {},
+): OrderSummaryResponse => ({
+  orderId,
+  customerOrderCode: "C-001",
+  status: "DRAFT",
+  orderedAt: "2026-10-05T01:02:03.123456Z",
+  totalAmount: 240,
+  lockNo: 1,
+  ...overrides,
+});
 
-export function draftOrder(overrides: Partial<OrderDetailsResponse> = {}): OrderDetailsResponse {
-  return {
-    orderId,
-    customerOrderCode: "C-001",
-    status: "DRAFT",
-    orderedAt: "2026-10-05T01:02:03.123456Z",
-    totalAmount: 240,
-    lockNo: 1,
-    lines: [{ lineNumber: 1, productId: penId, quantity: 2, unitPrice: 120, amount: 240 }],
-    ...overrides,
-  };
-}
+export const draftOrder = (
+  overrides: Partial<OrderDetailsResponse> = {},
+): OrderDetailsResponse => ({
+  orderId,
+  customerOrderCode: "C-001",
+  status: "DRAFT",
+  orderedAt: "2026-10-05T01:02:03.123456Z",
+  totalAmount: 240,
+  lockNo: 1,
+  lines: [{ lineNumber: 1, productId: penId, quantity: 2, unitPrice: 120, amount: 240 }],
+  ...overrides,
+});
 
 /** backend と同じ application/problem+json の失敗の応答。 */
-export function problemResponse(
+export const problemResponse = (
   status: number,
   title: string,
   extra: Record<string, unknown> = {},
-) {
-  return HttpResponse.json(
+): HttpResponse<JsonBodyType> =>
+  HttpResponse.json(
     { type: "about:blank", title, status, ...extra },
     { status, headers: { "Content-Type": "application/problem+json" } },
   );
-}
 
 /** 詳細の GET が返す注文を、テストの途中で差し替えられるようにする。決済の参照は既定で 0 件を返す。 */
-export function serveDetail(initial: OrderDetailsResponse) {
+export const serveDetail = (initial: OrderDetailsResponse): { order: OrderDetailsResponse } => {
   const state = { order: initial };
   server.use(
     getFindOrderByIdMockHandler(() => state.order),
     getListPaymentsMockHandler({ items: [] }),
   );
   return state;
-}
+};
 
 /** 更新系の要求の本文を記録し、respond の応答を返す。 */
-export function serveUpdate(method: "put" | "post", path: string, respond: () => Response) {
+export const serveUpdate = (
+  method: "put" | "post",
+  path: string,
+  respond: () => Response,
+): unknown[] => {
   const bodies: unknown[] = [];
   server.use(
     http[method](`*/api/v1/orders/:orderId/${path}`, async ({ request }) => {
@@ -98,14 +102,13 @@ export function serveUpdate(method: "put" | "post", path: string, respond: () =>
     }),
   );
   return bodies;
-}
+};
 
-export function noContent() {
-  return new HttpResponse(undefined, { status: 204 });
-}
+export const noContent = (): HttpResponse<DefaultBodyType> =>
+  new HttpResponse(undefined, { status: 204 });
 
 /** 最初の詳細の GET だけ成功させ、mutation の後の再取得を 500 にする。決済の参照は既定で 0 件を返す。 */
-export function serveDetailFailingRefetch(order: OrderDetailsResponse): void {
+export const serveDetailFailingRefetch = (order: OrderDetailsResponse): void => {
   let requests = 0;
   server.use(
     http.get("*/api/v1/orders/:orderId", () => {
@@ -116,4 +119,4 @@ export function serveDetailFailingRefetch(order: OrderDetailsResponse): void {
     }),
     getListPaymentsMockHandler({ items: [] }),
   );
-}
+};

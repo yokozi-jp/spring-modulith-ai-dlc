@@ -1,3 +1,3 @@
-export function OrderRow() {
-  return <tr />;
-}
+import type { ReactElement } from "react";
+
+export const OrderRow = (): ReactElement => <tr />;

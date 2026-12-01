@@ -40,7 +40,7 @@ feature の中のコードを lib へ移す条件は[共有コード](../archite
 
 ## 必須の記述
 
-- React の state を使わない通常の関数にし、関数宣言で書く（[React Hooksと状態](../routing-and-state.md#react-hooksと状態)）。
+- React の state を使わない通常の関数にし、アロー関数で書く（[React Hooksと状態](../routing-and-state.md#react-hooksと状態)）。
   catalog の文言が要る関数は、i18next の `TFunction` の `t` を引数で受け取る（`failureNotice(t, error, descriptions)`）。
 - 通知に `error.message` と Problem Details の `detail` を入れない。
   backend の `title` を見出しに、操作ごとの catalog の文を説明にし、2 つを連結しない（[分岐と文言](../update-conflicts.md#分岐と文言)）。
@@ -66,9 +66,9 @@ feature の中のコードを lib へ移す条件は[共有コード](../archite
 最小の例は、失敗の status を取り出す `problemStatus` である（`frontend/apps/web/src/lib/notice.ts`）。
 
 ```ts
-export function problemStatus(error: unknown): number | undefined {
+export const problemStatus = (error: unknown): number | undefined => {
   return error instanceof ApiProblemError ? error.status : undefined;
-}
+};
 ```
 
 典型的な例は、操作の失敗を通知にする `failureNotice` である（`frontend/apps/web/src/lib/notice.ts`）。
@@ -81,11 +81,7 @@ export function problemStatus(error: unknown): number | undefined {
  * conflict は省略できない。409 を呼び出し側で先に扱う場合だけ、明示して undefined を渡す。
  * 404 を操作の失敗として扱う画面だけ、notFound を渡す。
  */
-export function failureNotice(
-  t: TFunction,
-  error: unknown,
-  descriptions: { conflict: string | undefined; unprocessable: string; notFound?: string },
-): Notice {
+export const failureNotice = (t: TFunction, error: unknown, descriptions: { conflict: string | undefined; unprocessable: string; notFound?: string }): Notice => {
   const status = problemStatus(error);
   if (status === 404 && descriptions.notFound !== undefined) {
     return problemNotice(t, error, descriptions.notFound);
@@ -101,13 +97,13 @@ export function failureNotice(
     heading: t("notice.generalTitle"),
     description: t("notice.generalFailure"),
   };
-}
+};
 ```
 
 テレメトリの関数は、SDK を待つ間も呼び出し側を止めない（`frontend/apps/web/src/lib/telemetry.ts`）。
 
 ```ts
-export function reportCaughtError(error: unknown): void {
+export const reportCaughtError = (error: unknown): void => {
   if (!(error instanceof Error) || reported.has(error) || sendingSuppressed) {
     return;
   }
@@ -116,7 +112,7 @@ export function reportCaughtError(error: unknown): void {
     const faro = await faroReady;
     faro?.api.pushError(error);
   })();
-}
+};
 ```
 
 ## 対応するテスト
@@ -159,7 +155,7 @@ Node 環境の unit test を対象と同じディレクトリに置く（[観点
 - [ ] 特定の feature の業務語彙に属さない。feature 以外（`main.tsx`、`components/`）だけが使うときも、描画を持たなければ lib に置く。［自分で点検］
 - [ ] component を置かず、React の state を使わない通常の関数にする。［自分で点検］
 - [ ] ファイル名を kebab-case にする。［Oxlint で検査：unicorn/filename-case］
-- [ ] 関数を関数宣言で書く。［Oxlint で検査：func-style］
+- [ ] 関数をアロー関数で書く。［Oxlint で検査：func-style］
 - [ ] components、feature、route、route tree、Base UI、テスト用部品を import しない。［Oxlint で検査：no-restricted-imports］
 - [ ] `@grafana/*` を `lib/telemetry.ts` の外で import しない。［Oxlint で検査：no-restricted-imports］
 - [ ] `fetch` と `XMLHttpRequest` を使わない。［Oxlint で検査：no-restricted-globals、no-restricted-properties］

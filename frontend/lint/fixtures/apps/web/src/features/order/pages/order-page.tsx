@@ -1,3 +1,3 @@
-export function OrderPage() {
-  return <main />;
-}
+import type { ReactElement } from "react";
+
+export const OrderPage = (): ReactElement => <main />;

@@ -6,9 +6,11 @@ const origin = "http://localhost:5173";
 const root = new Set(["/"]);
 
 // SDK の enum をテストへ import しない。
-function item(type: string, payload: object, meta: object = {}) {
-  return { type, payload, meta };
-}
+const item = (
+  type: string,
+  payload: object,
+  meta: object = {},
+): { type: string; payload: object; meta: object } => ({ type, payload, meta });
 
 const meta = {
   app: { name: "demo-web", namespace: "demo", version: "1.0.0", environment: "local" },
@@ -18,8 +20,11 @@ const meta = {
   user: { email: "person@example.com" },
 };
 
-function exceptionItem(value: string, filename: string) {
-  return item(
+const exceptionItem = (
+  value: string,
+  filename: string,
+): { type: string; payload: object; meta: object } =>
+  item(
     "exception",
     {
       type: "Error",
@@ -30,23 +35,16 @@ function exceptionItem(value: string, filename: string) {
     },
     meta,
   );
-}
 
-function viewEvent(attributes: object) {
-  return item(
-    "event",
-    { name: "view_changed", timestamp: "2026-10-06T00:00:00Z", attributes },
-    meta,
-  );
-}
+const viewEvent = (attributes: object): { type: string; payload: object; meta: object } =>
+  item("event", { name: "view_changed", timestamp: "2026-10-06T00:00:00Z", attributes }, meta);
 
-function measurement(values: object) {
-  return item(
+const measurement = (values: object): { type: string; payload: object; meta: object } =>
+  item(
     "measurement",
     { type: "web-vitals", timestamp: "2026-10-06T00:00:00Z", values, context: { secret: "x" } },
     meta,
   );
-}
 
 describe("sanitizeTelemetryItem の URL", () => {
   beforeEach(() => {

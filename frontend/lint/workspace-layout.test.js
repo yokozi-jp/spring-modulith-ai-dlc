@@ -9,20 +9,17 @@ import { describe, expect, it } from "vite-plus/test";
 const frontendRoot = fileURLToPath(new URL("..", import.meta.url));
 
 /** @param {string} parent frontend/ からの相対パス */
-function directoriesIn(parent) {
-  return readdirSync(path.join(frontendRoot, parent), { withFileTypes: true })
+const directoriesIn = (parent) =>
+  readdirSync(path.join(frontendRoot, parent), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => `${parent}/${entry.name}`);
-}
 
 const apps = directoriesIn("apps");
 const packages = directoriesIn("packages");
 const everyPackage = [...apps, ...packages];
 
 /** @param {string} directory */
-function configOf(directory) {
-  return path.join(frontendRoot, directory, "vite.config.ts");
-}
+const configOf = (directory) => path.join(frontendRoot, directory, "vite.config.ts");
 
 /** @type {Array<"dependencies" | "devDependencies" | "peerDependencies" | "optionalDependencies">} */
 const dependencyFields = [
@@ -33,13 +30,13 @@ const dependencyFields = [
 ];
 
 /** @param {string} directory */
-function manifestOf(directory) {
+const manifestOf = (directory) => {
   /** @type {{ name: string, exports?: Record<string, unknown> } & Partial<Record<(typeof dependencyFields)[number], Record<string, string>>>} */
   const manifest = JSON.parse(
     readFileSync(path.join(frontendRoot, directory, "package.json"), "utf8"),
   );
   return manifest;
-}
+};
 
 // vp や pnpm の shim は NODE_PATH に .pnpm/node_modules を足し、宣言のない workspace package も解決できてしまう。NODE_PATH を空にして、素の Node の解決で確かめる。
 const resolveScript = `
@@ -55,11 +52,11 @@ try {
 // exports を持つ package は、公開した最初の subpath で解決する。exports がなければ package.json で解決する。
 // exports にない subpath は、依存を書いていても MODULE_NOT_FOUND になり、宣言の有無を区別できない。
 /** @param {string} directory */
-function entryOf(directory) {
+const entryOf = (directory) => {
   const { name, exports } = manifestOf(directory);
   const subpath = Object.keys(exports ?? {}).find((key) => !key.includes("*"));
   return `${name}${subpath?.slice(1) ?? "/package.json"}`;
-}
+};
 
 /**
  * from の package から to の package を import したときの結果。
@@ -67,7 +64,7 @@ function entryOf(directory) {
  * @param {string} from
  * @param {string} to
  */
-function resolutionOf(from, to) {
+const resolutionOf = (from, to) => {
   const { error, stdout } = spawnSync(
     process.execPath,
     ["-e", resolveScript, path.join(frontendRoot, from, "package.json"), entryOf(to)],
@@ -77,7 +74,7 @@ function resolutionOf(from, to) {
     throw error;
   }
   return stdout;
-}
+};
 
 // アプリが ui と api を使うことだけを許す。それ以外は package.json に依存を書かないことで止める（ADR-092）。
 const forbiddenImports = everyPackage.flatMap((from) =>

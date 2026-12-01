@@ -2,6 +2,7 @@ import { getListProductsSuspenseQueryOptions } from "@frontend/api/endpoints/pro
 import { Button } from "@frontend/ui/button";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useId } from "react";
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ProblemNotice } from "@/components/problem-notice";
@@ -9,7 +10,7 @@ import { CustomerOrderCodeField } from "@/features/orders/components/customer-or
 import { OrderLinesFields } from "@/features/orders/components/order-lines-fields";
 import { useDraftOrderForm } from "@/features/orders/hooks/use-draft-order-form";
 
-export function OrderNewPage() {
+export const OrderNewPage = (): ReactElement => {
   const { t } = useTranslation();
   const idPrefix = useId();
   const { data: products } = useSuspenseQuery(getListProductsSuspenseQueryOptions());
@@ -54,4 +55,4 @@ export function OrderNewPage() {
       </form>
     </section>
   );
-}
+};

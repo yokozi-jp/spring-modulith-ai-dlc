@@ -22,15 +22,15 @@ interface OrderScreens {
 }
 
 // 決済の欄が自分で読み直して文言を変えるのを、画面を読み直さずに待つ。
-async function expectPaymentText(detail: OrderDetailPage, text: string): Promise<void> {
+const expectPaymentText = async (detail: OrderDetailPage, text: string): Promise<void> => {
   await expect(detail.paymentStatus).toHaveText(text, { timeout: detail.paymentTextTimeoutMs });
-}
+};
 
-async function createAndConfirm(
+const createAndConfirm = async (
   { orderCreatePage, orderDetailPage }: OrderScreens,
   { product, prefix }: { product: Product; prefix: string },
   beforeConfirm?: (orderId: string) => Promise<void>,
-): Promise<{ orderId: string; code: string; total: number }> {
+): Promise<{ orderId: string; code: string; total: number }> => {
   const quantity = 2;
   const code = uniqueCode(prefix);
   const orderId = await orderCreatePage.create({
@@ -42,7 +42,7 @@ async function createAndConfirm(
   await orderDetailPage.confirmButton.click();
   await expect(orderDetailPage.confirmedNotice).toBeVisible();
   return { orderId, code, total: product.unitPrice * quantity };
-}
+};
 
 test("注文を作成し確定すると、Listener が決済代行へ請求し、決済済みと金額を表示する", async ({
   page,
@@ -73,21 +73,21 @@ test("注文を作成し確定すると、Listener が決済代行へ請求し�
 
 // 決済代行を成功に戻した後に読み直しのボタンで読み直しても、決済の欄は再投入待ちのままで、請求は 1 回のままである。
 // 戻した直後の読み直しの期間だけを確かめる。
-async function expectNotResubmitted(
+const expectNotResubmitted = async (
   { page, orderDetailPage }: OrderScreens,
   orderId: string,
-): Promise<void> {
+): Promise<void> => {
   await orderDetailPage.rereadPaymentButton.click();
   await expectPaymentText(orderDetailPage, orderDetailPage.paymentNotYetText);
   expect(await chargeRequestCount(page.request, orderId), `orderId=${orderId} の請求`).toBe(1);
-}
+};
 
 // 一時障害のあいだは決済記録が無い。E2E の backend は `.env.test` で定期の再投入を無効にしているため（ADR-079）、成功に戻しても自動では再投入しない。
-async function expectTransientFailure(
+const expectTransientFailure = async (
   screens: OrderScreens,
   expectNoA11yViolations: (name: string) => Promise<void>,
   { product, failure }: { product: Product; failure: ChargeFailure },
-): Promise<void> {
+): Promise<void> => {
   // 決済の欄の読み直しの期間（15 秒）を、確定の後と読み直しのボタンの後の二度待つため、既定の 30 秒を超える。
   test.slow();
   const restores: (() => Promise<void>)[] = [];
@@ -111,7 +111,7 @@ async function expectTransientFailure(
     await Promise.all(restores.map((restore) => restore()));
   }
   await expectNotResubmitted(screens, orderId);
-}
+};
 
 test("決済代行が 5xx を返すと、決済記録を作らず、成功に戻しても自動では再投入しない", async ({
   page,
@@ -210,11 +210,11 @@ test("画面の作成は、CSRF の Cookie の値を X-XSRF-TOKEN で送って�
   expect(await response.request().headerValue("x-xsrf-token")).toBeTruthy();
 });
 
-async function expectBucket(
+const expectBucket = async (
   orderListPage: OrderListPage,
   codes: Readonly<Record<OrderStatusLabel, string>>,
   label: OrderStatusLabel,
-): Promise<void> {
+): Promise<void> => {
   await orderListPage.statusLink(label).click();
   await expect(orderListPage.statusLink(label)).toHaveAttribute("aria-current", "page");
   await Promise.all(
@@ -222,7 +222,7 @@ async function expectBucket(
       expect(orderListPage.codeCell(code)).toHaveCount(code === codes[label] ? 1 : 0),
     ),
   );
-}
+};
 
 test.describe("一覧と詳細と作成の画面で、注文と商品の状態を表示する", () => {
   test("一覧の状態の絞り込みは、注文を状態ごとに分ける", async ({

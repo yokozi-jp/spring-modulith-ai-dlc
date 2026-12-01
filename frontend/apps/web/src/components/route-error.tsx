@@ -3,10 +3,11 @@ import { Button, buttonVariants } from "@frontend/ui/button";
 import { useQueryErrorResetBoundary } from "@tanstack/react-query";
 import { Link, useRouter } from "@tanstack/react-router";
 import type { ErrorComponentProps } from "@tanstack/react-router";
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 // error.message は内部情報を含みうるため表示せず、カタログの文言だけを出す。
-export function RouteError({ error }: ErrorComponentProps) {
+export const RouteError = ({ error }: ErrorComponentProps): ReactElement => {
   const { t } = useTranslation();
   const { reset } = useQueryErrorResetBoundary();
   const router = useRouter();
@@ -54,4 +55,4 @@ export function RouteError({ error }: ErrorComponentProps) {
       </Button>
     </section>
   );
-}
+};

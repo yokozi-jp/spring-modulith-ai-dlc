@@ -10,7 +10,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 // __Host- の条件（Secure、Path=/、Domain なし）と SameSite=Lax を、実際の server の Set-Cookie の文字列で確かめる。
 // MockMvc は Set-Cookie の文字列を作らず、Cookie の名前も server.servlet.session.cookie.* を適用しない。
-function expectHostPrefixCookie(response: APIResponse, name: string, httpOnly: boolean): void {
+const expectHostPrefixCookie = (response: APIResponse, name: string, httpOnly: boolean): void => {
   const setCookie = response
     .headersArray()
     .filter((header) => header.name.toLowerCase() === "set-cookie")
@@ -28,7 +28,7 @@ function expectHostPrefixCookie(response: APIResponse, name: string, httpOnly: b
   } else {
     expect(setCookie).not.toMatch(/; HttpOnly/iu);
   }
-}
+};
 
 test("CSRF の Cookie を __Host- の属性で、SPA が読めるよう HttpOnly なしで発行する", async ({
   request,
