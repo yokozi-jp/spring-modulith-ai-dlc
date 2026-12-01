@@ -32,7 +32,7 @@ dataは生成Hookだけで読み書きする（[ADR-144](../adr/ADR-144-read-fro
 TanStack Queryの `useQuery`、`useSuspenseQuery`、`useMutation` などの取得とmutationのHookと、`@frontend/api/api-fetch` は、`src/api`、`src/testing`、テストファイルの外でimportしない。
 生成Hookと生成のquery optionsに `queryFn` を渡さない。
 足りないAPIはOpenAPIに足して `task api-gen` で生成する。
-importはOxlintの `no-restricted-imports` が、`queryFn` は `react-rules/no-handwritten-query-key` が検査する（[ファイルの範囲ごとの制限](lint-config.md#ファイルの範囲ごとの制限)）。
+importはOxlintの `no-restricted-imports` が、`queryFn` は `generated-api/no-query-fn-override` が検査する（[ファイルの範囲ごとの制限](lint-config.md#ファイルの範囲ごとの制限)）。
 `useQueryClient` は、cacheを読むときだけ使う（[mutationの後のcache](#mutationの後のcache)）。
 
 routeの近くへテストを置く場合は、TanStack Routerのroute候補に含めないよう、現在の規約どおりファイル名を `-` で始める。
@@ -149,9 +149,9 @@ mutationの後のcacheは次のとおりに扱う。
 - mutationのたびに、`createQueryClient()`（`src/api/query-client.ts`）の `MutationCache` の `onSettled` が全queryを無効化する。成功でも失敗でも無効化し、描画中のqueryの再取得（再試行を含む）が終わるまで、mutationは `isPending` のままになる。
 - cacheを書き換える `queryClient` のmethod（`setQueryData`、`invalidateQueries` など）は `src/api` の中だけで呼ぶ。featureとrouteは `useQueryClient` でcacheを読むだけにし、再取得はglobalの `onSettled` に任せる。`src/api` の外の呼び出しはOxlintの `no-restricted-properties` が報告し、対象のmethodは[ファイルの範囲ごとの制限](lint-config.md#ファイルの範囲ごとの制限)にある。
 - 無効化の範囲を絞るときは、mutationに `mutationKey` か `meta` を付けてglobalの `onSettled` で分けるか、Orvalの `mutationInvalidates` を使う。
-- query keyは生成された `get<Operation>QueryKey()` を使い、配列のkeyを手書きしない。OrvalのkeyはURLの文字列を先頭に持つので、手書きのkeyは一致しない。`src/api` の外で `queryKey` に配列を書くと、Oxlintの `react-rules/no-handwritten-query-key` が報告する。
+- query keyは生成された `get<Operation>QueryKey()` を使い、配列のkeyを手書きしない。OrvalのkeyはURLの文字列を先頭に持つので、手書きのkeyは一致しない。`src/api` の外で `queryKey` に配列を書くと、Oxlintの `generated-api/no-handwritten-query-key` が報告する。
 - `router.invalidate()` は呼ばない。例外は、mutationの結果が `beforeLoad` やloaderの戻り値（`useLoaderData` で読む値）を変える場合である。
-- 画面遷移と通知は `mutate` に渡すcallbackに置き、生成Hookの `mutation` のoptionsやglobalのcallbackに置かない。`mutate` のcallbackは再取得が終わった後に呼ばれるので、最新のcacheを読める。生成Hookの `mutation` のoptionsに書いた `onSuccess`、`onError`、`onSettled` は、Oxlintの `react-rules/no-mutation-callbacks-in-options` が報告する。
+- 画面遷移と通知は `mutate` に渡すcallbackに置き、生成Hookの `mutation` のoptionsやglobalのcallbackに置かない。`mutate` のcallbackは再取得が終わった後に呼ばれるので、最新のcacheを読める。生成Hookの `mutation` のoptionsに書いた `onSuccess`、`onError`、`onSettled` は、Oxlintの `generated-api/no-mutation-callbacks-in-options` が報告する。
 - `src/api` で応答を `setQueryData` でcacheに書くときは、cacheの形（`{ data, status, headers }`）と型をqueryの型に合わせる。
 - mutationの結果が非同期のListenerで後から決まるとき（確定の後の決済記録）は、無効化の再取得だけでは結果を拾えない。
   queryの `refetchInterval` を関数にし、結果がない間だけ読み直し、期間か回数の上限を名前付きの定数で置き、失敗したら止める。

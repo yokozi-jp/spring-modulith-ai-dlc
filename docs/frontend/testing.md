@@ -37,7 +37,7 @@ componentの内部state、Hookの呼出回数、CSS classだけを主要な期�
 - **実行環境の指定**：jsdomを使うテストは、ファイルの先頭に`/* @vitest-environment jsdom */`を書く。
 - **クエリ**：role、label、placeholder、text、display valueの順に選び、`container.querySelector`は使わない。
   `data-testid`の属性と`*ByTestId`のクエリは使わない。
-  Oxlintの`react-rules/no-test-id`が、テストとproduction sourceのすべてのファイルで禁止する。
+  Oxlintの`test-queries/no-test-id`が禁止する（[フロントエンドのLint設定](lint-config.md#ファイルの範囲ごとの制限)）。
 - **focusとdisabled**：focusは`toHaveFocus()`、無効は`toBeDisabled()`で検査し、`document.activeElement`を直接比べない。
   matcherは`@testing-library/jest-dom`が`setup.ts`で登録する。
 - **user-event**：renderの前に`userEvent.setup()`を呼び、返ったinstanceで操作する。
@@ -51,9 +51,8 @@ componentの内部state、Hookの呼出回数、CSS classだけを主要な期�
 - **待つ上限**：`findBy`、`waitFor`、`expect.poll`の呼出に`timeout`を書かない。
   上限は`apps/web/vite.config.ts`の`asyncWaitTimeoutMs`が一括して決める。
 - **`expect.poll`で扱えないmatcher**：`toThrow`は、対象のPromiseを直接awaitして検証する（例：`await expect(p).rejects.toThrow()`）。
-- **snapshot**：snapshotのmatcher（`toMatchSnapshot`、`toMatchInlineSnapshot`、`toThrowErrorMatchingSnapshot`、`toThrowErrorMatchingInlineSnapshot`、`toMatchFileSnapshot`）を使わない。
-  利用者に見える値を、`toStrictEqual`、`toHaveTextContent`、`toHaveAccessibleName`で確かめる。
-  `not`、`resolves`、`rejects`を付けた形も含めて、Oxlintの`vitest/no-restricted-matchers`が禁止する。
+- **snapshot**：snapshotのmatcherを使わず、利用者に見える値を、`toStrictEqual`、`toHaveTextContent`、`toHaveAccessibleName`で確かめる。
+  Oxlintの`vitest/no-restricted-matchers`が禁止し、対象のmatcherは[フロントエンドのLint設定](lint-config.md#例外と調整)にある。
 - **Testing Libraryの`waitFor`のcallback**：assertionを一つだけ置き、clickなどの副作用を置かない。
 - **差し替えてよい境界**：HTTPはMSW、globalは`vi.spyOn`か`vi.stubGlobal`、時刻はfake timerで置き換え、`vi.mock`と`vi.doMock`でmoduleを差し替えない。
   `vi.mock`と`vi.doMock`はOxlintの`vitest/no-restricted-vi-methods`が禁止する。

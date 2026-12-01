@@ -267,7 +267,7 @@ TanStack Queryの取得とmutationのHookと `apiFetch` のimport、`src/api` �
 
 jsPluginは、動的な境界規則をこの一本だけと想定している。
 アプリやパッケージに分かれたとき、または動的な境界規則が三本を超えたときは、dependency-cruiserへ移る。
-境界でない規則のjsPlugin（`ui-composition`、`tailwind-classes`、`local-security`、`react-rules`）は、この本数に数えない。
+境界でない規則のjsPlugin（UIの組み合わせ、class名、componentとdataの書き方の検査など）は、この本数に数えない。
 OxlintのJS plugin APIはalphaである。
 
 ## 共有コード

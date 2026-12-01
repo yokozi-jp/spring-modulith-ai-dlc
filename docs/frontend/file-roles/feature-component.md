@@ -194,8 +194,8 @@ coverage のファイルごとの下限は component にもかかる（[coverage
 - [ ] component を関数宣言で書き、一つのファイルに一つだけ書く。［Oxlint で検査：func-style、react/function-component-definition、react/no-multi-comp］
 - [ ] component 以外を export しない。［Oxlint で検査：react/only-export-components］
 - [ ] data と操作を props で受け、event を受ける props を `on` で始める。［自分で点検］
-- [ ] props を引数で分割代入し、props の型を引数に型の literal で書く。［Oxlint で検査：react-rules/no-props-parameter、react-rules/inline-props-type］
-- [ ] boolean の props を `is`、`has`、`can`、`should` で始める。［Oxlint で検査：react-rules/boolean-prop-name］
+- [ ] props を引数で分割代入し、props の型を引数に型の literal で書く。［Oxlint で検査：component-props/no-props-parameter、component-props/inline-props-type］
+- [ ] boolean の props を `is`、`has`、`can`、`should` で始める。［Oxlint で検査：component-props/boolean-prop-name］
 - [ ] component の中で定義する event handler を `handle<操作>` と名付ける。［自分で点検］
 - [ ] 補足の欄の例外を除き、取得を画面に任せる。［自分で点検］
 - [ ] 文言を JSX に直接書かず、catalog の key を `t` で引く。［JSX の子は Oxlint で検査：react/jsx-no-literals。属性の文言は自分で点検］
@@ -207,4 +207,4 @@ coverage のファイルごとの下限は component にもかかる（[coverage
 - [ ] Effect を使わない。［Oxlint で検査：react-rules/no-effect］
 - [ ] route、Base UI、テスト用の部品、テレメトリの SDK を import しない。［Oxlint で検査：no-restricted-imports］
 - [ ] 他の feature を import しない。［Oxlint で検査：feature-boundaries/no-cross-feature-import］
-- [ ] 使う画面のテストで、role と label から操作して確かめる。［`data-testid` を使わないことは Oxlint で検査：react-rules/no-test-id。操作の仕方と確かめる観点は自分で点検］
+- [ ] 使う画面のテストで、role と label から操作して確かめる。［`data-testid` を使わないことは Oxlint で検査：test-queries/no-test-id。操作の仕方と確かめる観点は自分で点検］

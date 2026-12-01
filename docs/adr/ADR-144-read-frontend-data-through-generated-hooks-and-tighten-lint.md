@@ -42,24 +42,24 @@ snapshot には規約がなかった。
 
 - component と Hook は、生成の `use<Operation>Suspense()` で読み、生成の `use<Operation>()` で mutation を送る。補足の欄は suspense なしの `use<Operation>()` で読む。
 - loader は、これまでどおり `preloadQuery(get<Operation>SuspenseQueryOptions())` で cache に入れる。生成 Hook が同じ options から query key を作るので、component は loader が入れた cache を読む。
-- `@tanstack/react-query` の `useQuery`、`useMutation`、`useSuspenseQuery`、`useInfiniteQuery`、`useSuspenseInfiniteQuery`、`useQueries`、`useSuspenseQueries` と、`@frontend/api/api-fetch` の import を `no-restricted-imports` で禁じる。
-- 生成 Hook と生成の query options に `queryFn` を渡すことと、`src/api` の外で `queryKey` に配列を書くことを、jsPlugin の `react-rules/no-handwritten-query-key` で禁じる。足りない API は OpenAPI に足して生成する。
+- `@tanstack/react-query` の取得と mutation の Hook と、`@frontend/api/api-fetch` の import を `no-restricted-imports` で禁じる。
+- 生成 Hook と生成の query options に `queryFn` を渡すことを `generated-api/no-query-fn-override` で、`src/api` の外で `queryKey` に配列を書くことを `generated-api/no-handwritten-query-key` で禁じる。足りない API は OpenAPI に足して生成する。
 - 手書きの query 定義（`queries.ts`）は作らない。複数の query の合成は feature の Hook で生成 Hook を組み合わせ、引数を組む関数は feature の module に置く。
-- 生成 Hook の `mutation` の options に `onSuccess`、`onError`、`onSettled` を書くことを、`react-rules/no-mutation-callbacks-in-options` で禁じる。画面遷移と通知は `mutate` の callback に置く。
+- 生成 Hook の `mutation` の options に `onSuccess`、`onError`、`onSettled` を書くことを、`generated-api/no-mutation-callbacks-in-options` で禁じる。画面遷移と通知は `mutate` の callback に置く。
 
-query client の cache を書き換える method（`setQueryData`、`setQueriesData`、`invalidateQueries`、`removeQueries`、`resetQueries`、`refetchQueries`、`cancelQueries` と、`queryClient.clear`）は、`src/api` の外で `no-restricted-properties` により禁じる。
+query client の cache を書き換える method は、`src/api` の外で `no-restricted-properties` により禁じる。
 `useQueryClient` は、cache を読むために使ってよい。
 
 `import/no-default-export` を error にし、default export を読む道具のファイル（`**/*.config.ts` と `lint/*.js`）だけで off にする。
 
 テストと component の書き方の次の規則を Oxlint で止める。
 
-- snapshot の matcher を、`not`、`resolves`、`rejects` の付いた形を含めて `vitest/no-restricted-matchers` で禁じる。
-- `data-testid` の属性と `*ByTestId` の query を、`react-rules/no-test-id` ですべてのファイルで禁じる。
+- snapshot の matcher を `vitest/no-restricted-matchers` で禁じる。
+- `data-testid` の属性と `*ByTestId` の query を、`test-queries/no-test-id` で禁じる。
 - 「こと」で終わる `it` と `test` の title を、`vitest/valid-title` の `mustNotMatch` で禁じる。
-- component の props を引数で分割代入しない書き方（`react-rules/no-props-parameter`）、同じファイルで宣言した props の型（`react-rules/inline-props-type`）、`is`、`has`、`can`、`should` で始まらない boolean の props（`react-rules/boolean-prop-name`）を禁じる。
-- feature の Hook が object literal 以外を返すことを、`features/*/hooks/**` で `react-rules/hook-returns-object` により禁じる。
-- アプリの `space-x-*`、`space-y-*`、`z-*`、`animate-pulse` を、`better-tailwindcss/no-restricted-classes` で禁じる。`packages/ui` には効かせない。
+- component の props を引数で分割代入しない書き方（`component-props/no-props-parameter`）、同じファイルで宣言した props の型（`component-props/inline-props-type`）、`is`、`has`、`can`、`should` で始まらない boolean の props（`component-props/boolean-prop-name`）を禁じる。shadcn が生成した部品の props（`showCloseButton`）は名前を変えずに取り込むため、boolean の props の規則は `packages/ui` に効かせない。
+- feature の Hook が object literal 以外を返すことを、`react-rules/hook-returns-object` で禁じる。
+- アプリが間隔、重なり、読み込み中の表示を直接書く Tailwind の class を、`better-tailwindcss/no-restricted-classes` で禁じる。重なりと読み込み中の表示は `packages/ui` の部品が持つため、`packages/ui` には効かせない。
 - nursery の `no-unreachable-loop` を、カテゴリとは別に個別に有効にする。
 
 `features/<feature>/` と `lib/` の直下の `.ts` は、隣に `.test.ts` を置く。
@@ -67,7 +67,7 @@ query client の cache を書き換える method（`setQueryData`、`setQueriesD
 Hook は画面のテストで確かめるため、対象にしない。
 
 ファイルの役割のチェックリストは、規則が判定する項目を［Oxlint で検査：<規則>］か［配置の検査：frontend/lint/feature-layout.test.js］に改める。
-規則の範囲と検出しない書き方は [フロントエンドのLint設定](../frontend/lint-config.md) に書く。
+規則の範囲、禁じる名前の一覧、検出しない書き方は [フロントエンドのLint設定](../frontend/lint-config.md) に書く。
 
 外部の Pull Request の規則のうち、次のものは既存の判断と食い違うため採らない。
 
@@ -88,12 +88,11 @@ Hook は画面のテストで確かめるため、対象にしない。
 
 ### Negative
 
-- jsPlugin の規則は名前と AST の形で判定する。生成の関数を `@frontend/api/endpoints/` からの import の名前で見分けるため、変数に入れた options、生成の関数を包んだ自前の関数、アロー関数の component、`queryClient` 以外の名前の変数の `clear` を見逃す。
+- jsPlugin の規則と `no-restricted-properties` は名前と AST の形で判定するため、検出しない書き方が残る（[ファイルの範囲ごとの制限](../frontend/lint-config.md#ファイルの範囲ごとの制限)）。
 - Oxlint の JS plugin API は alpha であり、更新のたびに `frontend/lint/lint-config.test.js` で動作を確かめ直す必要がある。
 - mutation ごとに無効化の範囲を絞るときも、feature ではなく `src/api` の `onSettled` に `mutationKey` か `meta` で分岐を書く必要がある。
 - Hook は `useState` の組のような配列を返せず、object に包む。
 - `data-testid` の禁止は E2E にも効くため、Playwright でも role と label で要素を探す。
-- `frontend/vite.config.ts` には `features/*/{form,queries}.ts` の override が残り、`queries.ts` を作らないという決定と食い違う。
 
 ### Neutral
 
@@ -140,4 +139,7 @@ Hook は画面のテストで確かめるため、対象にしない。
 - [yokozi-jp/spring-modulith-ai-harness#143](https://github.com/yokozi-jp/spring-modulith-ai-harness/pull/143)
 - `frontend/vite.config.ts`
 - `frontend/lint/react-rules.js`
+- `frontend/lint/generated-api.js`
+- `frontend/lint/component-props.js`
+- `frontend/lint/test-queries.js`
 - `frontend/lint/feature-layout.test.js`

@@ -210,13 +210,13 @@ Hook は、Hook を使う画面の component test で確かめ、Hook ごとの�
 - [ ] `useState` の戻り値を値と setter の組に分割代入する。［Oxlint で検査：react/hook-use-state］
 - [ ] Effect を使わない。［Oxlint で検査：react-rules/no-effect］
 - [ ] data を生成の `use<Operation>Suspense()` で読み、mutation を生成の `use<Operation>()` で送る。［TanStack Query の取得と mutation の Hook の import は Oxlint で検査：no-restricted-imports］
-- [ ] 画面遷移と通知を `mutate` の callback に置く。［Oxlint で検査：react-rules/no-mutation-callbacks-in-options］
+- [ ] 画面遷移と通知を `mutate` の callback に置く。［Oxlint で検査：generated-api/no-mutation-callbacks-in-options］
 - [ ] 操作のたびに `idempotencyKeyHeaders()` で新しい `Idempotency-Key` を採る。［型検査で検査：生成した変数の型の必須の `headers`（値の採り方は自分で点検）］
 - [ ] 失敗の通知は `failureNotice` か feature の module の関数で作り、見出しを backend の `title` にする。［自分で点検］
 - [ ] 表示中の `lockNo` を送り、409 を自動で再送しない。［自分で点検］
 - [ ] 送信中の 2 回目を送らない。［自分で点検］
 - [ ] cache を書き換えず、`useQueryClient` で読むだけにする。［Oxlint で検査：no-restricted-properties］
-- [ ] cache の key に生成の `get<Operation>QueryKey()` を使う。［`queryKey` に書いた配列は Oxlint で検査：react-rules/no-handwritten-query-key。`getQueryData` に渡す key は自分で点検］
+- [ ] cache の key に生成の `get<Operation>QueryKey()` を使う。［`queryKey` に書いた配列は Oxlint で検査：generated-api/no-handwritten-query-key。`getQueryData` に渡す key は自分で点検］
 - [ ] 戻り値を object literal にし、event handler に渡す関数を `handle<操作>` と名付ける。［Oxlint で検査：react-rules/hook-returns-object（`handle<操作>` の名前は自分で点検）］
 - [ ] `useMemo` と `useCallback` を先回りして足さない。［自分で点検］
 - [ ] route、同じ feature の画面と component、`@/components/`、Base UI、テスト用の部品、テレメトリの SDK を import しない。［Oxlint で検査：no-restricted-imports］
