@@ -39,7 +39,7 @@ class AggregateDeclarationsTest {
             .filter(entry ->
                 entry.getValue().stream()
                     .anyMatch(aggregate -> !aggregate.duplicateKey().isEmpty()))
-            .map(Map.Entry::getKey)
+            .<Class<?>>map(Map.Entry::getKey)
             .toList();
 
     // 戻り値を捨てると、重複として入れなかった保存を、呼び出し側が入れたものとして続ける（ADR-129）。
