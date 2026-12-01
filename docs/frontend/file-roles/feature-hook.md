@@ -57,7 +57,7 @@ React の state を使わない処理は Hook にせず、[feature の module](f
 
 ## 依存してよいもの、してはいけないもの
 
-- **依存してよいもの**：`@frontend/api/endpoints/<tag>/<tag>` の生成 Hook、query options、query key、`@frontend/api/models` の型、`@frontend/api/idempotency-key` の `idempotencyKeyHeaders`、`@tanstack/react-query`（`useSuspenseQuery`、`useQueryClient`）、`@tanstack/react-router` の `useNavigate`、`react` の `useState`、`react-i18next`、`@/lib/notice`、同じ feature の module と Hook。
+- **依存してよいもの**：`@frontend/api/endpoints/<tag>/<tag>` の生成 Hook、query options、query key、`@frontend/api/models` の型、`@frontend/api/idempotency-key` の `idempotencyKeyHeaders`、`@/api/use-suspense-query` の `useSuspenseQuery`、`@tanstack/react-query` の `useQueryClient`、`@tanstack/react-router` の `useNavigate`、`react` の `useState`、`react-i18next`、`@/lib/notice`、同じ feature の module と Hook。
 - **依存してはいけないもの**：`@/routes/**` と `@/routeTree.gen`、他の feature、同じ feature の画面と component、`@/components/` の共有の component、Base UI（`@base-ui/**`）、テスト用の部品、テレメトリの SDK、global の `fetch` と `XMLHttpRequest`、Effect（`useEffect`、`useLayoutEffect`、`useInsertionEffect`、`useEffectEvent`）。
 
 ## 最小の例と典型的な例
@@ -136,10 +136,10 @@ export const useMemberActions = (
 ```ts
 import { getFindOrderByIdSuspenseQueryOptions } from "@frontend/api/endpoints/ordering/ordering";
 import { getListProductsSuspenseQueryOptions } from "@frontend/api/endpoints/product/product";
-import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useSuspenseQuery } from "@/api/use-suspense-query";
 import type { Notice } from "@/lib/notice";
 
 import { useOrderLinesEditor } from "./use-order-lines-editor";

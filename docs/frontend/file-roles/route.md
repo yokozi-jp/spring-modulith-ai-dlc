@@ -40,7 +40,7 @@ URL の path を増やさずに、配下の route に `beforeLoad` と layout �
 
 - `export const Route = createFileRoute("<route id>")({ ... })` を一つだけ書く。
 - 初期描画の data は、loader で生成の `get<Operation>SuspenseQueryOptions()` を `preloadQuery`（`src/api/preload-query.ts`）に渡して cache に入れる。
-  画面は同じ options を `useSuspenseQuery` で読む（[状態表示の分担](../routing-and-state.md#状態表示の分担)）。
+  画面は同じ options を `@/api/use-suspense-query` の `useSuspenseQuery` で読む（[状態表示の分担](../routing-and-state.md#状態表示の分担)）。
 - 一つの画面が複数の query を使うときは、loader で `Promise.all` に並べて同時に取得する。
 - loader と `beforeLoad` は、`__root.tsx` の `createRootRouteWithContext<{ queryClient: QueryClient }>()` が渡す `context.queryClient` を使う。
 - search parameter は `validateSearch` で検証し、loader が使う値だけを `loaderDeps` で取り出す（`orders/index.tsx`）。

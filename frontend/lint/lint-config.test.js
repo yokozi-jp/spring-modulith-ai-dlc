@@ -41,6 +41,11 @@ const messagesIn = (file) =>
     )
     .map((diagnostic) => diagnostic.help);
 
+// 層の制限も同じ import を報告するので、suspense の Hook の message だけを数える。
+/** @param {string} file */
+const suspenseReportsIn = (file) =>
+  messagesIn(file).filter((help) => (help ?? "").includes("@/api/use-suspense-query")).length;
+
 /** @param {string} file */
 const canonicalMessagesOf = (file) =>
   diagnostics
@@ -344,6 +349,40 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
 
     it("他の Hook と、useEffect プロパティを持つローカルのオブジェクトを許可する", () => {
       expect(codesIn("features/order/effect-clean.tsx")).toStrictEqual([]);
+    });
+
+    describe("suspense の query", () => {
+      it("feature から TanStack の suspense の Hook 3 つと生成の use<Operation>Suspense の import を禁止する", () => {
+        expect(suspenseReportsIn("features/order/suspense-query.tsx")).toBe(4);
+      });
+
+      // override ごとに option が置き換わるので、アプリの source とテストに一致する override のそれぞれで確かめる。
+      // components は frontendApiEntryImports が endpoints の import をまとめて禁じるので、TanStack の import だけを置く。
+      it("components から TanStack の useSuspenseQuery の import を禁止する", () => {
+        expect(suspenseReportsIn("components/suspense-query.tsx")).toBe(1);
+      });
+
+      it.each([
+        "routes/suspense-query.tsx",
+        "lib/suspense-query.ts",
+        "api/suspense-query-import.ts",
+        "features/order/hooks/use-suspense-order.ts",
+        "features/product/queries.ts",
+        "features/order/suspense-query.test.tsx",
+      ])(
+        "%s から TanStack の useSuspenseQuery と生成の use<Operation>Suspense の import を禁止する",
+        (file) => {
+          expect(suspenseReportsIn(file)).toBe(2);
+        },
+      );
+
+      it("TanStack の useSuspenseQuery の import を src/api/use-suspense-query.ts だけに許可する", () => {
+        expect(codesIn("api/use-suspense-query.ts")).toStrictEqual([]);
+      });
+
+      it("アプリの useSuspenseQuery、suspense 用の query options、suspense でない Hook と useQuery を許可する", () => {
+        expect(codesIn("features/order/suspense-query-options.tsx")).toStrictEqual([]);
+      });
     });
   });
 

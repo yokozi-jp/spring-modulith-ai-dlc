@@ -34,6 +34,7 @@ const networkProperties = [
 ];
 interface ImportPattern {
   group: string[];
+  importNamePattern?: string;
   message: string;
 }
 
@@ -109,15 +110,39 @@ const telemetrySdkImports = {
   message: "Call the telemetry SDK only through src/lib/telemetry.ts (ADR-068).",
 };
 
+// TanStack の suspense の Hook と、それを呼ぶ生成 Hook（use<Operation>Suspense）は、data があると再取得の 403 を投げない。
+// アプリは src/api/use-suspense-query.ts を通して読む（docs/frontend/routing-and-state.md）。
+const suspenseQueryMessage =
+  "Use useSuspenseQuery from @/api/use-suspense-query with get<Operation>SuspenseQueryOptions(). TanStack's suspense Hooks keep cached data on a refetch 403.";
+interface ImportPath {
+  name: string;
+  importNames: string[];
+  message: string;
+}
+const suspenseQueryPaths: ImportPath[] = [
+  {
+    name: "@tanstack/react-query",
+    importNames: ["useSuspenseQuery", "useSuspenseQueries", "useSuspenseInfiniteQuery"],
+    message: suspenseQueryMessage,
+  },
+];
+const generatedSuspenseHookImports: ImportPattern = {
+  group: ["@frontend/api/endpoints/**"],
+  importNamePattern: String.raw`^use\w+Suspense$`,
+  message: suspenseQueryMessage,
+};
+
 const productionBaseline = [baseUiImports, testOnlyImports, telemetrySdkImports];
 // 領域の制限を、テストにも戻すために分けて持つ。テスト用部品はテストなので許す。
 const testBaseline = [baseUiImports, telemetrySdkImports];
 // option は override ごとに置き換わるので、領域の制限と共通の制限を一緒に渡す。
+// suspense の Hook の制限は、ここで全部の override に足す。外すのは src/api/use-suspense-query.ts だけである。
 const restrictedImports = (
   patterns: ImportPattern[],
-): { "no-restricted-imports": ["error", { patterns: ImportPattern[] }] } => ({
-  "no-restricted-imports": ["error", { patterns }],
-});
+): ["error", { paths: ImportPath[]; patterns: ImportPattern[] }] => [
+  "error",
+  { paths: suspenseQueryPaths, patterns: [...patterns, generatedSuspenseHookImports] },
+];
 const sharedLayerPatterns = {
   api: [layerImports("api")],
   i18n: [layerImports("i18n")],
@@ -243,7 +268,7 @@ export default defineConfig({
         "error",
         { mock: mockMessage, doMock: mockMessage, waitFor: waitMessage, waitUntil: waitMessage },
       ],
-      "no-restricted-imports": ["error", { patterns: productionBaseline }],
+      "no-restricted-imports": restrictedImports(productionBaseline),
       "no-restricted-globals": ["error", ...htmlSinkGlobals, ...networkGlobals],
       "no-restricted-properties": ["error", ...htmlSinkProperties, ...networkProperties],
       "local-security/no-jsx-srcdoc": "error",
@@ -316,22 +341,39 @@ export default defineConfig({
       },
       ...Object.entries(sharedLayerPatterns).map(([layer, patterns]) => ({
         files: [`apps/*/src/${layer}/**`],
-        rules: restrictedImports([...patterns, ...productionBaseline]),
+        rules: { "no-restricted-imports": restrictedImports([...patterns, ...productionBaseline]) },
       })),
+      // TanStack の useSuspenseQuery を import できる唯一のファイル。
+      {
+        files: ["apps/*/src/api/use-suspense-query.ts"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                ...sharedLayerPatterns.api,
+                ...productionBaseline,
+                generatedSuspenseHookImports,
+              ],
+            },
+          ],
+        },
+      },
       // テレメトリの SDK を呼ぶ唯一のファイル（ADR-068）。
       {
         files: ["apps/*/src/lib/telemetry.ts"],
         rules: {
-          "no-restricted-imports": [
-            "error",
-            { patterns: [...sharedLayerPatterns.lib, baseUiImports, testOnlyImports] },
-          ],
+          "no-restricted-imports": restrictedImports([
+            ...sharedLayerPatterns.lib,
+            baseUiImports,
+            testOnlyImports,
+          ]),
         },
       },
       {
         files: ["apps/*/src/features/**"],
         rules: {
-          "no-restricted-imports": ["error", { patterns: featurePatterns }],
+          "no-restricted-imports": restrictedImports(featurePatterns),
           // custom Hook は hooks/ にだけ書く（下の override が hooks/ だけで外す）。
           "react-rules/no-hook-definition": "error",
         },
@@ -340,27 +382,30 @@ export default defineConfig({
         files: ["apps/*/src/features/*/hooks/**"],
         rules: {
           "react-rules/no-hook-definition": "off",
-          "no-restricted-imports": ["error", { patterns: [...featurePatterns, hookImports] }],
+          "no-restricted-imports": restrictedImports([...featurePatterns, hookImports]),
         },
       },
       // feature の直下の .ts は module で、React を使わない。テストは、後ろのテストの override が制限を置き換える。
       {
         files: ["apps/*/src/features/*/*.ts"],
         rules: {
-          "no-restricted-imports": [
-            "error",
-            { patterns: [...featurePatterns, reactImports, reactLibraryImports, featureUiImports] },
-          ],
+          "no-restricted-imports": restrictedImports([
+            ...featurePatterns,
+            reactImports,
+            reactLibraryImports,
+            featureUiImports,
+          ]),
         },
       },
       // form.ts は @tanstack/react-form、queries.ts は @tanstack/react-query を使う。React 本体と画面、component、Hook には依存しない。
       {
         files: ["apps/*/src/features/*/{form,queries}.ts"],
         rules: {
-          "no-restricted-imports": [
-            "error",
-            { patterns: [...featurePatterns, reactImports, featureUiImports] },
-          ],
+          "no-restricted-imports": restrictedImports([
+            ...featurePatterns,
+            reactImports,
+            featureUiImports,
+          ]),
         },
       },
       // Base UI を import できる唯一の package（ADR-025、ADR-092）。ui は api とアプリを package.json に書かないので、層の import 制限は要らない。
@@ -413,7 +458,7 @@ export default defineConfig({
           "packages/*/src/testing/**",
         ],
         rules: {
-          ...restrictedImports(testBaseline),
+          "no-restricted-imports": restrictedImports(testBaseline),
           // renderHook の wrapper など、テストの補助の Hook を許す。
           "react-rules/no-hook-definition": "off",
         },
@@ -422,7 +467,7 @@ export default defineConfig({
       ...Object.entries({ ...sharedLayerPatterns, features: [featureImports] }).map(
         ([layer, patterns]) => ({
           files: [`apps/*/src/${layer}/**/*.{test,spec}.{ts,tsx,js,jsx}`],
-          rules: restrictedImports([...patterns, ...testBaseline]),
+          rules: { "no-restricted-imports": restrictedImports([...patterns, ...testBaseline]) },
         }),
       ),
     ],

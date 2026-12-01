@@ -33,7 +33,8 @@ Loading、Error、存在しない resource の表示は、画面ではなく rou
 
 - `export const <画面>Page = (): ReactElement => { ... }` のアロー関数にする。他の feature の component を内側に置くときだけ、route から `children` か slot の props で受ける（[業務機能の境界](../architecture.md#業務機能の境界)）。
 - route の情報は、module の先頭で `const routeApi = getRouteApi("<route id>")` を作り、`routeApi.useParams()` か `routeApi.useLoaderDeps()` で読む。
-- 初期描画の data は、loader と同じ引数の `get<Operation>SuspenseQueryOptions(...)` を `useSuspenseQuery` で読む。
+- 初期描画の data は、loader と同じ引数の `get<Operation>SuspenseQueryOptions(...)` を `@/api/use-suspense-query` の `useSuspenseQuery` で読む。
+  TanStack の `useSuspenseQuery` は再取得の 403 を投げないので使わない（[状態表示の分担](../routing-and-state.md#状態表示の分担)）。
   loader と画面が同じ引数を組むときは、引数を組む関数を [feature の module](feature-module.md) に置く（`listOrdersParams`）。
 - 画面の中に `<title>` を描画する（[Effectの禁止](../routing-and-state.md#effectの禁止)）。
 - `<h1>` に id を付け、画面を包む `<section>` の `aria-labelledby` で指す。
@@ -44,7 +45,7 @@ Loading、Error、存在しない resource の表示は、画面ではなく rou
 
 ## 依存してよいもの、してはいけないもの
 
-- **依存してよいもの**：`@frontend/api/endpoints/<tag>/<tag>` の生成 query options と生成 Hook（他の tag も使ってよい）、`@frontend/api/models` の型、`@frontend/api/api-error` の `ApiProblemError`、`@frontend/ui/<部品>`、`@tanstack/react-query`、`@tanstack/react-router` の `getRouteApi` と `Link`、`react`、`react-i18next`、`@/components/` の共有の component、`@/lib/`、同じ feature の component、Hook、module。
+- **依存してよいもの**：`@frontend/api/endpoints/<tag>/<tag>` の生成 query options と生成 Hook（他の tag も使ってよい）、`@frontend/api/models` の型、`@frontend/api/api-error` の `ApiProblemError`、`@frontend/ui/<部品>`、`@tanstack/react-query`（suspense の Hook を除く）、`@/api/use-suspense-query` の `useSuspenseQuery`、`@tanstack/react-router` の `getRouteApi` と `Link`、`react`、`react-i18next`、`@/components/` の共有の component、`@/lib/`、同じ feature の component、Hook、module。
 - **依存してはいけないもの**：`@/routes/**` と `@/routeTree.gen`、他の feature、Base UI（`@base-ui/**`）、テスト用の部品、テレメトリの SDK、global の `fetch` と `XMLHttpRequest`。
 
 ## 最小の例と典型的な例
@@ -55,11 +56,11 @@ loader と同じ引数で一覧を読み、件数が 0 なら Empty の文言を
 ```tsx
 import { getListOrdersSuspenseQueryOptions } from "@frontend/api/endpoints/ordering/ordering";
 import { buttonVariants } from "@frontend/ui/button";
-import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useSuspenseQuery } from "@/api/use-suspense-query";
 import { OrderStatusFilter } from "@/features/orders/components/order-status-filter";
 import { OrdersTable } from "@/features/orders/components/orders-table";
 import { listOrdersParams } from "@/features/orders/order-status";
@@ -189,7 +190,7 @@ role と label で要素を見つけ、`renderRoute` が返す `user` で操作�
 - [ ] 画面のファイルから component 以外を export しない。［Oxlint で検査：react/only-export-components］
 - [ ] route を import せず、route の情報は `getRouteApi` で取る。Base UI、テスト用の部品、テレメトリの SDK も import しない。［Oxlint で検査：no-restricted-imports］
 - [ ] 他の feature を import しない。［Oxlint で検査：feature-boundaries/no-cross-feature-import］
-- [ ] 初期描画の data は、loader と同じ引数の生成 suspense query options を `useSuspenseQuery` で読む。［自分で点検］
+- [ ] 初期描画の data は、loader と同じ引数の生成 suspense query options を `@/api/use-suspense-query` の `useSuspenseQuery` で読む。［TanStack の suspense の Hook と生成の `use<Operation>Suspense` の import は Oxlint で検査：no-restricted-imports。引数は自分で点検］
 - [ ] Loading、Error、Not Found を画面に書かず、Empty と Content だけを分ける。［自分で点検］
 - [ ] `<title>` を描画し、`<h1>` の id を `<section>` の `aria-labelledby` で指す。［自分で点検］
 - [ ] 文言を JSX に直接書かず、catalog の key を `t` で引く。［JSX の子は Oxlint で検査：react/jsx-no-literals。属性の文言は自分で点検］

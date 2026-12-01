@@ -77,23 +77,26 @@ packageの`vite.config.ts`に`lint`か`fmt`があると、`vp lint`をpackageで
 `no-restricted-imports`、`no-restricted-globals`、`no-restricted-properties`は、overrideごとにoptionが置き換わり、マージされない。
 そのため禁止の一覧をルートの`vite.config.ts`の定数に分け、overrideごとに組み合わせている。
 同じファイルに複数のoverrideが一致すると、後のoverrideのoptionだけが効くので、overrideの並び順を変えるときは組み合わせ結果を確かめる。
+アプリのoverrideの`no-restricted-imports`は`restrictedImports`で組む。
+`restrictedImports`がsuspenseのHookの禁止を足すので、optionを直接書くとこの禁止が落ちる。
 
-| 対象のファイル                              | `no-restricted-imports`                                                                    | `no-restricted-globals`と`no-restricted-properties` |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------- |
-| すべて（top-level）                         | Base UI、テスト用部品、テレメトリSDK                                                       | HTML sink、network                                  |
-| `apps/web/src/api/**`                       | api、Base UI、テスト用部品、テレメトリSDK                                                  | top-levelを引き継ぐ                                 |
-| `apps/web/src/i18n/**`                      | i18n、Base UI、テスト用部品、テレメトリSDK                                                 | top-levelを引き継ぐ                                 |
-| `apps/web/src/components/**`                | component、入口以外の`@frontend/api`、Base UI、テスト用部品、テレメトリSDK                 | top-levelを引き継ぐ                                 |
-| `apps/web/src/lib/**`                       | lib、入口以外の`@frontend/api`、Base UI、テスト用部品、テレメトリSDK                       | top-levelを引き継ぐ                                 |
-| `apps/web/src/lib/telemetry.ts`             | lib、入口以外の`@frontend/api`、Base UI、テスト用部品                                      | top-levelを引き継ぐ                                 |
-| `apps/web/src/features/**`                  | feature、Base UI、テスト用部品、テレメトリSDK                                              | top-levelを引き継ぐ                                 |
-| `apps/web/src/features/*/hooks/**`          | feature、画面とcomponent、Base UI、テスト用部品、テレメトリSDK                             | top-levelを引き継ぐ                                 |
-| `apps/web/src/features/*/*.ts`              | feature、React、React package、画面、component、hook、Base UI、テスト用部品、テレメトリSDK | top-levelを引き継ぐ                                 |
-| `apps/web/src/features/*/{form,queries}.ts` | feature、React、画面、component、hook、Base UI、テスト用部品、テレメトリSDK                | top-levelを引き継ぐ                                 |
-| `packages/ui/**`                            | テスト用部品、テレメトリSDK                                                                | top-levelを引き継ぐ                                 |
-| `packages/api/**`                           | Base UI、テスト用部品、テレメトリSDK                                                       | HTML sinkだけ                                       |
-| テストファイルと`src/testing/**`            | Base UI、テレメトリSDK                                                                     | top-levelを引き継ぐ                                 |
-| 各領域のテストファイル                      | 上の各領域の層の制限（テスト用部品を除く）、Base UI、テレメトリSDK                         | top-levelを引き継ぐ                                 |
+| 対象のファイル                              | `no-restricted-imports`                                                                                    | `no-restricted-globals`と`no-restricted-properties` |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| すべて（top-level）                         | Base UI、テスト用部品、テレメトリSDK、suspenseのHook                                                       | HTML sink、network                                  |
+| `apps/web/src/api/**`                       | api、Base UI、テスト用部品、テレメトリSDK、suspenseのHook                                                  | top-levelを引き継ぐ                                 |
+| `apps/web/src/api/use-suspense-query.ts`    | api、Base UI、テスト用部品、テレメトリSDK、生成のsuspense Hook                                             | top-levelを引き継ぐ                                 |
+| `apps/web/src/i18n/**`                      | i18n、Base UI、テスト用部品、テレメトリSDK、suspenseのHook                                                 | top-levelを引き継ぐ                                 |
+| `apps/web/src/components/**`                | component、入口以外の`@frontend/api`、Base UI、テスト用部品、テレメトリSDK、suspenseのHook                 | top-levelを引き継ぐ                                 |
+| `apps/web/src/lib/**`                       | lib、入口以外の`@frontend/api`、Base UI、テスト用部品、テレメトリSDK、suspenseのHook                       | top-levelを引き継ぐ                                 |
+| `apps/web/src/lib/telemetry.ts`             | lib、入口以外の`@frontend/api`、Base UI、テスト用部品、suspenseのHook                                      | top-levelを引き継ぐ                                 |
+| `apps/web/src/features/**`                  | feature、Base UI、テスト用部品、テレメトリSDK、suspenseのHook                                              | top-levelを引き継ぐ                                 |
+| `apps/web/src/features/*/hooks/**`          | feature、画面とcomponent、Base UI、テスト用部品、テレメトリSDK、suspenseのHook                             | top-levelを引き継ぐ                                 |
+| `apps/web/src/features/*/*.ts`              | feature、React、React package、画面、component、hook、Base UI、テスト用部品、テレメトリSDK、suspenseのHook | top-levelを引き継ぐ                                 |
+| `apps/web/src/features/*/{form,queries}.ts` | feature、React、画面、component、hook、Base UI、テスト用部品、テレメトリSDK、suspenseのHook                | top-levelを引き継ぐ                                 |
+| `packages/ui/**`                            | テスト用部品、テレメトリSDK                                                                                | top-levelを引き継ぐ                                 |
+| `packages/api/**`                           | Base UI、テスト用部品、テレメトリSDK                                                                       | HTML sinkだけ                                       |
+| テストファイルと`src/testing/**`            | Base UI、テレメトリSDK、suspenseのHook                                                                     | top-levelを引き継ぐ                                 |
+| 各領域のテストファイル                      | 上の各領域の層の制限（テスト用部品を除く）、Base UI、テレメトリSDK、suspenseのHook                         | top-levelを引き継ぐ                                 |
 
 各禁止の中身は次のとおりである。
 
@@ -117,6 +120,12 @@ packageの`vite.config.ts`に`lint`か`fmt`があると、`vp lint`をpackageで
 - **Base UI**：`@base-ui/**`。
   `@frontend/ui`からimportする。`packages/ui/**`のproduction sourceだけが許す。
 - **テスト用部品**：`msw`、`msw/**`、`@frontend/api/mocks/**`、`@/testing/**`、`@testing-library/**`。
+- **suspenseのHook**：`@tanstack/react-query`の`useSuspenseQuery`、`useSuspenseQueries`、`useSuspenseInfiniteQuery`と、生成のsuspense Hook。
+  TanStackのsuspenseのHookは、dataがあると再取得の403を投げない。
+  `@/api/use-suspense-query`の`useSuspenseQuery`に生成の`get<Operation>SuspenseQueryOptions()`を渡して読む（[状態表示の分担](routing-and-state.md#状態表示の分担)）。
+  TanStackの`useSuspenseQuery`をimportできるのは`src/api/use-suspense-query.ts`だけである。
+- **生成のsuspense Hook**：`@frontend/api/endpoints/**`の、名前が`^use\w+Suspense$`に一致するimport（`useListOrdersSuspense`など）。
+  中でTanStackの`useSuspenseQuery`を呼ぶ。
 - **テレメトリSDK**：`@grafana/*`。
   `src/lib/telemetry.ts`を通して呼ぶ（[ADR-068](../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md)）。
   静的importと`import()`の両方を検出する。
@@ -170,6 +179,8 @@ featureのファイルの置き場所は、Lintではなく`frontend/lint/featur
 規則のoptionを追加または変更するときは、optionが許す範囲のすぐ外側の書き方を拒否するfixtureも置く。
 optionの名前から許す範囲を推測せず、規則の文書とfixtureで確かめる。
 jsPluginやoverrideの挙動を試すときも、一時ディレクトリへ設定を手で複製せず、fixtureを足して`frontend`で`vp test run --dir lint lint-config`を実行する。
+アプリのsourceとテストのすべてのoverrideに禁止を足すときは、overrideごとに違反のfixtureを置く。
+1つのoverrideで禁止を書き落としても、ほかのoverrideのfixtureは失敗しないためである。
 
 ## Lintを通る書き方
 

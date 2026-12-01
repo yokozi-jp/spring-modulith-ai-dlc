@@ -77,7 +77,7 @@ layout routeにcomponentを持たせるなら、そのcomponentで `<Outlet />` 
 
 ## 状態表示の分担
 
-初期描画のdataは、loaderで生成された `get<Operation>SuspenseQueryOptions()` を `preloadQuery`（`src/api/preload-query.ts`）でcacheに入れ、componentは同じoptionsを `useSuspenseQuery` で読む。
+初期描画のdataは、loaderで生成された `get<Operation>SuspenseQueryOptions()` を `preloadQuery`（`src/api/preload-query.ts`）でcacheに入れ、componentは同じoptionsを `src/api/use-suspense-query.ts` の `useSuspenseQuery` で読む。
 `preloadQuery` は、TanStack Queryが `ensureQueryData` の後継とする `queryClient.query()` を呼び、cacheにdataがあれば取得しない。
 ただし、mutationの後に無効化されたqueryは取得し直すので、更新の後に遷移した画面は古い値を描画せずにpendingを表示する。
 `ensureQueryData` は非推奨（Oxlintの `typescript/no-deprecated` が検出する）であり、suspense用のoptionsは `queryFn` を省略可能とする型のため `exactOptionalPropertyTypes` の下で `query` へそのまま渡せないので、loaderから直接呼ばない。
@@ -102,6 +102,11 @@ errorの表示はcatalogの文言を使い、`error.message` を画面に出さ�
 `isTenantNotSelected` でない403は、`RouteError` が権限がないことを伝える画面とトップへのリンクを出し、再試行は出さない。
 再試行しても結果が変わらず、4xxは自動の再試行もしないためである。
 必要な役割は文言に書かない。役割の構成が変わっても文言を直さずに済むようにするためである。
+
+TanStackの `useSuspenseQuery` はcacheにdataがあると再取得の失敗を投げないため、`src/api/use-suspense-query.ts` の `useSuspenseQuery` が再取得の403の `ApiProblemError` を描画中に投げて `RouteError` に渡す。
+403以外の失敗は、取得済みのdataを残す。
+画面ごとに `error` を読んで403を投げ直さない。
+TanStackのsuspenseのHookと生成の `use<Operation>Suspense` のimportは、Lintが禁じる（[ファイルの範囲ごとの制限](lint-config.md#ファイルの範囲ごとの制限)）。
 
 再試行は、`useQueryErrorResetBoundary` の `reset()` でqueryのerrorを戻してから `router.invalidate()` を呼ぶ。
 
