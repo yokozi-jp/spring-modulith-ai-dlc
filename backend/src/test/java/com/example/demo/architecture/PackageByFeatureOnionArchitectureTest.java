@@ -99,6 +99,10 @@ class PackageByFeatureOnionArchitectureTest {
   /** クラスの役割を決めた ADR のパス。 */
   private static final String ADR_050 = "docs/adr/ADR-050-define-backend-class-roles-and-naming.md";
 
+  /** パッケージを役割で分け、platform モジュールを足すと決めた ADR のパス。 */
+  /* package */ static final String PACKAGE_LAYOUT_ADR =
+      "docs/adr/ADR-144-split-packages-by-role-and-add-platform-module.md";
+
   /** shared モジュールを決めた ADR のパス。 */
   private static final String ADR_048 =
       "docs/adr/ADR-048-add-shared-module-for-jooq-common-code.md";
@@ -156,10 +160,10 @@ class PackageByFeatureOnionArchitectureTest {
   /* package */ static final ArchRule httpTypesAreNotUsedByInnerLayers =
       httpTypesAreNotUsedByInnerLayersRule(BASE_PACKAGE);
 
-  /** Problem Details と HTTP の例外の対応づけを {@code error.presentation.web} の外で書かせない。 */
+  /** Problem Details と HTTP の例外の対応づけを {@code platform.error} の外で書かせない。 */
   @ArchTest
-  /* package */ static final ArchRule httpErrorsAreMappedOnlyInErrorPresentationWeb =
-      httpErrorsAreMappedOnlyInErrorPresentationWebRule(BASE_PACKAGE);
+  /* package */ static final ArchRule httpErrorsAreMappedOnlyInPlatformError =
+      httpErrorsAreMappedOnlyInPlatformErrorRule(BASE_PACKAGE);
 
   /** 422 の理由を、ベースパッケージの下のモジュールに置いた enum に限る。 */
   @ArchTest
@@ -245,7 +249,10 @@ class PackageByFeatureOnionArchitectureTest {
                   + "domain.service へ移す。Adapter の Bean には @Repository か @Component を付ける。"
                   + LAYERS_DOCS);
 
-  /** Spring MVC の Controller を {@code presentation.web} に置き、名前を {@code Controller} で終える。 */
+  /**
+   * Spring MVC の Controller を {@code presentation.web}（サブパッケージを除く）か {@code platform.error} に置き、名前を
+   * {@code Controller} で終える。
+   */
   @ArchTest
   /* package */ static final ArchRule controllersResideInPresentationWeb =
       classes()
@@ -254,15 +261,19 @@ class PackageByFeatureOnionArchitectureTest {
           .or()
           .areAnnotatedWith(RestController.class)
           .should()
-          .resideInAPackage("..presentation.web..")
+          .resideInAnyPackage("..presentation.web", "..platform.error")
           .andShould()
           .haveSimpleNameEndingWith("Controller")
           .allowEmptyShould(true)
           .because(
               "HTTP の入力と出力をユースケースの入力と出力に変換する場所を、集約ごとに一つに決めるため。"
                   + "直し方：Controller は <モジュール>.presentation.web へ移し、<Aggregate>Controller と命名する。"
+                  + "presentation.web.request と presentation.web.response には置かない。"
+                  + "/error へ転送された失敗を返す Controller だけは platform.error に置く。"
                   + "規約：docs/backend/class-roles/controller.md、"
-                  + ADR_050);
+                  + ADR_050
+                  + "、"
+                  + PACKAGE_LAYOUT_ADR);
 
   /** Spring の Repository を Persistence Adapter に置く。 */
   @ArchTest
@@ -408,14 +419,17 @@ class PackageByFeatureOnionArchitectureTest {
         .adapter("presentation", basePackage + ".*.presentation..")
         .adapter("persistence", persistenceAdapterPackages(basePackage))
         .adapter("external-client", basePackage + ".*.infrastructure.client..")
-        .ensureAllClassesAreContainedInArchitectureIgnoring(basePackage, basePackage + ".shared..")
+        .ensureAllClassesAreContainedInArchitectureIgnoring(
+            basePackage, basePackage + ".shared..", basePackage + ".platform..")
         .withOptionalLayers(true)
         .because(
             "Domain と Application を Web、DB、外部 API の技術詳細から独立させ、テストと変更をしやすくするため。"
                 + "直し方：依存を外側から内側へ向け、Presentation、Persistence、外部 Client を相互に依存させない。"
                 + "どの層にも属さないパッケージのクラスは、役割に合う層のパッケージへ移す。"
                 + "規約：docs/backend/architecture.md、"
-                + ADR_002);
+                + ADR_002
+                + "、"
+                + PACKAGE_LAYOUT_ADR);
   }
 
   /**
@@ -488,29 +502,29 @@ class PackageByFeatureOnionArchitectureTest {
         .resideInAnyPackage(
             "org.springframework.web..", "org.springframework.http..", "jakarta.servlet..")
         .because(
-            "HTTP の型を使うのは presentation.web、infrastructure.client、ベースパッケージ直下の設定に限り、"
+            "HTTP の型を使うのは presentation、infrastructure.client、platform に限り、"
                 + "業務の失敗が ADR-062 の例外と ApiExceptionHandler を通らずに HTTP のステータスになることを防ぐため。"
                 + "直し方：業務上の失敗は shared.failure の NotFoundException、BusinessRuleViolationException と "
                 + "shared.concurrency の ConflictException で表し、"
-                + "HTTP のステータスへの対応づけは error の ApiExceptionHandler に置く。"
+                + "HTTP のステータスへの対応づけは platform.error の ApiExceptionHandler に置く。"
                 + "規約：docs/backend/layers.md、docs/backend/shared-module.md、"
                 + "docs/backend/class-roles/business-exception.md");
   }
 
   /**
-   * {@code error.presentation.web} の外で、Problem Details の型、HTTP のステータスを持つ Spring
-   * の例外、例外を応答へ変える注釈に依存することと、409 と 422 の {@link HttpStatus} の定数を読むことを禁止する規則を組み立てる。
+   * {@code platform.error} の外で、Problem Details の型、HTTP のステータスを持つ Spring の例外、例外を応答へ変える注釈に依存することと、409
+   * と 422 の {@link HttpStatus} の定数を読むことを禁止する規則を組み立てる。
    *
    * <p>注釈を付けることも依存に数え、入れ子の型（{@code ErrorResponse.Builder} など）も含める。 整数で書いた status（{@code
    * sendError(422)}、{@code ResponseEntity.status(409)}）は検出しない。
    */
-  /* package */ static ArchRule httpErrorsAreMappedOnlyInErrorPresentationWebRule(
+  /* package */ static ArchRule httpErrorsAreMappedOnlyInPlatformErrorRule(
       final String basePackage) {
     return noClasses()
         .that()
         .resideInAPackage(basePackage + "..")
         .and()
-        .resideOutsideOfPackage(basePackage + ".error.presentation.web..")
+        .resideOutsideOfPackage(basePackage + ".platform.error..")
         .should()
         .dependOnClassesThat()
         .belongToAnyOf(
@@ -533,9 +547,10 @@ class PackageByFeatureOnionArchitectureTest {
                 + "直し方：業務上の失敗は shared.failure の BusinessRuleViolationException と NotFoundException、"
                 + "shared.concurrency の ConflictException で投げ、422 の理由はモジュールの FailureReason の enum で渡す。"
                 + "成功の status は ResponseEntity.created や noContent で返す。"
-                + "例外の変換と Problem Details の組み立ては error.presentation.web の ApiExceptionHandler と "
+                + "例外の変換と Problem Details の組み立ては platform.error の ApiExceptionHandler と "
                 + "ApiProblemDetails に置く。"
-                + "規約：docs/backend/class-roles/business-exception.md、docs/web-api/status-codes.md");
+                + "規約：docs/backend/class-roles/business-exception.md、docs/web-api/status-codes.md、"
+                + PACKAGE_LAYOUT_ADR);
   }
 
   /**

@@ -1,7 +1,7 @@
 ---
 type: Architecture
 title: バックエンドアーキテクチャ
-description: Package by feature とオニオンアーキテクチャによるバックエンドの構造を説明する。機能モジュールのパッケージ構成とクラスの役割名、モジュールルートの公開契約、依存方向、モジュール間の連携、ベースパッケージ直下の全体設定を確認するときに読む。
+description: Package by feature とオニオンアーキテクチャによるバックエンドの構造を説明する。機能モジュールのパッケージ構成とクラスの役割名、モジュールルートの公開契約、依存方向、モジュール間の連携、`platform` の横断の設定を確認するときに読む。
 tags: [architecture, backend, spring-modulith]
 ---
 
@@ -31,14 +31,25 @@ Spring Modulith は `com.example.demo` の直接サブパッケージをアプ�
 ``` text
 backend/src/main/java/com/example/demo/
 ├── DemoApplication.java
-├── SecurityConfig.java
-├── OidcDiscoveryLocationConfig.java
-├── OidcTokenClientConfig.java
-├── OpenApiConfig.java
-├── OpenTelemetryAppenderInitializer.java
-├── LocaleSupport.java
-├── WebLocaleConfig.java
 ├── package-info.java
+│
+├── platform/
+│   ├── package-info.java
+│   ├── security/
+│   │   ├── SecurityConfig.java
+│   │   ├── <Name>Config.java
+│   │   ├── <Name>Filter.java
+│   │   └── <Name>Handler.java
+│   ├── web/
+│   │   ├── OpenApiConfig.java
+│   │   ├── LocaleSupport.java
+│   │   └── <Name>Config.java
+│   ├── error/
+│   │   ├── ApiExceptionHandler.java
+│   │   └── <Problem Details の部品>.java
+│   └── observability/
+│       ├── <Name>Initializer.java
+│       └── <Name>Convention.java
 │
 ├── shared/
 │   ├── package-info.java
@@ -113,11 +124,18 @@ backend/src/main/java/com/example/demo/
     │   └── <Job>Tasklet.java
     │
     ├── presentation/
-    │   └── web/
+    │   ├── web/
+    │   │   ├── package-info.java
+    │   │   ├── <Aggregate>Controller.java
+    │   │   ├── request/
+    │   │   │   ├── package-info.java
+    │   │   │   └── <UseCase>Request.java
+    │   │   └── response/
+    │   │       ├── package-info.java
+    │   │       └── <QueryResult>Response.java
+    │   └── security/
     │       ├── package-info.java
-    │       ├── <Aggregate>Controller.java
-    │       ├── <UseCase>Request.java
-    │       └── <QueryResult>Response.java
+    │       └── <Spring Security の拡張点>.java
     │
     └── infrastructure/
         ├── persistence/
@@ -129,6 +147,22 @@ backend/src/main/java/com/example/demo/
 ```
 
 `<Event>Listener` は、イベントを受信する側のモジュールの `application` に置く。
+
+各パッケージに置ける型の名前は、次の表で閉じる。
+表で縛るのは、トップレベルの型のうち public の型と Spring の Bean であり、package-private で Bean でない補助のクラスの名前は縛らない。
+検査は ArchUnit の `packagesHoldOnlyTheirRoles` が行う（[ADR-144](../adr/ADR-144-split-packages-by-role-and-add-platform-module.md)）。
+
+- **`presentation.web`**：`*Controller`
+- **`presentation.web.request`**：`*Request`
+- **`presentation.web.response`**：`*Response`
+- **`presentation.security`**：`*Controller`、`*Request`、`*Response` 以外
+- **`application`**：`*Command`、`*CommandHandler`、`*Result`、`*QueryService`、`*Listener`
+- **`domain.model`**：業務の言葉の名前。`*Controller`、`*Request`、`*Response`、`*Command`、`*Handler`、`*Config`、`*Client`、`Jooq*` は使わない
+- **`infrastructure.persistence`**：`Jooq*Repository`
+- **`infrastructure.client`**：`*Client`、`*Config`、`*Predicate`
+- **`platform.security`、`platform.web`、`platform.observability`**：`*Config`、`*Filter`、`*Handler`、`*Initializer`、`*Convention`、`*Support`
+
+`platform.error` の名前は縛らない。
 
 各役割の定義、必須の記述、例、作成時のチェックリストは、次の文書に示す。
 役割の一覧は [クラスの役割](class-roles/index.md) にある。
@@ -219,7 +253,8 @@ infrastructure.client ───────────────────�
 モジュールが依存してよいモジュールは、そのモジュールのルートの `package-info.java` に `@ApplicationModule(allowedDependencies = ...)` で宣言する。
 宣言にないモジュールへの依存は、`ApplicationModules.verify()` が `Module 'payment' depends on module 'product'` のように失敗にする。
 `jooq` は OPEN のモジュールなので、jOOQ の生成型を使うモジュールは `"jooq"` を書く。
-`@Modulithic(sharedModules = "shared")` で暗黙の許可先に入るのは `shared` のルートだけで、名前付きインタフェースは入らない。
+`@Modulithic(sharedModules = {"shared", "platform"})` で暗黙の許可先に入るのは `shared` と `platform` のルートだけで、名前付きインタフェースは入らない。
+`platform` は名前付きインタフェースを持たないので、機能モジュールは `platform` の型を使えない。
 `shared` の名前付きインタフェースを使うモジュールは `"shared :: *"` を書く。
 現在の値は各モジュールの `package-info.java` が正本である（決定時の一覧は [ADR-118](../adr/ADR-118-declare-module-dependencies-with-allowed-dependencies.md)）。
 
@@ -237,12 +272,17 @@ CommandHandler は `application` にあるため、他モジュールから呼�
 
 ## 全体設定
 
-`com.example.demo` 直下には、アプリケーションの起動クラスと機能横断の設定だけを置く。
+`com.example.demo` 直下には、アプリケーションの起動クラス `DemoApplication` だけを置く。
+機能横断の設定は `platform` モジュールに置く（[ADR-144](../adr/ADR-144-split-packages-by-role-and-add-platform-module.md)）。
 
-機能固有の Bean や業務ロジックをベースパッケージ直下へ追加しない。
+- **`platform.security`**：Spring Security の filter chain、OIDC のクライアント、ログインとセッションの設定
+- **`platform.web`**：API の版、ロケール、OpenAPI、冪等キーの Web MVC の設定
+- **`platform.error`**：API のエラー契約（Problem Details と例外の対応づけ）
+- **`platform.observability`**：ログとトレースを OpenTelemetry へ送る設定
+
+`platform` は機能モジュールに依存しない。機能固有の Bean や業務ロジックを `platform` とベースパッケージ直下へ追加しない。
 
 共通パッケージを `com.example.demo` の直接サブパッケージへ作ると、Spring Modulith が機能モジュールとして認識する。
-機能横断の API エラー契約は、`error` モジュールの `presentation.web` に置いている。
 
 複数の機能で似た処理が要るときも、処理は各機能内に置く。
 例外は、[共有モジュール shared](shared-module.md) に示す jOOQ の共通処理と楽観的ロックの語彙と業務上の失敗の例外と、イベント出版の再投入とその方針の注釈と、業務のバッチの追いつきの Runner、テナントを束縛する Aspect、期間の規則だけである。

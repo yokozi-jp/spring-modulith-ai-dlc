@@ -131,6 +131,6 @@ CSP は SPA の HTML 応答で検証し、JSON API に存在することは要�
 - [Spring Security 7.1: CORS](https://docs.spring.io/spring-security/reference/7.1/servlet/integrations/cors.html)
 - [OWASP HTTP Headers Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html)
 - [ADR-007](ADR-007-session-based-auth-with-oidc-pkce.md)
-- `backend/src/main/java/com/example/demo/SecurityConfig.java`
+- `backend/src/main/java/com/example/demo/platform/security/SecurityConfig.java`
 - `frontend/vite.config.ts`
 - `docker/keycloak/realm.json`

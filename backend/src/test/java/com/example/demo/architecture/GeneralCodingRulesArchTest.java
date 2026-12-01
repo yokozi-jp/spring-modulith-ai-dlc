@@ -105,7 +105,7 @@ class GeneralCodingRulesArchTest {
   /* package */ static final ArchRule featureCodeUsesOnlySlf4jFacade =
       noClasses()
           .that()
-          .resideOutsideOfPackage("com.example.demo")
+          .resideOutsideOfPackage("com.example.demo.platform.observability")
           .should()
           .dependOnClassesThat()
           .resideInAnyPackage(
@@ -117,7 +117,7 @@ class GeneralCodingRulesArchTest {
           .because(
               "ロギングの実装を差し替えても、機能コードを変えずに済むようにするため。"
                   + "直し方：Logback、Log4j、Apache Commons Logging の API を使わず、@Slf4j の SLF4J の log で記録する。"
-                  + "実装 API との接続はベースパッケージ直下の設定クラスに置く。"
+                  + "実装 API との接続は platform.observability の設定クラスに置く。"
                   + JAVA_CODING_DOC);
 
   /** Joda-Time の使用を禁止し、日時 API を {@code java.time} に統一する。 */

@@ -5,6 +5,11 @@ import com.example.demo.shared.security.AppUserPrincipal;
 import com.example.demo.shared.security.TenantNotSelectedException;
 import com.example.demo.tenancy.MembershipSummary;
 import com.example.demo.tenancy.TenancyQueries;
+import com.example.demo.tenancy.presentation.security.TenancyPaths;
+import com.example.demo.tenancy.presentation.security.TenantSelectionFailure;
+import com.example.demo.tenancy.presentation.security.TenantSession;
+import com.example.demo.tenancy.presentation.web.request.SelectTenantRequest;
+import com.example.demo.tenancy.presentation.web.response.MembershipResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.extensions.Extension;
 import io.swagger.v3.oas.annotations.extensions.ExtensionProperty;
@@ -24,16 +29,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** セッションで選んだテナントの HTTP API。 */
 @RestController
-@RequestMapping(path = CurrentTenantController.PATH, version = "1")
+@RequestMapping(path = TenancyPaths.CURRENT_TENANT, version = "1")
 @Tag(name = "tenancy", description = "テナントと所属の API")
 class CurrentTenantController {
-
-  /**
-   * 選んだテナントのパス。PUT だけは、テナントを選ぶ前にも呼べる。
-   *
-   * <p>mapping と {@code requestMatchers} に渡すパスのテンプレートで、URL ではない。
-   */
-  /* package */ static final String PATH = "/api/v{version}/current-tenant";
 
   /** 利用者の所属の参照。 */
   private final TenancyQueries tenancyQueries;

@@ -2,6 +2,8 @@ package com.example.demo.payment.presentation.web;
 
 import com.example.demo.payment.PaymentQueries;
 import com.example.demo.payment.PaymentSearchCriteria;
+import com.example.demo.payment.presentation.web.response.PaymentSummaryListResponse;
+import com.example.demo.payment.presentation.web.response.PaymentSummaryResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.UUID;

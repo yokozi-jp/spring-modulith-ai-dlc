@@ -51,14 +51,14 @@ jOOQの生成物の`com.example.demo.jooq`はOPENのモジュールであり、`
 規則名は`@ArchTest`のフィールド名であり、テスト結果にもこの名前で出る。
 
 - `dependenciesPointInward`：`domain.model`、`domain.service`、モジュールルートと`application`、`presentation`、`infrastructure.persistence`、`infrastructure.client`のオニオン構造で依存を内向きに限り、どの層にも属さないパッケージのクラスを拒否する。
-  ベースパッケージ直下と`shared`は、所属検査から除く。`shared.persistence`、`shared.eventresubmission`、`shared.locking`は、`infrastructure.persistence`と同じ層として検査される。
+  ベースパッケージ直下、`shared`、`platform`は、所属検査から除く。`shared.persistence`、`shared.eventresubmission`、`shared.locking`は、`infrastructure.persistence`と同じ層として検査される。
 - `infrastructureDependsOnlyOnDomainModel`：`infrastructure`は`application`、`domain.service`、モジュールルートの型に依存せず、機能モジュールの型のうち`domain.model`だけを使う。
 - `sharedModuleIsUsedOnlyByPersistenceAdapters`：`shared`の外で、`shared.persistence`、`shared.eventresubmission`、`shared.locking`の型に依存するクラスは、`infrastructure.persistence`に置く。
   この規則が使う場所を限るのは、この3つである。
   使う場所を限る`shared`のパッケージの方針は[共有モジュール shared](shared-module.md)に従い、`shared.batch`の制限は[#667](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/667)で足す。
   `shared`の中の依存は対象にしない（[ADR-048](../adr/ADR-048-add-shared-module-for-jooq-common-code.md)）。
-- `httpTypesAreNotUsedByInnerLayers`：`shared`と各モジュールの`domain`、`application`、`infrastructure.persistence`は、Spring Web、Springの HTTP、Servletの型に依存しない。HTTPの型を使うのは`presentation.web`、`infrastructure.client`、ベースパッケージ直下の設定に限る意図だが、規則が検査するのは上の4つのパッケージである。
-- `httpErrorsAreMappedOnlyInErrorPresentationWeb`：`error.presentation.web`の外のクラスは、`ProblemDetail`、`ErrorResponse`（入れ子の`Builder`と`Interceptor`を含む）、`ErrorResponseException`、`ResponseStatusException`、`@ExceptionHandler`、`@ControllerAdvice`、`@RestControllerAdvice`、`@ResponseStatus`に依存せず、`HttpStatus.CONFLICT`と`HttpStatus.UNPROCESSABLE_CONTENT`を読まない（[ADR-062](../adr/ADR-062-map-business-exceptions-to-404-409-422.md)）。
+- `httpTypesAreNotUsedByInnerLayers`：`shared`と各モジュールの`domain`、`application`、`infrastructure.persistence`は、Spring Web、Springの HTTP、Servletの型に依存しない。HTTPの型を使うのは`presentation`、`infrastructure.client`、`platform`に限る意図だが、規則が検査するのは上の4つのパッケージである。
+- `httpErrorsAreMappedOnlyInPlatformError`：`platform.error`の外のクラスは、`ProblemDetail`、`ErrorResponse`（入れ子の`Builder`と`Interceptor`を含む）、`ErrorResponseException`、`ResponseStatusException`、`@ExceptionHandler`、`@ControllerAdvice`、`@RestControllerAdvice`、`@ResponseStatus`に依存せず、`HttpStatus.CONFLICT`と`HttpStatus.UNPROCESSABLE_CONTENT`を読まない（[ADR-062](../adr/ADR-062-map-business-exceptions-to-404-409-422.md)）。
   注釈を付けることも依存に数え、成功の応答の`@ResponseStatus(HttpStatus.CREATED)`も拒否する。
   整数で書いたstatus（`sendError(422)`、`ResponseEntity.status(409)`、`HttpStatusCode.valueOf(422)`）は検出しない。
 - `failureReasonsAreModuleEnums`：`shared.failure.FailureReason`を実装する型は、enumにし、ベースパッケージの下のモジュールのパッケージに置く（[ADR-127](../adr/ADR-127-derive-problem-types-from-failure-reasons.md)）。
@@ -74,7 +74,9 @@ jOOQの生成物の`com.example.demo.jooq`はOPENのモジュールであり、`
 - `domainServicesDependOnlyOnDomainAndJava`：`domain.service`は`java.lang..`、`java.util..`、`java.math..`、`java.time..`、`org.jspecify..`、`lombok..`、Domainの型、`shared.failure`の例外、`shared.tenancy.TenantId`、`@Service`だけに依存する。
 - `domainServicesAreAnnotatedWithService`：`domain.service`のトップレベルのクラスに`@Service`を付ける。
 - `servicesResideInApplicationOrDomainService`：`@Service`を付けた型は`application`か`domain.service`に置く。
-- `controllersResideInPresentationWeb`：`@Controller`と`@RestController`を付けた型は`presentation.web`に置き、名前を`Controller`で終える。
+- `controllersResideInPresentationWeb`：`@Controller`と`@RestController`を付けた型は`presentation.web`か`platform.error`に置き、名前を`Controller`で終える。
+  `presentation.web`のサブパッケージ（`request`と`response`）には置かない。
+  `platform.error`に置くのは、`/error`へ転送された失敗を返す`ApiErrorController`である（[ADR-144](../adr/ADR-144-split-packages-by-role-and-add-platform-module.md)）。
 - `repositoriesResideInPersistenceAdapters`：`@Repository`を付けた型は`infrastructure.persistence`に置く。
 - `presentationDoesNotDependOnDomain`：`presentation`はDomainに依存しない。
 - `domainInterfacesAreImplementedInInfrastructure`：Domainの外で`domain.model`のインタフェースを実装するクラスは`infrastructure`に置く。
@@ -83,7 +85,8 @@ jOOQの生成物の`com.example.demo.jooq`はOPENのモジュールであり、`
 - `transactionalIsNotDeclaredAtClassLevel`：クラスに`@Transactional`と、それをメタアノテーションに持つアノテーションを付けない。
 - `transactionalMethodsArePublicApplicationMethods`：`@Transactional`と、それをメタアノテーションに持つ`@ApplicationModuleListener`を付けたメソッドは、`application`のpublicメソッドに限る。
 
-ベースパッケージ直下の起動クラスと全体設定は、オニオン規則の所属検査から除外する。
+ベースパッケージ直下の起動クラスと、機能横断の設定を置く`platform`モジュールは、オニオン規則の所属検査から除外する（[ADR-144](../adr/ADR-144-split-packages-by-role-and-add-platform-module.md)）。
+`platform`が機能モジュールに依存しないことは、ArchUnitの規則を足さず、`platform`の`@ApplicationModule(allowedDependencies = "shared :: *")`と`ApplicationModuleArchitectureTest`が検査する。
 
 業務のバッチの`<module>.batch`と`shared.batch`（[ADR-115](../adr/ADR-115-build-business-batches-with-spring-batch.md)）の規則は、まだない。
 `batch`を`dependenciesPointInward`の層に足すこと、`shared.batch`を使えるクラスを`batch`に限ること、`batch`の依存方向を検査することは、Jobを足す[#667](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/667)で行う。
@@ -125,7 +128,7 @@ jOOQの生成物の`com.example.demo.jooq`はOPENのモジュールであり、`
   引数が1つであることは、`listenersExposeOnlyOnAndCallOneCommandHandler`と`moduleListenersAreApplicationListeners`が見る。
   `TenantListenerAspect`がイベントのテナントを、リスナーのトランザクションが始まる時点で束縛するためである（[ADR-105](../adr/ADR-105-bind-tenant-to-request-and-event-context.md)）。
   違反フィクスチャの`OrderPlacedWithoutTenantListener`で確かめる。
-- `tenantIsBoundOnlyByAllowedCallers`：`TenantContext.call`を呼べるクラスは、`tenancy.presentation.web.TenantSelectionFilter`、`shared.tenancy.TenantListenerAspect`、`shared.persistence.IdempotencyKeyPurge`の3つだけにする。
+- `tenantIsBoundOnlyByAllowedCallers`：`TenantContext.call`を呼べるクラスは、`tenancy.presentation.security.TenantSelectionFilter`、`shared.tenancy.TenantListenerAspect`、`shared.persistence.IdempotencyKeyPurge`の3つだけにする。
   CommandHandlerやControllerや別のfilterが束縛を切り替えて、認証の権限やイベントに無関係なテナントを操作することを防ぐ。メソッド参照も検出する（[ADR-105](../adr/ADR-105-bind-tenant-to-request-and-event-context.md)）。
   違反フィクスチャの`TenantSwitchingCommandHandler`（直接の呼び出し）と`HeaderTenantFilter`（別のモジュールのfilterのメソッド参照）で確かめ、規約どおりのフィクスチャの`TenantSelectionFilter`が通ることを確かめる。
   業務のバッチの`shared.batch`のAspectを許可先に足すのは、Aspectを作る[#667](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/667)である（[ADR-105](../adr/ADR-105-bind-tenant-to-request-and-event-context.md)）。
@@ -145,7 +148,24 @@ jOOQの生成物の`com.example.demo.jooq`はOPENのモジュールであり、`
 - `applicationListenerIsNotImplemented`：`ApplicationListener`を直接か間接に実装するクラスを拒否する。
   ラムダで作った`ApplicationListener`はクラスファイルにならないため、検出しない。
 - `listenersExposeOnlyOnAndCallOneCommandHandler`：`*Listener`のpublicメソッドは`@ApplicationModuleListener`を付けた`void on(...)`一つだけにし、呼ぶ`*CommandHandler`はちょうど一つにする。
-- `requestsAndResponsesArePresentationWebRecords`：`*Request`と`*Response`は`presentation.web`のrecordにする。
+- `requestsAndResponsesArePresentationWebRecords`：`*Request`は`presentation.web.request`のrecordに、`*Response`は`presentation.web.response`のrecordにする。
+- `packagesHoldOnlyTheirRoles`：役割で分けたパッケージのトップレベルの型のうち、publicの型とBean（`@Component`を直接かメタアノテーションとして持つ型）は、パッケージごとに決めた名前にする（[ADR-144](../adr/ADR-144-split-packages-by-role-and-add-platform-module.md)）。
+  package-privateでBeanでない補助の型（`ordering.application.OrderedItems`、`mail.infrastructure.client.AllowedRecipients`）は、パッケージの外から使えず役割を名乗らないため、対象から除く。
+  パッケージと置ける名前の対応は、`ClassRoleArchTest`の`PACKAGE_ROLES`の表が持ち、`*`は任意の文字列を表す。
+  - `..presentation.web`：`*Controller`
+  - `..presentation.web.request`：`*Request`
+  - `..presentation.web.response`：`*Response`
+  - `..presentation.security`：`*Controller`、`*Request`、`*Response`以外
+  - `..application`：`*Command`、`*CommandHandler`、`*Result`、`*QueryService`、`*Listener`
+  - `..domain.model`：`*Controller`、`*Request`、`*Response`、`*Command`、`*Handler`、`*Config`、`*Client`、`Jooq*`以外
+  - `..infrastructure.persistence`：`Jooq*Repository`
+  - `..infrastructure.client`：`*Client`、`*Config`、`*Predicate`
+  - `platform.security`、`platform.web`、`platform.observability`：`*Config`、`*Filter`、`*Handler`、`*Initializer`、`*Convention`、`*Support`
+
+  `platform.error`はAPIのエラーの契約を一か所にまとめるため、名前を限らない。
+  表にないパッケージ（`shared`、`domain.service`、モジュールルートなど）の型は、この規則の対象の外であり、ほかの規則が形を見る。
+  規則が見るのはパッケージから名前への向きだけである。
+  `*Controller`、`*Request`、`*Response`、`*Command`、`*Result`を決まったパッケージに置くことは、`controllersResideInPresentationWeb`、`requestsAndResponsesArePresentationWebRecords`、`commandsAndResultsAreApplicationRecords`が見る。
 - `queryServicesImplementModuleQueries`：`*QueryService`は`application`に置いて自モジュールのルートの`*Queries`を実装し、すべてのpublicメソッドに`@Transactional(readOnly = true)`を付ける。
 - `queryResultStatusIsNotReadByOtherModules`：モジュールルートのrecordの`status()`と、名前が`Status`で終わるメソッドを、そのモジュールの外から呼ばず、メソッド参照もしない。
   ログに注文の状態を出す`payment.application.ChargeOrderCommandHandler`だけを、完全修飾型名で除く（[ADR-075](../adr/ADR-075-return-state-meaning-in-query-results.md)）。
@@ -171,7 +191,7 @@ jOOQの生成物の`com.example.demo.jooq`はOPENのモジュールであり、`
 プロダクションの規則は`.allowEmptyShould(true)`を付けるため、対象のクラスがなくても成功する。
 `ArchitectureRuleFixtureTest`、`DirectWriteFixtureTest`、`LambdaFixtureTest`は、テスト専用のフィクスチャで各規則が働くことを確かめる。違反フィクスチャの読み込みは`ViolatingFixtures`で共有する。
 
-- `backend/src/test/java/archfixture/conforming/`：規約どおりの`ordering`モジュール、`inventory`モジュール、`payment`モジュール、`shared`モジュールの最小の例。すべての規則が誤検出しないことを確かめる。
+- `backend/src/test/java/archfixture/conforming/`：規約どおりの`ordering`モジュール、`inventory`モジュール、`payment`モジュール、`tenancy`モジュール、`shared`モジュール、`platform`モジュールの最小の例。すべての規則が誤検出しないことを確かめる。
   `ordering`の`JooqOrderRepository`が`shared.persistence`の型を使い、`shared`のルートは`package-info.java`だけを持つ。
 - `backend/src/test/java/archfixture/violating/`：規則ごとに違反するクラスを置く。各クラスのJavadocに違反する規則名を書く。パラメータ化テストが、規則ごとに対応する違反クラスの完全修飾名を含む失敗を確かめる。
 - `backend/src/test/java/archfixture/eventcontract/`と`backend/src/test/resources/archfixture-events/`：イベントの互換の規則にわざと違反する型と、シナリオごとのfixtureを置く。`EventContractViolationTest`が、各規則が違反を見つけることを確かめる。全件の`EventContractTest`の対象には載せない（[クラスの役割：イベント](class-roles/event.md)の「対応するテスト」）。
@@ -227,7 +247,13 @@ H6は、`UnversionedOrderRepository`（集約ルートではなく識別子を�
 規約どおりのフィクスチャの`CancelOrderCommandHandler`、`CancelExpiredOrderCommandHandler`、`ReserveStockCommandHandler`、`OrderController`は`NotFoundException`を、`Order`と`OrderLimitPolicy`は`BusinessRuleViolationException`を投げ、Domain、Application、Presentationから`shared.failure`を使っても規則が通ることを確かめる。
 `allowedUsagesAreNotDetected`の別の一行は、`IllegalStateException`、`IllegalArgumentException`、3つの業務上の失敗の例外の送出と`orElseThrow(Supplier)`を、`noSuchElementExceptionIsNotThrown`が誤検出しないことを確かめる。
 `httpTypesAreNotUsedByInnerLayers`は、違反フィクスチャの`shared.persistence`の`ChildRowWriter`と`application`の`HttpStatusCommandHandler`が`ResponseStatusException`を投げること、`infrastructure.persistence`の`HttpStatusOrderReader`が`HttpStatus`を使うことを検出する。
-`httpErrorsAreMappedOnlyInErrorPresentationWeb`は、違反フィクスチャの`presentation.web`の`OrderErrorAdvice`（`@RestControllerAdvice`、`@ExceptionHandler`、`@ResponseStatus`、`ProblemDetail`の戻り値）、`OrderStatusAdvice`（`@ControllerAdvice`）、`OrderRejectedException`（`ErrorResponseException`の継承）、`OrderResponseStatuses`（`ErrorResponse.builder`、`HttpStatus.UNPROCESSABLE_CONTENT`と`HttpStatus.CONFLICT`の読み出し、`@ResponseStatus(HttpStatus.CREATED)`、値を省いた`@ResponseStatus`）と、`HttpStatusCommandHandler`（`ResponseStatusException`の生成）を、型、注釈、定数ごとに1行ずつ検出する。
+`httpErrorsAreMappedOnlyInPlatformError`は、違反フィクスチャの`presentation.web`の`OrderErrorAdvice`（`@RestControllerAdvice`、`@ExceptionHandler`、`@ResponseStatus`、`ProblemDetail`の戻り値）、`OrderStatusAdvice`（`@ControllerAdvice`）、`OrderRejectedException`（`ErrorResponseException`の継承）、`OrderResponseStatuses`（`ErrorResponse.builder`、`HttpStatus.UNPROCESSABLE_CONTENT`と`HttpStatus.CONFLICT`の読み出し、`@ResponseStatus(HttpStatus.CREATED)`、値を省いた`@ResponseStatus`）と、`HttpStatusCommandHandler`（`ResponseStatusException`の生成）を、型、注釈、定数ごとに1行ずつ検出する。
+`controllersResideInPresentationWeb`は、違反フィクスチャの`presentation`の`OrderResource`（`presentation.web`の外に`*Resource`と命名して置く）と`presentation.web.request`の`OrderLineController`を検出し、規約どおりのフィクスチャの`platform.error`の`ApiErrorController`を誤検出しないことを確かめる。
+`requestsAndResponsesArePresentationWebRecords`は、違反フィクスチャの`presentation.web`の`PlaceOrderRequest`（recordでなく、`presentation.web.request`の外に置く）と`OrderSummaryResponse`（`presentation.web.response`の外に置く）を、recordでないことと置き場所の違いごとに1行ずつ検出する。
+`packagesHoldOnlyTheirRoles`は、表の行ごとに違反フィクスチャを置き、失敗の文が示すパッケージのパターンで、どの行が検出したかまで確かめる。
+違反フィクスチャは、`OrderSummaryResponse`（`presentation.web`）、`OrderLineController`（`presentation.web.request`）、`OrderLineView`（`presentation.web.response`）、`SignInRequest`（`presentation.security`）、`OrderCleanupJob`（`application`に置いたpackage-privateのBean）、`ShippingConfig`と`JooqOrderRow`（`domain.model`）、`OrderRowMapper`（`infrastructure.persistence`）、`PaymentRetrySettings`（`infrastructure.client`）、`platform.security`の`SessionCookies`である。
+規約どおりのフィクスチャでは、`OrderLines`（`application`に置いたpackage-privateでBeanでない補助の型）、`platform.security`の`SecurityConfig`、`platform.error`の`ApiErrorController`を誤検出しないことを確かめる。
+`platform.web`と`platform.observability`の行は、`platform.security`の行と同じ名前の述語を使うため、違反フィクスチャを置かない。
 `failureReasonsAreModuleEnums`は、違反フィクスチャの`ordering.domain.model`の`OrderRejectionReason`（enumでないrecord）とベースパッケージの直下の`RootFailure`を検出し、規約どおりのフィクスチャの`OrderFailure`（定数の本体を持つ定数を含む）を誤検出しないことを確かめる。
 `domainModelDependsOnlyOnAllowedTypes`は、違反フィクスチャの`LoggingOrder`（SLF4Jの`Logger`）、`RemoteOrderLookup`（`java.net.http.HttpClient`）、`TenantReadingOrder`（`TenantContext`）を検出する。規約どおりの`OrderTenantPolicy`（Domain Serviceが`TenantId`を使う）は`domainServicesDependOnlyOnDomainAndJava`が通す。
 MapStruct、ModelMapper、Dozerはテストのクラスパスにないため、`mappingLibrariesAreNotUsed`のフィクスチャは`DefaultRecordMapper`と`DefaultRecordUnmapper`への依存だけで確かめる。
@@ -305,7 +331,7 @@ Class <archfixture.violating.ordering.application.ShipOrderCommandHandler> is me
   見つからないことは`shared.failure`の`NotFoundException`で表す（[ADR-062](../adr/ADR-062-map-business-exceptions-to-404-409-422.md)）。
   `Optional.get()`、`Iterator.next()`、`Optional::orElseThrow`のメソッド参照など、JDKのAPIが中で投げる`NoSuchElementException`は検出しない。
 - `noClassesShouldUseJavaUtilLogging`：`java.util.logging`を使わない。
-- `featureCodeUsesOnlySlf4jFacade`：ベースパッケージ直下以外のクラスは、Logback、Log4j、Apache Commons LoggingのAPIに依存しない。
+- `featureCodeUsesOnlySlf4jFacade`：`platform.observability`以外のクラスは、Logback、Log4j、Apache Commons LoggingのAPIに依存しない。
 - `noClassesShouldUseJodaTime`：Joda-Timeを使わない。
 - `noClassesShouldUseFieldInjection`：フィールドに`@Autowired`などの注入アノテーションを付けない。
 - `autowiredMethodsAreNotUsed`：メソッドに`@Autowired`を付けない。

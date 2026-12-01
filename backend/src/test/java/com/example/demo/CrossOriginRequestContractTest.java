@@ -22,10 +22,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
- * {@link CrossOriginRequestFilter} が Security filter chain の中で {@code CsrfFilter} の前に動き、拒否を専用の type
+ * {@code CrossOriginRequestFilter} が Security filter chain の中で {@code CsrfFilter} の前に動き、拒否を専用の type
  * の Problem Details で返すことを検証する（ADR-136）。
  *
- * <p>どの要求を拒否し、どれを通すかは {@link CrossOriginRequestFilterTest} が確かめる。
+ * <p>どの要求を拒否し、どれを通すかは {@code CrossOriginRequestFilterTest} が確かめる。
  */
 @SuppressWarnings({"PMD.TooManyStaticImports", "PMD.UnitTestShouldIncludeAssert"})
 @SpringBootTest

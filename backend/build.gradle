@@ -366,8 +366,8 @@ pitest {
     // Springの配線はコンテキストキャッシュで誤検知しやすいため、業務ロジックだけを測る。
     excludedClasses = [
         'com.example.demo.DemoApplication',
-        'com.example.demo.OpenTelemetryAppenderInitializer',
-        'com.example.demo.SecurityConfig',
+        'com.example.demo.platform.observability.OpenTelemetryAppenderInitializer',
+        'com.example.demo.platform.security.SecurityConfig',
         'com.example.demo.jooq.*'
     ]
     failWhenNoMutations = false

@@ -208,6 +208,10 @@ final class ClassRoleFixtureRows {
             PackageByFeatureOnionArchitectureTest.controllersResideInPresentationWeb,
             "ordering.presentation.OrderResource"),
         row(
+            "controllersResideInPresentationWeb: presentation.web.request",
+            PackageByFeatureOnionArchitectureTest.controllersResideInPresentationWeb,
+            "ordering.presentation.web.request.OrderLineController> does not reside in any package"),
+        row(
             "repositoriesResideInPersistenceAdapters",
             PackageByFeatureOnionArchitectureTest.repositoriesResideInPersistenceAdapters,
             "ordering.application.OrderArchiveStore"),
@@ -379,7 +383,26 @@ final class ClassRoleFixtureRows {
         row(
             "requestsAndResponsesArePresentationWebRecords",
             ClassRoleArchTest.requestsAndResponsesArePresentationWebRecordsRule(VIOLATING),
-            "ordering.presentation.web.PlaceOrderRequest"),
+            "ordering.presentation.web.PlaceOrderRequest> is no record"),
+        row(
+            "requestsAndResponsesArePresentationWebRecords: presentation.web.request の外の Request",
+            ClassRoleArchTest.requestsAndResponsesArePresentationWebRecordsRule(VIOLATING),
+            "ordering.presentation.web.PlaceOrderRequest> is not in"),
+        row(
+            "requestsAndResponsesArePresentationWebRecords: presentation.web.response の外の Response",
+            ClassRoleArchTest.requestsAndResponsesArePresentationWebRecordsRule(VIOLATING),
+            "ordering.presentation.web.OrderSummaryResponse> is not in"),
+        roleRow("presentation.web", "ordering.presentation.web.OrderSummaryResponse"),
+        roleRow(
+            "presentation.web.request", "ordering.presentation.web.request.OrderLineController"),
+        roleRow("presentation.web.response", "ordering.presentation.web.response.OrderLineView"),
+        roleRow("presentation.security", "ordering.presentation.security.SignInRequest"),
+        roleRow("application", "ordering.application.OrderCleanupJob"),
+        roleRow("domain.model", "ordering.domain.model.ShippingConfig"),
+        roleRow("domain.model", "ordering.domain.model.JooqOrderRow"),
+        roleRow("infrastructure.persistence", "ordering.infrastructure.persistence.OrderRowMapper"),
+        roleRow("infrastructure.client", "ordering.infrastructure.client.PaymentRetrySettings"),
+        roleRow("platform.security", "platform.security.SessionCookies"),
         row(
             "queryServicesImplementModuleQueries",
             ClassRoleArchTest.queryServicesImplementModuleQueries,
@@ -423,12 +446,23 @@ final class ClassRoleFixtureRows {
         REFLECTIVE_READER + "." + method + "(");
   }
 
-  /** {@code httpErrorsAreMappedOnlyInErrorPresentationWeb} が、型か注釈への依存を 1 つ検出することを確かめる行を作る。 */
+  /** {@code packagesHoldOnlyTheirRoles} が、表の {@code pkg} の行で違反フィクスチャの型を検出することを確かめる行を作る。 */
+  private static FixtureRow roleRow(final String pkg, final String violatingClass) {
+    final String pattern = pkg.startsWith("platform.") ? "." + pkg : ".." + pkg;
+    return row(
+        "packagesHoldOnlyTheirRoles: "
+            + pkg
+            + " の "
+            + violatingClass.substring(violatingClass.lastIndexOf('.') + 1),
+        ClassRoleArchTest.packagesHoldOnlyTheirRolesRule(VIOLATING),
+        violatingClass + "> は " + VIOLATING + pattern + " に置く名前");
+  }
+
+  /** {@code httpErrorsAreMappedOnlyInPlatformError} が、型か注釈への依存を 1 つ検出することを確かめる行を作る。 */
   private static FixtureRow httpErrorRow(final String type, final String violation) {
     return row(
-        "httpErrorsAreMappedOnlyInErrorPresentationWeb: " + type,
-        PackageByFeatureOnionArchitectureTest.httpErrorsAreMappedOnlyInErrorPresentationWebRule(
-            VIOLATING),
+        "httpErrorsAreMappedOnlyInPlatformError: " + type,
+        PackageByFeatureOnionArchitectureTest.httpErrorsAreMappedOnlyInPlatformErrorRule(VIOLATING),
         violation);
   }
 

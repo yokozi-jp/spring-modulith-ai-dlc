@@ -36,8 +36,8 @@ final class ConformingRules {
             PackageByFeatureOnionArchitectureTest.httpTypesAreNotUsedByInnerLayersRule(
                 basePackage)),
         entry(
-            "httpErrorsAreMappedOnlyInErrorPresentationWeb",
-            PackageByFeatureOnionArchitectureTest.httpErrorsAreMappedOnlyInErrorPresentationWebRule(
+            "httpErrorsAreMappedOnlyInPlatformError",
+            PackageByFeatureOnionArchitectureTest.httpErrorsAreMappedOnlyInPlatformErrorRule(
                 basePackage)),
         entry(
             "failureReasonsAreModuleEnums",
@@ -184,6 +184,9 @@ final class ConformingRules {
         entry(
             "requestsAndResponsesArePresentationWebRecords",
             ClassRoleArchTest.requestsAndResponsesArePresentationWebRecordsRule(basePackage)),
+        entry(
+            "packagesHoldOnlyTheirRoles",
+            ClassRoleArchTest.packagesHoldOnlyTheirRolesRule(basePackage)),
         entry(
             "queryServicesImplementModuleQueries",
             ClassRoleArchTest.queryServicesImplementModuleQueries),

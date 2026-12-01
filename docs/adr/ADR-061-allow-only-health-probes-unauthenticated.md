@@ -102,5 +102,5 @@ Actuator の Web に公開する endpoint は `health` だけとし、`show-deta
 - [APIの失敗のログレベルと監視](../web-api/logging-and-monitoring.md)
 - [Spring Boot: Endpoints](https://docs.spring.io/spring-boot/reference/actuator/endpoints.html)
 - [Spring Boot: Health Groups](https://docs.spring.io/spring-boot/reference/actuator/endpoints.html#actuator.endpoints.health.groups)
-- `backend/src/main/java/com/example/demo/SecurityConfig.java`
+- `backend/src/main/java/com/example/demo/platform/security/SecurityConfig.java`
 - `backend/src/test/java/com/example/demo/ActuatorHealthSecurityTest.java`

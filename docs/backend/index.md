@@ -1,6 +1,6 @@
 # バックエンド
 
-- [バックエンドアーキテクチャ](architecture.md)：機能モジュールを追加するとき、パッケージ構成、モジュールルートの公開契約、依存方向、ベースパッケージ直下の設定を確認や変更するとき
+- [バックエンドアーキテクチャ](architecture.md)：機能モジュールを追加するとき、パッケージ構成、モジュールルートの公開契約、依存方向、`platform` の横断の設定を確認や変更するとき
 - [共有モジュール shared](shared-module.md)：shared に型やパッケージを足すとき、shared の型を使ってよい層を確かめるとき、shared の使う場所の検査が失敗したとき
 - [バックエンドの層の責務](layers.md)：クラスをDomain、Application、Presentation、Batch、Infrastructureのどこに置くか決めるとき、トランザクション境界やAdapterの分け方を決めるとき
 - [クラスの役割](class-roles/index.md)：新しいクラスを作るとき、既存クラスの役割、形、依存、テストを確かめるとき

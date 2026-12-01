@@ -71,12 +71,12 @@ Application は Presentation と Infrastructure の実装へ依存させない�
 
 HTTP からの入力と出力を扱う外側の領域を **Presentation** とする。
 
-`presentation.web` には次の型を置く。
+Presentation には次のパッケージと型を置く（[ADR-144](../adr/ADR-144-split-packages-by-role-and-add-platform-module.md)）。
 
-- **[`<Aggregate>Controller`](class-roles/controller.md)**：集約ごとの Spring MVC の Controller。Request を Command に変換して CommandHandler を呼び、参照は `<Feature>Queries` を呼ぶ。
-- **[`<UseCase>Request`](class-roles/request.md)**：リクエストボディを受けるユースケースの入力の record。`toCommand()` で Command に変換する。
-- **[`<QueryResult>Response`](class-roles/response.md)**：参照の結果の応答の record。`from(...)` でルートの record から作る。
-- **認証のアダプター**：Spring Security の拡張点を実装するクラスは、その機能モジュールの `presentation.web` に置く（`tenancy` の `SignInOidcUserService`）。Command を作って CommandHandler を呼ぶ。OIDC ログインの `OAuth2UserService<OidcUserRequest, OidcUser>` は、Spring Security がこの型の Bean が 1 つだけあればそれを使うため、`SecurityConfig` で配線しない。認証の入口や拒否の handler など、ほかの拡張点は `SecurityConfig` で配線する。
+- **[`<Aggregate>Controller`](class-roles/controller.md)**：`presentation.web` に置く、集約ごとの Spring MVC の Controller。Request を Command に変換して CommandHandler を呼び、参照は `<Feature>Queries` を呼ぶ。
+- **[`<UseCase>Request`](class-roles/request.md)**：`presentation.web.request` に置く、リクエストボディを受けるユースケースの入力の record。`toCommand()` で Command に変換する。
+- **[`<QueryResult>Response`](class-roles/response.md)**：`presentation.web.response` に置く、参照の結果の応答の record。`from(...)` でルートの record から作る。
+- **認証のアダプター**：Spring Security の拡張点を実装するクラスは、その機能モジュールの `presentation.security` に置く（`tenancy` の `SignInOidcUserService`）。Command を作って CommandHandler を呼ぶ。OIDC ログインの `OAuth2UserService<OidcUserRequest, OidcUser>` は、Spring Security がこの型の Bean が 1 つだけあればそれを使うため、`SecurityConfig` で配線しない。認証の入口や拒否の handler など、ほかの拡張点は `SecurityConfig` で配線する。
 
 Presentation は Domain と Infrastructure に依存させない。
 
@@ -104,4 +104,4 @@ DB と外部システムとの接続を扱う外側の領域を **Infrastructure
 
 Persistence、外部 Client、Presentation は別々の Adapter として扱い、互いに依存させない。
 Infrastructure は Application、Domain Service、モジュールルートの型に依存させない。
-`infrastructure.persistence` は Spring Web、Spring の HTTP、Servlet の型にも依存させない。HTTP の型を使うのは `presentation.web`、`infrastructure.client`（`RestClient` など）、ベースパッケージ直下の設定に限る。
+`infrastructure.persistence` は Spring Web、Spring の HTTP、Servlet の型にも依存させない。HTTP の型を使うのは `presentation`、`infrastructure.client`（`RestClient` など）、`platform` の設定に限る。

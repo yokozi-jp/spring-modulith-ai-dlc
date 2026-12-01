@@ -181,5 +181,5 @@ ADR-058 の「業務固有の problem type は `/problems/<kebab-case>`」を次
 - [可観測性の規約](../observability/conventions.md)
 - [issue #541](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/541)
 - `backend/src/main/java/com/example/demo/shared/failure/FailureReason.java`
-- `backend/src/main/java/com/example/demo/error/presentation/web/ProblemTypes.java`
-- `backend/src/main/java/com/example/demo/error/presentation/web/CommonProblem.java`
+- `backend/src/main/java/com/example/demo/platform/error/ProblemTypes.java`
+- `backend/src/main/java/com/example/demo/platform/error/CommonProblem.java`

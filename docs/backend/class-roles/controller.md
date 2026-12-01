@@ -27,7 +27,7 @@ Domain の型を Application の外へ出さず、HTTP API の形と Domain を�
 
 ## 置き場所と命名
 
-- `com.example.demo.<feature>.presentation.web` に置く。
+- `com.example.demo.<feature>.presentation.web` に置く。Request と Response はサブパッケージの `request` と `response` に置き、このパッケージには Controller だけを置く。
 - 名前は集約の名前に `Controller` を付ける（`OrderController`）。
 - `@RequestMapping` のパスは `/api/v{version}/` に集約の複数形を付け（`/api/v{version}/orders`）、`version` に API のバージョンを書く（`version = "1"`）。
   `ApiVersionArchTest` が検査する（[APIの互換性と廃止](../../web-api/versioning.md)）。

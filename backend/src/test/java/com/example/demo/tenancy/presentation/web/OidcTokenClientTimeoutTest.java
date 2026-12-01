@@ -3,7 +3,7 @@ package com.example.demo.tenancy.presentation.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import com.example.demo.OidcTokenClientConfig;
+import com.example.demo.platform.security.OidcTokenClientConfig;
 import com.example.demo.testkit.LoopbackHttpServer;
 import java.io.IOException;
 import java.io.InterruptedIOException;

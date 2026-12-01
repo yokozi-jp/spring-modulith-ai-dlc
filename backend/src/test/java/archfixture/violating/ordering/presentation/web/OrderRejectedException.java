@@ -4,7 +4,7 @@ import java.io.Serial;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.ErrorResponseException;
 
-/** 違反：httpErrorsAreMappedOnlyInErrorPresentationWeb（例外が自分で HTTP のステータスを持つ）。 */
+/** 違反：httpErrorsAreMappedOnlyInPlatformError（例外が自分で HTTP のステータスを持つ）。 */
 class OrderRejectedException extends ErrorResponseException {
 
   @Serial private static final long serialVersionUID = 1L;

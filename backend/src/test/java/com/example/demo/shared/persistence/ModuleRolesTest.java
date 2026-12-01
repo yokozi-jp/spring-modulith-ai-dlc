@@ -34,7 +34,7 @@ class ModuleRolesTest {
   @ParameterizedTest(name = "{0} はアプリロールのまま動く")
   @CsvSource({
     "com.example.demo.shared.eventresubmission.EventPublicationResubmitter.run",
-    "com.example.demo.error.presentation.web.ApiExceptionHandler.handle",
+    "com.example.demo.platform.error.ApiExceptionHandler.handle",
     "com.example.demo.DemoApplication.main",
     "com.example.demo.orderingextra.Other.run",
     "org.springframework.modulith.events.jdbc.JdbcEventPublicationRepository.markCompleted",
