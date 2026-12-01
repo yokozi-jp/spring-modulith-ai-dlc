@@ -1,5 +1,4 @@
 import { Button } from "@base-ui/react/button";
+import type { ReactElement } from "react";
 
-export function LegacyPrimitive() {
-  return <Button />;
-}
+export const LegacyPrimitive = (): ReactElement => <Button />;

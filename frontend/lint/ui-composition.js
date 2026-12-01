@@ -6,14 +6,13 @@ const linkNames = new Set(["Link", "a"]);
 const buttonNames = new Set(["Button", "button"]);
 const functionTypes = new Set(["ArrowFunctionExpression", "FunctionExpression"]);
 
-function elementName(openingElement) {
-  return openingElement?.name?.type === "JSXIdentifier" ? String(openingElement.name.name) : "";
-}
+const elementName = (openingElement) =>
+  openingElement?.name?.type === "JSXIdentifier" ? String(openingElement.name.name) : "";
 
 // render は要素と、要素を返す関数（`(props) => <Link {...props} />`）のどちらも受け取る。
 // AST は型を持たず some() の戻り値も any になるため、strict-boolean-expressions に合わせて true と比べる。
 /** @returns {boolean} */
-function rendersLink(expression) {
+const rendersLink = (expression) => {
   if (expression?.type === "JSXElement") {
     return linkNames.has(elementName(expression.openingElement));
   }
@@ -28,9 +27,9 @@ function rendersLink(expression) {
       (statement) => statement.type === "ReturnStatement" && rendersLink(statement.argument),
     ) === true
   );
-}
+};
 
-function isInsideLink(node) {
+const isInsideLink = (node) => {
   let current = node.parent;
   while (current !== undefined && current !== null) {
     if (current.type === "JSXElement" && linkNames.has(elementName(current.openingElement))) {
@@ -39,7 +38,7 @@ function isInsideLink(node) {
     current = current.parent;
   }
   return false;
-}
+};
 
 export const noButtonInLink = {
   meta: {

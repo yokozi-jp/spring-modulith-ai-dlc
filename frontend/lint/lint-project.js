@@ -39,7 +39,7 @@ const packageFiles = {
 };
 
 /** @param {string} directory */
-function copyProjectConfig(directory) {
+const copyProjectConfig = (directory) => {
   for (const file of ["vite.config.ts", "package.json", "tsconfig.base.json"]) {
     cpSync(path.join(frontendRoot, file), path.join(directory, file));
   }
@@ -62,17 +62,17 @@ function copyProjectConfig(directory) {
   for (const file of lintFiles.filter((name) => /^[^.]+\.js$/u.test(name))) {
     cpSync(path.join(frontendRoot, "lint", file), path.join(directory, "lint", file));
   }
-}
+};
 
 /** @param {string} directory */
-function linkDependencies(directory) {
+const linkDependencies = (directory) => {
   for (const base of [".", ...Object.keys(packageFiles)]) {
     symlinkSync(
       path.join(frontendRoot, configSource[base] ?? base, "node_modules"),
       path.join(directory, base, "node_modules"),
     );
   }
-}
+};
 
 /**
  * @param {string} directory 複製した frontend/
@@ -80,7 +80,7 @@ function linkDependencies(directory) {
  * @param {string[]} targets directory からの相対パス
  * @returns {Diagnostic[]}
  */
-function runLint(directory, cwd, targets) {
+const runLint = (directory, cwd, targets) => {
   // vp lint をプロセスとして起動しプロジェクトの設定と plugin を読み込むため、所要時間は CPU の空きに比例する。
   // local-security.test.js と同じく、ハング検出として十分な 60 秒で打ち切る。
   /** @type {{ error?: Error, status: number | null, stderr: string, stdout: string }} */
@@ -111,7 +111,7 @@ function runLint(directory, cwd, targets) {
     throw new Error(`JS plugin が失敗しました。${pluginError.filename}: ${pluginError.message}`);
   }
   return report.diagnostics;
-}
+};
 
 /**
  * overrides の files は設定ファイルの場所からの相対パスで照合される。
@@ -120,10 +120,10 @@ function runLint(directory, cwd, targets) {
  * @param {string[]} [targets] 一時ディレクトリからの相対パス。省略すると全 package の fixture を lint する
  * @returns {Diagnostic[]}
  */
-export function lintFixtureProject(
+export const lintFixtureProject = (
   cwd,
   targets = Object.keys(packageFiles).map((packageDirectory) => `${packageDirectory}/src`),
-) {
+) => {
   const temporary = mkdtempSync(path.join(tmpdir(), "frontend-lint-config-"));
   // アプリの設定は、リポジトリ直下に見立てた 3 つ上の .env を読む。frontend/ の 1 つ上を空の一時ディレクトリにして、/tmp の .env を読ませない。
   const directory = path.join(temporary, "frontend");
@@ -136,4 +136,4 @@ export function lintFixtureProject(
   } finally {
     rmSync(temporary, { recursive: true, force: true });
   }
-}
+};

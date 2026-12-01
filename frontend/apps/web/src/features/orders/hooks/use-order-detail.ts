@@ -10,7 +10,8 @@ import { useOrderLinesEditor } from "./use-order-lines-editor";
 import { useOrderStatusActions } from "./use-order-status-actions";
 
 /** 詳細の画面の data と、明細の変更、確定、取消が共有する 1 つの通知。 */
-export function useOrderDetail(orderId: string) {
+// oxlint-disable-next-line typescript/explicit-function-return-type -- TanStack Form の form は 12 個の型引数を持ち、書き下せない。
+export const useOrderDetail = (orderId: string) => {
   const { t } = useTranslation();
   const { data: order } = useSuspenseQuery(getFindOrderByIdSuspenseQueryOptions(orderId));
   const { data: products } = useSuspenseQuery(getListProductsSuspenseQueryOptions());
@@ -28,4 +29,4 @@ export function useOrderDetail(orderId: string) {
     // lockNo と orderId は契約で必須なので、下書きなら更新の操作を出す。
     editable: order.data.status === "DRAFT",
   };
-}
+};

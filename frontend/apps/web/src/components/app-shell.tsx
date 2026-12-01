@@ -2,44 +2,44 @@ import { maskedCsrfToken } from "@frontend/api/csrf";
 import { Button } from "@frontend/ui/button";
 import { Outlet } from "@tanstack/react-router";
 import { useRef } from "react";
-import type { SubmitEvent } from "react";
+import type { SubmitEvent, ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 import { resetTelemetrySession } from "@/lib/telemetry";
 
-async function submitAfterSessionReset(form: HTMLFormElement): Promise<void> {
+const submitAfterSessionReset = async (form: HTMLFormElement): Promise<void> => {
   try {
     await resetTelemetrySession();
   } catch {
     // テレメトリの失敗で logout を止めない。
   }
   HTMLFormElement.prototype.submit.call(form);
-}
+};
 
-export function AppShell() {
+export const AppShell = (): ReactElement => {
   const { t } = useTranslation();
   const logoutStarted = useRef(false);
   // bfcache から戻った画面は ref が true のままなので、ボタンが効かなくなる。
   // React Compiler が関数を安定させるので、listener は form の表示から破棄まで一度だけ付く。
-  function reopen(event: PageTransitionEvent): void {
+  const reopen = (event: PageTransitionEvent): void => {
     if (event.persisted) {
       logoutStarted.current = false;
     }
-  }
-  function watchPageShow(): () => void {
+  };
+  const watchPageShow = (): (() => void) => {
     globalThis.addEventListener("pageshow", reopen);
     return () => {
       globalThis.removeEventListener("pageshow", reopen);
     };
-  }
-  function submitLogout(event: SubmitEvent<HTMLFormElement>): void {
+  };
+  const submitLogout = (event: SubmitEvent<HTMLFormElement>): void => {
     event.preventDefault();
     if (logoutStarted.current) {
       return;
     }
     logoutStarted.current = true;
     void submitAfterSessionReset(event.currentTarget);
-  }
+  };
 
   return (
     <div className="min-h-svh bg-background text-foreground">
@@ -58,4 +58,4 @@ export function AppShell() {
       </main>
     </div>
   );
-}
+};

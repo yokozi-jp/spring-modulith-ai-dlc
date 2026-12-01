@@ -5,9 +5,10 @@ import {
 } from "@frontend/api/endpoints/tenancy/tenancy";
 import { Button } from "@frontend/ui/button";
 import { useSuspenseQuery } from "@tanstack/react-query";
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
-export function TenantsPage() {
+export const TenantsPage = (): ReactElement => {
   const { t } = useTranslation();
   const { data } = useSuspenseQuery(getListMembershipsSuspenseQueryOptions());
   const { items } = data.data;
@@ -67,4 +68,4 @@ export function TenantsPage() {
       <output className="block">{failure}</output>
     </section>
   );
-}
+};

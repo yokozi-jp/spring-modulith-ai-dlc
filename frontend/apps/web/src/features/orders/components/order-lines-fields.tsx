@@ -1,5 +1,6 @@
 import type { ProductSummaryResponse } from "@frontend/api/models";
 import { Button } from "@frontend/ui/button";
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 import { firstErrorMessage, productOptions, withFieldGroup } from "@/features/orders/form";
@@ -25,18 +26,19 @@ const defaultProps: OrderLinesFieldsProps = {
   onFieldChange: () => {},
 };
 
-function invalid(text: string | undefined, id: string) {
-  return text === undefined ? {} : { "aria-invalid": true, "aria-describedby": id };
-}
+const invalid = (
+  text: string | undefined,
+  id: string,
+): { "aria-invalid"?: boolean; "aria-describedby"?: string } =>
+  text === undefined ? {} : { "aria-invalid": true, "aria-describedby": id };
 
 /** 欄の直下の誤りの文言。aria-describedby が id で指す。 */
-function errorText(text: string | undefined, id: string) {
-  return text === undefined ? undefined : (
+const errorText = (text: string | undefined, id: string): ReactElement | undefined =>
+  text === undefined ? undefined : (
     <p id={id} className="text-sm text-destructive">
       {text}
     </p>
   );
-}
 
 /** 作成と明細の変更が共有する明細の入力欄。送信時の検証とサーバーの 400 の両方を欄の直下に出す。 */
 export const OrderLinesFields = withFieldGroup({
@@ -51,9 +53,8 @@ export const OrderLinesFields = withFieldGroup({
     onFieldChange,
   }) {
     const { t } = useTranslation();
-    function message(name: string, errors: readonly unknown[]) {
-      return firstErrorMessage(errors) ?? serverErrors.fields[name];
-    }
+    const message = (name: string, errors: readonly unknown[]): string | undefined =>
+      firstErrorMessage(errors) ?? serverErrors.fields[name];
 
     return (
       <group.Field name="lines" mode="array">

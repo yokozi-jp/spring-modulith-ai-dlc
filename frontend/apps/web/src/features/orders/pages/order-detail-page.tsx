@@ -1,4 +1,5 @@
 import { getRouteApi, Link } from "@tanstack/react-router";
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ProblemNotice } from "@/components/problem-notice";
@@ -11,7 +12,7 @@ import { useOrderDetail } from "@/features/orders/hooks/use-order-detail";
 
 const routeApi = getRouteApi("/_authenticated/_tenant/orders/$orderId/");
 
-export function OrderDetailPage() {
+export const OrderDetailPage = (): ReactElement => {
   const { t } = useTranslation();
   const { orderId } = routeApi.useParams();
   const { order, products, editor, actions, notice, editable } = useOrderDetail(orderId);
@@ -44,4 +45,4 @@ export function OrderDetailPage() {
       ) : undefined}
     </section>
   );
-}
+};

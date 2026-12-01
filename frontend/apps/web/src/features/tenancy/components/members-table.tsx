@@ -1,5 +1,6 @@
 import type { TenantMemberResponse } from "@frontend/api/models";
 import { Button } from "@frontend/ui/button";
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 const roles = ["ADMIN", "MEMBER"] as const;
@@ -9,7 +10,7 @@ const roleLabels = {
   MEMBER: "tenancy.members.role.member",
 } as const satisfies Record<(typeof roles)[number], string>;
 
-export function MembersTable({
+export const MembersTable = ({
   items,
   isPending,
   onChangeRole,
@@ -19,7 +20,7 @@ export function MembersTable({
   isPending: boolean;
   onChangeRole: (userId: string, role: string) => void;
   onRemove: (userId: string) => void;
-}) {
+}): ReactElement => {
   const { t } = useTranslation();
 
   return (
@@ -76,4 +77,4 @@ export function MembersTable({
       </tbody>
     </table>
   );
-}
+};

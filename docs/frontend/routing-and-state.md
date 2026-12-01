@@ -217,7 +217,7 @@ Hookのファイル名は `use-media-query.ts` のようにHook名をkebab-case�
 
 置き場所は[目標のディレクトリ構成](architecture.md#目標のディレクトリ構成)のとおり、custom Hookがあるfeatureの `hooks/` とする。
 
-featureのcustom Hookの定義（`use` で始まる関数宣言）は、featureの `hooks/` にだけ書く。
+featureのcustom Hookの定義（`use` で始まる名前の変数に代入したアロー関数）は、featureの `hooks/` にだけ書く。
 複数のfeatureが使うHookは今は存在せず、必要になったときに置き場所を決める。
 
 Reactのstateを使わない処理は、Hookにせずfeatureのmoduleの関数にする（[feature の module](file-roles/feature-module.md)）。

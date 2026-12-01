@@ -1,7 +1,3 @@
-export function useCounter() {
-  return 1;
-}
+export const useCounter = (): number => 1;
 
-export function Counter() {
-  return useCounter();
-}
+export const Counter = (): number => useCounter();

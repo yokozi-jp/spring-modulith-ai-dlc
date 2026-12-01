@@ -14,7 +14,7 @@ import { renderRoute } from "@/testing/render-route";
 import { goodsTenant, tenantNotSelected, tradingTenant } from "@/testing/tenancy";
 
 /** 502 を返すテナントの選択を押す。PUT を受けた回数を返す関数を返す。 */
-async function selectTenantFailingWith502() {
+const selectTenantFailingWith502 = async (): Promise<() => number> => {
   let requests = 0;
   server.use(
     getListMembershipsMockHandler({ items: [tradingTenant] }),
@@ -27,7 +27,7 @@ async function selectTenantFailingWith502() {
 
   await user.click(await screen.findByRole("button", { name: "サンプル商事" }));
   return () => requests;
-}
+};
 
 describe("テナントを選ぶ画面", () => {
   it("所属するテナントの名前のボタンを出し、選ぶとそのテナントを送ってから、文書を / で読み直す", async () => {

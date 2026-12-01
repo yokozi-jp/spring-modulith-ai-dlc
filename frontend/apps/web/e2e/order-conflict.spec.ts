@@ -7,13 +7,13 @@ import type { OrderDetailPage } from "./order-detail-page";
 // 同じ注文を 2 つのタブで開き、楽観的ロックの競合と、画面が示す回復の選択肢ごとの結果を確かめる。
 // タブ A は作成の直後の版（lockNo 1）を表示したまま操作し、タブ B が先に明細を保存する。
 
-async function openTwoTabs(
+const openTwoTabs = async (
   {
     orderCreatePage,
     orderDetailPage,
   }: { orderCreatePage: OrderCreatePage; orderDetailPage: OrderDetailPage },
   product: Product,
-) {
+): Promise<{ orderId: string; other: OrderDetailPage }> => {
   const orderId = await orderCreatePage.create({
     code: uniqueCode("E2E-LOCK"),
     productName: product.productName,
@@ -24,14 +24,14 @@ async function openTwoTabs(
   await other.saveQuantity(2);
   await expect(other.linesChangedNotice).toBeVisible();
   return { orderId, other };
-}
+};
 
-async function conflictOnLines(detail: OrderDetailPage): Promise<void> {
+const conflictOnLines = async (detail: OrderDetailPage): Promise<void> => {
   await detail.saveQuantity(3);
   await expect(detail.linesConflictNotice).toBeVisible();
   await expect(detail.discardChangesButton).toBeVisible();
   await expect(detail.reapplyChangesButton).toBeVisible();
-}
+};
 
 test("明細の競合で「変更を捨てて最新を表示する」を選ぶと、ほかのタブの明細に戻り、続けて保存できる", async ({
   orderCreatePage,

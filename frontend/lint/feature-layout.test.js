@@ -47,8 +47,8 @@ const rules = [
  * @param {string[]} files features/ からの相対パス（orders/pages/orders-page.tsx など）
  * @returns {string[]}
  */
-function layoutViolations(files) {
-  return files.flatMap((file) => {
+const layoutViolations = (files) =>
+  files.flatMap((file) => {
     const [, ...inFeature] = file.split("/");
     const name = inFeature.at(-1) ?? file;
     /** @type {Entry} */
@@ -62,7 +62,6 @@ function layoutViolations(files) {
     const broken = rules.find(({ applies }) => applies(entry));
     return broken ? [`${file}: ${broken.message}`] : [];
   });
-}
 
 describe("feature のファイルの配置", () => {
   it("実際の features/ は配置の規則に従う", () => {

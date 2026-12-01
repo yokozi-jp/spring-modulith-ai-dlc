@@ -1,9 +1,16 @@
 import { loginPath } from "@frontend/api/unauthorized-redirect";
 import { buttonVariants } from "@frontend/ui/button";
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 /** アプリシェルの外で、状態の見出しと説明と、もう一度ログインするリンクを出す画面。 */
-export function StatusScreen({ heading, description }: { heading: string; description?: string }) {
+export const StatusScreen = ({
+  heading,
+  description,
+}: {
+  heading: string;
+  description?: string;
+}): ReactElement => {
   const { t } = useTranslation();
 
   return (
@@ -23,4 +30,4 @@ export function StatusScreen({ heading, description }: { heading: string; descri
       </main>
     </div>
   );
-}
+};

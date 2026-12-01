@@ -10,16 +10,16 @@ export interface ServerFieldErrors {
 export const noServerErrors: ServerFieldErrors = { fields: {}, others: [] };
 
 /** RFC 6901 の pointer を TanStack Form の field の名前へ写す。写せなければ undefined。 */
-function fieldNameOf(pointer: string): string | undefined {
+const fieldNameOf = (pointer: string): string | undefined => {
   if (pointer === "/customerOrderCode" || pointer === "/lines") {
     return pointer.slice(1);
   }
   const line = /^\/lines\/(?<index>\d+)\/(?<field>productId|quantity)$/u.exec(pointer)?.groups;
   return line === undefined ? undefined : `lines[${line.index}].${line.field}`;
-}
+};
 
 /** 入力検証の 400 なら errors を入力欄へ振り分ける。それ以外の失敗は undefined を返す。 */
-export function serverFieldErrors(error: unknown): ServerFieldErrors | undefined {
+export const serverFieldErrors = (error: unknown): ServerFieldErrors | undefined => {
   if (
     !(error instanceof ApiProblemError) ||
     error.status !== 400 ||
@@ -39,17 +39,16 @@ export function serverFieldErrors(error: unknown): ServerFieldErrors | undefined
     }
   }
   return result;
-}
+};
 
 /** 入力欄が変わったら、その欄のサーバーのエラーだけを消す。明細の追加と削除では行の位置がずれるため、明細のエラーをすべて消す。 */
-export function withoutField(errors: ServerFieldErrors, name: string): ServerFieldErrors {
-  function removed(key: string) {
-    return key === name || (name === "lines" && key.startsWith("lines"));
-  }
+export const withoutField = (errors: ServerFieldErrors, name: string): ServerFieldErrors => {
+  const removed = (key: string): boolean =>
+    key === name || (name === "lines" && key.startsWith("lines"));
   const keys = Object.keys(errors.fields);
   if (!keys.some((key) => removed(key))) {
     return errors;
   }
   const fields = Object.fromEntries(Object.entries(errors.fields).filter(([key]) => !removed(key)));
   return { fields, others: errors.others };
-}
+};

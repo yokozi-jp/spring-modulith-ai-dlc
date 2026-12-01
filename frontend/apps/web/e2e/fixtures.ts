@@ -18,14 +18,13 @@ export interface Product {
 }
 
 // 並列のテストと衝突しない客先注文番号。上限の 30 文字に収める。
-export function uniqueCode(prefix: string): string {
-  return `${prefix}-${crypto.randomUUID().slice(0, 18)}`;
-}
+export const uniqueCode = (prefix: string): string =>
+  `${prefix}-${crypto.randomUUID().slice(0, 18)}`;
 
-async function createProduct(
+const createProduct = async (
   page: Page,
   { onSale = true, unitPrice = 1200 }: { onSale?: boolean; unitPrice?: number } = {},
-): Promise<Product> {
+): Promise<Product> => {
   const productCode = `E2E-${crypto.randomUUID().replaceAll("-", "").slice(0, 16)}`;
   const productName = `E2E 商品 ${productCode}`;
   const csrf = await findCookie(page.context(), "__Host-XSRF-TOKEN");
@@ -46,7 +45,7 @@ async function createProduct(
   }
   const productId = location.slice(location.lastIndexOf("/") + 1);
   return { productId, productCode, productName, unitPrice, onSale };
-}
+};
 
 interface OrderOptions {
   status?: OrderStatusLabel;

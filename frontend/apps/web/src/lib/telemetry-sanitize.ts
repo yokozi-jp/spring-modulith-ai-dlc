@@ -14,15 +14,15 @@ interface TelemetryItemShape {
   meta: unknown;
 }
 
-function record(value: unknown): Record<string, unknown> | undefined {
+const record = (value: unknown): Record<string, unknown> | undefined => {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return undefined;
   }
   return Object.fromEntries(Object.entries(value));
-}
+};
 
 /** 同一オリジンの /assets/<名前>.js なら path だけを返す。query か fragment があれば返さない。 */
-function sameOriginAssetPath(value: string): string | undefined {
+const sameOriginAssetPath = (value: string): string | undefined => {
   try {
     const { origin } = globalThis.location;
     const url = new URL(value, origin);
@@ -38,16 +38,15 @@ function sameOriginAssetPath(value: string): string | undefined {
     // URL として読めない値は縮約する。
   }
   return undefined;
-}
+};
 
-function redactUrlTokens(value: string): string {
-  return value
+const redactUrlTokens = (value: string): string =>
+  value
     .replaceAll(absoluteUrl, "$<prefix>[redacted-url]")
     .replaceAll(relativeUrl, "$<prefix>[redacted-url]");
-}
 
 /** 同一オリジンのビルドのファイル名と行と列だけを path で残し、それ以外の URL token を縮約する。 */
-function redactText(value: string): string {
+const redactText = (value: string): string => {
   const parts: string[] = [];
   let rest = 0;
   for (const { index, groups } of value.matchAll(assetPosition)) {
@@ -60,9 +59,9 @@ function redactText(value: string): string {
   }
   parts.push(redactUrlTokens(value.slice(rest)));
   return parts.join("");
-}
+};
 
-function redactStrings(value: unknown): void {
+const redactStrings = (value: unknown): void => {
   if (typeof value !== "object" || value === null) {
     return;
   }
@@ -75,12 +74,12 @@ function redactStrings(value: unknown): void {
       Reflect.set(value, key, redactText(child));
     }
   }
-}
+};
 
-function normalizedMeta(
+const normalizedMeta = (
   metaValue: unknown,
   trustedRoutes: ReadonlySet<string>,
-): Record<string, unknown> {
+): Record<string, unknown> => {
   const meta = record(metaValue);
   const app = record(meta?.app);
   const sessionId = record(meta?.session)?.id;
@@ -101,9 +100,9 @@ function normalizedMeta(
       ? { view: { name: viewName }, page: { url: viewName } }
       : {}),
   };
-}
+};
 
-function singleCoreWebVital(values: Record<string, unknown>): [string, number] | undefined {
+const singleCoreWebVital = (values: Record<string, unknown>): [string, number] | undefined => {
   const present = coreWebVitals.filter((name) => Object.hasOwn(values, name));
   const [name] = present;
   const value: unknown = name === undefined ? undefined : values[name];
@@ -111,9 +110,9 @@ function singleCoreWebVital(values: Record<string, unknown>): [string, number] |
     return undefined;
   }
   return Number.isFinite(value) && value >= 0 ? [name, value] : undefined;
-}
+};
 
-function normalizeMeasurement(payloadValue: unknown): Record<string, unknown> | undefined {
+const normalizeMeasurement = (payloadValue: unknown): Record<string, unknown> | undefined => {
   const payload = record(payloadValue);
   const values = record(payload?.values);
   const vital = payload?.type === "web-vitals" && values ? singleCoreWebVital(values) : undefined;
@@ -122,12 +121,12 @@ function normalizeMeasurement(payloadValue: unknown): Record<string, unknown> | 
   }
   const [name, value] = vital;
   return { type: "web-vitals", timestamp: payload?.timestamp, values: { [name]: value } };
-}
+};
 
-function normalizeViewEvent(
+const normalizeViewEvent = (
   payloadValue: unknown,
   trustedRoutes: ReadonlySet<string>,
-): Record<string, unknown> | undefined {
+): Record<string, unknown> | undefined => {
   const payload = record(payloadValue);
   const attributes = record(payload?.attributes);
   const toView = attributes?.toView;
@@ -143,13 +142,13 @@ function normalizeViewEvent(
     normalizedAttributes.fromView = attributes.fromView;
   }
   return { name: "view_changed", timestamp: payload.timestamp, attributes: normalizedAttributes };
-}
+};
 
-function normalizedPayload(
+const normalizedPayload = (
   type: string,
   payload: unknown,
   trustedRoutes: ReadonlySet<string>,
-): unknown {
+): unknown => {
   if (type === "measurement") {
     return normalizeMeasurement(payload);
   }
@@ -158,12 +157,12 @@ function normalizedPayload(
   }
   redactStrings(payload);
   return payload;
-}
+};
 
-function sanitizeItem<Item extends TelemetryItemShape>(
+const sanitizeItem = <Item extends TelemetryItemShape>(
   item: Item,
   trustedRoutes: ReadonlySet<string>,
-): Item | undefined {
+): Item | undefined => {
   try {
     const copy = structuredClone(item);
     const payload = normalizedPayload(copy.type, copy.payload, trustedRoutes);
@@ -176,13 +175,12 @@ function sanitizeItem<Item extends TelemetryItemShape>(
   } catch {
     return undefined;
   }
-}
+};
 
 /** beforeSend で URL、付加情報、未検証の値を縮約する。trustedRoutes は Router が解決した route template。 */
-export function sanitizeTelemetryItem<Item extends TelemetryItemShape>(
+export const sanitizeTelemetryItem = <Item extends TelemetryItemShape>(
   item: Item,
   trustedRoutes: ReadonlySet<string>,
-): Item | null {
+): Item | null =>
   // oxlint-disable-next-line unicorn/no-null -- Faro の beforeSend の契約が null で項目を捨てる。
-  return sanitizeItem(item, trustedRoutes) ?? null;
-}
+  sanitizeItem(item, trustedRoutes) ?? null;

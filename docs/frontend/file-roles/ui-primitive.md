@@ -39,7 +39,7 @@ Base UI を import できるのは `packages/ui` の production source だけで
 
 ## 必須の記述
 
-shadcn の registry が生成した形を保つ。
+shadcn の registry が生成した形を保ち、関数宣言だけをアロー関数に書き換える。
 `button.tsx` は次の形である。
 
 - Base UI の primitive を別名で import し（`Button as ButtonPrimitive`）、それを描画する関数 component にする。
@@ -86,20 +86,18 @@ import { cva } from "class-variance-authority";
 部品の本体と export は次のとおりである。
 
 ```tsx
-function Button({
+const Button = ({
   className,
   variant = "default",
   size = "default",
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
-  return (
-    <ButtonPrimitive
-      data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
-      {...props}
-    />
-  );
-}
+}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>): ReactElement => (
+  <ButtonPrimitive
+    data-slot="button"
+    className={cn(buttonVariants({ variant, size, className }))}
+    {...props}
+  />
+);
 
 export { Button, buttonVariants };
 ```
@@ -158,7 +156,7 @@ describe("Button", () => {
 - [ ] アプリと `@frontend/api` を `package.json` に書かない。［Vitest で検査：lint/workspace-layout.test.js］
 - [ ] 相対パスで package の外を import しない。［Oxlint で検査：import/no-relative-parent-imports］
 - [ ] production source でテスト用部品を import せず、テレメトリ SDK も import しない。［Oxlint で検査：no-restricted-imports］
-- [ ] 部品を関数 component で書く。［Oxlint で検査：func-style、react/prefer-function-component］
+- [ ] 部品を関数 component で書く。［Oxlint で検査：func-style、function-style/arrow-only、react/prefer-function-component］
 - [ ] native semantics と Base UI の ARIA 属性を保つ。［自分で点検］
 - [ ] 値から Tailwind の class 名を組み立てない。［Oxlint で検査：tailwind-classes/no-dynamic-class-name（`className` の template literal だけ。`cn` の使い方は自分で点検）］
 - [ ] テストを部品と同じディレクトリに置き、server render の出力と resolve で確かめる。［自分で点検］

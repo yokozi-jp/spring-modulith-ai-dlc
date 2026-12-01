@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
+import type { ReactElement } from "react";
 
-export function RefreshButton({ label }: { label: string }) {
+export const RefreshButton = ({ label }: { label: string }): ReactElement => {
   const queryClient = useQueryClient();
 
   return (
@@ -13,4 +14,4 @@ export function RefreshButton({ label }: { label: string }) {
       {label}
     </button>
   );
-}
+};

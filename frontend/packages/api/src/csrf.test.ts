@@ -5,7 +5,7 @@ import { csrfToken, maskedCsrfToken } from "./csrf";
 const cookieValue = "0b1e5c1a-4f0e-4c55-9d8e-2f1a3b4c5d6e";
 
 // XorCsrfTokenRequestAttributeHandler と同じく、base64url を decode して前半と後半を XOR する。
-function unmask(value: string) {
+const unmask = (value: string): string => {
   const decoded = Uint8Array.from(
     atob(value.replaceAll("-", "+").replaceAll("_", "/")),
     (char) => char.codePointAt(0) ?? 0,
@@ -15,7 +15,7 @@ function unmask(value: string) {
   // oxlint-disable-next-line eslint/no-bitwise -- Spring Security のマスクは XOR で定義されている。
   const token = decoded.slice(half).map((byte, index) => byte ^ (random[index] ?? 0));
   return new TextDecoder().decode(token);
-}
+};
 
 describe("csrfToken", () => {
   it("似た名前の Cookie があっても __Host-XSRF-TOKEN の値を返す", () => {

@@ -31,7 +31,7 @@ Loading、Error、存在しない resource の表示は、画面ではなく rou
 
 ## 必須の記述
 
-- `export function <画面>Page()` の関数宣言にする。他の feature の component を内側に置くときだけ、route から `children` か slot の props で受ける（[業務機能の境界](../architecture.md#業務機能の境界)）。
+- `export const <画面>Page = (): ReactElement => { ... }` のアロー関数にする。他の feature の component を内側に置くときだけ、route から `children` か slot の props で受ける（[業務機能の境界](../architecture.md#業務機能の境界)）。
 - route の情報は、module の先頭で `const routeApi = getRouteApi("<route id>")` を作り、`routeApi.useParams()` か `routeApi.useLoaderDeps()` で読む。
 - 初期描画の data は、loader と同じ引数の `get<Operation>SuspenseQueryOptions(...)` を `useSuspenseQuery` で読む。
   loader と画面が同じ引数を組むときは、引数を組む関数を [feature の module](feature-module.md) に置く（`listOrdersParams`）。
@@ -57,6 +57,7 @@ import { getListOrdersSuspenseQueryOptions } from "@frontend/api/endpoints/order
 import { buttonVariants } from "@frontend/ui/button";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 import { OrderStatusFilter } from "@/features/orders/components/order-status-filter";
@@ -65,7 +66,7 @@ import { listOrdersParams } from "@/features/orders/order-status";
 
 const routeApi = getRouteApi("/_authenticated/_tenant/orders/");
 
-export function OrdersPage() {
+export const OrdersPage = (): ReactElement => {
   const { t } = useTranslation();
   const { status } = routeApi.useLoaderDeps();
   const { data } = useSuspenseQuery(getListOrdersSuspenseQueryOptions(listOrdersParams(status)));
@@ -90,14 +91,14 @@ export function OrdersPage() {
       )}
     </section>
   );
-}
+};
 ```
 
 典型的な例は、注文の作成の `features/orders/pages/order-new-page.tsx` の component である（抜粋）。
 form の状態と送信は `useDraftOrderForm` に、入力欄は field group の component に分けている。
 
 ```tsx
-export function OrderNewPage() {
+export const OrderNewPage = (): ReactElement => {
   const { t } = useTranslation();
   const idPrefix = useId();
   const { data: products } = useSuspenseQuery(getListProductsSuspenseQueryOptions());
@@ -142,7 +143,7 @@ export function OrderNewPage() {
       </form>
     </section>
   );
-}
+};
 ```
 
 ## 対応するテスト
@@ -184,7 +185,7 @@ role と label で要素を見つけ、`renderRoute` が返す `user` で操作�
 
 - [ ] `features/<feature>/pages/` に、画面を表す名詞に `-page` を付けた名前で置く。［配置の検査：frontend/lint/feature-layout.test.js］
 - [ ] ファイル名を kebab-case にする。［Oxlint で検査：unicorn/filename-case］
-- [ ] component を関数宣言で書き、一つのファイルに一つだけ書く。［Oxlint で検査：func-style、react/function-component-definition、react/no-multi-comp］
+- [ ] component をアロー関数で書き、一つのファイルに一つだけ書く。［Oxlint で検査：func-style、function-style/arrow-only、react/function-component-definition、react/no-multi-comp］
 - [ ] 画面のファイルから component 以外を export しない。［Oxlint で検査：react/only-export-components］
 - [ ] route を import せず、route の情報は `getRouteApi` で取る。Base UI、テスト用の部品、テレメトリの SDK も import しない。［Oxlint で検査：no-restricted-imports］
 - [ ] 他の feature を import しない。［Oxlint で検査：feature-boundaries/no-cross-feature-import］

@@ -1,5 +1,6 @@
 import type { MembershipResponse } from "@frontend/api/models";
 import { HttpResponse } from "msw";
+import type { JsonBodyType } from "msw";
 
 // テナントの画面のテストが共有する固定の値（生成された MSW handler に渡す）。
 export const tradingTenant: MembershipResponse = {
@@ -12,9 +13,8 @@ export const goodsTenant: MembershipResponse = {
 };
 
 /** テナントを選ぶ前に業務の API を呼んだときの、backend と同じ 403 の応答。 */
-export function tenantNotSelected() {
-  return HttpResponse.json(
+export const tenantNotSelected = (): HttpResponse<JsonBodyType> =>
+  HttpResponse.json(
     { type: "/problems/tenant-not-selected", title: "テナントが選ばれていません", status: 403 },
     { status: 403, headers: { "Content-Type": "application/problem+json" } },
   );
-}

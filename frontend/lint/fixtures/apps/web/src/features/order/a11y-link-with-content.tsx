@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
+import type { ReactElement } from "react";
 
-export function A11yLinkWithContent({ label }: { label: string }) {
-  return <Link to="/orders">{label}</Link>;
-}
+export const A11yLinkWithContent = ({ label }: { label: string }): ReactElement => (
+  <Link to="/orders">{label}</Link>
+);

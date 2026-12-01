@@ -6,12 +6,13 @@ import { readFileSync } from "node:fs";
 // oxlint-disable-next-line import/no-nodejs-modules -- Vite の proxy の hop を通すため、偽の受け口と request を node:http で作る（fetch は lint で禁止）。
 import { createServer as createHttpServer, request } from "node:http";
 // oxlint-disable-next-line import/no-nodejs-modules -- 偽の受け口が受けた header の型。
-import type { IncomingHttpHeaders } from "node:http";
+import type { IncomingHttpHeaders, Server } from "node:http";
 // oxlint-disable-next-line import/no-nodejs-modules -- listen した server のポートを型で取り出す。
 import type { AddressInfo } from "node:net";
 
 import { http, passthrough } from "msw";
 import { createServer, resolveConfig } from "vite-plus";
+import type { ViteDevServer } from "vite-plus";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { server as mswServer } from "./src/testing/msw";
@@ -20,22 +21,24 @@ const proxyPath = "^/(api|oauth2|login|logout|error|actuator|v3/api-docs|swagger
 
 const cspReportingEndpoints = 'csp-endpoint="/csp-report"';
 
-function lastDirective(contentSecurityPolicy: unknown) {
-  return String(contentSecurityPolicy).split(";").at(-1)?.trim();
-}
+const lastDirective = (contentSecurityPolicy: unknown): string | undefined =>
+  String(contentSecurityPolicy).split(";").at(-1)?.trim();
 
 const credentialHeaders = new Set(["cookie", "authorization", "proxy-authorization"]);
 
-function tcpAddressOf(address: AddressInfo | string | null | undefined) {
+const tcpAddressOf = (address: AddressInfo | string | null | undefined): AddressInfo => {
   if (address === null || address === undefined || typeof address === "string") {
     throw new TypeError("Server is not listening on a TCP port");
   }
   return address;
-}
+};
 
 // 偽の Collector。受けた request の path と header を記録して 200 を返し、Vite の転送先をこの port にする。
 // proxy の転送先は http://localhost:<port> なので、同じ名前で解決した address で待ち受ける。
-async function startCollector() {
+const startCollector = async (): Promise<{
+  collector: Server;
+  received: { path?: string; headers?: IncomingHttpHeaders };
+}> => {
   const received: { path?: string; headers?: IncomingHttpHeaders } = {};
   const collector = createHttpServer((req, res) => {
     received.path = req.url;
@@ -51,13 +54,16 @@ async function startCollector() {
   // 共有の MSW は未登録の request を失敗させるので、この hop だけは実際の通信に通す。
   mswServer.use(http.all("*", () => passthrough()));
   return { collector, received };
-}
+};
 
 // ブラウザの Reporting API と同じく、Cookie などの資格情報を付けて送る。
 // Vite は localhost で待ち受け、OS によって ::1 と 127.0.0.1 のどちらかに束ねるので、実際に束ねた address へ送る。
-function postWithCredentials({ address, port }: AddressInfo, path: string) {
+const postWithCredentials = (
+  { address, port }: AddressInfo,
+  path: string,
+): Promise<number | undefined> =>
   // oxlint-disable-next-line promise/avoid-new -- events.once は応答を any で返すので、型の付いた callback を Promise で待つ。
-  return new Promise<number | undefined>((resolve, reject) => {
+  new Promise<number | undefined>((resolve, reject) => {
     const req = request(
       {
         host: address,
@@ -79,18 +85,16 @@ function postWithCredentials({ address, port }: AddressInfo, path: string) {
     req.on("error", reject);
     req.end("[]");
   });
-}
 
-function createDevelopmentServer() {
-  return createServer({ mode: "development", server: { middlewareMode: true } });
-}
+const createDevelopmentServer = (): Promise<ViteDevServer> =>
+  createServer({ mode: "development", server: { middlewareMode: true } });
 
-function enableTelemetry() {
+const enableTelemetry = (): void => {
   vi.stubEnv("FRONTEND_OTEL_ENABLED", "true");
   vi.stubEnv("FRONTEND_OTEL_SERVICE_NAME", "demo-web");
   vi.stubEnv("OTEL_SERVICE_NAMESPACE", "demo");
   vi.stubEnv("OTEL_DEPLOYMENT_ENVIRONMENT_NAME", "test");
-}
+};
 
 // 実際に Vite の設定を読み込み開発サーバーを生成するため、所要時間は CPU の空きに比例する。
 // 開発サーバーの生成はほかのテストより重いので、vite.config.ts の testTimeout（30 秒）より長くする。

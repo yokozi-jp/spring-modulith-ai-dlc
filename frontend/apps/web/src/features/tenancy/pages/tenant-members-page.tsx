@@ -2,6 +2,7 @@ import { ApiProblemError } from "@frontend/api/api-error";
 import { getListTenantMembersSuspenseQueryOptions } from "@frontend/api/endpoints/tenancy/tenancy";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ProblemNotice } from "@/components/problem-notice";
@@ -9,7 +10,7 @@ import { MembersTable } from "@/features/tenancy/components/members-table";
 import { useMemberActions } from "@/features/tenancy/hooks/use-member-actions";
 import type { Notice } from "@/lib/notice";
 
-export function TenantMembersPage() {
+export const TenantMembersPage = (): ReactElement => {
   const { t } = useTranslation();
   const { data, error } = useSuspenseQuery(getListTenantMembersSuspenseQueryOptions());
   const [notice, setNotice] = useState<Notice | undefined>();
@@ -42,4 +43,4 @@ export function TenantMembersPage() {
       <ProblemNotice notice={notice} />
     </section>
   );
-}
+};

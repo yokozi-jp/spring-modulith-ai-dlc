@@ -4,7 +4,7 @@ import { parseReturnTo, saveReturnTo, takeReturnTo, clearReturnTo } from "./logi
 
 const origin = "http://localhost";
 
-function stubSessionStorage() {
+const stubSessionStorage = (): void => {
   const items = new Map<string, string>();
   vi.stubGlobal("sessionStorage", {
     // oxlint-disable-next-line unicorn/no-null -- Storage.getItem の仕様どおり、値がなければ null を返す。
@@ -12,19 +12,19 @@ function stubSessionStorage() {
     setItem: (key: string, value: string) => items.set(key, value),
     removeItem: (key: string) => items.delete(key),
   });
-}
+};
 
-function fail(): never {
+const fail = (): never => {
   throw new Error("storage is disabled");
-}
+};
 
-function stubThrowingSessionStorage() {
+const stubThrowingSessionStorage = (): void => {
   vi.stubGlobal("sessionStorage", { getItem: fail, setItem: fail, removeItem: fail });
-}
+};
 
-function stubLocation(pathname: string, search = "", hash = "") {
+const stubLocation = (pathname: string, search = "", hash = ""): void => {
   vi.stubGlobal("location", { origin, pathname, search, hash });
-}
+};
 
 describe("login-return-to", () => {
   beforeEach(() => {

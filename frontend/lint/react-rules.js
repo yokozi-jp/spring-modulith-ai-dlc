@@ -11,21 +11,15 @@ const effectHooks = new Set([
 const message =
   "Do not use Effects (ADR-088). Compute in render, handle in an event handler, use a ref callback, or useSyncExternalStore.";
 
-function isReactSource(node) {
-  return node?.source?.value === "react";
-}
+const isReactSource = (node) => node?.source?.value === "react";
 
-function nameOf(node) {
-  return String(node?.name ?? node?.value);
-}
+const nameOf = (node) => String(node?.name ?? node?.value);
 
 export const noEffect = {
   meta: { messages: { effect: message }, schema: [] },
   create(context) {
     const reactBindings = new Set();
-    function isReactBinding(node) {
-      return node?.type === "Identifier" && reactBindings.has(node.name);
-    }
+    const isReactBinding = (node) => node?.type === "Identifier" && reactBindings.has(node.name);
     return {
       ImportDefaultSpecifier(node) {
         if (isReactSource(node.parent)) {
@@ -65,7 +59,7 @@ export const noEffect = {
   },
 };
 
-// func-style が宣言以外の関数を禁じるため、Hook の定義は関数宣言だけを見る。
+// Hook の定義は、use で始まる名前の関数宣言と、その名前の変数に代入した arrow function と関数式を見る。
 const hookName = /^use[A-Z]/u;
 
 export const noHookDefinition = {
@@ -76,11 +70,23 @@ export const noHookDefinition = {
     schema: [],
   },
   create(context) {
+    const report = (id) => {
+      const name = id?.type === "Identifier" ? id.name : undefined;
+      if (typeof name === "string" && hookName.test(name)) {
+        context.report({ node: id, messageId: "hook" });
+      }
+    };
     return {
       FunctionDeclaration(node) {
-        const name = node.id?.name;
-        if (typeof name === "string" && hookName.test(name)) {
-          context.report({ node: node.id, messageId: "hook" });
+        report(node.id);
+      },
+      VariableDeclarator(node) {
+        let { init } = node;
+        while (init?.type === "TSAsExpression" || init?.type === "TSSatisfiesExpression") {
+          init = init.expression;
+        }
+        if (init?.type === "ArrowFunctionExpression" || init?.type === "FunctionExpression") {
+          report(node.id);
         }
       },
     };

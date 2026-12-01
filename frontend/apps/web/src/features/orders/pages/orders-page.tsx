@@ -2,6 +2,7 @@ import { getListOrdersSuspenseQueryOptions } from "@frontend/api/endpoints/order
 import { buttonVariants } from "@frontend/ui/button";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 import { OrderStatusFilter } from "@/features/orders/components/order-status-filter";
@@ -10,7 +11,7 @@ import { listOrdersParams } from "@/features/orders/order-status";
 
 const routeApi = getRouteApi("/_authenticated/_tenant/orders/");
 
-export function OrdersPage() {
+export const OrdersPage = (): ReactElement => {
   const { t } = useTranslation();
   const { status } = routeApi.useLoaderDeps();
   const { data } = useSuspenseQuery(getListOrdersSuspenseQueryOptions(listOrdersParams(status)));
@@ -35,4 +36,4 @@ export function OrdersPage() {
       )}
     </section>
   );
-}
+};

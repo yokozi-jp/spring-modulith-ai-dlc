@@ -1,11 +1,12 @@
 import type { OrderSummaryResponse } from "@frontend/api/models";
 import { Link } from "@tanstack/react-router";
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 import { orderStatusLabel } from "@/features/orders/order-status";
 
 // この画面は作成の時刻を出さない。出すときは ADR-047 に従い Temporal.Instant で読む。
-export function OrdersTable({ items }: { items: OrderSummaryResponse[] }) {
+export const OrdersTable = ({ items }: { items: OrderSummaryResponse[] }): ReactElement => {
   const { t } = useTranslation();
 
   return (
@@ -46,4 +47,4 @@ export function OrdersTable({ items }: { items: OrderSummaryResponse[] }) {
       </tbody>
     </table>
   );
-}
+};
