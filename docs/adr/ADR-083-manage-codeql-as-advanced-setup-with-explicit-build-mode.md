@@ -41,7 +41,7 @@ CodeQL を default setup から、コミット済みワークフロー `.github/
 - Java（`java-kotlin`）は `build-mode: autobuild` で解析する。
   バックエンドは jOOQ の生成コードをコミット済み（[ADR-004](ADR-004-commit-jooq-generated-code.md)）で、データベースなしで `compileJava` が通るため、autobuild が成立する。
 - `actions` と `javascript-typescript` は `build-mode: none` とする（ビルド不要の言語のため）。
-- クエリスイート、スキャンのトリガ（push と pull_request、週次 schedule）は default setup の水準を保つ。
+- クエリスイートは default setup の水準を保つ。スキャンのトリガは pull_request と週次 schedule とし、main への push では動かさない（[ADR-143](ADR-143-cut-github-actions-minutes-by-skipping-redundant-runs.md)）。
 - 他のセキュリティワークフロー（Semgrep、Trivy、zizmor）と同じ規約に合わせる。
   アクションは SHA で固定しバージョンをコメントで添える、権限はジョブ単位で最小化する、`concurrency` で多重実行を打ち切る、checkout は `persist-credentials: false` にする。
 

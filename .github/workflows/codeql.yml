@@ -4,11 +4,16 @@
 # 無効化する。両方を残すと同じ言語の解析が二重になる。
 name: CodeQL 🛡️
 
+# main への push では動かさない。PR で解析済みの内容を再解析しないためである（ADR-143）。
 on:
-  push:
-    branches: ["main"]
   pull_request:
     branches: ["**"]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - ".github/workflows/**"
+      - ".github/actions/**"
   # default setup と同じ水準で、週次でも解析する。
   schedule:
     - cron: "31 4 * * 4"

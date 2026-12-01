@@ -306,6 +306,7 @@ pre-pushの「変更」は、`origin/main`とのmerge-baseからの差分で判�
   Backend CIのtestと同じGradle cacheをread-onlyで復元する。
   必須チェックにしない（[ADR-076](../adr/ADR-076-run-mutation-tests-per-change-and-tighten-coverage-gates.md)）。
 - **`codeql.yml`**：actions、java-kotlin（autobuild）、javascript-typescriptを解析する（[ADR-083](../adr/ADR-083-manage-codeql-as-advanced-setup-with-explicit-build-mode.md)）。
+  PRでは`backend/**`、`frontend/**`、`.github/workflows/**`、`.github/actions/**`を変えたときだけ動く。mainへのpushでは動かさず、週次のscheduleで解析する（[ADR-143](../adr/ADR-143-cut-github-actions-minutes-by-skipping-redundant-runs.md)）。
   java-kotlinはBackend CIのtestと同じGradle cacheをread-onlyで復元し、Plugin Portalからのプラグイン取得で落ちないようにする。
 - **`frontend-ci.yml`**：`fe-verify`、`fe-route-tree-check`、`api-client-check`を実行する。
   `fe-verify`の`fe-check`が`lint-e2e-seed`を実行するため、`tooling/e2e-seed-lint/`の変更でも動く。
@@ -332,5 +333,7 @@ pre-pushの「変更」は、`origin/main`とのmerge-baseからの差分で判�
 - **`e2e.yml`**：`task e2e`を実行し、`test-deps-leftover-check`でcompose-testのコンテナとvolumeが残っていないことを確かめる。
   Backend CIのtestと同じGradle cacheをread-onlyで復元する。
   必須チェックにしない（[ブランチ保護](../repository/branch-protection.md)）。
+
+`e2e.yml`、`codeql.yml`、`mutation-test.yml`のPRの実行は、Draftと`release-please--`で始まるブランチのPRでは動かず、Ready for reviewにした時点で動く（[ADR-143](../adr/ADR-143-cut-github-actions-minutes-by-skipping-redundant-runs.md)）。
 
 各ワークフローの実装は[`.github/workflows/`](../../.github/workflows/)を正とする。
