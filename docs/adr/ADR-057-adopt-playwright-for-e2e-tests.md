@@ -60,6 +60,7 @@ proxy は開発サーバーの定義を preview が引き継ぐ。
 retry はローカルで 0 回、CI で 2 回とし、trace と screenshot は失敗時だけ保存し、video は保存しない。
 ローカルでは `E2E_KEEP_ENV=1` を指定して失敗したときだけ環境を残し、CI では必ず片付ける。
 E2E の CI は path filter 付きの非必須の check とする。
+PR では Draft と release-please の PR で動かさず、Ready for review にした時点で動かす（[ADR-143](ADR-143-cut-github-actions-minutes-by-skipping-redundant-runs.md)）。
 
 ## Consequences
 

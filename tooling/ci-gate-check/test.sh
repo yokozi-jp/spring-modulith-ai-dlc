@@ -79,8 +79,10 @@ cat > "$base/e2e.yml" <<'YAML'
 name: E2E
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
 jobs:
   e2e:
+    if: github.event.pull_request.draft != true && !startsWith(github.head_ref, 'release-please--')
     runs-on: ubuntu-latest
     steps:
       - run: "true"
@@ -151,6 +153,14 @@ expect "concurrency の group に stem がないと失敗" 1 "backend- で始ま
 d="$(case_dir renamed-gate)"
 sed -i 's/name: CI gate/name: Gate/' "$d/ci.yml"
 expect "gate の name が CI gate でないと失敗" 1 "name が 'CI gate' ではありません" check "$d"
+
+d="$(case_dir no-draft-guard)"
+sed -i '/^    if: /d' "$d/e2e.yml"
+expect "Draft を飛ばす workflow の job に if がないと失敗" 1 "e2e.yml の e2e の if が" check "$d"
+
+d="$(case_dir no-ready-for-review)"
+sed -i 's/, ready_for_review//' "$d/e2e.yml"
+expect "Draft を飛ばす workflow に ready_for_review がないと失敗" 1 "e2e.yml の pull_request の types に ready_for_review がありません" check "$d"
 
 d="$(case_dir no-pull-request)"
 sed -i '/^  pull_request:/d; s/^on:/on: {push: }/' "$d/ci.yml"

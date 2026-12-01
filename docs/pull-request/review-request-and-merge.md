@@ -34,7 +34,7 @@ CIの完了は、必須チェックだけに絞って待つ。
 gh pr checks <番号> --required --watch --fail-fast
 ```
 
-E2E、CodeQL、PRのmutation testは、Draftの間は動かず、Ready for reviewにした時点で動く（[ADR-143](../adr/ADR-143-cut-github-actions-minutes-by-skipping-redundant-runs.md)）。
+E2E、CodeQL、PRのmutation testはDraftの間は動かず、Ready for reviewにした時点で動く（[Lintとテストのリファレンス](../tooling/lint-and-test.md)）。
 この3つは必須でないので、Ready for reviewにした後に失敗したら、Draftに戻して直す。
 
 `--required`を付けないと、必須でないE2Eなどの完了まで待つ。

@@ -8,12 +8,11 @@ name: CodeQL 🛡️
 on:
   pull_request:
     branches: ["**"]
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - "backend/**"
-      - "frontend/**"
-      - ".github/workflows/**"
-      - ".github/actions/**"
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+    # javascript-typescript は backend と frontend の外の JS（tooling/、docker/zap/）も解析するため、許可の一覧ではなく docs だけを除く。
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
   # default setup と同じ水準で、週次でも解析する。
   schedule:
     - cron: "31 4 * * 4"
@@ -28,6 +27,8 @@ permissions:
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }}) 🛡️
+    # Draft の間と release-please の PR では動かさず、Ready for review にした時点で動かす。Draft に戻すと、実行中の run は後の push の run が取り消す（ADR-143）。
+    if: github.event.pull_request.draft != true && !startsWith(github.head_ref, 'release-please--')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

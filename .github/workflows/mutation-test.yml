@@ -20,7 +20,7 @@ on:
   # 必須チェックにしないため、PR では Backend CI の push と同じ path filter で起動を絞る（ADR-076）。
   pull_request:
     branches: ["**"]
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     paths:
       - "backend/**"
       - "openapi/**"
@@ -48,8 +48,8 @@ jobs:
   # スコアの閾値を持たず、必須チェックにもしない。テストの失敗などで PIT が完走しないときだけ失敗する（ADR-076）。
   mutation:
     name: Mutation Testing ☕
-    # Draft の間と release-please の PR では動かさず、Ready for review にした時点で動かす（ADR-143）。
-    if: github.event_name != 'pull_request' || (!github.event.pull_request.draft && !startsWith(github.head_ref, 'release-please--'))
+    # Draft の間と release-please の PR では動かさず、Ready for review にした時点で動かす。Draft に戻すと、実行中の run は後の push の run が取り消す（ADR-143）。
+    if: github.event.pull_request.draft != true && !startsWith(github.head_ref, 'release-please--')
     runs-on: ubuntu-latest
     # PR は差分のクラスとそのパッケージのテストに絞るため 60 分、全体を変異させる main と手動実行は 180 分を上限にする。
     timeout-minutes: ${{ github.event_name == 'pull_request' && 60 || 180 }}
