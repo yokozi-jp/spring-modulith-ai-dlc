@@ -329,12 +329,14 @@ components -> @frontend/ui
 送信の `api-fetch` と、`endpoints`、`models`、`zod` は参照せず、データの取得はrouteとfeatureが行う。
 `lib` も同じ入口だけを参照できる。
 
-アプリ内の共有層は、上から `components`、`api`（`apps/web/src/api`）、`i18n`、`lib` の順に並び、上の層だけが下の層を参照できる。
+アプリ内の共有層は、次の3段に分かれる。
+同じ段の層どうしと、上の段の層は参照しない。
 
-- `components` は `api` を参照しない。
-- `api` は `components` を参照しない。
-- `i18n` は `components` と `api` を参照しない。
-- `lib` は `components`、`api`、`i18n` を参照しない。`lib` は最下層である。
+``` text
+components、api（apps/web/src/api）  ← 互いに参照しない
+i18n
+lib                                  ← 最下層
+```
 
 `@frontend/ui` からアプリのコードを参照しない。
 
@@ -346,7 +348,7 @@ feature間のimportと循環依存を作らない。
 循環は `import/no-cycle` が検査し、型だけのimportも数える。
 
 これらの向きは[境界の検査](#境界の検査)に書いたlintが検査する。
-テストファイルも、テスト用部品（`msw`、`@/testing/**`、`@testing-library/**`）を除いて、同じ向きの制限を受ける。
+テストファイルも、テスト用部品（[一覧](lint-config.md#ファイルの範囲ごとの制限)）を除いて、同じ向きの制限を受ける。
 
 ## テストの置き場所
 

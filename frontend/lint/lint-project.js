@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** @typedef {{ filename: string, code: string, message: string }} Diagnostic */
+/** @typedef {{ filename: string, code: string, message: string, help?: string }} Diagnostic */
 
 const frontendRoot = fileURLToPath(new URL("..", import.meta.url));
 

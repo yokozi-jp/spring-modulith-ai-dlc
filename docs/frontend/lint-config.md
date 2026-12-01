@@ -78,33 +78,30 @@ packageの`vite.config.ts`に`lint`か`fmt`があると、`vp lint`をpackageで
 そのため禁止の一覧をルートの`vite.config.ts`の定数に分け、overrideごとに組み合わせている。
 同じファイルに複数のoverrideが一致すると、後のoverrideのoptionだけが効くので、overrideの並び順を変えるときは組み合わせ結果を確かめる。
 
-| 対象のファイル                                                    | `no-restricted-imports`                                                                    | `no-restricted-globals`と`no-restricted-properties` |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------- |
-| すべて（top-level）                                               | Base UI、テスト用部品、テレメトリSDK                                                       | HTML sink、network                                  |
-| `apps/web/src/api/**`                                             | api、Base UI、テスト用部品、テレメトリSDK                                                  | top-levelを引き継ぐ                                 |
-| `apps/web/src/i18n/**`                                            | i18n、Base UI、テスト用部品、テレメトリSDK                                                 | top-levelを引き継ぐ                                 |
-| `apps/web/src/components/**`                                      | component、`@frontend/api`の入口、Base UI、テスト用部品、テレメトリSDK                     | top-levelを引き継ぐ                                 |
-| `apps/web/src/lib/**`                                             | lib、`@frontend/api`の入口、Base UI、テスト用部品、テレメトリSDK                           | top-levelを引き継ぐ                                 |
-| `apps/web/src/lib/telemetry.ts`                                   | lib、`@frontend/api`の入口、Base UI、テスト用部品                                          | top-levelを引き継ぐ                                 |
-| `apps/web/src/features/**`                                        | feature、Base UI、テスト用部品、テレメトリSDK                                              | top-levelを引き継ぐ                                 |
-| `apps/web/src/features/*/hooks/**`                                | feature、画面とcomponent、Base UI、テスト用部品、テレメトリSDK                             | top-levelを引き継ぐ                                 |
-| `apps/web/src/features/*/*.ts`                                    | feature、React、React package、画面、component、hook、Base UI、テスト用部品、テレメトリSDK | top-levelを引き継ぐ                                 |
-| `apps/web/src/features/*/{form,queries}.ts`                       | feature、React、画面、component、hook、Base UI、テスト用部品、テレメトリSDK                | top-levelを引き継ぐ                                 |
-| `packages/ui/**`                                                  | テスト用部品、テレメトリSDK                                                                | top-levelを引き継ぐ                                 |
-| `packages/api/**`                                                 | Base UI、テスト用部品、テレメトリSDK                                                       | HTML sinkだけ                                       |
-| テストファイルと`src/testing/**`                                  | Base UI、テレメトリSDK                                                                     | top-levelを引き継ぐ                                 |
-| `apps/web/src/{api,i18n,components,lib,features}`のテストファイル | 上の各領域の層の制限（テスト用部品を除く）、Base UI、テレメトリSDK                         | top-levelを引き継ぐ                                 |
+| 対象のファイル                              | `no-restricted-imports`                                                                    | `no-restricted-globals`と`no-restricted-properties` |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| すべて（top-level）                         | Base UI、テスト用部品、テレメトリSDK                                                       | HTML sink、network                                  |
+| `apps/web/src/api/**`                       | api、Base UI、テスト用部品、テレメトリSDK                                                  | top-levelを引き継ぐ                                 |
+| `apps/web/src/i18n/**`                      | i18n、Base UI、テスト用部品、テレメトリSDK                                                 | top-levelを引き継ぐ                                 |
+| `apps/web/src/components/**`                | component、入口以外の`@frontend/api`、Base UI、テスト用部品、テレメトリSDK                 | top-levelを引き継ぐ                                 |
+| `apps/web/src/lib/**`                       | lib、入口以外の`@frontend/api`、Base UI、テスト用部品、テレメトリSDK                       | top-levelを引き継ぐ                                 |
+| `apps/web/src/lib/telemetry.ts`             | lib、入口以外の`@frontend/api`、Base UI、テスト用部品                                      | top-levelを引き継ぐ                                 |
+| `apps/web/src/features/**`                  | feature、Base UI、テスト用部品、テレメトリSDK                                              | top-levelを引き継ぐ                                 |
+| `apps/web/src/features/*/hooks/**`          | feature、画面とcomponent、Base UI、テスト用部品、テレメトリSDK                             | top-levelを引き継ぐ                                 |
+| `apps/web/src/features/*/*.ts`              | feature、React、React package、画面、component、hook、Base UI、テスト用部品、テレメトリSDK | top-levelを引き継ぐ                                 |
+| `apps/web/src/features/*/{form,queries}.ts` | feature、React、画面、component、hook、Base UI、テスト用部品、テレメトリSDK                | top-levelを引き継ぐ                                 |
+| `packages/ui/**`                            | テスト用部品、テレメトリSDK                                                                | top-levelを引き継ぐ                                 |
+| `packages/api/**`                           | Base UI、テスト用部品、テレメトリSDK                                                       | HTML sinkだけ                                       |
+| テストファイルと`src/testing/**`            | Base UI、テレメトリSDK                                                                     | top-levelを引き継ぐ                                 |
+| 各領域のテストファイル                      | 上の各領域の層の制限（テスト用部品を除く）、Base UI、テレメトリSDK                         | top-levelを引き継ぐ                                 |
 
 各禁止の中身は次のとおりである。
 
 - **共有層**：`@/features/**`、`@/routes/**`、`@/routeTree.gen`。
-- **`@frontend/api`の入口**：`@frontend/api/api-fetch`、`@frontend/api/endpoints/**`、`@frontend/api/models`、`@frontend/api/zod/**`。
-  `components`と`lib`が使える`@frontend/api`の入口は`api-error`、`csrf`、`unauthorized-redirect`だけである。
-- **component**：共有層の禁止に加えて`@/api/**`。
-- **api**：共有層の禁止に加えて`@/components/**`。
-- **i18n**：共有層の禁止に加えて`@/components/**`と`@/api/**`。
-- **lib**：共有層の禁止に加えて`@/components/**`、`@/api/**`、`@/i18n`、`@/i18n/**`。
-  `lib`は依存の最下層であり、UIも、アプリの`api`と`i18n`も参照しない。
+- **入口以外の`@frontend/api`**：`@frontend/api/**`のうち、`api-error`、`csrf`、`unauthorized-redirect`以外。
+  `components`と`lib`が使える入口は、この3つだけである。
+- **component、api、i18n、lib**：共有層の禁止に加えて、同じ段と上の段の層を`@/<層>`と`@/<層>/**`の両方で禁止する。
+  段の定義は[フロントエンドアーキテクチャ](architecture.md#依存方向)にあり、`vite.config.ts`の`appLayerTiers`が持つ。
 - **feature**：`@/routes/**`、`@/routeTree.gen`。
   routeの情報は`getRouteApi`で取る。
 - **画面とcomponent（hook用）**：`@/features/*/pages/**`、`@/features/*/components/**`、`./pages/**`、`./components/**`、`@/components/**`。
@@ -131,7 +128,6 @@ packageの`vite.config.ts`に`lint`か`fmt`があると、`vp lint`をpackageで
 `apps/web/src/{api,i18n,components,lib,features}`のテストは、領域ごとの層の制限を受ける。
 `features`のテストは、featureがrouteを参照する制限だけを受ける。
 `packages/ui`のテストファイルもこのoverrideに当たるため、Base UIのimportは禁止のままである。
-テストにも層の制限が要るようになったら、dependency-cruiserへ移る。
 
 `apps/web/e2e/**`では、Playwright TestのAPIにvitest pluginの規則が当たるため、`vitest/consistent-test-filename`と`vitest/prefer-importing-vitest-globals`を外す。
 

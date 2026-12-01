@@ -36,6 +36,7 @@ Lint は `vp check` へ集約し、型認識 Lint と型検査、React、Tailwin
 event handler から `navigate()` や `invalidateQueries()` を呼ぶ書き方は、`void`、async handler、`.catch` を含めて 7 通りすべてが違反になった。
 `undefined` の判定は、`x !== undefined` も `typeof x !== "undefined"` も違反になり、型名と比べる形しか通らなかった。
 また、共有層、route、Base UI、`fetch`、テスト用部品の import を制限する規則がなく、`no-restricted-imports` は有効でも禁止の一覧が空だった。
+後に、`lib`、`i18n`、`api`、`components` の間の向きと、型だけの循環と、テストファイルの層の制限が検査されていないことが分かった。既存のコードを真似る書き方が増える前に、これらも lint で止める。
 
 ## Decision
 
@@ -121,7 +122,7 @@ feature 間の import は、動的な規則が要るため jsPlugin の `feature
 - アロー関数にそろえると、`const` への代入が定義の前の呼び出しを許さず、補助の関数を使う側より前に書く必要がある。
 - 型引数が多く書き下せない戻り値（TanStack Form、zod、TanStack Router）には、理由付きの行単位の抑制が残る。
 - アロー関数への統一に、Oxlint の組み込み規則だけでは足りず、ローカルの規則（`function-style/arrow-only`）を保つ必要がある。
-- テストファイルの override は層の import 制限も外すため、テストにも層の制限が要るようになったら dependency-cruiser への移行を判断する必要がある。
+- テストファイルの override は option を置き換えるため、領域ごとの層の制限を、後ろの override で組み直して戻している。領域を足すときは、この組み直しにも足す。
 
 ### Neutral
 
