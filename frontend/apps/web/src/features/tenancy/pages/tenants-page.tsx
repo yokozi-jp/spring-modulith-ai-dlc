@@ -1,15 +1,14 @@
 import { ApiProblemError } from "@frontend/api/api-error";
 import {
-  getListMembershipsSuspenseQueryOptions,
+  useListMembershipsSuspense,
   useSelectTenant,
 } from "@frontend/api/endpoints/tenancy/tenancy";
 import { Button } from "@frontend/ui/button";
-import { useSuspenseQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
 export function TenantsPage() {
   const { t } = useTranslation();
-  const { data } = useSuspenseQuery(getListMembershipsSuspenseQueryOptions());
+  const { data } = useListMembershipsSuspense();
   const { items } = data.data;
   // テナントの選択は Idempotency-Key を送らない操作なので、自動で再試行しない（ADR-126）。
   const selectTenant = useSelectTenant({ mutation: { retry: false } });
@@ -35,7 +34,7 @@ export function TenantsPage() {
   return (
     <section className="flex flex-col gap-6 px-6 py-16 sm:px-10" aria-labelledby="tenants-heading">
       <title>{t("tenancy.chooseHeading")}</title>
-      <div className="space-y-2">
+      <div className="flex flex-col gap-2">
         <h1 id="tenants-heading" className="text-2xl font-semibold">
           {t("tenancy.chooseHeading")}
         </h1>

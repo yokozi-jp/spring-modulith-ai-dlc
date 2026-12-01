@@ -1,6 +1,8 @@
 import { isTenantNotSelected } from "@frontend/api/api-error";
-import { getFindCurrentTenantSuspenseQueryOptions } from "@frontend/api/endpoints/tenancy/tenancy";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import {
+  getFindCurrentTenantSuspenseQueryOptions,
+  useFindCurrentTenantSuspense,
+} from "@frontend/api/endpoints/tenancy/tenancy";
 import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
@@ -8,7 +10,7 @@ import { preloadQuery } from "@/api/preload-query";
 
 function TenantLayout() {
   const { t } = useTranslation();
-  const { data } = useSuspenseQuery(getFindCurrentTenantSuspenseQueryOptions());
+  const { data } = useFindCurrentTenantSuspense();
 
   return (
     <>

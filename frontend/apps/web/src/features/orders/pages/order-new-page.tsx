@@ -1,6 +1,5 @@
-import { getListProductsSuspenseQueryOptions } from "@frontend/api/endpoints/product/product";
+import { useListProductsSuspense } from "@frontend/api/endpoints/product/product";
 import { Button } from "@frontend/ui/button";
-import { useSuspenseQuery } from "@tanstack/react-query";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -12,7 +11,7 @@ import { useDraftOrderForm } from "@/features/orders/hooks/use-draft-order-form"
 export function OrderNewPage() {
   const { t } = useTranslation();
   const idPrefix = useId();
-  const { data: products } = useSuspenseQuery(getListProductsSuspenseQueryOptions());
+  const { data: products } = useListProductsSuspense();
   const { form, notice, serverErrors, handleFieldChange } = useDraftOrderForm();
 
   return (
