@@ -28,6 +28,19 @@ const codesIn = (file, directory = appDirectory) =>
 const countIn = (file, code, directory = appDirectory) =>
   codesIn(file, directory).filter((found) => found === code).length;
 
+/**
+ * @param {string} file package の src からの相対パス
+ * @returns {(string | undefined)[]} no-restricted-imports の報告の help。patterns の message が入る
+ */
+const messagesIn = (file) =>
+  diagnostics
+    .filter(
+      (diagnostic) =>
+        diagnostic.filename === `${appDirectory}/src/${file}` &&
+        diagnostic.code === "eslint(no-restricted-imports)",
+    )
+    .map((diagnostic) => diagnostic.help);
+
 /** @param {string} file */
 const canonicalMessagesOf = (file) =>
   diagnostics
@@ -117,13 +130,75 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
 
     it("components から api-fetch と生成 API の endpoints、models、zod の import を禁止し、api-error、csrf、unauthorized-redirect を許可する", () => {
       expect(countIn("components/generated-api-import.ts", "eslint(no-restricted-imports)")).toBe(
-        4,
+        6,
       );
       expect(codesIn("components/api-entry-import.ts")).toStrictEqual([]);
     });
 
     it("lib から components の import を禁止する", () => {
       expect(countIn("lib/component-import.ts", "eslint(no-restricted-imports)")).toBe(1);
+    });
+
+    describe("向きと循環", () => {
+      // 領域は上から、components と api の段、i18n の段、lib の段に分かれ、同じ段と上の段を参照しない。
+      describe("共有層の向き", () => {
+        it.each([
+          ["lib/api-import.ts", "lib must not depend on components, api, i18n, features, routes."],
+          ["lib/i18n-import.ts", "lib must not depend on components, api, i18n, features, routes."],
+          ["i18n/api-import.ts", "i18n must not depend on components, api, features, routes."],
+          [
+            "i18n/component-import.ts",
+            "i18n must not depend on components, api, features, routes.",
+          ],
+          ["api/component-import.ts", "api must not depend on components, features, routes."],
+          ["components/api-import.ts", "components must not depend on api, features, routes."],
+        ])("%s の import を禁止する", (file, message) => {
+          expect(messagesIn(file)).toStrictEqual([message]);
+        });
+      });
+
+      describe("テストの層の向き", () => {
+        it.each([
+          [
+            "lib/layer-import.test.ts",
+            "lib must not depend on components, api, i18n, features, routes.",
+          ],
+          [
+            "i18n/layer-import.test.ts",
+            "i18n must not depend on components, api, features, routes.",
+          ],
+          ["api/layer-import.test.ts", "api must not depend on components, features, routes."],
+          [
+            "components/layer-import.test.ts",
+            "components must not depend on api, features, routes.",
+          ],
+          ["features/order/route-import.test.ts", "Use getRouteApi instead of importing a route."],
+        ])("%s の層の import を禁止する", (file, message) => {
+          expect(messagesIn(file)).toStrictEqual([message]);
+        });
+
+        it.each(["lib", "i18n", "api", "components", "features/order"])(
+          "%s のテストから msw と testing の import を許可する",
+          (directory) => {
+            expect(messagesIn(`${directory}/testing-import.test.ts`)).toStrictEqual([]);
+          },
+        );
+      });
+
+      it("lib から、api-error、csrf、unauthorized-redirect 以外の @frontend/api の import を禁止する", () => {
+        expect(countIn("lib/frontend-api-import.ts", "eslint(no-restricted-imports)")).toBe(6);
+      });
+
+      it("lib から api-error、csrf、unauthorized-redirect の import を許可する", () => {
+        expect(countIn("lib/api-entry-import.ts", "eslint(no-restricted-imports)")).toBe(0);
+      });
+
+      it.each(["lib/cycle-a.ts", "lib/cycle-b.ts", "lib/type-cycle-a.ts", "lib/type-cycle-b.ts"])(
+        "%s の値の循環と型だけの循環を禁止する",
+        (file) => {
+          expect(countIn(file, "import(no-cycle)")).toBe(1);
+        },
+      );
     });
 
     it("共有コードから API client の import を許可する", () => {
@@ -442,7 +517,8 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
     });
 
     it("production source から msw と msw/node を含むテスト用部品の import を禁止する", () => {
-      expect(countIn("components/msw-import.ts", "eslint(no-restricted-imports)")).toBe(5);
+      // @frontend/api/mocks は、テスト用部品の制限と @frontend/api の入口の制限の両方が報告する。
+      expect(countIn("components/msw-import.ts", "eslint(no-restricted-imports)")).toBe(6);
     });
 
     it("src/testing とテストファイルではテスト用部品を許可する", () => {

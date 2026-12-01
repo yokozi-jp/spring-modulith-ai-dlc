@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 import { loadConfigFromFile } from "vite-plus";
 import { describe, expect, it } from "vite-plus/test";
 
+import { lintProcessTimeoutMs } from "./timeouts.js";
+
 const frontendRoot = fileURLToPath(new URL("..", import.meta.url));
 
 /** @param {string} parent frontend/ からの相対パス */
@@ -68,7 +70,7 @@ const resolutionOf = (from, to) => {
   const { error, stdout } = spawnSync(
     process.execPath,
     ["-e", resolveScript, path.join(frontendRoot, from, "package.json"), entryOf(to)],
-    { encoding: "utf8", env: { ...process.env, NODE_PATH: "" }, timeout: 60_000 },
+    { encoding: "utf8", env: { ...process.env, NODE_PATH: "" }, timeout: lintProcessTimeoutMs },
   );
   if (error) {
     throw error;

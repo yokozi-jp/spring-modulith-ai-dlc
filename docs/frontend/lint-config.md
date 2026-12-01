@@ -39,6 +39,7 @@ packageの`vite.config.ts`に`lint`か`fmt`があると、`vp lint`をpackageで
 - **関数の書き方**：`func-style`を`"expression"`にし、`react/function-component-definition`をアロー関数にし、`typescript/explicit-function-return-type`を`allowExpressions: true`で有効にする（後述）。
 - **短い識別子**：`id-length`で`t`だけを例外にする。
 - **ビルド時の定数**：`no-underscore-dangle`で`__TELEMETRY_ENABLED__`と`__TELEMETRY_APP__`だけを許可する。
+- **循環依存**：`import/no-cycle`を`ignoreTypes: false`にし、型だけのimportも循環に数える。
 - **型のimport**：`no-duplicate-imports`を`allowSeparateTypeImports: true`にする。
 - **Vitestの書き方**：`vitest/no-conditional-in-test`、`vitest/no-hooks`、`vitest/no-importing-vitest-globals`、`vitest/prefer-called-times`、`vitest/prefer-describe-function-title`、`vitest/prefer-expect-assertions`、`vitest/prefer-lowercase-title`、`vitest/prefer-strict-boolean-matchers`、`vitest/prefer-to-be-truthy`、`vitest/require-hook`、`vitest/require-test-timeout`をoffにする。
 - **module mock**：`vitest/no-restricted-vi-methods`に`mock`と`doMock`を指定し、`vi.mock`と`vi.doMock`を禁止する。
@@ -83,22 +84,23 @@ packageの`vite.config.ts`に`lint`か`fmt`があると、`vp lint`をpackageで
 そのため禁止の一覧をルートの`vite.config.ts`の定数に分け、overrideごとに組み合わせている。
 同じファイルに複数のoverrideが一致すると、後のoverrideのoptionだけが効くので、overrideの並び順を変えるときは組み合わせ結果を確かめる。
 
-| 対象のファイル                     | `no-restricted-imports`                                                                                      | `no-restricted-globals`と`no-restricted-properties` |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
-| すべて（top-level）                | Base UI、テスト用部品、テレメトリSDK                                                                         | HTML sink、network                                  |
-| `apps/web/src/**`                  | データの読み書き、Base UI、テスト用部品、テレメトリSDK                                                       | HTML sink、network、cacheの書き換え                 |
-| `apps/web/src/api/**`              | 共有層、Base UI、テスト用部品、テレメトリSDK                                                                 | HTML sink、network                                  |
-| `apps/web/src/i18n/**`             | 共有層、データの読み書き、Base UI、テスト用部品、テレメトリSDK                                               | `apps/web/src/**`を引き継ぐ                         |
-| `apps/web/src/components/**`       | 共有層、component、取得とmutationのHook、Base UI、テスト用部品、テレメトリSDK                                | `apps/web/src/**`を引き継ぐ                         |
-| `apps/web/src/lib/**`              | lib、データの読み書き、Base UI、テスト用部品、テレメトリSDK                                                  | `apps/web/src/**`を引き継ぐ                         |
-| `apps/web/src/lib/telemetry.ts`    | lib、データの読み書き、Base UI、テスト用部品                                                                 | `apps/web/src/**`を引き継ぐ                         |
-| `apps/web/src/features/**`         | feature、データの読み書き、Base UI、テスト用部品、テレメトリSDK                                              | `apps/web/src/**`を引き継ぐ                         |
-| `apps/web/src/features/*/hooks/**` | feature、データの読み書き、画面とcomponent、Base UI、テスト用部品、テレメトリSDK                             | `apps/web/src/**`を引き継ぐ                         |
-| `apps/web/src/features/*/*.ts`     | feature、データの読み書き、React、React package、画面、component、hook、Base UI、テスト用部品、テレメトリSDK | `apps/web/src/**`を引き継ぐ                         |
-| `apps/web/src/features/*/form.ts`  | feature、データの読み書き、React、画面、component、hook、Base UI、テスト用部品、テレメトリSDK                | `apps/web/src/**`を引き継ぐ                         |
-| `packages/ui/**`                   | テスト用部品、テレメトリSDK                                                                                  | top-levelを引き継ぐ                                 |
-| `packages/api/**`                  | Base UI、テスト用部品、テレメトリSDK                                                                         | HTML sinkだけ                                       |
-| テストファイルと`src/testing/**`   | Base UI、テレメトリSDK                                                                                       | 置き場所の行を引き継ぐ                              |
+| 対象のファイル                     | `no-restricted-imports`                                                                                                  | `no-restricted-globals`と`no-restricted-properties` |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| すべて（top-level）                | Base UI、テスト用部品、テレメトリSDK                                                                                     | HTML sink、network                                  |
+| `apps/web/src/**`                  | データの読み書き、Base UI、テスト用部品、テレメトリSDK                                                                   | HTML sink、network、cacheの書き換え                 |
+| `apps/web/src/api/**`              | api、Base UI、テスト用部品、テレメトリSDK                                                                                | HTML sink、network                                  |
+| `apps/web/src/i18n/**`             | i18n、データの読み書き、Base UI、テスト用部品、テレメトリSDK                                                             | `apps/web/src/**`を引き継ぐ                         |
+| `apps/web/src/components/**`       | component、入口以外の`@frontend/api`、取得とmutationのHook、Base UI、テスト用部品、テレメトリSDK                         | `apps/web/src/**`を引き継ぐ                         |
+| `apps/web/src/lib/**`              | lib、入口以外の`@frontend/api`、取得とmutationのHook、Base UI、テスト用部品、テレメトリSDK                               | `apps/web/src/**`を引き継ぐ                         |
+| `apps/web/src/lib/telemetry.ts`    | lib、入口以外の`@frontend/api`、取得とmutationのHook、Base UI、テスト用部品                                              | `apps/web/src/**`を引き継ぐ                         |
+| `apps/web/src/features/**`         | feature、データの読み書き、Base UI、テスト用部品、テレメトリSDK                                                          | `apps/web/src/**`を引き継ぐ                         |
+| `apps/web/src/features/*/hooks/**` | feature、データの読み書き、画面とcomponent、Base UI、テスト用部品、テレメトリSDK                                         | `apps/web/src/**`を引き継ぐ                         |
+| `apps/web/src/features/*/*.ts`     | feature、データの読み書き、React、React package、画面、component、hook、Base UI、テスト用部品、テレメトリSDK             | `apps/web/src/**`を引き継ぐ                         |
+| `apps/web/src/features/*/form.ts`  | feature、データの読み書き、React、画面、component、hook、Base UI、テスト用部品、テレメトリSDK                            | `apps/web/src/**`を引き継ぐ                         |
+| `packages/ui/**`                   | テスト用部品、テレメトリSDK                                                                                              | top-levelを引き継ぐ                                 |
+| `packages/api/**`                  | Base UI、テスト用部品、テレメトリSDK                                                                                     | HTML sinkだけ                                       |
+| テストファイルと`src/testing/**`   | Base UI、テレメトリSDK                                                                                                   | 置き場所の行を引き継ぐ                              |
+| 各領域のテストファイル             | 上の各領域の行のうち層（component、api、i18n、lib、feature）と入口以外の`@frontend/api`の制限、Base UI、テレメトリSDK    | 置き場所の行を引き継ぐ                              |
 
 `apps/web/src/**`の`no-restricted-imports`は、後の層ごとのoverrideが置き換えるので、そのまま効くのは`routes/**`と`src`の直下のファイル（`main.tsx`、`router-defaults.ts`）である。
 `no-restricted-properties`のcacheの書き換えは、`src/api/**`の行だけが外す。
@@ -106,15 +108,15 @@ packageの`vite.config.ts`に`lint`か`fmt`があると、`vp lint`をpackageで
 各禁止の中身は次のとおりである。
 
 - **共有層**：`@/features/**`、`@/routes/**`、`@/routeTree.gen`。
+- **入口以外の`@frontend/api`**：`@frontend/api/**`のうち、`api-error`、`csrf`、`unauthorized-redirect`以外。
+  `components`と`lib`が使える入口は、この3つだけである。
+- **component、api、i18n、lib**：共有層の禁止に加えて、同じ段と上の段の層を`@/<層>`と`@/<層>/**`の両方で禁止する。
+  段の定義は[フロントエンドアーキテクチャ](architecture.md#依存方向)にあり、`vite.config.ts`の`appLayerTiers`が持つ。
 - **取得とmutationのHook**：`@tanstack/react-query`の`useQuery`、`useMutation`、`useSuspenseQuery`、`useInfiniteQuery`、`useSuspenseInfiniteQuery`、`useQueries`、`useSuspenseQueries`。
-  `components`では、`@frontend/api/api-fetch`をcomponentの禁止が含むので、この禁止だけを足す。
+  `components`と`lib`では、入口以外の`@frontend/api`が`@frontend/api/api-fetch`を含むので、この禁止だけを足す。
 - **データの読み書き**：取得とmutationのHookと`@frontend/api/api-fetch`。
   dataは生成の`use<Operation>Suspense()`と`use<Operation>()`で読み書きする（[フロントエンドのルーティングと状態管理](routing-and-state.md#ルーティング)、[ADR-144](../adr/ADR-144-read-frontend-data-through-generated-hooks-and-tighten-lint.md)）。
   `useQueryClient`と`queryOptions`は禁止しない。
-- **component**：`@frontend/api/api-fetch`、`@frontend/api/endpoints/**`、`@frontend/api/models`、`@frontend/api/zod/**`。
-  `components`が使える`@frontend/api`の入口は`api-error`、`csrf`、`unauthorized-redirect`だけである。
-- **lib**：共有層の禁止に加えて`@/components/**`。
-  `lib`は依存の最下層であり、UIを参照しない。
 - **feature**：`@/routes/**`、`@/routeTree.gen`。
   routeの情報は`getRouteApi`で取る。
 - **画面とcomponent（hook用）**：`@/features/*/pages/**`、`@/features/*/components/**`、`./pages/**`、`./components/**`、`@/components/**`。
@@ -140,10 +142,12 @@ packageの`vite.config.ts`に`lint`か`fmt`があると、`vp lint`をpackageで
   `clear`は`queryClient`という名前の変数のものだけを見て、別の名前の変数と`context.queryClient.clear()`は検出しない。
   mutationの後の再取得は`src/api/query-client.ts`の`MutationCache`の`onSettled`が行う（[mutationの後のcache](routing-and-state.md#mutationの後のcache)）。
 
-テストファイルでは層のimport制限とデータの読み書きの禁止も外れる。
+テストファイルでは、テスト用部品の制限と、データの読み書きの禁止が外れる。
+`apps/web/src/{api,i18n,components,lib,features}`のテストは、領域ごとの層の制限を受ける。
+`components`と`lib`のテストは、入口以外の`@frontend/api`の制限も受ける。
+`features`のテストは、featureがrouteを参照する制限だけを受ける。
 cacheの書き換えの禁止は外れない。
 `packages/ui`のテストファイルもこのoverrideに当たるため、Base UIのimportは禁止のままである。
-テストにも層の制限が要るようになったら、dependency-cruiserへ移る。
 
 `apps/web/e2e/**`では、Playwright TestのAPIにvitest pluginの規則が当たるため、`vitest/consistent-test-filename`と`vitest/prefer-importing-vitest-globals`を外す。
 
