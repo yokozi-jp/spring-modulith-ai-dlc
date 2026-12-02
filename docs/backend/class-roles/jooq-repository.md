@@ -66,9 +66,9 @@ jOOQ の Repository は業務規則を持たない。
   取り出しのメソッドは、そこへ `where` と `orderBy` を足す。
 - `nextId()` を実装する。採番の方法は、UUID v7 を主キーにする最初のテーブルを作るときに決める（[PostgreSQLの主キー](../../database/postgresql-primary-keys.md#uuidの採番)）。
 - 列は `convertFrom` で値オブジェクトと enum に変える（`T_ORDER.ORDER_ID.convertFrom(OrderId::new)`）。
-- 集約の状態は、状態の列の値を `Kind.valueOf` で状態の種類にし、`Kind` の switch で状態の record にする（[集約](aggregate.md)）。
+- 集約の状態は、読むときに状態の列の値を `Kind.valueOf` で状態の種類にし、`Kind` の switch で状態の record にする（最小の例の `state`）。
   状態のデータの列があるときは、`row(T_ORDER.ORDER_STATUS_TYP, T_ORDER.TRACKING_NUMBER).mapping(...)` で状態の列と一緒に一つの値にする。
-  書くときは、状態の列に `state().kind().name()` を書き、状態のデータを record パターンの switch で取り出して書く。
+  書くときは、状態の列に `state().kind().name()` を書き、状態のデータを record パターンの switch で取り出して書く（最小の例の `trackingNumberValue`）。
   状態にないデータの列は空文字にする（[PostgreSQLのデータ型](../../database/postgresql-data-types.md#文字列の既定値)）。
 - 子の Entity は、`multiset` の副問い合わせで集約ルートと同じ SQL で読み、`convertFrom(lines -> lines.map(Records.mapping(OrderLine::new)))` で Entity のリストにする。
   副問い合わせには、子を識別する列の `orderBy` を付ける。
@@ -321,11 +321,24 @@ class JooqOrderRepository implements OrderRepository {
         .from(T_ORDER);
   }
 
-  // 状態と列を行き来させる trackingNumberValue と state は、集約の例の二つの switch である。
+  /** 追跡番号の列の値。出荷でない状態は空文字にする。 */
+  private static String trackingNumberValue(final OrderState state) {
+    return switch (state) {
+      case Shipped(TrackingNumber trackingNumber) -> trackingNumber.value();
+      case Placed _, Confirmed _ -> "";
+    };
+  }
+
+  /** 状態の列の種類と追跡番号の列から、注文の状態を作る。 */
+  private static OrderState state(final OrderState.Kind kind, final String trackingNumber) {
+    return switch (kind) {
+      case PLACED -> new Placed();
+      case CONFIRMED -> new Confirmed();
+      case SHIPPED -> new Shipped(new TrackingNumber(trackingNumber));
+    };
+  }
 }
 ```
-
-`trackingNumberValue` は record パターンの switch で出荷の追跡番号を取り出し、`state` は `Kind` の switch で状態の record を作る（[集約](aggregate.md)の「最小の例と典型的な例」）。
 
 典型的な例は、複数の注文を返す `findByCustomer` と、件数を返す `countUnshippedByCustomer` である（抜粋）。
 `findByCustomer` は `selectOrders` に条件と並び順を足し、明細も同じ SQL で読む。
@@ -346,9 +359,7 @@ public long countUnshippedByCustomer(final CustomerId customerId) {
       T_ORDER.CUSTOMER_ID.eq(customerId.value())
           .and(
               T_ORDER.ORDER_STATUS_TYP.in(
-                  OrderState.Kind.PLACED.name(),
-                  OrderState.Kind.CONFIRMED.name(),
-                  OrderState.Kind.PAID.name())));
+                  OrderState.Kind.PLACED.name(), OrderState.Kind.CONFIRMED.name())));
 }
 ```
 

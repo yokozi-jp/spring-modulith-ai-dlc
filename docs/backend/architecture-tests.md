@@ -16,6 +16,7 @@ ArchUnitとPMDの失敗メッセージは、理由、直し方、規約の文書
 
 ```text
 backend/src/test/java/com/example/demo/architecture/
+├── AggregateStateArchTest.java
 ├── ApiVersionArchTest.java
 ├── ApplicationModuleArchitectureTest.java
 ├── ArchitectureRuleFixtureTest.java
@@ -29,6 +30,7 @@ backend/src/test/java/com/example/demo/architecture/
 ├── IdempotencyArchTest.java
 ├── JooqCommonColumnsArchTest.java
 ├── LambdaFixtureTest.java
+├── NoNullableFieldInDomainModelTest.java
 ├── PackageByFeatureOnionArchitectureTest.java
 ├── PackageRolesArchTest.java
 ├── ProxyRulesArchTest.java
@@ -182,19 +184,30 @@ jOOQの生成物の`com.example.demo.jooq`はOPENのモジュールであり、`
 - `queryServicesImplementModuleQueries`：`*QueryService`は`application`に置いて自モジュールのルートの`*Queries`を実装し、すべてのpublicメソッドに`@Transactional(readOnly = true)`を付ける。
 - `queryResultStatusIsNotReadByOtherModules`：モジュールルートのrecordの`status()`と、名前が`Status`で終わるメソッドを、そのモジュールの外から呼ばず、メソッド参照もしない。
   ログに注文の状態を出す`payment.application.ChargeOrderCommandHandler`だけを、完全修飾型名で除く（[ADR-075](../adr/ADR-075-return-state-meaning-in-query-results.md)）。
-- `domainModelHasNoStateEnums`：`domain.model`に、名前が`Status`か`State`で終わるenumを置かない（[ADR-147](../adr/ADR-147-hold-aggregate-state-in-sealed-records.md)）。
-  入れ子のenumも対象にする。状態の種類の`Kind`、`Role`、`OrderFailure`のように、名前がどちらでも終わらないenumは対象にしない。
-  名前で判定するため、名前がどちらでも終わらないenumで状態を持っても検出しない。
-- `stateKindIsReadOnlyByRepositoriesAndQueryServices`：`infrastructure.persistence`の外の、名前が`QueryService`で終わらないクラスは、`domain.model`のsealed interfaceと、それを実装するrecordの`kind()`を呼ばず、メソッド参照もしない（ADR-147）。
-  sealedかどうかは、呼び出し先のクラスを`reflect()`で読んで判定する。
-  名前で判定するため、`kind`でない名前のメソッドで状態の種類を返すと検出しない。
-- `aggregateRestoreIsCalledOnlyByRepositories`：`infrastructure.persistence`の外のクラスは、`domain.model`の`shared.concurrency.Versioned`を実装する集約ルートのstaticの`restore`を呼ばず、メソッド参照もしない（ADR-147）。
-  ArchUnitは本番のクラスだけを解析するので、テストが`restore`で集約を作ることは対象の外である。
 - `mappingLibrariesAreNotUsed`：MapStruct、ModelMapper、Dozerのパッケージと、jOOQの`DefaultRecordMapper`、`DefaultRecordUnmapper`に依存しない。
 - `jooqReflectionMappingIsNotUsed`：名前のリフレクションで列と項目を対応づけるjOOQのメソッドを呼ばない。
   読み取りは、`into`、`intoMap`、`intoGroups`、`fetchMap`、`fetchGroups`と名前が`Into`で終わるメソッドのうち、`Class`を受け取るもの（`into(Class)`、`fetchInto(Class)`、`fetchMap(Field, Class)`など）を検出する。
   書き込みと既存のオブジェクトへの対応づけは、`Record`の`into(Object)`と`from(Object)`、`DSLContext.newRecord(Table, Object)`を検出する。
   `convertFrom`、`Records.mapping`、`into(Table)`、`fetch(RecordMapper)`と、列の型を変換する`intoArray(Field, Class)`、`intoSet(Field, Class)`、`fetch(Field, Class)`は呼んでよい。
+
+## 集約の状態
+
+`AggregateStateArchTest`は、集約の状態をsealed interfaceのrecordで持つ形（[ADR-147](../adr/ADR-147-hold-aggregate-state-in-sealed-records.md)）を検査する。
+どの規則も、機能モジュールの`domain.model`とその下のパッケージの型を対象にする。
+
+- `domainModelHasNoStateEnums`：名前が`Status`か`State`で終わるenumを置かない。
+  入れ子のenumも対象にする。状態の種類の`Kind`、`Role`、`OrderFailure`のように、名前がどちらでも終わらないenumは対象にしない。
+  名前で判定するため、名前がどちらでも終わらないenumで状態を持っても検出しない。
+- `stateKindIsCalledOnlyByRepositoriesAndQueryServices`：`infrastructure.persistence`の外の、`*QueryService`でないクラスは、sealed interfaceと、sealed interfaceを実装する型の`kind()`を呼ばず、メソッド参照もしない。
+  `*QueryService`かどうかは、最も外側のクラスの名前で判定する。`*QueryService`の入れ子のクラスと無名のクラスも呼んでよい。
+  sealedかどうかは、呼び出し先のクラスを`reflect()`で読んで判定する。
+  呼び出し元だけを見るため、QueryServiceとRepositoryの実装が`kind()`の値で分岐しても検出しない。
+  名前で判定するため、`kind`でない名前のメソッドで状態の種類を返すと検出しない。
+- `aggregateRestoreIsCalledOnlyByRepositories`：`infrastructure.persistence`の外のクラスは、`shared.concurrency.Versioned`を実装する集約ルートの`restore`を呼ばず、メソッド参照もしない。
+  ArchUnitは本番のクラスだけを解析するので、テストが`restore`で集約を作ることは対象の外である。
+- `stateRecordsDeclareNoMethods`：sealed interfaceを実装するrecordは、componentのアクセサと、コンパイラが作る`toString`、`hashCode`、`equals`のほかにメソッドを宣言しない。
+  コンストラクタは対象にしない。
+  バイトコードでは、コンパイラが作るメソッドと、手で書いた同じシグネチャのメソッドを区別できない。そのため、手で書いたアクセサ、`toString`、`equals`、`hashCode`は検出しない。
 
 ## 許可する外部ライブラリの型を足す
 
@@ -238,10 +251,11 @@ jOOQの生成物の`com.example.demo.jooq`はOPENのモジュールであり、`
 規約どおりのフィクスチャでは、`ordering`の`OrderController`が自モジュールの`OrderSummary::status`を読み、除外する`payment.application.ChargeOrderCommandHandler`が他モジュールの`OrderSummary::status`を読んでも、規則が通ることを確かめる。
 
 `domainModelHasNoStateEnums`は、違反フィクスチャの`DeliveryStatus`と、入れ子の`DeliveryStatus.LabelState`を1行ずつ検出する。
-`stateKindIsReadOnlyByRepositoriesAndQueryServices`は、違反フィクスチャの`DispatchOrderCommandHandler`が`ShipmentState`の`kind()`を、sealed interfaceの呼び出し、recordの呼び出し、メソッド参照で使うことを1行ずつ検出する。
+`stateKindIsCalledOnlyByRepositoriesAndQueryServices`は、違反フィクスチャの`DispatchOrderCommandHandler`が`ShipmentState`の`kind()`を、sealed interfaceの呼び出し、recordの呼び出し、メソッド参照で使うことを1行ずつ検出する。
 `aggregateRestoreIsCalledOnlyByRepositories`は、違反フィクスチャの`ImportOrderCommandHandler`が`Order.restore`を呼ぶことと、メソッド参照することを1行ずつ検出する。
-規約どおりのフィクスチャの`ordering`の`Order`は、状態をsealed interfaceの`OrderState`で持つ。
-`JooqOrderRepository`が`kind()`で状態を列の値にし、列の値から`Kind`のswitchで状態のrecordを作って`Order.restore`に渡し、`OrderQueryService`が`kind()`で状態の名前を返しても、3つの規則が通ることを確かめる。
+`stateRecordsDeclareNoMethods`は、違反フィクスチャの`ParcelState`のrecord`InTransit`が判定のメソッド`isTracked()`を宣言することを検出する。
+規約どおりのフィクスチャの`ordering`の`Order`は、状態をsealed interfaceの`OrderState`で持ち、取消できない状態を拒む理由を`OrderFailure.NOT_CANCELLABLE`にする。
+`JooqOrderRepository`が`kind()`で状態を列の値にし、列の値から`Kind`のswitchで状態のrecordを作って`Order.restore`に渡し、`OrderQueryService`の入れ子のクラス`OrderQueryService$Summaries`が`kind()`で状態の名前を返しても、4つの規則が通ることを確かめる。
 
 `jooqReflectionMappingIsNotUsed`は、違反フィクスチャの`ReflectiveOrderReader`で禁止するメソッドごとに一行を持ち、それぞれの呼び出しを検出することを確かめる。
 
@@ -603,6 +617,11 @@ changesetの検査は`modulith`スキーマを、スキーマ検査は`modulith`
 
 PMDはmainに`ruleset.xml`を、testに`ruleset.xml`と`test-ruleset.xml`の両方を適用し、Lombokの`@Data`と`@Setter`、手書きのLoggerフィールド、`LoggerFactory`の直接参照、`getLogger`のstatic import、`@Autowired`を付けた通常メソッド、enum、型パターン、recordパターンのswitchの`default`（`NoDefaultInPatternOrEnumSwitch`）、`domain.model`のフィールドとrecordのcomponentの`@Nullable`（`NoNullableFieldInDomainModel`）などを検査する。
 PMDの設定は[`ruleset.xml`](../../backend/config/pmd/ruleset.xml)と[`test-ruleset.xml`](../../backend/config/pmd/test-ruleset.xml)を正とする。
+
+`NoNullableFieldInDomainModel`は、パッケージ名が`.domain.model`で終わるか`.domain.model.`を含むファイルの、フィールドとrecordのcomponentの`@Nullable`を報告する（[ADR-147](../adr/ADR-147-hold-aggregate-state-in-sealed-records.md)）。
+配列は、配列そのものの`@Nullable`（`String @Nullable []`）を報告し、要素の`@Nullable`（`@Nullable String[]`）を報告しない。
+型引数（`List<@Nullable String>`）、ローカル変数、引数、戻り値の`@Nullable`も報告しない。
+
 カスタム規則の`message`は、ArchUnitのbecauseと同じ「理由。直し方：…。規約：…」の形にする。
 `ArchitectureRuleMessageTest`が、この形と「規約：」のパスの実在を確かめる。
 

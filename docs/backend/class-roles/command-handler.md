@@ -297,7 +297,7 @@ class CancelOrderCommandHandlerTest {
   受付、確定、取消のような業務の操作がコードから読めない。
 - 状態遷移の判定（`if (order.state() instanceof OrderState.Shipped)`）を CommandHandler に書く。
   集約が状態を守れず、同じ判定が CommandHandler ごとに重複する。
-- 同じ集約の状態を変えるメソッドを続けて呼ぶ（`order.markPaid(); order.ship(trackingNumber);`）。
+- 同じ集約の状態を変えるメソッドを続けて呼ぶ（`order.confirm(); order.ship(trackingNumber);`）。
   組み合わせの手順が集約の外に出て、ユースケースごとに重複する。
 - 別の CommandHandler を呼び、ユースケースを入れ子にする。
   一つのユースケースを一つのトランザクションで進めるという定義が崩れ、ユースケースが別のユースケースを呼んで連鎖する。

@@ -118,7 +118,7 @@ public final class OrderLine {
 public void changeLineQuantity(final int lineNumber, final Quantity quantity) {
   switch (state) {
     case Placed _ -> line(lineNumber).changeQuantity(quantity);
-    case Confirmed _, Paid _, Shipped _, Cancelled _ -> throw rejected(OrderFailure.NOT_EDITABLE);
+    case Confirmed _, Shipped _ -> throw rejected(OrderFailure.NOT_EDITABLE);
   }
 }
 

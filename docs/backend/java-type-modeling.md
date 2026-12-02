@@ -25,10 +25,8 @@ sealed interface ShipmentResult {
 ```
 
 集約の状態も、この形で表す。
-状態は集約ごとに一つの sealed interface と入れ子の record で持ち、データのない状態も空の record にする（`OrderState.Placed()`）。
-状態の種類は、sealed interface の中の `enum Kind` にする。
-`domain.model` のフィールドと record の component に `@Nullable` を付けず、状態によってない値は、その値を持つ状態の record にだけ置く。
-遷移と状態による判定の書き方は[集約](class-roles/aggregate.md)に、理由は [ADR-147](../adr/ADR-147-hold-aggregate-state-in-sealed-records.md) に示す。
+データのない状態も空の record にし（`OrderState.Placed()`）、`domain.model` のフィールドと record の component に `@Nullable` を付けず、状態によってない値は、その値を持つ状態の record にだけ置く。
+状態、状態の種類、遷移、判定の書き方は[集約](class-roles/aggregate.md)に、理由は [ADR-147](../adr/ADR-147-hold-aggregate-state-in-sealed-records.md) に示す。
 
 ## 取り違えを防ぐ型は Domain の中に置く
 
@@ -165,14 +163,12 @@ PMD の `NonExhaustiveSwitch` が、一部の enum 定数だけを書いた `def
 この規則は switch 対象の型が sealed かを読めないため、`Object` を型パターンで振り分ける switch の `default` も止める。
 規約の外の形なので、理由を書いて `@SuppressWarnings("PMD.NoDefaultInPatternOrEnumSwitch")` で抑える。
 sealed 型を実装した enum の修飾した定数だけで振り分ける switch の `default` は、PMD の判定にかからず止まらない。
-PMD の `NoNullableFieldInDomainModel` が、`domain.model` のフィールドと record の component の `@Nullable` を止める。
-ローカル変数、引数、戻り値、型引数の `@Nullable` は止めない。
-ArchUnit の `ClassRoleArchTest` が、集約の状態の表し方（[ADR-147](../adr/ADR-147-hold-aggregate-state-in-sealed-records.md)）のうち次を止める。
 
-- `domainModelHasNoStateEnums`：`domain.model` の、名前が `Status` か `State` で終わる enum。
-- `stateKindIsReadOnlyByRepositoriesAndQueryServices`：Repository の実装と `*QueryService` の外からの、状態の `kind()` の呼び出し。
-- `aggregateRestoreIsCalledOnlyByRepositories`：Repository の実装の外からの、集約ルートの `restore` の呼び出し。
+集約の状態の表し方（[ADR-147](../adr/ADR-147-hold-aggregate-state-in-sealed-records.md)）は、次の検査が止める。
+対象と検出しない書き方は、[バックエンドのアーキテクチャテスト](architecture-tests.md)の「集約の状態」と「PMD」に示す。
 
-どの規則も名前で判定し、対象と検出しない書き方は[バックエンドのアーキテクチャテスト](architecture-tests.md)に示す。
+- 状態の enum、`kind()` と `restore` の呼び出し元、状態の record のメソッド。［ArchUnit で検査：AggregateStateArchTest.domainModelHasNoStateEnums、stateKindIsCalledOnlyByRepositoriesAndQueryServices、aggregateRestoreIsCalledOnlyByRepositories、stateRecordsDeclareNoMethods］
+- `domain.model` のフィールドと record の component の `@Nullable`。［PMD で検査：NoNullableFieldInDomainModel］
+
 これら以外の sealed の使い方とキャストの禁止は、機械では検査していない。
 レビューで確かめる。

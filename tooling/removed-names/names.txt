@@ -33,3 +33,4 @@ SalesStatus	^docs/adr/ADR-147-
 PaymentStatus	^docs/adr/ADR-147-
 ensureDraft	^docs/adr/ADR-147-
 ensureStatus	-
+stateKindIsReadOnlyByRepositoriesAndQueryServices	-
