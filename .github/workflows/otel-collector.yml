@@ -5,6 +5,7 @@ on:
     branches: ["main"]
     paths:
       - "docker/otel-collector/**"
+      - "tooling/otel-collector-check/**"
       - "docker/compose.yml"
       - ".env.example"
       - "Taskfile.yml"
@@ -44,6 +45,7 @@ jobs:
         run: |
           bash tooling/ci-changes/changed.sh \
             'docker/otel-collector/**' \
+            'tooling/otel-collector-check/**' \
             'docker/compose.yml' \
             '.env.example' \
             'Taskfile.yml' \
@@ -69,3 +71,7 @@ jobs:
       # 禁止値を含む OTLP データを Collector に流し、出口に残らないことを確かめる。
       - name: Check Collector config
         run: task otel-collector-check
+
+      # 設定の分割が崩れたときに、上の検査が落ちることを確かめる（#182）。
+      - name: Check that the Collector check fails on broken configs
+        run: bash tooling/otel-collector-check/test.sh

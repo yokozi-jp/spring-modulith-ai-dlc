@@ -338,7 +338,7 @@ pre-pushの「変更」は、`origin/main`とのmerge-baseからの差分で判�
 - **`zizmor.yml`**：`lint-actions-security`相当を実行する。
 - **`hadolint.yml`**：`lint-docker`相当、`lint-docker-check`相当、バックエンドイメージのビルドと起動確認を実行する。
 - **`compose-config.yml`**：`lint-compose`相当を実行する。
-- **`otel-collector.yml`**：`otel-collector-check`を実行する。
+- **`otel-collector.yml`**：`otel-collector-check`を実行し、`tooling/otel-collector-check/test.sh`で、設定の分割が崩れたときに検査が落ちることを確かめる。
 - **`markdownlint.yml`**：`lint-md`相当を実行する。
 - **`okf-validate.yml`**：`okf-check`を実行する。
 - **`skills-check.yml`**：`skills-check`を実行する。
