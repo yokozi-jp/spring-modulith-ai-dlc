@@ -109,7 +109,7 @@ export const createGate = (): { promise: Promise<void>; release: () => void } =>
 export const renderRoute = async (
   path: string,
   options?: { locale?: "ja" | "en" },
-): Promise<{ router: AnyRouter; queryClient: QueryClient; user: UserEvent }> => {
+): Promise<{ router: RegisteredRouter; queryClient: QueryClient; user: UserEvent }> => {
   await i18n.changeLanguage(options?.locale ?? "ja");
   // jsdom は scrollTo を実装していない（scrollRestoration が呼ぶ）。
   vi.spyOn(globalThis, "scrollTo").mockReturnValue();

@@ -2,11 +2,12 @@
 
 import { getListOrdersMockHandler } from "@frontend/api/mocks/ordering/ordering.msw";
 import type { OrderSummaryResponse } from "@frontend/api/models";
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { http } from "msw";
 import { describe, expect, expectTypeOf, it } from "vite-plus/test";
 
 import { server } from "@/testing/msw";
-import { orderId, orderSummary } from "@/testing/orders";
+import { orderId, orderSummary, problemResponse } from "@/testing/orders";
 import { renderRoute } from "@/testing/render-route";
 
 /** 一覧の要求の status を記録する。status がない要求は "(all)" とする。 */
@@ -88,5 +89,23 @@ describe("注文の一覧の画面", () => {
     expect(screen.getByRole("link", { name: "Create an order" }).getAttribute("href")).toBe(
       "/orders/new",
     );
+  });
+});
+
+describe("注文の一覧を表示した後の再取得の失敗", () => {
+  it("一覧の再取得が 403 になったら、取得済みの一覧を消して権限がない画面を出す", async () => {
+    serveOrders([orderSummary({ customerOrderCode: "C-403" })]);
+    const { queryClient } = await renderRoute("/orders");
+    await screen.findByText("C-403");
+
+    // テナントの layout の取得は成功させ、一覧だけを 403 にする。
+    server.use(http.get("*/api/v1/orders", () => problemResponse(403, "アクセス権限がありません")));
+    // oxlint-disable-next-line no-restricted-properties -- 一覧の画面に mutation がないため、mutation の後の無効化（src/api/query-client.ts の onSettled）を直接起こす。
+    await act(() => queryClient.invalidateQueries());
+
+    await expect(
+      screen.findByRole("heading", { level: 1, name: "権限がありません" }),
+    ).resolves.toBeTruthy();
+    expect(screen.queryByText("C-403")).toBeNull();
   });
 });
