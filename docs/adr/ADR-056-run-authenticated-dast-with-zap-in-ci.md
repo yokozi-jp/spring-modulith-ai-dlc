@@ -41,6 +41,12 @@ DAST の環境は空の DB のままだったため、ログインが失敗し�
 セッションの Cookie を `__Host-APP_SESSION`（`Secure`）にしたため（[ADR-119](ADR-119-harden-session-cookie-with-host-prefix.md)）、自動検出のセッション管理ではログインも利用者の要求も Cookie を失った。
 そこで、セッション管理の Decision を、Firefox の pref と script で Cookie を付ける形に書き直した。
 
+その後、業務 API が増え、`openapi/openapi.yaml` は `/api/v1/*` の 12 のパスを持つようになった。
+しかし、従来型の spider だけの探索は `/api/v1/*` に一度も届かなかった。
+週 1 回の active scan（run 46433041021、2026-11-30）のレポートに出た URL は、`/`、`/logged-out`、`/robots.txt`、`/sitemap.xml`、`/api`、`/api/missing`、`/oauth2/*`、`/login/oauth2/code/web` だけで、active scan は 1 分 37 秒で終わった。
+SPA は業務 API を JavaScript から呼ぶので、HTML のリンクをたどる spider はその URL を見つけられない。
+そこで、コミット済みの OpenAPI 契約を取り込む形に Decision を書き直した。
+
 開発者は dev 環境（5173、8080、18080）を動かしたまま検査したい。
 CI の既存ジョブ（`hadolint.yml` の backend イメージの検査）は、`docker/compose-test.yml` と `.env.test` で依存と backend を起動しており、この手順は流用できる。
 
@@ -66,12 +72,16 @@ ZAP の Firefox に `network.proxy.testing_localhost_is_secure_when_hijacked` �
 セッション管理は script にし、httpsender script が保存した `__Host-APP_SESSION` の値を ZAP の要求に付ける（ADR-119）。
 `/logout` はスキャン範囲から外す。
 
+どちらの plan も、ZAP の `openapi` job でコミット済みの `openapi/openapi.yaml` を取り込み、全 operation を `test-admin` で送ってから spider を動かす。
+契約の `servers` は `/` なので、`targetUrl` で送り先を `http://localhost:4173` にする。
+取り込んだ URL が 0 件なら業務 API がスキャンの対象に入らないので、`openapi.urls.added` の統計の test で plan を失敗させる。
+
 `__Host-XSRF-TOKEN` Cookie の値を `X-XSRF-TOKEN` Header に写す httpsender script（`carry-host-cookies.js`）を作り、リポジトリで管理する。
 スキャンの前に、認証した状態の `GET /api/missing` と `POST /api/missing` がどちらも 404 になることを確かめる。
 POST が 403 なら script が働いていないので、タスクを失敗させる。
 
 検出があってもタスクとジョブは失敗させない。
-失敗させるのは、起動、ログイン、CSRF の前提確認の失敗のように、スキャンが成立しない場合に限る。
+失敗させるのは、起動、ログイン、CSRF の前提確認、OpenAPI の取り込みの失敗のように、スキャンが成立しない場合に限る。
 検出は SARIF で Code Scanning に送り、HTML と JSON のレポートを artifact に残す。
 Informational の検出は SARIF から外して Code Scanning に送らず、artifact のレポートにだけ残す。
 PR の passive scan のジョブは必須チェックにするが、保証するのは完走だけである。
@@ -115,7 +125,7 @@ active scan は時間がかかり、攻撃の通信を送るので、PR ごと�
 - dev の Keycloak は volume に realm を保持しているので、realm.json の変更を反映するには `task keycloak-reimport` が要る。
   DAST は使い捨ての Keycloak を使うので不要である。
 - ログインがアプリの DB に利用者を作るため、DAST の環境でも backend の起動の前にマイグレーションを実行する。CI の DAST のジョブは JDK と Gradle を準備する。
-- AJAX spider と OpenAPI 定義の取り込みは、業務 API と画面が増えてから検討する。
+- AJAX spider は、画面が増えてから検討する。業務 API の入口は OpenAPI の契約から渡す。
 - push の trigger は置かない。
   PR の SARIF は PR に表示され、既定ブランチの Security タブは週 1 回の active scan（passive の検査も含む）で更新される。
 
@@ -175,3 +185,5 @@ active scan は時間がかかり、攻撃の通信を送るので、PR ごと�
 - [ZAP Alert Filter Automation Framework Support](https://www.zaproxy.org/docs/desktop/addons/alert-filters/automation/)
 - [ZAP SARIF JSON Report](https://www.zaproxy.org/docs/desktop/addons/report-generation/report-sarif-json/)
 - [ZAP Automation Framework exitStatus Job](https://www.zaproxy.org/docs/desktop/addons/automation-framework/job-exitstatus/)
+- [ZAP OpenAPI Automation Framework Support](https://www.zaproxy.org/docs/desktop/addons/openapi-support/automation/)
+- [ZAP Automation Framework Statistics Job Test](https://www.zaproxy.org/docs/desktop/addons/automation-framework/test-stats/)

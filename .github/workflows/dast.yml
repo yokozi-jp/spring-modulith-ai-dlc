@@ -44,6 +44,7 @@ jobs:
             'backend/**' \
             'frontend/**' \
             'docker/**' \
+            'openapi/**' \
             '.env.test.example' \
             'Taskfile.yml' \
             'mise.toml' \
