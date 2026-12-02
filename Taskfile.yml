@@ -292,6 +292,7 @@ tasks:
       - task: ruleset-check
       - task: iwe-mcp-check
       - task: iwe-tools-check
+      - task: sentence-per-line-check
       - |
         iwe schema validate
         stats="$(iwe stats -f json)"
@@ -359,6 +360,14 @@ tasks:
     cmds:
       - bash tooling/iwe-tools/test.sh
       - bash tooling/iwe-tools/check.sh
+
+  # docs の地の文で、句点の後に空白を挟んで次の文を同じ行に続けた行を検査する（一文ごとに改行する）。
+  sentence-per-line-check:
+    internal: true
+    silent: true
+    cmds:
+      - bash tooling/sentence-per-line/test.sh
+      - bash tooling/sentence-per-line/check.sh
 
   # .github/rulesets/main.json の必須チェックを、branch-protection.md の一覧と workflow の name に突き合わせる。
   # ponytail: GitHub 上の ruleset との一致は CI で見ない。認証が要るため、比べるのは手元の task ruleset-diff で、限界に当たったら CI で API と比べる。

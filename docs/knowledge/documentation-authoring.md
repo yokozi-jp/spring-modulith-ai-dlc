@@ -26,6 +26,11 @@ tags: [convention, documentation, iwe, okf]
 Kiroでは`iwe_create`にキーと本文を渡して作成する。
 作成結果に返るリンク切れ、孤立文書、類似ページの警告をその場で確認する。
 
+iweのMCPサーバーは、Kiroを起動したworktreeの`docs/`を開く。
+別のgit worktreeで作業するときは、そのworktreeの`docs/`で`iwe create <キー> -c -`を実行し、本文を標準入力から渡す。
+`iwe create`は段落の中の改行を空白でつなぐことがあるため、作成した後に本文を見直す。
+句点の後に空白を挟んで次の文を続けた行は、`task okf-check`の`sentence-per-line-check`が失敗にする。
+
 リトライで同じ文書を二重作成しないよう、既存文書を変更しない再試行では`if_exists: skip`を使う。
 既存文書を意図して置き換える場合は、後述する破壊的操作の条件を満たす。
 
