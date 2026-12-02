@@ -3,7 +3,6 @@ package com.example.demo.payment.domain.model;
 import com.example.demo.shared.concurrency.Versioned;
 import java.time.Instant;
 import java.util.UUID;
-import org.jspecify.annotations.Nullable;
 
 /**
  * 決済記録の集約ルート。決済代行への請求の結果（受付、拒否、契約の不備による失敗）が決まったときに作り、変更しない。
@@ -24,11 +23,8 @@ public final class Payment implements Versioned {
   /** 請求した金額。 */
   private final Money amount;
 
-  /** 請求の結果。 */
-  private final PaymentStatus status;
-
-  /** 決済代行が採番した決済の識別子。採番されなかったときは null。 */
-  private final @Nullable GatewayPaymentCode gatewayPaymentCode;
+  /** 請求の結果。受付と拒否のときだけ、決済代行が採番した決済の識別子を持つ。 */
+  private final ChargeOutcome outcome;
 
   /** 請求の結果を記録した時刻。 */
   private final Instant recordedAt;
@@ -46,13 +42,7 @@ public final class Payment implements Versioned {
     this.id = id;
     this.orderId = orderId;
     this.amount = amount;
-    this.status = outcome.status();
-    this.gatewayPaymentCode =
-        switch (outcome) {
-          case ChargeOutcome.Paid paid -> paid.gatewayPaymentCode();
-          case ChargeOutcome.Declined declined -> declined.gatewayPaymentCode();
-          case ChargeOutcome.Failed _ -> null;
-        };
+    this.outcome = outcome;
     this.recordedAt = recordedAt;
     this.lockNo = lockNo;
   }
@@ -100,13 +90,8 @@ public final class Payment implements Versioned {
   }
 
   /** 請求の結果を返す。 */
-  public PaymentStatus status() {
-    return status;
-  }
-
-  /** 決済代行が採番した決済の識別子を返す。採番されなかったときは null。 */
-  public @Nullable GatewayPaymentCode gatewayPaymentCode() {
-    return gatewayPaymentCode;
+  public ChargeOutcome outcome() {
+    return outcome;
   }
 
   /** 請求の結果を記録した時刻を返す。 */

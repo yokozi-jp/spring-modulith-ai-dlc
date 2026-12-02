@@ -4,13 +4,15 @@ import static com.example.demo.jooq.payment.Tables.T_PAYMENT;
 
 import com.example.demo.jooq.payment.tables.records.TPaymentRecord;
 import com.example.demo.payment.domain.model.ChargeOutcome;
+import com.example.demo.payment.domain.model.ChargeOutcome.Declined;
+import com.example.demo.payment.domain.model.ChargeOutcome.Failed;
+import com.example.demo.payment.domain.model.ChargeOutcome.Paid;
 import com.example.demo.payment.domain.model.GatewayPaymentCode;
 import com.example.demo.payment.domain.model.Money;
 import com.example.demo.payment.domain.model.OrderId;
 import com.example.demo.payment.domain.model.Payment;
 import com.example.demo.payment.domain.model.PaymentId;
 import com.example.demo.payment.domain.model.PaymentRepository;
-import com.example.demo.payment.domain.model.PaymentStatus;
 import com.example.demo.shared.persistence.AggregateTable;
 import com.example.demo.shared.persistence.TableWriter;
 import java.time.Instant;
@@ -21,7 +23,6 @@ import org.jooq.DSLContext;
 import org.jooq.Record7;
 import org.jooq.Records;
 import org.jooq.SelectJoinStep;
-import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Repository;
 
 /** 決済記録を jOOQ で保存し、取り出す。 */
@@ -64,19 +65,20 @@ class JooqPaymentRepository implements PaymentRepository {
         set ->
             set.set(T_PAYMENT.ORDER_PUBLIC_ID, payment.orderId().value())
                 .set(T_PAYMENT.CHARGED_AMOUNT_JPY, payment.amount().amount())
-                .set(T_PAYMENT.PAYMENT_STATUS_TYP, payment.status().name())
-                .set(T_PAYMENT.GATEWAY_PAYMENT_CODE, codeValue(payment.gatewayPaymentCode()))
+                .set(T_PAYMENT.PAYMENT_STATUS_TYP, payment.outcome().kind().name())
+                .set(T_PAYMENT.GATEWAY_PAYMENT_CODE, codeValue(payment.outcome()))
                 .set(T_PAYMENT.RECORDED_AT, payment.recordedAt()));
   }
 
   /** 決済記録の列を、restore の引数の型と順に選ぶ。 */
-  private SelectJoinStep<Record7<PaymentId, OrderId, Money, PaymentStatus, String, Instant, Long>>
+  private SelectJoinStep<
+          Record7<PaymentId, OrderId, Money, ChargeOutcome.Kind, String, Instant, Long>>
       selectPayments() {
     return dsl.select(
             T_PAYMENT.PUBLIC_ID.convertFrom(PaymentId::new),
             T_PAYMENT.ORDER_PUBLIC_ID.convertFrom(OrderId::new),
             T_PAYMENT.CHARGED_AMOUNT_JPY.convertFrom(Money::new),
-            T_PAYMENT.PAYMENT_STATUS_TYP.convertFrom(PaymentStatus::valueOf),
+            T_PAYMENT.PAYMENT_STATUS_TYP.convertFrom(ChargeOutcome.Kind::valueOf),
             T_PAYMENT.GATEWAY_PAYMENT_CODE,
             T_PAYMENT.RECORDED_AT,
             T_PAYMENT.LOCK_NO)
@@ -90,12 +92,12 @@ class JooqPaymentRepository implements PaymentRepository {
       final PaymentId id,
       final OrderId orderId,
       final Money amount,
-      final PaymentStatus status,
+      final ChargeOutcome.Kind kind,
       final String gatewayPaymentCode,
       final Instant recordedAt,
       final long lockNo) {
     final ChargeOutcome outcome =
-        switch (status) {
+        switch (kind) {
           case PAID -> ChargeOutcome.paid(new GatewayPaymentCode(gatewayPaymentCode));
           case DECLINED -> ChargeOutcome.declined(new GatewayPaymentCode(gatewayPaymentCode));
           case FAILED -> ChargeOutcome.failed();
@@ -103,8 +105,12 @@ class JooqPaymentRepository implements PaymentRepository {
     return Payment.restore(id, orderId, amount, outcome, recordedAt, lockNo);
   }
 
-  /** 識別子がなければ空文字を書く（docs/database/postgresql-data-types.md の「文字列の既定値」）。 */
-  private static String codeValue(final @Nullable GatewayPaymentCode code) {
-    return code == null ? "" : code.value();
+  /** 決済代行の識別子を書く。識別子のない契約の不備は空文字にする（docs/database/postgresql-data-types.md の「文字列の既定値」）。 */
+  private static String codeValue(final ChargeOutcome outcome) {
+    return switch (outcome) {
+      case Paid(GatewayPaymentCode code) -> code.value();
+      case Declined(GatewayPaymentCode code) -> code.value();
+      case Failed() -> "";
+    };
   }
 }

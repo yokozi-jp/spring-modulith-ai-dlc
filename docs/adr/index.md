@@ -146,3 +146,4 @@
 - [ADR-144: フロントエンドの data を生成 Hook だけで読み書きし、書き方の規則を Oxlint で止める](ADR-144-read-frontend-data-through-generated-hooks-and-tighten-lint.md)（Proposed, 2026-12-01）
 - [ADR-145: パッケージを役割で分け、機能横断の設定を platform モジュールに集める](ADR-145-split-packages-by-role-and-add-platform-module.md)（Proposed, 2026-12-01）
 - [ADR-146: テストに hook を書かず、全テストの前後の処理を each-test.ts に、1 つのテストの準備を prepare の関数に置く](ADR-146-ban-test-hooks-and-share-setup-in-each-test-file.md)（Proposed, 2026-12-01）
+- [ADR-147: 集約の状態を sealed interface の record で持ち、遷移を集約ルートの switch 式に書く](ADR-147-hold-aggregate-state-in-sealed-records.md)（Proposed, 2026-12-02）

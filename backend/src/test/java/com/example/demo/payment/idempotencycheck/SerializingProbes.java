@@ -3,7 +3,7 @@ package com.example.demo.payment.idempotencycheck;
 import static com.example.demo.jooq.payment.Tables.T_PAYMENT;
 
 import com.example.demo.jooq.payment.tables.records.TPaymentRecord;
-import com.example.demo.payment.domain.model.PaymentStatus;
+import com.example.demo.payment.domain.model.ChargeOutcome;
 import com.example.demo.shared.concurrency.ConflictException;
 import com.example.demo.shared.concurrency.Versioned;
 import com.example.demo.shared.persistence.AggregateTable;
@@ -73,7 +73,7 @@ import org.springframework.modulith.events.ApplicationModuleListener;
                 set.set(
                         T_PAYMENT.CHARGED_AMOUNT_JPY,
                         T_PAYMENT.CHARGED_AMOUNT_JPY.plus(BigDecimal.ONE))
-                    .set(T_PAYMENT.PAYMENT_STATUS_TYP, PaymentStatus.PAID.name()));
+                    .set(T_PAYMENT.PAYMENT_STATUS_TYP, ChargeOutcome.Kind.PAID.name()));
       } catch (ConflictException e) {
         if (e.kind() != ConflictException.Kind.VERSION || !read(event.paymentId()).paid()) {
           throw e;
@@ -105,7 +105,7 @@ import org.springframework.modulith.events.ApplicationModuleListener;
 
       /** 遷移が済んでいるか。 */
       /* package */ boolean paid() {
-        return PaymentStatus.PAID.name().equals(status);
+        return ChargeOutcome.Kind.PAID.name().equals(status);
       }
     }
 

@@ -1,7 +1,7 @@
 ---
 type: ADR
 title: 'ADR-075: 他モジュールが分岐に使う状態の意味を、状態を持つモジュールが参照の結果の boolean で返す'
-description: 参照の結果に状態の名前と並べて状態の意味を boolean の項目で持たせ、意味を Domain の enum の定数ごとに決め、他モジュールに状態の名前を読ませないことを ArchUnit で検査する決定。
+description: 参照の結果に状態の名前と並べて状態の意味を boolean の項目で持たせ、意味を集約ルートの状態の switch で決め、他モジュールに状態の名前を読ませないことを ArchUnit で検査する決定。
 tags: [adr, backend, architecture, ddd]
 ---
 
@@ -30,13 +30,16 @@ Proposed
 状態の意味（確定か、販売中か）を決めるのは、状態を持つモジュールである。
 意味を読む側に置くと、持ち主が定数を変えるときに、読む側のどこを直すべきかが持ち主から見えない。
 
+提案の後、[ADR-147](ADR-147-hold-aggregate-state-in-sealed-records.md) が集約の状態を Domain の enum から sealed interface の record に変えた。
+意味を持たせる enum の定数がなくなったため、Proposed のまま、意味の置き場所を集約ルートの状態の switch に書き直した。
+
 ## Decision
 
 - 参照の結果は、状態の名前の文字列（`status`、`salesStatus`）と並べて、他モジュールが分岐に使う状態の意味を boolean の項目（`OrderDetails.confirmed`、`ProductSummary.onSale`）で持つ。
   状態の名前の文字列は、画面の表示、API の応答、ログに使うために残す。
-- 意味は Domain の enum の各定数にコンストラクタの引数で持たせ、`isConfirmed()`、`isOnSale()` で返す。
-  QueryService は、参照の結果を作るときにこのメソッドの値を写し、定数と比べて意味を作らない。
-  定数を足すときに引数を書かないとコンパイルが失敗するため、意味の決め忘れを防げる。
+- 意味は、集約ルートの `isConfirmed()`、`isOnSale()` が、状態の `default` のない switch で返す（[ADR-147](ADR-147-hold-aggregate-state-in-sealed-records.md)）。
+  QueryService は、参照の結果を作るときにこのメソッドの値を写し、状態の種類と比べて意味を作らない。
+  状態を足すとこの switch のコンパイルが失敗するため、意味の決め忘れを防げる。
 - 状態を持つモジュールの外のコードは、ルートの record の `status()` と、名前が `Status` で終わるメソッドを呼ばず、メソッド参照もしない。
   `ClassRoleArchTest.queryResultStatusIsNotReadByOtherModules` で検査する。
 - 決済の `ChargeOrderCommandHandler` は、請求しなかった注文の状態の名前をログに出すため、この規則の例外にする。
@@ -50,12 +53,12 @@ ADR-050 の「集約の状態は `name()` の文字列で持つ」は変えず�
 ### Positive
 
 - 持ち主が定数の名前を変えても、他モジュールの分岐は壊れない。
-- 定数を足すときに、他モジュールに公開する意味をその場で決めることになる。
+- 状態を足すときに、他モジュールに公開する意味をその場で決めることになる。
 - 状態の名前の比較が戻ると、`task test` の ArchUnit で失敗する。
 
 ### Negative
 
-- 他モジュールが分岐に使う意味が増えるたびに、enum の引数、参照の結果の項目、QueryService の変換を足す。
+- 他モジュールが分岐に使う意味が増えるたびに、集約ルートのメソッド、参照の結果の項目、QueryService の変換を足す。
 - 参照の結果に、状態の名前と意味という同じ状態から導いた項目が並ぶ。
 - 例外にした `ChargeOrderCommandHandler` に状態の名前による分岐を足しても、ArchUnit は検出しない。
   この形はレビューで見る。
@@ -76,9 +79,9 @@ ADR-050 の「集約の状態は `name()` の文字列で持つ」は変えず�
 
 ### Alternative 2: QueryService で定数と比べて意味の項目を作る
 
-- Description：`order.status() == OrderStatus.CONFIRMED` のように、参照の結果を作るときに意味を求める。
-- Pros：enum に引数を足さずに済む。
-- Cons：enum を読んでも意味が分からず、定数を足すときに意味を決めるよう促すものがない。
+- Description：`order.state().kind() == OrderState.Kind.CONFIRMED` のように、参照の結果を作るときに意味を求める。
+- Pros：集約ルートにメソッドを足さずに済む。
+- Cons：集約を読んでも意味が分からず、状態を足すときに意味を決めるよう促すものがない。
 
 ### Alternative 3: モジュールルートに状態の enum を置き、読む側が定数で分岐する
 
@@ -96,6 +99,7 @@ ADR-050 の「集約の状態は `name()` の文字列で持つ」は変えず�
 ## References
 
 - [ADR-050: バックエンドのクラスの役割と命名を定める](ADR-050-define-backend-class-roles-and-naming.md)
+- [ADR-147: 集約の状態を sealed interface の record で持ち、遷移を集約ルートの switch 式に書く](ADR-147-hold-aggregate-state-in-sealed-records.md)
 - [クラスの役割：参照の結果](../backend/class-roles/query-result.md)
 - [クラスの役割：値オブジェクト](../backend/class-roles/value-object.md)
 - [バックエンドのアーキテクチャテスト](../backend/architecture-tests.md)

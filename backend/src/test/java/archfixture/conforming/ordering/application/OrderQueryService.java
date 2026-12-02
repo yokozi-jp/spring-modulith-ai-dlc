@@ -5,6 +5,7 @@ import archfixture.conforming.ordering.OrderQueries;
 import archfixture.conforming.ordering.OrderSearchCriteria;
 import archfixture.conforming.ordering.OrderSummary;
 import archfixture.conforming.ordering.domain.model.CustomerId;
+import archfixture.conforming.ordering.domain.model.Order;
 import archfixture.conforming.ordering.domain.model.OrderId;
 import archfixture.conforming.ordering.domain.model.OrderRepository;
 import archfixture.conforming.shared.idempotency.IdempotencyKey;
@@ -38,8 +39,17 @@ class OrderQueryService implements OrderQueries {
   @Override
   @Transactional(readOnly = true)
   public List<OrderSummary> search(final OrderSearchCriteria criteria) {
+    final Summaries summaries = new Summaries();
     return orderRepository.findByCustomer(new CustomerId(criteria.customerId())).stream()
-        .map(order -> new OrderSummary(order.id().value().toString(), order.status().name()))
+        .map(summaries::summaryOf)
         .toList();
+  }
+
+  /** 注文を一覧の行にする。入れ子のクラスからの kind() も、QueryService からの呼び出しとして通ることを確かめる。 */
+  private static final class Summaries {
+
+    /* package */ OrderSummary summaryOf(final Order order) {
+      return new OrderSummary(order.id().value().toString(), order.state().kind().name());
+    }
   }
 }

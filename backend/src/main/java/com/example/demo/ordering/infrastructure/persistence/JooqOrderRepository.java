@@ -13,7 +13,10 @@ import com.example.demo.ordering.domain.model.Order;
 import com.example.demo.ordering.domain.model.OrderId;
 import com.example.demo.ordering.domain.model.OrderLine;
 import com.example.demo.ordering.domain.model.OrderRepository;
-import com.example.demo.ordering.domain.model.OrderStatus;
+import com.example.demo.ordering.domain.model.OrderState;
+import com.example.demo.ordering.domain.model.OrderState.Cancelled;
+import com.example.demo.ordering.domain.model.OrderState.Confirmed;
+import com.example.demo.ordering.domain.model.OrderState.Draft;
 import com.example.demo.ordering.domain.model.ProductId;
 import com.example.demo.ordering.domain.model.Quantity;
 import com.example.demo.shared.persistence.AggregateTable;
@@ -74,9 +77,9 @@ class JooqOrderRepository implements OrderRepository {
   }
 
   @Override
-  public List<Order> findByStatus(final OrderStatus status) {
+  public List<Order> findByStateKind(final OrderState.Kind kind) {
     return selectOrders()
-        .where(T_ORDER.ORDER_STATUS_TYP.eq(status.name()))
+        .where(T_ORDER.ORDER_STATUS_TYP.eq(kind.name()))
         .orderBy(T_ORDER.ORDERED_AT.desc(), T_ORDER.ORDER_ID.desc())
         .fetch(Records.mapping(Order::restore));
   }
@@ -103,7 +106,7 @@ class JooqOrderRepository implements OrderRepository {
   /** 注文の列の値。公開 ID は {@link TableWriter} が書く。 */
   private static void rootColumns(final Order order, final ColumnValues<TOrderRecord> set) {
     set.set(T_ORDER.CUSTOMER_ORDER_CODE, order.customerOrderCode())
-        .set(T_ORDER.ORDER_STATUS_TYP, order.status().name())
+        .set(T_ORDER.ORDER_STATUS_TYP, order.state().kind().name())
         .set(T_ORDER.ORDERED_AT, order.orderedAt());
   }
 
@@ -116,12 +119,12 @@ class JooqOrderRepository implements OrderRepository {
   }
 
   /** 注文の列と明細を、Order.restore の引数の型と順に選ぶ。 */
-  private SelectJoinStep<Record6<OrderId, String, OrderStatus, List<OrderLine>, Instant, Long>>
+  private SelectJoinStep<Record6<OrderId, String, OrderState, List<OrderLine>, Instant, Long>>
       selectOrders() {
     return dsl.select(
             T_ORDER.PUBLIC_ID.convertFrom(OrderId::new),
             T_ORDER.CUSTOMER_ORDER_CODE,
-            T_ORDER.ORDER_STATUS_TYP.convertFrom(OrderStatus::valueOf),
+            T_ORDER.ORDER_STATUS_TYP.convertFrom(code -> state(OrderState.Kind.valueOf(code))),
             multiset(
                     select(
                             T_ORDER_LINE.LINE_NO,
@@ -135,5 +138,14 @@ class JooqOrderRepository implements OrderRepository {
             T_ORDER.ORDERED_AT,
             T_ORDER.LOCK_NO)
         .from(T_ORDER);
+  }
+
+  /** 状態の列の種類から、注文の状態を作る。 */
+  private static OrderState state(final OrderState.Kind kind) {
+    return switch (kind) {
+      case DRAFT -> new Draft();
+      case CONFIRMED -> new Confirmed();
+      case CANCELLED -> new Cancelled();
+    };
   }
 }

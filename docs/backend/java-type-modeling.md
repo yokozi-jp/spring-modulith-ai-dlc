@@ -8,7 +8,7 @@ tags: [convention, backend, java, type-system]
 # バックエンドの型の設計規約
 
 不正な状態を作れない型を選び、コンパイラに拒否させる。
-場合分けは sealed interface と record で表し、switch の `default` と安全でないキャストを書かない。
+場合分けは、集約の状態も含めて sealed interface と record で表し、switch の `default` と安全でないキャストを書かない。
 外部のデータは境界で一度だけ型に変換し、内部では型を信頼する。
 Lombok、record の使い分け、例外、ロギング、依存の注入は[バックエンドの Java 実装規約](java-coding.md)に、時刻は[日時の索引](../datetime/index.md)に従う。
 
@@ -24,8 +24,9 @@ sealed interface ShipmentResult {
 }
 ```
 
-集約の状態遷移には使わない。
-集約の `status` は変わるフィールドとして持つ（[集約](class-roles/aggregate.md)）。
+集約の状態も、この形で表す。
+データのない状態も空の record にし（`OrderState.Placed()`）、`domain.model` のフィールドと record の component に `@Nullable` を付けず、状態によってない値は、その値を持つ状態の record にだけ置く。
+状態、状態の種類、遷移、判定の書き方は[集約](class-roles/aggregate.md)に、理由は [ADR-147](../adr/ADR-147-hold-aggregate-state-in-sealed-records.md) に示す。
 
 ## 取り違えを防ぐ型は Domain の中に置く
 
@@ -162,5 +163,12 @@ PMD の `NonExhaustiveSwitch` が、一部の enum 定数だけを書いた `def
 この規則は switch 対象の型が sealed かを読めないため、`Object` を型パターンで振り分ける switch の `default` も止める。
 規約の外の形なので、理由を書いて `@SuppressWarnings("PMD.NoDefaultInPatternOrEnumSwitch")` で抑える。
 sealed 型を実装した enum の修飾した定数だけで振り分ける switch の `default` は、PMD の判定にかからず止まらない。
-sealed の使い方とキャストの禁止は、機械では検査していない。
+
+集約の状態の表し方（[ADR-147](../adr/ADR-147-hold-aggregate-state-in-sealed-records.md)）は、次の検査が止める。
+対象と検出しない書き方は、[バックエンドのアーキテクチャテスト](architecture-tests.md)の「集約の状態」と「PMD」に示す。
+
+- 状態の enum、`kind()` と `restore` の呼び出し元、状態の record のメソッド。［ArchUnit で検査：AggregateStateArchTest.domainModelHasNoStateEnums、stateKindIsCalledOnlyByRepositoriesAndQueryServices、aggregateRestoreIsCalledOnlyByRepositories、stateRecordsDeclareNoMethods］
+- `domain.model` のフィールドと record の component の `@Nullable`。［PMD で検査：NoNullableFieldInDomainModel］
+
+これら以外の sealed の使い方とキャストの禁止は、機械では検査していない。
 レビューで確かめる。

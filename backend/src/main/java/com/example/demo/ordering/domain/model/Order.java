@@ -1,5 +1,8 @@
 package com.example.demo.ordering.domain.model;
 
+import com.example.demo.ordering.domain.model.OrderState.Cancelled;
+import com.example.demo.ordering.domain.model.OrderState.Confirmed;
+import com.example.demo.ordering.domain.model.OrderState.Draft;
 import com.example.demo.shared.concurrency.ConflictException;
 import com.example.demo.shared.concurrency.ExpectedLockNo;
 import com.example.demo.shared.concurrency.Versioned;
@@ -35,7 +38,7 @@ public final class Order implements Versioned {
   private final long lockNo;
 
   /** 注文の状態。 */
-  private OrderStatus status;
+  private OrderState state;
 
   /** 注文の明細。番号の昇順に並ぶ。 */
   private List<OrderLine> lines;
@@ -44,13 +47,13 @@ public final class Order implements Versioned {
   private Order(
       final OrderId id,
       final String customerOrderCode,
-      final OrderStatus status,
+      final OrderState state,
       final List<OrderLine> lines,
       final Instant orderedAt,
       final long lockNo) {
     this.id = id;
     this.customerOrderCode = customerOrderCode;
-    this.status = status;
+    this.state = state;
     this.lines = requireLines(id, lines);
     this.orderedAt = orderedAt;
     this.lockNo = lockNo;
@@ -72,18 +75,18 @@ public final class Order implements Versioned {
       final Instant orderedAt) {
     final OrderId id = new OrderId(UUID.randomUUID());
     return new Order(
-        id, customerOrderCode, OrderStatus.DRAFT, priceLines(id, items, offers), orderedAt, 1L);
+        id, customerOrderCode, new Draft(), priceLines(id, items, offers), orderedAt, 1L);
   }
 
   /** 保存済みの注文を復元する。Repository の実装が使う。 */
   public static Order restore(
       final OrderId id,
       final String customerOrderCode,
-      final OrderStatus status,
+      final OrderState state,
       final List<OrderLine> lines,
       final Instant orderedAt,
       final long lockNo) {
-    return new Order(id, customerOrderCode, status, lines, orderedAt, lockNo);
+    return new Order(id, customerOrderCode, state, lines, orderedAt, lockNo);
   }
 
   /**
@@ -93,8 +96,11 @@ public final class Order implements Versioned {
    */
   public void changeLines(
       final List<OrderedItem> items, final Map<ProductId, ProductOffer> offers) {
-    ensureDraft();
-    lines = requireLines(id, priceLines(id, items, offers));
+    lines =
+        switch (state) {
+          case Draft _ -> requireLines(id, priceLines(id, items, offers));
+          case Confirmed _, Cancelled _ -> throw notDraft();
+        };
   }
 
   /**
@@ -103,8 +109,11 @@ public final class Order implements Versioned {
    * @throws BusinessRuleViolationException 下書きでない場合
    */
   public void confirm() {
-    ensureDraft();
-    status = OrderStatus.CONFIRMED;
+    state =
+        switch (state) {
+          case Draft _ -> new Confirmed();
+          case Confirmed _, Cancelled _ -> throw notDraft();
+        };
   }
 
   /**
@@ -113,8 +122,11 @@ public final class Order implements Versioned {
    * @throws BusinessRuleViolationException 下書きでない場合
    */
   public void cancel() {
-    ensureDraft();
-    status = OrderStatus.CANCELLED;
+    state =
+        switch (state) {
+          case Draft _ -> new Cancelled();
+          case Confirmed _, Cancelled _ -> throw notDraft();
+        };
   }
 
   /**
@@ -135,6 +147,14 @@ public final class Order implements Versioned {
     }
   }
 
+  /** 確定した注文なら true を返す。 */
+  public boolean isConfirmed() {
+    return switch (state) {
+      case Confirmed _ -> true;
+      case Draft _, Cancelled _ -> false;
+    };
+  }
+
   /** 明細の金額の合計を返す。 */
   public Money total() {
     return lines.stream().map(OrderLine::amount).reduce(Money.ZERO, Money::plus);
@@ -151,8 +171,8 @@ public final class Order implements Versioned {
   }
 
   /** 注文の状態を返す。 */
-  public OrderStatus status() {
-    return status;
+  public OrderState state() {
+    return state;
   }
 
   /** 注文の明細を、番号の昇順の変更できないリストで返す。 */
@@ -171,12 +191,14 @@ public final class Order implements Versioned {
     return lockNo;
   }
 
-  private void ensureDraft() {
-    if (status != OrderStatus.DRAFT) {
-      throw new BusinessRuleViolationException(
-          OrderFailure.NOT_DRAFT,
-          "order is not draft: orderId=" + id.value() + ", status=" + status);
-    }
+  /** 下書きでない注文の操作を拒む例外を作る。状態は record の単純名で書き、状態の record が持つ値をログに出さない。 */
+  private BusinessRuleViolationException notDraft() {
+    return new BusinessRuleViolationException(
+        OrderFailure.NOT_DRAFT,
+        "order is not draft: orderId="
+            + id.value()
+            + ", status="
+            + state.getClass().getSimpleName());
   }
 
   /** 画面が指定した明細を、商品の単価で 1 から番号を振った明細にする。 */

@@ -105,4 +105,27 @@
             </property>
         </properties>
     </rule>
+
+    <rule name="NoNullableFieldInDomainModel"
+          language="java"
+          message="状態ごとにある値を @Nullable のフィールドで持つと、どの状態で値があるかを型で表せず、読む側に null の確認が残るため。直し方：値を、その値を持つ状態の record の component に移す。状態でない場合分けなら、場合ごとの record を sealed interface にまとめる。規約：docs/backend/java-type-modeling.md、docs/adr/ADR-147-hold-aggregate-state-in-sealed-records.md"
+          class="net.sourceforge.pmd.lang.rule.xpath.XPathRule">
+        <description>
+            domain.model とその下のパッケージのフィールドと record の component に @Nullable を付けることを禁止し、状態ごとの値を状態の record に持たせる。
+            配列は、配列そのものの @Nullable（String @Nullable []）を対象にし、要素の @Nullable（@Nullable String[]）は対象にしない。
+            ローカル変数、引数、戻り値、型引数の @Nullable は対象にしない。
+        </description>
+        <priority>3</priority>
+        <properties>
+            <property name="xpath">
+                <value><![CDATA[
+                    //(FieldDeclaration|RecordComponent)
+                        [ancestor::CompilationUnit/PackageDeclaration
+                            [ends-with(@Name, '.domain.model') or contains(@Name, '.domain.model.')]]
+                        [(not(ArrayType) and */Annotation[@SimpleName = 'Nullable'])
+                            or ArrayType/ArrayDimensions/ArrayTypeDim[1]/Annotation[@SimpleName = 'Nullable']]
+                ]]></value>
+            </property>
+        </properties>
+    </rule>
 </ruleset>

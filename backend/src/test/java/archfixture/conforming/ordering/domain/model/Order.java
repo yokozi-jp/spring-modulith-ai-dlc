@@ -1,5 +1,7 @@
 package archfixture.conforming.ordering.domain.model;
 
+import archfixture.conforming.ordering.domain.model.OrderState.Cancelled;
+import archfixture.conforming.ordering.domain.model.OrderState.Placed;
 import archfixture.conforming.shared.concurrency.ConflictException;
 import archfixture.conforming.shared.concurrency.ExpectedLockNo;
 import archfixture.conforming.shared.concurrency.Versioned;
@@ -24,28 +26,45 @@ public final class Order implements Versioned {
   private final long lockNo;
 
   /** 注文の状態。 */
-  private OrderStatus status;
+  private OrderState state;
 
-  private Order(final OrderId id, final CustomerId customerId, final Instant placedAt) {
+  private Order(
+      final OrderId id,
+      final CustomerId customerId,
+      final Instant placedAt,
+      final OrderState state,
+      final long lockNo) {
     this.id = id;
     this.customerId = customerId;
     this.placedAt = placedAt;
-    this.lockNo = 1L;
-    this.status = OrderStatus.PLACED;
+    this.state = state;
+    this.lockNo = lockNo;
   }
 
   /** 注文を受け付ける。 */
   public static Order place(final OrderId id, final CustomerId customerId, final Instant placedAt) {
-    return new Order(id, customerId, placedAt);
+    return new Order(id, customerId, placedAt, new Placed(), 1L);
+  }
+
+  /** 保存済みの注文を復元する。Repository の実装が使う。 */
+  public static Order restore(
+      final OrderId id,
+      final CustomerId customerId,
+      final Instant placedAt,
+      final OrderState state,
+      final long lockNo) {
+    return new Order(id, customerId, placedAt, state, lockNo);
   }
 
   /** 受付の注文を取り消す。 */
   public void cancel() {
-    if (status != OrderStatus.PLACED) {
-      throw new BusinessRuleViolationException(
-          OrderFailure.NOT_PLACED, "order is not placed: orderId=" + id.value());
-    }
-    status = OrderStatus.CANCELLED;
+    state =
+        switch (state) {
+          case Placed _ -> new Cancelled();
+          case Cancelled _ ->
+              throw new BusinessRuleViolationException(
+                  OrderFailure.NOT_CANCELLABLE, "order is not cancellable: orderId=" + id.value());
+        };
   }
 
   /** 画面が表示した版が、読み込んだ版と同じことを確かめる。 */
@@ -77,7 +96,7 @@ public final class Order implements Versioned {
   }
 
   /** 注文の状態を返す。 */
-  public OrderStatus status() {
-    return status;
+  public OrderState state() {
+    return state;
   }
 }

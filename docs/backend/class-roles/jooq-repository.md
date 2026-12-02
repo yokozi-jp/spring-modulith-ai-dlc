@@ -46,7 +46,7 @@ jOOQ の Repository は業務規則を持たない。
 - jOOQ の生成型は、自モジュールのスキーマの `Tables`（`com.example.demo.jooq.<スキーマ名>.Tables`）のテーブルと列を使う（[ADR-067](../../adr/ADR-067-open-jooq-generated-module.md)）。
 
 この文書の `T_ORDER`、`T_ORDER_LINE` と、その Record の `TOrderRecord`、`TOrderLineRecord` は、説明用の仮の生成型である。
-`T_ORDER` は `ORDER_ID`、`CUSTOMER_ID`、`ORDER_STATUS_TYP`、`DISCOUNT_JPY`、`PLACED_AT`、`LOCK_NO` の列を、`T_ORDER_LINE` は `ORDER_ID`、`LINE_NO`、`PRODUCT_CODE`、`ORDERED_COUNT`、`UNIT_PRICE_JPY`、`LOCK_NO` の列を持つとする。
+`T_ORDER` は `ORDER_ID`、`CUSTOMER_ID`、`ORDER_STATUS_TYP`、`TRACKING_NUMBER`、`DISCOUNT_JPY`、`PLACED_AT`、`LOCK_NO` の列を、`T_ORDER_LINE` は `ORDER_ID`、`LINE_NO`、`PRODUCT_CODE`、`ORDERED_COUNT`、`UNIT_PRICE_JPY`、`LOCK_NO` の列を持つとする。
 二つのテーブルは、ほかに[共通カラム](../../database/postgresql-common-columns.md)の `CREATED_*`、`UPDATED_*`、`PATCHED_*` を持つ。
 `PLACED_AT` の生成型は、[日時とタイムゾーンの規約](../../datetime/timezone-conventions.md)のとおり `Instant` である。
 生成型の扱いは[jOOQコード生成物の管理](../../database/jooq-codegen.md)に従う。
@@ -65,7 +65,11 @@ jOOQ の Repository は業務規則を持たない。
 - 集約を読む SQL の列の選択と変換は、private メソッド `select<Aggregate>s()` 一つに置く。
   取り出しのメソッドは、そこへ `where` と `orderBy` を足す。
 - `nextId()` を実装する。採番の方法は、UUID v7 を主キーにする最初のテーブルを作るときに決める（[PostgreSQLの主キー](../../database/postgresql-primary-keys.md#uuidの採番)）。
-- 列は `convertFrom` で値オブジェクトと enum に変える（`T_ORDER.ORDER_ID.convertFrom(OrderId::new)`、`T_ORDER.ORDER_STATUS_TYP.convertFrom(OrderStatus::valueOf)`）。
+- 列は `convertFrom` で値オブジェクトと enum に変える（`T_ORDER.ORDER_ID.convertFrom(OrderId::new)`）。
+- 集約の状態は、読むときに状態の列の値を `Kind.valueOf` で状態の種類にし、`Kind` の switch で状態の record にする（最小の例の `state`）。
+  状態のデータの列があるときは、`row(T_ORDER.ORDER_STATUS_TYP, T_ORDER.TRACKING_NUMBER).mapping(...)` で状態の列と一緒に一つの値にする。
+  書くときは、状態の列に `state().kind().name()` を書き、状態のデータを record パターンの switch で取り出して書く（最小の例の `trackingNumberValue`）。
+  状態にないデータの列は空文字にする（[PostgreSQLのデータ型](../../database/postgresql-data-types.md#文字列の既定値)）。
 - 子の Entity は、`multiset` の副問い合わせで集約ルートと同じ SQL で読み、`convertFrom(lines -> lines.map(Records.mapping(OrderLine::new)))` で Entity のリストにする。
   副問い合わせには、子を識別する列の `orderBy` を付ける。
 - `select` に並べる列の順は、`Order.restore` と Entity のコンストラクタの引数の順に合わせる。
@@ -211,6 +215,7 @@ package com.example.demo.ordering.infrastructure.persistence;
 import static com.example.demo.jooq.ordering.Tables.T_ORDER;
 import static com.example.demo.jooq.ordering.Tables.T_ORDER_LINE;
 import static org.jooq.impl.DSL.multiset;
+import static org.jooq.impl.DSL.row;
 import static org.jooq.impl.DSL.select;
 
 import com.example.demo.jooq.ordering.Tables;
@@ -272,7 +277,8 @@ class JooqOrderRepository implements OrderRepository {
   /** 注文の列の値。公開 ID と内部の主キー、共通カラムは TableWriter が書く。 */
   private static void rootColumns(final Order order, final ColumnValues<TOrderRecord> set) {
     set.set(T_ORDER.CUSTOMER_ID, order.customerId().value())
-        .set(T_ORDER.ORDER_STATUS_TYP, order.status().name())
+        .set(T_ORDER.ORDER_STATUS_TYP, order.state().kind().name())
+        .set(T_ORDER.TRACKING_NUMBER, trackingNumberValue(order.state()))
         .set(T_ORDER.DISCOUNT_JPY, order.discount().amount())
         .set(T_ORDER.PLACED_AT, order.placedAt());
   }
@@ -290,12 +296,15 @@ class JooqOrderRepository implements OrderRepository {
 
   /** 注文の列と明細を、Order.restore の引数の型と順に選ぶ。 */
   private SelectJoinStep<
-          Record7<OrderId, CustomerId, OrderStatus, List<OrderLine>, Money, Instant, Long>>
+          Record7<OrderId, CustomerId, OrderState, List<OrderLine>, Money, Instant, Long>>
       selectOrders() {
     return dsl.select(
             T_ORDER.ORDER_ID.convertFrom(OrderId::new),
             T_ORDER.CUSTOMER_ID.convertFrom(CustomerId::new),
-            T_ORDER.ORDER_STATUS_TYP.convertFrom(OrderStatus::valueOf),
+            row(T_ORDER.ORDER_STATUS_TYP, T_ORDER.TRACKING_NUMBER)
+                .mapping(
+                    (code, trackingNumber) ->
+                        state(OrderState.Kind.valueOf(code), trackingNumber)),
             multiset(
                     select(
                             T_ORDER_LINE.LINE_NO,
@@ -310,6 +319,23 @@ class JooqOrderRepository implements OrderRepository {
             T_ORDER.PLACED_AT,
             T_ORDER.LOCK_NO)
         .from(T_ORDER);
+  }
+
+  /** 追跡番号の列の値。出荷でない状態は空文字にする。 */
+  private static String trackingNumberValue(final OrderState state) {
+    return switch (state) {
+      case Shipped(TrackingNumber trackingNumber) -> trackingNumber.value();
+      case Placed _, Confirmed _ -> "";
+    };
+  }
+
+  /** 状態の列の種類と追跡番号の列から、注文の状態を作る。 */
+  private static OrderState state(final OrderState.Kind kind, final String trackingNumber) {
+    return switch (kind) {
+      case PLACED -> new Placed();
+      case CONFIRMED -> new Confirmed();
+      case SHIPPED -> new Shipped(new TrackingNumber(trackingNumber));
+    };
   }
 }
 ```
@@ -333,9 +359,7 @@ public long countUnshippedByCustomer(final CustomerId customerId) {
       T_ORDER.CUSTOMER_ID.eq(customerId.value())
           .and(
               T_ORDER.ORDER_STATUS_TYP.in(
-                  OrderStatus.PLACED.name(),
-                  OrderStatus.CONFIRMED.name(),
-                  OrderStatus.PAID.name())));
+                  OrderState.Kind.PLACED.name(), OrderState.Kind.CONFIRMED.name())));
 }
 ```
 
@@ -402,6 +426,7 @@ Repository のテストは列と集約の往復と子の行の差分だけを確
 - [ ] `@Transactional` を付けない。［ArchUnit で検査：PackageByFeatureOnionArchitectureTest.transactionalMethodsArePublicApplicationMethods］
 - [ ] package-private の class にし、`DSLContext` と `shared` の `TableWriter` をコンストラクタで受け取る。［自分で点検］
 - [ ] 列の選択と変換を `select<Aggregate>s()` 一つに置き、列を `convertFrom` で値オブジェクトと enum に変える。［自分で点検］
+- [ ] 状態は、列から読むときに `Kind` の switch で record を作り、列に書くときに record パターンの switch でデータを取り出す。［自分で点検］
 - [ ] 子の Entity を `multiset` で集約ルートと同じ SQL で読み、集約を `Records.mapping(Order::restore)` で作る。［自分で点検］
 - [ ] `multiset` の副問い合わせに、子を識別する列の `orderBy` を付ける（`orderBy(T_ORDER_LINE.LINE_NO)`）。［自分で点検］
 - [ ] 集約ルートの `LOCK_NO` を選び、`restore` の `lockNo` に渡す。［自分で点検］

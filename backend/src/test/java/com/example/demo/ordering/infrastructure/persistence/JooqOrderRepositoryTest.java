@@ -10,7 +10,8 @@ import com.example.demo.ordering.domain.model.Money;
 import com.example.demo.ordering.domain.model.Order;
 import com.example.demo.ordering.domain.model.OrderLine;
 import com.example.demo.ordering.domain.model.OrderRepository;
-import com.example.demo.ordering.domain.model.OrderStatus;
+import com.example.demo.ordering.domain.model.OrderState;
+import com.example.demo.ordering.domain.model.OrderTransitions;
 import com.example.demo.ordering.domain.model.OrderedItem;
 import com.example.demo.ordering.domain.model.ProductId;
 import com.example.demo.ordering.domain.model.ProductOffer;
@@ -32,6 +33,8 @@ import org.jooq.Record4;
 import org.jooq.Result;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /** 注文の保存と読み戻しと、明細の差分の保存を検証する。競合と行なしは TableWriterTest が確かめる。 */
@@ -83,7 +86,7 @@ class JooqOrderRepositoryTest {
     final Order found = find(order);
 
     assertThat(found.customerOrderCode()).isEqualTo(CUSTOMER_ORDER_CODE);
-    assertThat(found.status()).isEqualTo(OrderStatus.DRAFT);
+    assertThat(found.state()).isEqualTo(new OrderState.Draft());
     assertThat(found.orderedAt()).isEqualTo(DRAFTED_AT);
     assertThat(found.lockNo()).isEqualTo(1L);
     assertThat(found.total().amount()).isEqualByComparingTo(new BigDecimal("320"));
@@ -156,10 +159,31 @@ class JooqOrderRepositoryTest {
     confirmed.confirm();
     TestCommonColumns.runAs(() -> repository(UPDATED_AT).update(confirmed));
 
-    assertThat(find(order).status()).isEqualTo(OrderStatus.CONFIRMED);
+    assertThat(find(order).state()).isEqualTo(new OrderState.Confirmed());
     assertThat(lineRows(order))
         .as("orderId=%s の確定後の明細", order.id().value())
         .containsExactly(tuple(1, 2L, ADDED_AT, UPDATED_AT));
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @EnumSource(OrderState.Kind.class)
+  @DisplayName("各状態の注文を保存して読み戻すと同じ状態になり、その状態の種類の検索で見つかる")
+  void savesAndFindsEveryState(final OrderState.Kind kind) {
+    final Order order = draft(UniqueCodes.next("C"), item(PEN, 1));
+    TestCommonColumns.runAs(() -> repository(ADDED_AT).add(order));
+    final Order saved = find(order);
+    OrderTransitions.reach(saved, kind);
+    TestCommonColumns.runAs(() -> repository(UPDATED_AT).update(saved));
+
+    assertThat(find(order).state())
+        .as("orderId=%s の読み戻した状態", order.id().value())
+        .isEqualTo(saved.state());
+    // ほかのテストの注文も同じ DB にあり、状態が値を持つと record が等しくならないため、record の型で比べる。
+    assertThat(repository(ADDED_AT).findByStateKind(kind))
+        .as("%s の注文の検索", kind)
+        .anySatisfy(found -> assertThat(found.id()).isEqualTo(order.id()))
+        .allSatisfy(
+            found -> assertThat(found.state()).isExactlyInstanceOf(saved.state().getClass()));
   }
 
   private OrderRepository repository(final Instant at) {

@@ -116,17 +116,25 @@ public final class OrderLine {
 // com.example.demo.ordering.domain.model.Order（抜粋）
 /** 受付の注文の明細の数量を変える。 */
 public void changeLineQuantity(final int lineNumber, final Quantity quantity) {
-  ensureStatus(OrderStatus.PLACED, OrderFailure.NOT_PLACED);
-  lines.stream()
+  switch (state) {
+    case Placed _ -> line(lineNumber).changeQuantity(quantity);
+    case Confirmed _, Shipped _ -> throw rejected(OrderFailure.NOT_EDITABLE);
+  }
+}
+
+/** 明細番号の明細を返す。 */
+private OrderLine line(final int lineNumber) {
+  return lines.stream()
       .filter(line -> line.lineNumber() == lineNumber)
       .findFirst()
       .orElseThrow(
           () ->
               new IllegalArgumentException(
-                  "order line not found: orderId=" + id.value() + ", lineNumber=" + lineNumber))
-      .changeQuantity(quantity);
+                  "order line not found: orderId=" + id.value() + ", lineNumber=" + lineNumber));
 }
 ```
+
+状態の switch と `rejected` は[集約](aggregate.md)の例と同じである。
 
 ## 対応するテスト
 

@@ -14,7 +14,7 @@ public record Discount(int percent) {
   public Discount {
     if (percent < 0) {
       throw new BusinessRuleViolationException(
-          OrderFailure.NOT_PLACED, "percent must not be negative: percent=" + percent);
+          OrderFailure.NOT_CANCELLABLE, "percent must not be negative: percent=" + percent);
     }
   }
 }

@@ -76,6 +76,10 @@ if (wiremockMatch != null && !wiremockMatch.find()) {
     throw new GradleException('docker/compose-test.yml に wiremock/wiremock:<版>@ の image が見つからない')
 }
 
+// PMD の版。pmd の toolVersion と、カスタム規則を確かめる pmd-test と pmd-java を同じ版にする。
+// Dependabot は依存の版の ${pmdVersion} をこの宣言から読み、上げるときもこの行を書き換えるので、3 つが一緒に上がる。
+def pmdVersion = '7.23.0'
+
 dependencies {
     // --- Web・API ---
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
@@ -158,6 +162,13 @@ dependencies {
     // コア（com.tngtech.archunit:archunit）は spring-modulith-starter-test 経由で 1.4.2 が入るため、
     // JUnit 5 エンジンも同じ 1.4.2 に揃える。
     testImplementation 'com.tngtech.archunit:archunit-junit5:1.5.1'
+    // PMD のカスタム規則を config/pmd/ruleset.xml のまま PmdRuleTst で確かめる。版は pmd の toolVersion と同じ pmdVersion にする。
+    // pmd-test が compile の scope で入れる slf4j-simple は、Spring Boot の Logback と SLF4J の実装を取り合うため外す。
+    // ruleset の language="java" の規則を読むため、pmd-java も同じ版で入れる。
+    testImplementation("net.sourceforge.pmd:pmd-test:${pmdVersion}") {
+        exclude group: 'org.slf4j', module: 'slf4j-simple'
+    }
+    testImplementation "net.sourceforge.pmd:pmd-java:${pmdVersion}"
     // 開発用の代表データの生成値（#114）。シーダーだけが使う。Spring BOM の管理外のため版を明示する。
     testImplementation 'net.datafaker:datafaker:2.7.0'
     // 決済代行の結合テストの偽物。standalone は Jetty を shade 済みで Spring Boot の依存と衝突しない。
@@ -244,6 +255,11 @@ tasks.named('test') {
     // 既定は 2。同時に流すセッションを 3 つまでとし、8 コアの WSL で 3 本が重なっても飽和させないため。
     // ponytail: コア数もホストの負荷も見ない。コアが少ない環境や同時のセッションが多いときは -PtestForks=<n> で変える。
     maxParallelForks = providers.gradleProperty('testForks').map { it as int }.getOrElse(2)
+    // Gradle の既定の 512m では、全体のテストで fork ごとの full GC の後の heap が約 400MB になり、
+    // pmd-test と pmd-java をクラスパスに足すと OutOfMemoryError で止まったため上げる（jcmd の GC.class_histogram で測った）。
+    // ponytail: 上限を上げただけで、heap の大半を占める byte[] と String の出どころは突き止めていない。
+    // RAM は fork の数と同時のセッションの数の積だけ要る。
+    maxHeapSize = '768m'
     testLogging {
         events 'failed'
         exceptionFormat = 'full'
@@ -257,6 +273,8 @@ tasks.named('test') {
     inputs.dir(layout.projectDirectory.dir('../docker/wiremock')).withPropertyName('wiremockStubs')
     // MailAddressTest はフロントエンドと共有する入力の表を読むため、表を変えたらテストをやり直す。
     inputs.file(layout.projectDirectory.file('../openapi/mail-address-cases.json')).withPropertyName('mailAddressCases')
+    // NoNullableFieldInDomainModelTest は PMD の規則を、ArchitectureRuleMessageTest は message を ruleset から読むため、ruleset を変えたらテストをやり直す。
+    inputs.dir(layout.projectDirectory.dir('config/pmd')).withPropertyName('pmdRulesets')
     // SchemaInspectionTest は保持期限の一覧を、DocsReferenceTest と ArchitectureRuleMessageTest は docs、スキル、steering の
     // Markdown を読むため、Markdown を変えたらテストをやり直す。
     inputs.files(fileTree(layout.projectDirectory.dir('..')) {
@@ -410,7 +428,7 @@ spotless {
  * カスタムルールセットで潜在的なバグやコードの問題を検出する。
  */
 pmd {
-    toolVersion = '7.23.0'
+    toolVersion = pmdVersion
     consoleOutput = true
     ignoreFailures = false
     ruleSetFiles = files("config/pmd/ruleset.xml")

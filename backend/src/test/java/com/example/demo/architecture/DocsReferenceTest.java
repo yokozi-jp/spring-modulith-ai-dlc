@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -24,6 +25,8 @@ import org.junit.jupiter.api.Test;
  * <p>規則やクラスの名前を変えたり移したりした変更が、docs の「［ArchUnit
  * で検査：…］」やファイルのパスを古いまま残すと、エージェントは存在しない検査を信じるか、無いファイルを探す。
  */
+// docs の主張とファイルのパスの読み取りと照合を名前の付いたメソッドに分けるため、メソッドの数の上限を外す。
+@SuppressWarnings("PMD.TooManyMethods")
 class DocsReferenceTest {
 
   /** リポジトリのルート。Gradle のテストは backend を作業ディレクトリにして動く。 */
@@ -34,7 +37,7 @@ class DocsReferenceTest {
 
   /** 検査の主張の書き方。種類と、読点で区切った名前の並びを取る。 */
   private static final Pattern CLAIM_PATTERN =
-      Pattern.compile("［(?<kind>ArchUnit|テスト|Error Prone) で検査：(?<list>[^］]+)］");
+      Pattern.compile("［(?<kind>ArchUnit|テスト|Error Prone|PMD) で検査：(?<list>[^］]+)］");
 
   /** backend のソースのパス。glob と {@code <…>} の置き換えの印を含むものは除く。 */
   private static final Pattern BACKEND_PATH =
@@ -44,25 +47,28 @@ class DocsReferenceTest {
   private static final List<String> REFERRING = List.of("docs", ".agents", ".kiro", "AGENTS.md");
 
   @Test
-  @DisplayName("docs の「ArchUnit で検査」「テストで検査」「Error Prone で検査」の名前が backend にある")
+  @DisplayName("docs の「ArchUnit で検査」「テストで検査」「Error Prone で検査」「PMD で検査」の名前が backend にある")
   void claimedChecksExist() throws IOException {
-    final Map<String, Path> testSources = testSourcesBySimpleName();
-    final String gradle =
-        Files.readString(REPOSITORY_ROOT.resolve("backend/build.gradle"), StandardCharsets.UTF_8);
     final List<String> missing =
-        markdown(REPOSITORY_ROOT.resolve("docs"))
-            .flatMap(DocsReferenceTest::claims)
-            .filter(claim ->
-                claim.errorProne()
-                    ? !gradle.contains(claim.owner())
-                    : !declares(testSources.get(claim.owner()), claim.member()))
-            .map(Claim::toString)
-            .toList();
+        missing(
+            markdown(REPOSITORY_ROOT.resolve("docs"))
+                .flatMap(doc -> claims(REPOSITORY_ROOT.relativize(doc).toString(), lines(doc))));
     assertThat(missing)
         .as(
-            "docs が名前で示す検査が backend のテストか backend/build.gradle にない。"
+            "docs が名前で示す検査が、backend のテスト、backend/build.gradle、PMD の ruleset のカスタム規則にない。"
                 + "規則やテストの名前を変えたら、docs の主張も同じ変更で直す（規約：docs/backend/architecture-tests.md）")
         .isEmpty();
+  }
+
+  @Test
+  @DisplayName("「PMD で検査」の名前が PMD の ruleset のカスタム規則になければ、場所と名前を報告する")
+  void unknownPmdRuleIsReported() throws IOException {
+    final Stream<Claim> claims =
+        claims(
+            "docs/example.md",
+            List.of("- [ ] 書き方。［PMD で検査：NoNullableFieldInDomainModel、NoSuchRule］"));
+
+    assertThat(missing(claims)).containsExactly("docs/example.md:1 NoSuchRule");
   }
 
   @Test
@@ -78,15 +84,25 @@ class DocsReferenceTest {
     assertThat(missing).as("docs、スキル、steering が無いファイルを指す。ファイルを移したら、指す側のパスも同じ変更で直す").isEmpty();
   }
 
+  /** 検査の主張の名前を照らす先。 */
+  private enum Checker {
+    /** backend のテストのクラスのフィールドかメソッド。「ArchUnit で検査」と「テストで検査」の名前を照らす。 */
+    TEST_CODE,
+    /** {@code backend/build.gradle} に書いた Error Prone の検査。 */
+    ERROR_PRONE,
+    /** PMD の ruleset のカスタム規則。 */
+    PMD
+  }
+
   /**
    * docs の検査の主張の 1 つの名前。
    *
    * @param where 書いたファイルと行
-   * @param errorProne Error Prone の検査の名前なら true
-   * @param owner テストのクラスの単純名か、Error Prone の検査の名前
-   * @param member 規則のフィールドかテストのメソッドの名前。クラスだけを示すときは空
+   * @param checker 名前を照らす先
+   * @param owner テストのクラスの単純名か、Error Prone の検査の名前か、PMD の規則の名前
+   * @param member 規則のフィールドかテストのメソッドの名前。クラスだけを示すときと、テストのクラスでないときは空
    */
-  private record Claim(String where, boolean errorProne, String owner, String member) {
+  private record Claim(String where, Checker checker, String owner, String member) {
 
     @Override
     public String toString() {
@@ -94,18 +110,49 @@ class DocsReferenceTest {
     }
   }
 
-  /** Markdown の検査の主張を返す。クラスを省いた名前は、同じ主張の前の名前のクラスを引き継ぐ。 */
-  private static Stream<Claim> claims(final Path doc) {
+  /** 主張のうち、名前を照らす先にないものを「ファイル:行 名前」で返す。 */
+  private static List<String> missing(final Stream<Claim> claims) throws IOException {
+    final Map<String, Path> testSources = testSourcesBySimpleName();
+    final String gradle =
+        Files.readString(REPOSITORY_ROOT.resolve("backend/build.gradle"), StandardCharsets.UTF_8);
+    final Set<String> pmdRules =
+        PmdCustomRules.RULESETS.stream()
+            .map(REPOSITORY_ROOT::resolve)
+            .flatMap(ruleset -> PmdCustomRules.rules(ruleset).stream())
+            .map(PmdCustomRules.CustomRule::name)
+            .collect(Collectors.toSet());
+    return claims
+        .filter(claim ->
+            switch (claim.checker()) {
+              case TEST_CODE -> !declares(testSources.get(claim.owner()), claim.member());
+              case ERROR_PRONE -> !gradle.contains(claim.owner());
+              case PMD -> !pmdRules.contains(claim.owner());
+            })
+        .map(Claim::toString)
+        .toList();
+  }
+
+  /**
+   * Markdown の行の検査の主張を返す。クラスを省いた名前は、同じ主張の前の名前のクラスを引き継ぐ。
+   *
+   * @param file 主張の場所に出す、リポジトリのルートからのファイルのパス
+   * @param lines ファイルの行
+   */
+  private static Stream<Claim> claims(final String file, final List<String> lines) {
     final List<Claim> claims = new ArrayList<>();
-    final List<String> lines = lines(doc);
     for (int index = 0; index < lines.size(); index++) {
       final Matcher matcher = CLAIM_PATTERN.matcher(lines.get(index));
       while (matcher.find()) {
-        final String where = REPOSITORY_ROOT.relativize(doc) + ":" + (index + 1);
-        final boolean errorProne = "Error Prone".equals(matcher.group("kind"));
+        final String where = file + ":" + (index + 1);
+        final Checker checker =
+            switch (matcher.group("kind")) {
+              case "Error Prone" -> Checker.ERROR_PRONE;
+              case "PMD" -> Checker.PMD;
+              default -> Checker.TEST_CODE;
+            };
         String owner = "";
         for (final String name : names(matcher.group("list"))) {
-          final Claim claim = claim(where, errorProne, owner, name);
+          final Claim claim = claim(where, checker, owner, name);
           owner = claim.owner();
           claims.add(claim);
         }
@@ -114,19 +161,19 @@ class DocsReferenceTest {
     return claims.stream();
   }
 
-  /** 名前を、クラスとメンバーに分ける。小文字で始まりクラスを持たない名前は、前のクラスのメンバーとする。 */
+  /** 名前を、クラスとメンバーに分ける。小文字で始まりクラスを持たない名前は、前のクラスのメンバーとする。Error Prone と PMD の名前は分けない。 */
   private static Claim claim(
-      final String where, final boolean errorProne, final String previousOwner, final String name) {
-    if (errorProne) {
-      return new Claim(where, true, name, "");
+      final String where, final Checker checker, final String previousOwner, final String name) {
+    if (checker != Checker.TEST_CODE) {
+      return new Claim(where, checker, name, "");
     }
     final int dot = name.indexOf('.');
     if (dot >= 0) {
-      return new Claim(where, false, name.substring(0, dot), name.substring(dot + 1));
+      return new Claim(where, checker, name.substring(0, dot), name.substring(dot + 1));
     }
     return Character.isLowerCase(name.charAt(0))
-        ? new Claim(where, false, previousOwner, name)
-        : new Claim(where, false, name, "");
+        ? new Claim(where, checker, previousOwner, name)
+        : new Claim(where, checker, name, "");
   }
 
   /** ファイルの行を返す。 */

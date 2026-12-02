@@ -5,7 +5,7 @@ import static com.example.demo.jooq.ordering.Tables.T_ORDER;
 import com.example.demo.ordering.OrderConfirmed;
 import com.example.demo.ordering.application.ConfirmOrderCommandHandler;
 import com.example.demo.ordering.application.DraftOrderCommandHandler;
-import com.example.demo.ordering.domain.model.OrderStatus;
+import com.example.demo.ordering.domain.model.OrderState;
 import com.example.demo.shared.tenancy.TenantId;
 import com.example.demo.testkit.AsModule;
 import com.example.demo.testkit.idempotency.ListenerExample;
@@ -56,7 +56,7 @@ public final class OrderConfirmedListenerExample implements ListenerExample {
         tenant,
         tx ->
             tx.update(T_ORDER)
-                .set(T_ORDER.ORDER_STATUS_TYP, OrderStatus.CONFIRMED.name())
+                .set(T_ORDER.ORDER_STATUS_TYP, OrderState.Kind.CONFIRMED.name())
                 .where(T_ORDER.PUBLIC_ID.eq(UUID.fromString(orderId)))
                 .execute());
     return new OrderConfirmed(orderId, CONFIRMED_AT, tenant);

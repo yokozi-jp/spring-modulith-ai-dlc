@@ -3,7 +3,7 @@ package com.example.demo.payment.idempotencycheck;
 import static com.example.demo.jooq.payment.Tables.T_PAYMENT;
 
 import com.example.demo.jooq.payment.tables.records.TPaymentRecord;
-import com.example.demo.payment.domain.model.PaymentStatus;
+import com.example.demo.payment.domain.model.ChargeOutcome;
 import com.example.demo.shared.persistence.TestCommonColumns;
 import com.example.demo.shared.tenancy.TenantId;
 import com.example.demo.testkit.AsModule;
@@ -25,11 +25,11 @@ import org.jooq.SelectConditionStep;
   /** 行の時刻。マイクロ秒の精度にする。 */
   private static final Instant T0 = Instant.parse("2026-10-06T01:02:03.123456Z");
 
-  /** 前提の決済の状態。リスナーはこれを {@link PaymentStatus#PAID} に変える。 */
-  private static final String DECLINED = PaymentStatus.DECLINED.name();
+  /** 前提の決済の状態。リスナーはこれを {@link ChargeOutcome.Kind#PAID} に変える。 */
+  private static final String DECLINED = ChargeOutcome.Kind.DECLINED.name();
 
   /** リスナーが変えた後の決済の状態。 */
-  private static final String PAID = PaymentStatus.PAID.name();
+  private static final String PAID = ChargeOutcome.Kind.PAID.name();
 
   private ProbePayments() {}
 

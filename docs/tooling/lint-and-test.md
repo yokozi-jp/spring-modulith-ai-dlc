@@ -188,10 +188,11 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
 - **`task ruleset-diff`**：GitHub上のrulesetと`.github/rulesets/main.json`の差分を表示する。認証済みの`gh`が要るため、CIでは動かさず、管理者が手元で使う。
 - **`task ruleset-apply`**：`main.json`をGitHub上のrulesetへ反映する。`CONFIRM_RULESET=yes`が要る。手順は[mainブランチの保護設定](../repository/branch-protection.md)にある。
 - **`task okf-check`**：OKF適合、内部リンク、孤立文書、変更した文書の責務の見直し合図（250行超の警告）、steering境界、ADRの整合（`adr-lint`）、削除した識別子が残っていないこと（`removed-names-check`）、READMEの技術スタック表のBackendの版が`backend/build.gradle`と一致すること（`readme-versions-check`）、rulesetの必須チェックとdocsの一覧とworkflowの名前の一致（`ruleset-check`）、iweのMCPサーバーの起動コマンドが選ぶ`iwe-mcp.sh`（`iwe-mcp-check`）、iweのMCPサーバーの全ツールが`disabledTools`か残す一覧に入っていること（`iwe-tools-check`）、Taskfile文書同期候補を検査する。
-  `removed-names-check`は内部タスクで、`tooling/removed-names/names.txt`に書いた削除した識別子が、`docs/`、`.agents/`、`backend/src/`（生成コードを除く）に残っていないことを確かめる。
+  `removed-names-check`は内部タスクで、`tooling/removed-names/names.txt`に書いた削除した識別子が、`docs/`、`.agents/`、`backend/src/`に残っていないことを確かめる。
+  生成コードとLiquibaseのchangesetは見ない。適用したchangesetは書き換えない履歴である（[DBマイグレーション規約](../database/migrations.md)）。
   `be-lint`と`skills-check`からも動く。`backend-ci`のlintジョブは`be-lint`を呼ばないので、`check.sh`を直接実行する。
   `check.sh`の自己検査（`tooling/removed-names/test.sh`）は`okf-check`だけが実行する。
-  識別子を削除、改名するときは、同じ変更で`names.txt`に足す。検査するのは識別子だけで、古い言い回しは見つけられない。残してよいのは、`names.txt`に書いた判断の履歴（ADRの背景と選択肢）だけである。
+  識別子を削除、改名するときは、同じ変更で`names.txt`に足す。検査するのは識別子だけで、古い言い回しは見つけられない。changesetのほかに残してよいのは、`names.txt`に書いた判断の履歴（ADRの背景と選択肢）だけである。
   `adr-lint`は内部タスクで、`okf-check`の中でだけ動く。
   `tooling/adr-lint/test.sh`が壊れたfixtureで期待の終了コードを確かめてから、`tooling/adr-lint/adr-lint.mjs`が実際のツリーを検査する。
   失敗にするのは、ADR番号の重複、ADRファイルごとに索引の行がちょうど1つでない状態、索引と本文の状態と日付の不一致、`[ADR-NNN](…ADR-MMM-….md)`のラベルと宛先の番号の不一致である。

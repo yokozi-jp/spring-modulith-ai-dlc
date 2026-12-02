@@ -14,8 +14,8 @@ public interface OrderRepository {
   /** すべての注文を、作成した時刻の新しい順に返す。 */
   List<Order> findAll();
 
-  /** 状態の注文を、作成した時刻の新しい順に返す。 */
-  List<Order> findByStatus(OrderStatus status);
+  /** 状態の種類の注文を、作成した時刻の新しい順に返す。 */
+  List<Order> findByStateKind(OrderState.Kind kind);
 
   /**
    * 新しい注文を保存する。

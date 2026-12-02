@@ -1,5 +1,7 @@
 package com.example.demo.product.domain.model;
 
+import com.example.demo.product.domain.model.SalesState.Discontinued;
+import com.example.demo.product.domain.model.SalesState.OnSale;
 import com.example.demo.shared.concurrency.Versioned;
 import com.example.demo.shared.failure.BusinessRuleViolationException;
 import java.math.BigDecimal;
@@ -7,7 +9,7 @@ import java.util.UUID;
 
 /** 商品の集約ルート。登録した後に状態を変える操作はない。 */
 // record と同じ形のアクセサ（id() など）にそろえるため、フィールド名と同名の短いメソッドを許す。
-@SuppressWarnings({"PMD.AvoidFieldNameMatchingMethodName", "PMD.ShortMethodName", "PMD.DataClass"})
+@SuppressWarnings({"PMD.AvoidFieldNameMatchingMethodName", "PMD.ShortMethodName"})
 public final class Product implements Versioned {
 
   /** 単価の下限（円）。商品を登録する API の本文の検証と同じ値にする。 */
@@ -26,7 +28,7 @@ public final class Product implements Versioned {
   private final BigDecimal unitPrice;
 
   /** 販売の状態。 */
-  private final SalesStatus salesStatus;
+  private final SalesState salesState;
 
   /** 読み込んだときのロック番号。 */
   private final long lockNo;
@@ -36,13 +38,13 @@ public final class Product implements Versioned {
       final String productCode,
       final String productName,
       final BigDecimal unitPrice,
-      final SalesStatus salesStatus,
+      final SalesState salesState,
       final long lockNo) {
     this.id = id;
     this.productCode = productCode;
     this.productName = productName;
     this.unitPrice = unitPrice;
-    this.salesStatus = salesStatus;
+    this.salesState = salesState;
     this.lockNo = lockNo;
   }
 
@@ -52,14 +54,14 @@ public final class Product implements Versioned {
    * @param productCode テナントの中で一意の商品コード
    * @param productName 商品名
    * @param unitPrice 単価
-   * @param salesStatus 販売の状態
+   * @param salesState 販売の状態
    * @throws BusinessRuleViolationException 商品コードか商品名が空の場合、単価が 0.01 円より小さい場合
    */
   public static Product register(
       final String productCode,
       final String productName,
       final BigDecimal unitPrice,
-      final SalesStatus salesStatus) {
+      final SalesState salesState) {
     if (productCode.isBlank()) {
       throw new BusinessRuleViolationException(
           ProductFailure.BLANK_PRODUCT_CODE, "product code must not be blank");
@@ -79,7 +81,7 @@ public final class Product implements Versioned {
         productCode,
         productName,
         unitPrice,
-        salesStatus,
+        salesState,
         FIRST_LOCK_NO);
   }
 
@@ -89,9 +91,9 @@ public final class Product implements Versioned {
       final String productCode,
       final String productName,
       final BigDecimal unitPrice,
-      final SalesStatus salesStatus,
+      final SalesState salesState,
       final long lockNo) {
-    return new Product(id, productCode, productName, unitPrice, salesStatus, lockNo);
+    return new Product(id, productCode, productName, unitPrice, salesState, lockNo);
   }
 
   /** 商品 ID を返す。 */
@@ -115,8 +117,16 @@ public final class Product implements Versioned {
   }
 
   /** 販売の状態を返す。 */
-  public SalesStatus salesStatus() {
-    return salesStatus;
+  public SalesState salesState() {
+    return salesState;
+  }
+
+  /** 販売中の商品なら true を返す。 */
+  public boolean isOnSale() {
+    return switch (salesState) {
+      case OnSale _ -> true;
+      case Discontinued _ -> false;
+    };
   }
 
   @Override

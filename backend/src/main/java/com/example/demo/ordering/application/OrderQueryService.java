@@ -7,7 +7,7 @@ import com.example.demo.ordering.OrderSummary;
 import com.example.demo.ordering.domain.model.Order;
 import com.example.demo.ordering.domain.model.OrderId;
 import com.example.demo.ordering.domain.model.OrderRepository;
-import com.example.demo.ordering.domain.model.OrderStatus;
+import com.example.demo.ordering.domain.model.OrderState;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -43,7 +43,7 @@ class OrderQueryService implements OrderQueries {
     final List<Order> orders =
         status == null
             ? orderRepository.findAll()
-            : orderRepository.findByStatus(OrderStatus.valueOf(status));
+            : orderRepository.findByStateKind(OrderState.Kind.valueOf(status));
     return orders.stream().map(OrderQueryService::toSummary).toList();
   }
 
@@ -51,7 +51,7 @@ class OrderQueryService implements OrderQueries {
     return new OrderSummary(
         order.id().value().toString(),
         order.customerOrderCode(),
-        order.status().name(),
+        order.state().kind().name(),
         order.orderedAt(),
         order.total().amount(),
         order.lockNo());
@@ -61,20 +61,19 @@ class OrderQueryService implements OrderQueries {
     return new OrderDetails(
         order.id().value().toString(),
         order.customerOrderCode(),
-        order.status().name(),
-        order.status().isConfirmed(),
+        order.state().kind().name(),
+        order.isConfirmed(),
         order.orderedAt(),
         order.total().amount(),
         order.lockNo(),
         order.lines().stream()
-            .map(
-                line ->
-                    new OrderDetails.Line(
-                        line.lineNumber(),
-                        line.productId().value().toString(),
-                        line.quantity().value(),
-                        line.unitPrice().amount(),
-                        line.amount().amount()))
+            .map(line ->
+                new OrderDetails.Line(
+                    line.lineNumber(),
+                    line.productId().value().toString(),
+                    line.quantity().value(),
+                    line.unitPrice().amount(),
+                    line.amount().amount()))
             .toList());
   }
 }

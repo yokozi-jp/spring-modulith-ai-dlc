@@ -20,6 +20,11 @@ public final class Order implements Versioned {
     this.lockNo = lockNo;
   }
 
+  /** 保存済みの注文を復元する。Repository の実装だけが使う。 */
+  public static Order restore(final OrderId id, final long lockNo) {
+    return new Order(id, lockNo);
+  }
+
   /** 画面が表示した版と比べる。違反フィクスチャが handle の外から呼ぶ。 */
   public void ensureLockNo(final ExpectedLockNo expected) {
     ensureLockNo(expected.value());

@@ -2,7 +2,9 @@ package com.example.demo.product.application;
 
 import com.example.demo.product.domain.model.Product;
 import com.example.demo.product.domain.model.ProductRepository;
-import com.example.demo.product.domain.model.SalesStatus;
+import com.example.demo.product.domain.model.SalesState;
+import com.example.demo.product.domain.model.SalesState.Discontinued;
+import com.example.demo.product.domain.model.SalesState.OnSale;
 import com.example.demo.shared.idempotency.Idempotency;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,8 +38,16 @@ public class RegisterProductCommandHandler {
             command.productCode(),
             command.productName(),
             command.unitPrice(),
-            SalesStatus.valueOf(command.salesStatus()));
+            salesState(SalesState.Kind.valueOf(command.salesStatus())));
     productRepository.add(product);
     return new RegisterProductResult(product.id().value().toString());
+  }
+
+  /** Command の販売の状態のコード値の種類から、販売の状態を作る。 */
+  private static SalesState salesState(final SalesState.Kind kind) {
+    return switch (kind) {
+      case ON_SALE -> new OnSale();
+      case DISCONTINUED -> new Discontinued();
+    };
   }
 }

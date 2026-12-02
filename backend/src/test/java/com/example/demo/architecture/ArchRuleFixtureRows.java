@@ -22,6 +22,9 @@ final class ArchRuleFixtureRows {
   /** 機能モジュールが応答の status と本文を決める違反フィクスチャのクラス名。 */
   private static final String RESPONSE_STATUSES = "ordering.presentation.web.OrderResponseStatuses";
 
+  /** 状態の種類で分岐する違反フィクスチャのクラス名。 */
+  private static final String DISPATCH_ORDER = "ordering.application.DispatchOrderCommandHandler";
+
   /** 違反フィクスチャの {@code OrderErrorAdvice} の、例外を変えるメソッド。 */
   private static final String ERROR_ADVICE_HANDLE =
       ERROR_ADVICE + ".handle(java.lang.IllegalStateException)>";
@@ -443,6 +446,41 @@ final class ArchRuleFixtureRows {
             "queryResultStatusIsNotReadByOtherModules: *Status method reference",
             ClassRoleArchTest.queryResultStatusIsNotReadByOtherModulesRule(VIOLATING),
             "inventory.application.OrderStatusGuard.paidStatuses("),
+        row(
+            "domainModelHasNoStateEnums",
+            AggregateStateArchTest.domainModelHasNoStateEnumsRule(VIOLATING),
+            "ordering.domain.model.DeliveryStatus>"),
+        row(
+            "domainModelHasNoStateEnums: 入れ子の State",
+            AggregateStateArchTest.domainModelHasNoStateEnumsRule(VIOLATING),
+            "ordering.domain.model.DeliveryStatus$LabelState>"),
+        row(
+            "stateKindIsCalledOnlyByRepositoriesAndQueryServices",
+            AggregateStateArchTest.stateKindIsCalledOnlyByRepositoriesAndQueryServicesRule(
+                VIOLATING),
+            DISPATCH_ORDER + ".isShipped("),
+        row(
+            "stateKindIsCalledOnlyByRepositoriesAndQueryServices: record",
+            AggregateStateArchTest.stateKindIsCalledOnlyByRepositoriesAndQueryServicesRule(
+                VIOLATING),
+            DISPATCH_ORDER + ".isPending("),
+        row(
+            "stateKindIsCalledOnlyByRepositoriesAndQueryServices: method reference",
+            AggregateStateArchTest.stateKindIsCalledOnlyByRepositoriesAndQueryServicesRule(
+                VIOLATING),
+            DISPATCH_ORDER + ".kinds("),
+        row(
+            "stateRecordsDeclareNoMethods",
+            AggregateStateArchTest.stateRecordsDeclareNoMethodsRule(VIOLATING),
+            "ordering.domain.model.ParcelState$InTransit.isTracked()"),
+        row(
+            "aggregateRestoreIsCalledOnlyByRepositories",
+            AggregateStateArchTest.aggregateRestoreIsCalledOnlyByRepositoriesRule(VIOLATING),
+            "ordering.application.ImportOrderCommandHandler.reset("),
+        row(
+            "aggregateRestoreIsCalledOnlyByRepositories: method reference",
+            AggregateStateArchTest.aggregateRestoreIsCalledOnlyByRepositoriesRule(VIOLATING),
+            "ordering.application.ImportOrderCommandHandler.restorer("),
         row(
             "mappingLibrariesAreNotUsed",
             ClassRoleArchTest.mappingLibrariesAreNotUsed,
