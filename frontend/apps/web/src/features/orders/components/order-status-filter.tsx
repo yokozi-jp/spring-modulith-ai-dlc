@@ -1,3 +1,4 @@
+import { buttonVariants } from "@frontend/ui/button";
 import { Link } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
@@ -5,8 +6,9 @@ import { useTranslation } from "react-i18next";
 import { orderStatuses, orderStatusLabel } from "@/features/orders/order-status";
 import type { OrderStatus } from "@/features/orders/order-status";
 
-const linkClassName =
-  "rounded-md px-2 py-1 underline-offset-4 hover:underline aria-[current=page]:bg-muted aria-[current=page]:font-semibold";
+/** 選択中は secondary、それ以外は ghost の見た目にする。 */
+const linkClassName = (isCurrent: boolean): string =>
+  buttonVariants({ variant: isCurrent ? "secondary" : "ghost", size: "sm" });
 
 /** 状態の絞り込み。選択中のリンクだけに aria-current="page" を付ける。 */
 export const OrderStatusFilter = ({
@@ -25,7 +27,7 @@ export const OrderStatusFilter = ({
             // Router は search の部分一致で active を決めるため、status がないときだけ active にする。
             search={{ status: undefined }}
             activeOptions={{ explicitUndefined: true }}
-            className={linkClassName}
+            className={linkClassName(status === undefined)}
             aria-current={status === undefined ? "page" : undefined}
           >
             {t("orders.list.filterAll")}
@@ -36,7 +38,7 @@ export const OrderStatusFilter = ({
             <Link
               to="/orders"
               search={{ status: value }}
-              className={linkClassName}
+              className={linkClassName(status === value)}
               aria-current={status === value ? "page" : undefined}
             >
               {orderStatusLabel(t, value)}

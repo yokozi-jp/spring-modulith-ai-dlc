@@ -1,22 +1,24 @@
+import { Alert, AlertDescription, AlertTitle } from "@frontend/ui/alert";
 import type { ReactElement } from "react";
 
 import type { Notice } from "@/lib/notice";
 
-/** 常に描画する live region。output の内容は phrasing content なので、見出しは strong で表す。見出しと説明を別の要素に分け、1 つの文字列に連結しない。 */
+/**
+ * 常に描画する live region。通知が出たときに読み上げるには、領域が先に DOM にある必要があるため、output は空でも残す。
+ * Alert は自分で role="alert" を持つので、output の中では role="none" にして二重に読み上げさせない。
+ */
 export const ProblemNotice = ({ notice }: { notice: Notice | undefined }): ReactElement => (
-  <output className="flex flex-col gap-1">
+  <output className="block">
     {notice === undefined ? undefined : (
-      <>
-        <strong className="block">{notice.heading}</strong>
+      <Alert role="none">
+        <AlertTitle>{notice.heading}</AlertTitle>
         {notice.description === undefined ? undefined : (
-          <span className="block text-muted-foreground">{notice.description}</span>
+          <AlertDescription>{notice.description}</AlertDescription>
         )}
         {notice.details?.map((detail) => (
-          <span key={detail} className="block text-sm">
-            {detail}
-          </span>
+          <AlertDescription key={detail}>{detail}</AlertDescription>
         ))}
-      </>
+      </Alert>
     )}
   </output>
 );

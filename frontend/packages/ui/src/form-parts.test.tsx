@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 
+import { Alert, AlertDescription, AlertTitle } from "./alert";
 import { Badge } from "./badge";
 import { Card, CardContent } from "./card";
 import { FieldLegend, FieldSet } from "./field";
@@ -70,6 +71,19 @@ describe("表示の部品", () => {
     expect(markup).toContain('<th data-slot="table-head"');
     expect(markup).toContain('scope="col"');
     expect(markup).toContain(">値</td>");
+  });
+
+  it("Alert は、見出しと説明を別の要素に描画する", () => {
+    const markup = renderToStaticMarkup(
+      <Alert role="none">
+        <AlertTitle>見出し</AlertTitle>
+        <AlertDescription>説明</AlertDescription>
+      </Alert>,
+    );
+
+    expect(markup).toContain('role="none"');
+    expect(markup).toContain('data-slot="alert-title"');
+    expect(markup).toContain('data-slot="alert-description"');
   });
 
   it("Card と Badge は、子を描画する", () => {

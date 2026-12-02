@@ -661,6 +661,9 @@ export default defineConfig({
         components: {
           Link: "a",
           Button: "button",
+          Alert: "div",
+          AlertDescription: "div",
+          AlertTitle: "div",
           Badge: "span",
           Card: "div",
           CardContent: "div",
