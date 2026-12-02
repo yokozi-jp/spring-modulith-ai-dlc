@@ -23,7 +23,8 @@ expect() {
   fi
 }
 
-mkdir -p "$tmp/repo/docs/adr" "$tmp/repo/docs/backend" "$tmp/repo/.agents" "$tmp/repo/backend/src/generated"
+changesets="backend/src/main/resources/db/changelog/changesets"
+mkdir -p "$tmp/repo/docs/adr" "$tmp/repo/docs/backend" "$tmp/repo/.agents" "$tmp/repo/backend/src/generated" "$tmp/repo/$changesets"
 git -C "$tmp/repo" init -q
 printf '# 履歴\nOldWriter を使っていた。\n' >"$tmp/repo/docs/adr/ADR-001-history.md"
 printf '# 規約\nNewWriter を使う。\n' >"$tmp/repo/docs/backend/rule.md"
@@ -32,6 +33,10 @@ printf '# コメントの行\nOldWriter\t^docs/adr/ADR-001-\n' >"$tmp/names.txt"
 git -C "$tmp/repo" add -A
 
 expect "履歴のパスと生成コードに残る旧名は許す" 0 "OK   removed-names"
+
+printf '# OldWriter の列を足す。\n' >"$tmp/repo/$changesets/001-add-column.yaml"
+git -C "$tmp/repo" add -A
+expect "適用した changeset に残る旧名は、書き換えない履歴なので許す" 0 "OK   removed-names"
 
 printf '# 規約\nOldWriter を使う。\n' >"$tmp/repo/docs/backend/rule.md"
 git -C "$tmp/repo" add -A

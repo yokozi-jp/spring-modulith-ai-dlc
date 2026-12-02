@@ -2,6 +2,7 @@
 # 削除した識別子（names.txt）が、docs、.agents、backend/src に残っていないことを確かめる。
 # 使い方: tooling/removed-names/check.sh [names.txt]（リポジトリのどこから実行してもよい）
 # 残してよいのは、names.txt に書いたパスだけである（判断の履歴）。
+# 生成コードと、Liquibase の changeset は見ない。適用した changeset は書き換えない履歴だからである（docs/database/migrations.md）。
 # 規約や skill が旧名のまま残ると、エージェントがそれを写して、削除した API を呼ぶためである。
 set -euo pipefail
 
@@ -11,7 +12,8 @@ names="$(realpath "${1:-$dir/names.txt}")"
 # git grep のパスはカレントディレクトリからの相対なので、サブディレクトリからの実行でも同じ範囲を見るようにリポジトリの根へ移る。
 cd "$(git rev-parse --show-toplevel)"
 roots=(docs .agents backend/src)
-excluded=(':!backend/src/generated')
+# ponytail: changeset は適用したかを見ずに、すべて見ない。まだ適用していない新しい changeset の旧名も見逃す。
+excluded=(':!backend/src/generated' ':!backend/src/main/resources/db/changelog/changesets')
 status=0
 
 while IFS=$'\t' read -r name allowed; do
