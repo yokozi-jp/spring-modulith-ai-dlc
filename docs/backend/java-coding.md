@@ -35,7 +35,7 @@ Domain Model の状態は setter で公開せず、業務上の操作と不変�
 
 `@Slf4j` の使用規約はソース上の Logger 型と `LoggerFactory` 参照を PMD で禁止して強制する。
 
-ベースパッケージ直下のロギング基盤設定は実装 API との接続を担うため、ArchUnit の facade 制約だけは対象外とする。
+`platform.observability` のロギング基盤設定は実装 API との接続を担うため、ArchUnit の facade 制約だけは対象外とする。
 
 ログの書き方を SLF4J と `@Slf4j` の一通りにする。
 SLF4J の key-value は、OpenTelemetry へ送るログの属性になる（[ADR-015](../adr/ADR-015-structure-and-protect-observability-data.md)）。
@@ -59,7 +59,7 @@ Spring の文書もコンストラクタによる注入を勧めている（[Spr
 - 業務の状態に記録して正常に終える結果は、例外にせず Result の値で返す（[業務上の失敗の例外](class-roles/business-exception.md)の「例外と値の使い分け」）。
 - 4 つ目の業務上の失敗の型は ADR で決める（[ADR-062](../adr/ADR-062-map-business-exceptions-to-404-409-422.md)）。
 
-呼び出し側と `error.presentation.web.ApiExceptionHandler` が例外の型で失敗を区別し、HTTP の応答に対応づけられるようにするためである（[ADR-013](../adr/ADR-013-standardize-http-api-contracts.md)）。
+呼び出し側と `platform.error.ApiExceptionHandler` が例外の型で失敗を区別し、HTTP の応答に対応づけられるようにするためである（[ADR-013](../adr/ADR-013-standardize-http-api-contracts.md)）。
 
 例外に `@ResponseStatus` を付けない。
 `ApiExceptionHandler` の `@ExceptionHandler(Exception.class)` が `ResponseStatusExceptionResolver` より先に例外を受け取るため、注釈したステータスは使われず 500 になる。

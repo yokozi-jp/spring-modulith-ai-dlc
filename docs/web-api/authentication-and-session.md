@@ -154,7 +154,7 @@ SPAは、`apiFetch`を通る更新でこの403を受けたときだけ、Cookie�
 再送が効くのは、CSRFのCookieがない場合と、ログインへの遷移などでトークンが入れ替わった競合である。
 Cookieはあるが`X-XSRF-TOKEN` headerと食い違う場合は、403がCookieを作り直さないので、再送しても同じ403になる。
 `/logout`はフォームの送信なので再送しない。
-設定は[SecurityConfig](../../backend/src/main/java/com/example/demo/SecurityConfig.java)、理由は[ADR-066](../adr/ADR-066-harden-csrf-cookie-with-host-prefix.md)にある。
+設定は[SecurityConfig](../../backend/src/main/java/com/example/demo/platform/security/SecurityConfig.java)、理由は[ADR-066](../adr/ADR-066-harden-csrf-cookie-with-host-prefix.md)にある。
 
 ### 別のオリジンからの更新の拒否
 
@@ -168,7 +168,7 @@ CSRFは、`Origin`と`Sec-Fetch-Site`の検査と、CSRFのトークンの照合
 
 どちらのheaderもない要求は通し、CSRFのトークンの照合に任せる。
 SPAはこの403を再送しない。
-検査は[CrossOriginRequestFilter](../../backend/src/main/java/com/example/demo/CrossOriginRequestFilter.java)、理由と配信の前提は[ADR-136](../adr/ADR-136-reject-cross-origin-updates-by-origin-and-fetch-metadata.md)にある。
+検査は[CrossOriginRequestFilter](../../backend/src/main/java/com/example/demo/platform/security/CrossOriginRequestFilter.java)、理由と配信の前提は[ADR-136](../adr/ADR-136-reject-cross-origin-updates-by-origin-and-fetch-metadata.md)にある。
 
 ## システム間連携の認証
 

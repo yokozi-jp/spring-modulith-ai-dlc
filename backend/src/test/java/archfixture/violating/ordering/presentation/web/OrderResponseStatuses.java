@@ -6,7 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
-/** 違反：httpErrorsAreMappedOnlyInErrorPresentationWeb（機能モジュールが応答の status と本文を決める）。 */
+/** 違反：httpErrorsAreMappedOnlyInPlatformError（機能モジュールが応答の status と本文を決める）。 */
 class OrderResponseStatuses {
 
   /** 422 の応答を、HttpStatus の定数から作る。 */

@@ -132,8 +132,8 @@ appender の `mdcAttributesIncluded` は、MDC のうち OTLP の属性にする
 - [Micrometer Observation: Introduction](https://docs.micrometer.io/micrometer/reference/observation/introduction.html)
 - [OpenTelemetry Logback Appender](https://github.com/open-telemetry/opentelemetry-java-instrumentation/tree/main/instrumentation/logback/logback-appender-1.0/library)
 - `backend/src/main/java/com/example/demo/shared/tenancy/TenantContext.java`
-- `backend/src/main/java/com/example/demo/tenancy/presentation/web/TenantSelectionFilter.java`
-- `backend/src/main/java/com/example/demo/tenancy/presentation/web/UserIdMdcFilter.java`
-- `backend/src/main/java/com/example/demo/tenancy/presentation/web/TenantSecurityCustomizer.java`
+- `backend/src/main/java/com/example/demo/tenancy/presentation/security/TenantSelectionFilter.java`
+- `backend/src/main/java/com/example/demo/tenancy/presentation/security/UserIdMdcFilter.java`
+- `backend/src/main/java/com/example/demo/tenancy/presentation/security/TenantSecurityCustomizer.java`
 - `backend/src/main/resources/logback-spring.xml`
 - `docker/otel-collector/config.yaml`

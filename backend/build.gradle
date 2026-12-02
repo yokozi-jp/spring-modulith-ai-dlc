@@ -257,10 +257,14 @@ tasks.named('test') {
     inputs.dir(layout.projectDirectory.dir('../docker/wiremock')).withPropertyName('wiremockStubs')
     // MailAddressTest はフロントエンドと共有する入力の表を読むため、表を変えたらテストをやり直す。
     inputs.file(layout.projectDirectory.file('../openapi/mail-address-cases.json')).withPropertyName('mailAddressCases')
-    // SchemaInspectionTest は保持期限の一覧を読むため、一覧を変えたらテストをやり直す。
-    inputs.file(layout.projectDirectory.file('../docs/database/table-retention-and-personal-data.md')).withPropertyName('retentionDocument')
+    // SchemaInspectionTest は保持期限の一覧を、DocsReferenceTest と ArchitectureRuleMessageTest は docs、スキル、steering の
+    // Markdown を読むため、Markdown を変えたらテストをやり直す。
+    inputs.files(fileTree(layout.projectDirectory.dir('..')) {
+        include 'docs/**/*.md', '.agents/**/*.md', '.kiro/**/*.md', 'AGENTS.md'
+        exclude '**/node_modules/**'
+    }).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('referringMarkdown')
     // -PopenapiExport=true のときだけ、OpenApiContractTest に契約を書き出させる（ADR-064）。
-    // 契約だけを再生成するときは --tests com.example.demo.OpenApiContractTest で絞る（ADR-085）。
+    // 契約だけを再生成するときは --tests com.example.demo.platform.web.OpenApiContractTest で絞る（ADR-085）。
     // 出力に宣言しないと、build cache の復元時に契約が書かれず、drift 検査が素通りになる。
     if (providers.gradleProperty('openapiExport').isPresent()) {
         systemProperty 'openapi.output', openApiSpec.absolutePath
@@ -366,8 +370,8 @@ pitest {
     // Springの配線はコンテキストキャッシュで誤検知しやすいため、業務ロジックだけを測る。
     excludedClasses = [
         'com.example.demo.DemoApplication',
-        'com.example.demo.OpenTelemetryAppenderInitializer',
-        'com.example.demo.SecurityConfig',
+        'com.example.demo.platform.observability.OpenTelemetryAppenderInitializer',
+        'com.example.demo.platform.security.SecurityConfig',
         'com.example.demo.jooq.*'
     ]
     failWhenNoMutations = false

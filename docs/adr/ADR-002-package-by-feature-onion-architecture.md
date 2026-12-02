@@ -13,6 +13,7 @@ Accepted
 
 Amended by [ADR-050](ADR-050-define-backend-class-roles-and-naming.md)：インタフェースの置き場所、Messaging Adapter の扱い、Domain Service に Spring の `@Service` だけを許すこと。
 Amended by [ADR-115](ADR-115-build-business-batches-with-spring-batch.md)：機能モジュールの内部に、業務のバッチの Job を置く `batch` を足すこと。
+Amended by [ADR-145](ADR-145-split-packages-by-role-and-add-platform-module.md)：`presentation` を Controller、Request、Response、セキュリティの部品に分け、機能横断の設定を `platform` モジュールに置くこと。
 
 ## Date
 

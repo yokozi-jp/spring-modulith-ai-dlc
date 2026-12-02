@@ -8,6 +8,15 @@
 タスクがひと段落したら（`/thermos` の指摘を直し終えた、Pull Request を作成した、利用者が作業の区切りを示した、のいずれかが最初に起きたとき）、セッションを消去する前に必ず `/retro` を実行する。
 還元する候補の扱いは `docs/agents/rgdd.md` の「振り返り」にある。
 
+繰り返した誤りと、それを止める検査は次のとおり。
+誤りを直されたら、この表に行を足すか、既にある行の検査を上の層へ強める。
+
+- docs が、無い検査や改名前の検査の名前を「〜で検査：」に書く：backend は `DocsReferenceTest`、frontend は `frontend/lint/docs-rule-claims.test.js`
+- ファイルを移したのに、docs、スキル、steering が古い `backend/src/` のパスを指す：`DocsReferenceTest`
+- 削除した識別子が docs やスキルに残る：`tooling/removed-names/check.sh`（消した名前は `names.txt` に足す）
+- ADR の番号の重複、索引の欠落：`task okf-check` の `adr-lint`
+- スキルを変えたのに `skills-lock.json` の hash が古い：`task skills-check`
+
 ## テスト
 
 作業の途中にテストを流す前に、`docs/tooling/dev-workflow.md` の「作業の途中にテストを流すとき」を読む。

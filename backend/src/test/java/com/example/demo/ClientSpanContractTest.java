@@ -34,7 +34,7 @@ import org.springframework.web.client.RestClientResponseException;
  * Boot の {@link RestClient.Builder} から作った client の送信の span と tag に、クエリと fragment、ヘッダー、body
  * の秘密が入らないことを検証する（ADR-140）。
  *
- * <p>Spring の既定は {@code http.url} と {@code uri} にクエリを入れるので、{@link
+ * <p>Spring の既定は {@code http.url} と {@code uri} にクエリを入れるので、{@code
  * QueryFreeClientRequestObservationConvention} が落とすことを確かめる。 応答は 401 にして、例外を記録する span の event と
  * status の説明も調べる。
  */

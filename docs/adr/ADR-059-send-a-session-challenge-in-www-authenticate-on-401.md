@@ -88,5 +88,5 @@ OpenAPI では共通の `UnauthorizedProblem` 応答にこのヘッダーを記�
 - [IANA: HTTP Authentication Scheme Registry](https://www.iana.org/assignments/http-authschemes/http-authschemes.xhtml)
 - [ADR-007](ADR-007-session-based-auth-with-oidc-pkce.md)
 - [ADR-013](ADR-013-standardize-http-api-contracts.md)
-- `backend/src/main/java/com/example/demo/error/presentation/web/ApiProblemDetails.java`
-- `backend/src/main/java/com/example/demo/OpenApiConfig.java`
+- `backend/src/main/java/com/example/demo/platform/error/ApiProblemDetails.java`
+- `backend/src/main/java/com/example/demo/platform/web/OpenApiConfig.java`

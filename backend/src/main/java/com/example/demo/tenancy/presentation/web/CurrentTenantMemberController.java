@@ -5,6 +5,12 @@ import com.example.demo.shared.security.TenantNotSelectedException;
 import com.example.demo.tenancy.TenancyQueries;
 import com.example.demo.tenancy.application.ChangeMemberRoleCommandHandler;
 import com.example.demo.tenancy.application.RemoveMemberCommandHandler;
+import com.example.demo.tenancy.presentation.security.TenancyPaths;
+import com.example.demo.tenancy.presentation.security.TenantMembershipAuthority;
+import com.example.demo.tenancy.presentation.security.TenantSession;
+import com.example.demo.tenancy.presentation.web.request.ChangeMemberRoleRequest;
+import com.example.demo.tenancy.presentation.web.request.RemoveMemberRequest;
+import com.example.demo.tenancy.presentation.web.response.TenantMembersDetailsResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -25,19 +31,12 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * セッションで選んだテナントの所属の HTTP API。テナントの管理者だけが呼べる。
  *
- * <p>対象のテナントは、リクエストの値ではなく、セッションで選んだテナントから取る。管理者のロールの判定は {@link TenantSecurityCustomizer} が行う。
+ * <p>対象のテナントは、リクエストの値ではなく、セッションで選んだテナントから取る。管理者のロールの判定は {@code TenantSecurityCustomizer} が行う。
  */
 @RestController
-@RequestMapping(path = CurrentTenantMemberController.PATH, version = "1")
+@RequestMapping(path = TenancyPaths.CURRENT_TENANT_MEMBERS, version = "1")
 @Tag(name = "tenancy", description = "テナントと所属の API")
 class CurrentTenantMemberController {
-
-  /**
-   * 選んだテナントの所属の一覧のパス。
-   *
-   * <p>mapping と {@code requestMatchers} に渡すパスのテンプレートで、URL ではない。
-   */
-  /* package */ static final String PATH = "/api/v{version}/current-tenant/members";
 
   /** 選んだテナントの所属の参照。 */
   private final TenancyQueries tenancyQueries;
@@ -126,7 +125,7 @@ class CurrentTenantMemberController {
     return ResponseEntity.noContent().build();
   }
 
-  /** セッションで選んだテナントの ID。{@link TenantSelectionFilter} が選ぶ前を拒否するため、ここで空になるのは実装の不備である。 */
+  /** セッションで選んだテナントの ID。{@code TenantSelectionFilter} が選ぶ前を拒否するため、ここで空になるのは実装の不備である。 */
   private static String selectedTenantId(final Authentication authentication) {
     return TenantSession.selectedTenant(authentication)
         .map(TenantMembershipAuthority::tenantId)

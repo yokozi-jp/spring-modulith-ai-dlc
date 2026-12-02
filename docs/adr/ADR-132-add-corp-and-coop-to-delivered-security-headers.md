@@ -94,5 +94,5 @@ ADR-014 の「最終的な SPA の HTML 応答に付けるヘッダー」の一�
 - [Spring Security 7.2: Security HTTP Response Headers](https://docs.spring.io/spring-security/reference/7.2/servlet/exploits/headers.html)
 - [MDN: Cross-Origin-Resource-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Resource-Policy)
 - [MDN: Cross-Origin-Opener-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Opener-Policy)
-- `backend/src/main/java/com/example/demo/SecurityConfig.java`
+- `backend/src/main/java/com/example/demo/platform/security/SecurityConfig.java`
 - `frontend/apps/web/vite.config.ts`

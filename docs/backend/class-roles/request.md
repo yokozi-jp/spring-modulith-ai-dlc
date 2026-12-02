@@ -7,7 +7,7 @@ tags: [convention, backend, class-role]
 
 # クラスの役割：Request
 
-`<UseCase>Request` は、リクエストボディを受ける操作の入力（DELETE はロック番号のクエリパラメータ）を表す record であり、`presentation.web` に置く。
+`<UseCase>Request` は、リクエストボディを受ける操作の入力（DELETE はロック番号のクエリパラメータ）を表す record であり、`presentation.web.request` に置く。
 形式の検証を Bean Validation の制約で書き、`toCommand(...)` で Command に変換する。
 既存の集約を変える操作（確定、取消）も、ロック番号を本文で受けるため Request を作る。
 役割の決定理由は [ADR-050](../../adr/ADR-050-define-backend-class-roles-and-naming.md) に示す。
@@ -24,7 +24,7 @@ CommandHandler に Request を渡さず、Request に業務の不変条件を書
 
 ## 置き場所と命名
 
-- `com.example.demo.<feature>.presentation.web` に置く。
+- `com.example.demo.<feature>.presentation.web.request` に置く。
 - 名前は Command と同じ `<UseCase>` に `Request` を付ける（`PlaceOrderRequest`、`ConfirmOrderRequest`、`CancelOrderRequest`）。
 - 状態を変える操作ごとに作る。
   既存の集約を変える操作（`POST /api/v1/orders/{orderId}/confirm`、`POST /api/v1/orders/{orderId}/cancel`）は、ロック番号だけを持つ Request を受ける。
@@ -168,7 +168,7 @@ Controller の MockMvc のテストで、制約に違反する本文が 400 の 
 
 ## 作成時のチェックリスト
 
-- [ ] `presentation.web` の record にする。［ArchUnit で検査：ClassRoleArchTest.requestsAndResponsesArePresentationWebRecords］
+- [ ] `presentation.web.request` の record にする。［ArchUnit で検査：ClassRoleArchTest.requestsAndResponsesArePresentationWebRecords］
 - [ ] Domain の型に依存しない。［ArchUnit で検査：PackageByFeatureOnionArchitectureTest.presentationDoesNotDependOnDomain］
 - [ ] 状態を変える操作ごとに作り、名前を Command と同じ `<UseCase>` に `Request` を付けた形にする。［自分で点検］
 - [ ] 本文で受ける、既存の集約を変える操作の Request に `@Min(1) long lockNo` を持たせる（DELETE は Controller の引数に `@RequestParam @Min(1)` を付ける）。［自分で点検］

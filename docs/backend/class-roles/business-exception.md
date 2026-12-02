@@ -10,7 +10,7 @@ tags: [convention, backend, class-role]
 業務上の失敗は、`shared.failure` の `NotFoundException`（404）と `BusinessRuleViolationException`（422）、`shared.concurrency` の `ConflictException`（409）の三つの型だけで投げる。
 422 は理由をモジュールの `FailureReason` の enum の定数で渡し、409 は競合の種類で、どちらも理由ごとの problem type と `title` になる。
 集約ごとの型を作らず、JDK の例外と Spring の HTTP の例外を業務上の失敗に使わない。
-HTTP のステータス、本文、ログレベルは `error` モジュールの `ApiExceptionHandler` が決め、Controller は try と catch を書かない。
+HTTP のステータス、本文、ログレベルは `platform.error` の `ApiExceptionHandler` が決め、Controller は try と catch を書かない。
 決定理由は [ADR-062](../../adr/ADR-062-map-business-exceptions-to-404-409-422.md) と [ADR-127](../../adr/ADR-127-derive-problem-types-from-failure-reasons.md) に示す。
 
 ## 定義
@@ -67,7 +67,7 @@ rollback させたい失敗は、例外にする。
   Presentation だけが投げる理由は `<module>.presentation.web` に置く（Presentation は Domain に依存できない）。
 - enum の名前は `<対象>Failure`（`OrderFailure`、`TenantFailure`、`TenantSelectionFailure`）にし、定数は理由を表す名前にする（`NOT_DRAFT`、`PRODUCT_NOT_FOUND`）。
 - enum は `com.example.demo.<module>` の下に置き、type と `title` のキーを書かない。
-  `error` モジュールの `ProblemTypes` が、type `/problems/<module>/<定数の kebab-case>` と `title` のキー `problem.title.<module>/<定数の kebab-case>` を作る。
+  `platform.error` の `ProblemTypes` が、type `/problems/<module>/<定数の kebab-case>` と `title` のキー `problem.title.<module>/<定数の kebab-case>` を作る。
   `<module>` は enum のパッケージから決まる。
 - 定数を足したら、`messages.properties` と `messages_ja.properties` にその `title` を足し、`ProblemTypesTest` の type の一覧に 1 行を足す。
 - 定数の名前を変えるか、enum を別のモジュールへ移すと type が変わり、API の契約を壊す。
@@ -199,7 +199,7 @@ type の一覧と、すべての type に日本語と英語の `title` がある
 - [ ] `NoSuchElementException` を生成せず、引数なしの `Optional.orElseThrow()` を呼ばない。［ArchUnit で検査：GeneralCodingRulesArchTest.noSuchElementExceptionIsNotThrown］
 - [ ] `Throwable`、`Exception`、`RuntimeException`、`Error` を投げない。［ArchUnit で検査：GeneralCodingRulesArchTest.noClassesShouldThrowGenericExceptions］
 - [ ] `shared` と各モジュールの `domain`、`application`、`infrastructure.persistence` の型は、Spring Web、Spring の HTTP、Servlet の型に依存しない。［ArchUnit で検査：PackageByFeatureOnionArchitectureTest.httpTypesAreNotUsedByInnerLayers］
-- [ ] `error.presentation.web` の外で、`ProblemDetail`、`ErrorResponse`、`ErrorResponseException`、`ResponseStatusException`、`@ExceptionHandler`、`@ControllerAdvice`、`@RestControllerAdvice`、`@ResponseStatus`、`HttpStatus.CONFLICT`、`HttpStatus.UNPROCESSABLE_CONTENT` を使わない。［ArchUnit で検査：PackageByFeatureOnionArchitectureTest.httpErrorsAreMappedOnlyInErrorPresentationWeb］
+- [ ] `platform.error` の外で、`ProblemDetail`、`ErrorResponse`、`ErrorResponseException`、`ResponseStatusException`、`@ExceptionHandler`、`@ControllerAdvice`、`@RestControllerAdvice`、`@ResponseStatus`、`HttpStatus.CONFLICT`、`HttpStatus.UNPROCESSABLE_CONTENT` を使わない。［ArchUnit で検査：PackageByFeatureOnionArchitectureTest.httpErrorsAreMappedOnlyInPlatformError］
 - [ ] 409 と 422 の status を整数（`sendError(422)`、`ResponseEntity.status(409)`）で書かない。［自分で点検］
 - [ ] 422 の理由は、モジュールの `FailureReason` の enum の定数で渡す。［型で検査：`BusinessRuleViolationException` は理由の enum の定数を受け取るコンストラクタしか持たない］
 - [ ] `FailureReason` は `com.example.demo.<module>` の下の enum で実装する。［ArchUnit で検査：PackageByFeatureOnionArchitectureTest.failureReasonsAreModuleEnums］

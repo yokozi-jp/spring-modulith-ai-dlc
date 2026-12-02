@@ -114,4 +114,4 @@ Content-Type の検査（415）と `SameSite=Strict` は取り込まない（選
 - [OWASP Cross-Site Request Forgery Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
 - [W3C Fetch Metadata Request Headers](https://www.w3.org/TR/fetch-metadata/)
 - [AWS: Using the managed origin request policies](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-managed-origin-request-policies.html)
-- `backend/src/main/java/com/example/demo/CrossOriginRequestFilter.java`
+- `backend/src/main/java/com/example/demo/platform/security/CrossOriginRequestFilter.java`
