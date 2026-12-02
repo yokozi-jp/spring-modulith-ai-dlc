@@ -78,7 +78,7 @@ ruleset ではコード所有者の承認を要求しない。
 `CI gate` が待つ検査の一覧は `ci.yml` が正で、この文書に写さない。
 
 `Validate PR title` と API contract の 2 つは、`ci.yml` に入れない。
-`Validate PR title` は PR タイトルの編集で、API contract は `api-breaking-approved` ラベルの付け外しで再判定する（[ADR-052](../adr/ADR-052-commit-openapi-contract-and-check-generated-client.md)）。
+`Validate PR title` は PR タイトルと本文の Review の行を検査し、タイトルと本文の編集で、API contract は `api-breaking-approved` ラベルの付け外しで再判定する（[ADR-052](../adr/ADR-052-commit-openapi-contract-and-check-generated-client.md)）。
 `ci.yml` に入れると、タイトルやラベルを変えるたびに全体が走り直す。
 
 `CI gate` は、呼んだ検査がすべて `success` のときだけ成功にする。

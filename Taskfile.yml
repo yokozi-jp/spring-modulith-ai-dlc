@@ -527,15 +527,14 @@ tasks:
     cmds:
       - bash tooling/test-weakening/check.sh
 
-  # 適用した changeset の書き換え、削除、rename を止める。be-lint と backend-ci の Lint が実行する。
-  lint-applied-changesets:
+  applied-changesets-check:
     desc: origin/main にある Liquibase の changeset を書き換えていないことを検証
     silent: true
     cmds:
       - bash tooling/applied-changesets/check.sh
 
-  lint-applied-changesets-test:
-    desc: lint-applied-changesets の自己検査
+  applied-changesets-test:
+    desc: applied-changesets-check の自己検査
     silent: true
     cmds:
       - bash tooling/applied-changesets/test.sh
@@ -1010,7 +1009,7 @@ tasks:
       - ./gradlew spotlessCheck pmdMain pmdTest spotbugsMain spotbugsTest
       # 検査の範囲に backend/src があるが、okf-check は backend/src の変更で起動しない。
       - task: removed-names-check
-      - task: lint-applied-changesets
+      - task: applied-changesets-check
 
   be-openapi-lint:
     desc: OpenAPI 3.1契約をopenapi/openapi.yamlへ生成しSpectralで検査（テストの依存はTestcontainersが起動する）

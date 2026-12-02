@@ -240,14 +240,14 @@ pre-commit:
         task test-weakening-test
       fail_text: "test-weakening の自己検査に失敗しました。task test-weakening-test で再実行してください。"
 
-    # 検査か自己検査にステージ済み変更があるとき、自己検査する（task lint-applied-changesets-test、task pr-review-line-test）。
+    # 検査か自己検査にステージ済み変更があるとき、自己検査する（task applied-changesets-test、task pr-review-line-test）。
     - name: applied-changesets-test
       glob:
         - "tooling/applied-changesets/**"
       run: |
         echo "{staged_files}" >/dev/null
-        task lint-applied-changesets-test
-      fail_text: "applied-changesets の自己検査に失敗しました。task lint-applied-changesets-test で再実行してください。"
+        task applied-changesets-test
+      fail_text: "applied-changesets の自己検査に失敗しました。task applied-changesets-test で再実行してください。"
 
     - name: pr-review-line-test
       glob:
@@ -335,6 +335,13 @@ pre-push:
     # ローカルと同じ判定を task adr-check に集約している。
     - name: adr-check
       run: task adr-check
+
+    # push 前に、適用した changeset の書き換え、削除、rename を止める（task applied-changesets-check）。
+    - name: applied-changesets
+      glob:
+        - "backend/src/main/resources/db/changelog/changesets/**"
+      run: task applied-changesets-check
+      fail_text: "適用した changeset を書き換えています。task applied-changesets-check で再実行してください。"
 
     # push 前に、テストファイルの削除、テストケースの減少、過去のイベントの fixture の変更と削除を警告（ナッジ）。止めず、TESTS_ACK=1 で抑制。
     - name: test-weakening
