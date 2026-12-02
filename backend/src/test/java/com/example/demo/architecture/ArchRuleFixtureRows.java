@@ -448,31 +448,34 @@ final class ArchRuleFixtureRows {
             "inventory.application.OrderStatusGuard.paidStatuses("),
         row(
             "domainModelHasNoStateEnums",
-            ClassRoleArchTest.domainModelHasNoStateEnumsRule(VIOLATING),
+            AggregateStateArchTest.domainModelHasNoStateEnumsRule(VIOLATING),
             "ordering.domain.model.DeliveryStatus>"),
         row(
             "domainModelHasNoStateEnums: 入れ子の State",
-            ClassRoleArchTest.domainModelHasNoStateEnumsRule(VIOLATING),
+            AggregateStateArchTest.domainModelHasNoStateEnumsRule(VIOLATING),
             "ordering.domain.model.DeliveryStatus$LabelState>"),
         row(
-            "stateKindIsReadOnlyByRepositoriesAndQueryServices",
-            ClassRoleArchTest.stateKindIsReadOnlyByRepositoriesAndQueryServicesRule(VIOLATING),
+            "stateKindIsCalledOnlyByRepositoriesAndQueryServices",
+            AggregateStateArchTest.stateKindIsCalledOnlyByRepositoriesAndQueryServicesRule(
+                VIOLATING),
             DISPATCH_ORDER + ".isShipped("),
         row(
-            "stateKindIsReadOnlyByRepositoriesAndQueryServices: record",
-            ClassRoleArchTest.stateKindIsReadOnlyByRepositoriesAndQueryServicesRule(VIOLATING),
+            "stateKindIsCalledOnlyByRepositoriesAndQueryServices: record",
+            AggregateStateArchTest.stateKindIsCalledOnlyByRepositoriesAndQueryServicesRule(
+                VIOLATING),
             DISPATCH_ORDER + ".isPending("),
         row(
-            "stateKindIsReadOnlyByRepositoriesAndQueryServices: method reference",
-            ClassRoleArchTest.stateKindIsReadOnlyByRepositoriesAndQueryServicesRule(VIOLATING),
+            "stateKindIsCalledOnlyByRepositoriesAndQueryServices: method reference",
+            AggregateStateArchTest.stateKindIsCalledOnlyByRepositoriesAndQueryServicesRule(
+                VIOLATING),
             DISPATCH_ORDER + ".kinds("),
         row(
             "aggregateRestoreIsCalledOnlyByRepositories",
-            ClassRoleArchTest.aggregateRestoreIsCalledOnlyByRepositoriesRule(VIOLATING),
+            AggregateStateArchTest.aggregateRestoreIsCalledOnlyByRepositoriesRule(VIOLATING),
             "ordering.application.ImportOrderCommandHandler.reset("),
         row(
             "aggregateRestoreIsCalledOnlyByRepositories: method reference",
-            ClassRoleArchTest.aggregateRestoreIsCalledOnlyByRepositoriesRule(VIOLATING),
+            AggregateStateArchTest.aggregateRestoreIsCalledOnlyByRepositoriesRule(VIOLATING),
             "ordering.application.ImportOrderCommandHandler.restorer("),
         row(
             "mappingLibrariesAreNotUsed",

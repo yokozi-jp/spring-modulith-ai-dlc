@@ -4,7 +4,7 @@ import archfixture.violating.ordering.domain.model.ShipmentState;
 import java.util.List;
 
 /**
- * 違反：stateKindIsReadOnlyByRepositoriesAndQueryServices（CommandHandler が状態の種類で分岐する）。
+ * 違反：stateKindIsCalledOnlyByRepositoriesAndQueryServices（CommandHandler が状態の種類で分岐する）。
  *
  * <p>sealed interface の {@code kind()}、record の {@code kind()}、メソッド参照の {@code kind} を、メソッドごとに 1
  * つずつ使う。

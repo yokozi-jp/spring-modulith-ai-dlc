@@ -480,13 +480,13 @@ class OrderTest {
 - [ ] `domain.service`、`application`、モジュールルートの型に依存しない。［ArchUnit で検査：PackageByFeatureOnionArchitectureTest.dependenciesPointInward］
 - [ ] `public final class` にし、private のコンストラクタを `place` などの業務の動詞の static メソッドと `restore` から呼ぶ。［自分で点検］
 - [ ] setter を作らず、状態は業務の操作のメソッドだけで変える。［自分で点検］
-- [ ] 状態を sealed interface と入れ子の record で持ち、データのない状態も空の record にする。`domain.model` に、名前が `Status` か `State` で終わる enum を置かない。［ArchUnit で検査：ClassRoleArchTest.domainModelHasNoStateEnums］
+- [ ] 状態を sealed interface と入れ子の record で持ち、データのない状態も空の record にする。`domain.model` に、名前が `Status` か `State` で終わる enum を置かない。［ArchUnit で検査：AggregateStateArchTest.domainModelHasNoStateEnums］
 - [ ] 状態の種類を入れ子の `enum Kind` にし、record から種類への対応を default メソッド `kind()` の switch 式一つに書く。［自分で点検］
 - [ ] `domain.model` のフィールドと record の component に `@Nullable` を付けない。`task be-lint` の PMD の規則 `NoNullableFieldInDomainModel` が止める。［自分で点検］
 - [ ] 遷移と状態による判定を、集約ルートのメソッドの状態の switch で書き、`==`、`!=`、`instanceof`、`equals`、`kind()` で状態を判定しない。［自分で点検］
 - [ ] 状態の switch に `default` を書かない。`task be-lint` の PMD の規則 `NoDefaultInPatternOrEnumSwitch` が止める。［自分で点検］
-- [ ] `kind()` を呼ぶのは Repository の実装と `*QueryService` だけにする。［ArchUnit で検査：ClassRoleArchTest.stateKindIsReadOnlyByRepositoriesAndQueryServices］
-- [ ] `restore` を呼ぶのは Repository の実装だけにする。［ArchUnit で検査：ClassRoleArchTest.aggregateRestoreIsCalledOnlyByRepositories］
+- [ ] `kind()` を呼ぶのは Repository の実装と `*QueryService` だけにする。［ArchUnit で検査：AggregateStateArchTest.stateKindIsCalledOnlyByRepositoriesAndQueryServices］
+- [ ] `restore` を呼ぶのは Repository の実装だけにする。［ArchUnit で検査：AggregateStateArchTest.aggregateRestoreIsCalledOnlyByRepositories］
 - [ ] 複数の遷移を組み合わせる操作を集約ルートのメソッドにする。［自分で点検］
 - [ ] 許されない状態遷移で、拒む条件を表す名前の `FailureReason` の enum の定数を渡した `BusinessRuleViolationException` を、不正な引数で `IllegalArgumentException` を投げ、メッセージに識別子を含める。［自分で点検］
 - [ ] `private final long lockNo` を `restore` の最後の引数で受け取り、`place` で `1` にし、`ensureLockNo(ExpectedLockNo)` で違えば `shared.concurrency` の `ConflictException` を投げる。［自分で点検］
