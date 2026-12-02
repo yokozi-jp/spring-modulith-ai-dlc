@@ -10,15 +10,15 @@ tags: [reference, observability, frontend, privacy, legal]
 この資料は、ブラウザのテレメトリを本番で有効にする前に、法務の確認を受けるための事実をまとめる。
 端末に残す識別子は、`sessionStorage` の匿名の Faro session ID の一つだけである。
 保存先に残す値は「[可観測性データの規約](conventions.md#collector-の-allowlist)」の allowlist が正本で、この資料の「保存する値」はその写しである。
-確認の結果は [#184](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/184) にコメントで残し、この資料には書かない。
+法務の確認は、運営者と対象の利用者が決まる転用先が受ける。
+このリポジトリには運営者も利用者もいないので、ここでは確認しない（[#184](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/184)）。
 
 ## 前提
 
 - `/collect` へ送る SDK は既定で無効で、無効のビルドには SDK のコードが入らない（[ADR-068](../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md)）。
 - CSP 違反の報告は、この切り替えに従わない。
   配信点が CSP の `report-to` と `Reporting-Endpoints` を常に付けるので、`/csp-report` の受け口ができればブラウザは報告を送る（[ビルドと配信](../frontend/build-and-delivery.md)）。
-- このリポジトリは転用する開発基盤なので、確認は対象の利用者と運営者が決まる転用先ごとに要りうる。
-  転用先が埋める項目は「[転用先が埋める項目](#転用先が埋める項目)」にある。
+- 転用先が埋める項目は「[転用先が埋める項目](#転用先が埋める項目)」にある。
 - 値を足すか変えたら、この資料を同じ変更で直し、確認をやり直すかを法務に問う。
 
 ## 集める目的
@@ -136,6 +136,30 @@ gateway は次の値だけを残し、それ以外を捨てる。
 - gateway の標準出力をロググループへ送り、テレメトリと同じ保持と閲覧の扱いにすることは #185 で作る（[ADR-068](../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md) の Negative）。
 - 本番の保存先は、保持期限による削除と緊急削除を確かめるまで使わない（[ADR-015](../adr/ADR-015-structure-and-protect-observability-data.md)、#185）。
 
+## 一次資料で調べたこと
+
+法務の確認の出発点として、#184 で一次資料を調べた結果をまとめる。
+法務の判断ではない。
+
+- EU の ePrivacy 指令
+  - EDPB の Guidelines 2/2023 は、端末の storage に置いた情報やそこから作った値が端末の外へ出れば第 5 条第 3 項が及ぶとし（第 44 段落）、JavaScript でブラウザの情報を集めることを対象とする（第 33 段落）。
+  - 情報が個人データでなくても、運営者自身へ送るだけでも、対象から外れない（同第 7 段落から第 12 段落、第 15 段落）。
+  - 29 条作業部会の WP194 は、運営者自身のアクセス解析を同意の例外に含めない（§4.3）。
+  - CNIL は計測を同意なしで認めるが、匿名の統計だけを作ることなどを条件にする。session ID ごとに例外を保存してデバッグに使う形は、この条件に合わない。
+  - ePrivacy 規則の案は 2025 年に撤回された。
+  - EU の利用者を対象にする転用先は、同意の前に SDK を読み込まない仕組みが要る見込みが高い（推論）。
+- 日本の外部送信規律
+  - 自社の業務の手段として運営するサイトと、閉じた LAN の業務システムは対象外である（FAQ の 1-12、1-13、2-10）。
+  - 対象になっても同意は要らず、送る情報、送信先、利用目的の公表で足りる（施行規則第 22 条の 2 の 29）。
+  - エラーのログと性能の計測が「真に必要な情報」に当たる例は、FAQ と解説にない。
+- 日本の個人情報保護法
+  - Cookie などの端末の識別子は、通常は個人関連情報である（個人情報保護委員会の Q&A 8-1）。
+  - クラウドの事業者が個人データを扱わない契約なら、保存は提供に当たらない（Q&A 7-53）。
+    ただし、保存する値が個人データなら、事業者とサーバのある国の名前を本人が知りうる状態に置く（Q&A 10-25）。
+  - `sessionStorage` への保存に同意を求める規定は見つからなかった。
+
+CSP 違反の報告が `FRONTEND_OTEL_ENABLED` に従わない件は [#863](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/863) で扱う。
+
 ## 確認したいこと
 
 ### EU の ePrivacy 指令
@@ -177,5 +201,5 @@ EDPB の [Guidelines 2/2023](https://www.edpb.europa.eu/our-work-tools/our-docum
 
 ## 確認の後
 
-- 確認の結果の要旨、確認した日、相手を [#184](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/184) にコメントする。
-- 実装を変える必要があれば、別の Issue にする（同意の前に SDK を読み込まない、CSP の報告を止める、`/collect` の `Referer` を送らない、など）。
+- 転用先は、確認の結果の要旨、確認した日、相手を、転用先のリポジトリに残す。
+- 実装を変える必要があれば、転用先で直す（同意の前に SDK を読み込まない、`/collect` の `Referer` を送らない、など）。
