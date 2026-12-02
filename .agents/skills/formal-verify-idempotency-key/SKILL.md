@@ -22,10 +22,10 @@ tooling/formal-verify/mutants.py .agents/skills/formal-verify-idempotency-key
 | 名前                      | 約束                                                                                                                                         | 破れたときの害                                                   |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | `AtMostOnce`              | 同じキーで commit した二つの業務の処理は、後の claim が先のキーの期限の後に来る。                                                            | 再送のたびに注文や決済が二重に作られる。                         |
-| `OnlyExpectedOutcomes`    | 再送は、実行、返し直し、ペイロードの不一致の 400、処理中の 409、業務の失敗のどれかで終わる。claim がロックした行が読むときに無い、または Result を持たない状態にならない。 | 再送が `NoDataFoundException` や `IllegalStateException` の 500 になる。 |
+| `OnlyExpectedOutcomes`    | 再送は、実行、返し直し、ペイロードの不一致の 400、処理中の 409、業務の失敗のどれかで終わる。 | 再送が `NoDataFoundException` や `IllegalStateException` の 500 になる。 |
 | `ReplayMatches`           | 返し直すのは、同じペイロードで commit した処理の Result だけである。ペイロードが違う再送は不一致の 400 になる。                              | 別の操作の Result が返り、成功したように見える。                 |
 | `PurgeDeletesOnlyExpired` | 掃除は、現在時刻で期限を過ぎた行だけを消す。                                                                                                 | 有効なキーが消え、再送が新しい操作として二重に実行される。       |
-| `OverlapDeletesOnce`      | 重なった二つの掃除の回が、同じ行を二度消さない。                                                                                             | 消した行の数のメトリクスが実際より多くなる。                     |
+| `PurgeDeleteFindsRow`      | 重なった二つの掃除の回が、同じ行を選ばない。                                                                                             | 空振りの DELETE が走り、掃除が行ロックに頼っていないと分かる。   |
 
 ## 設定と期待する結果
 
@@ -42,6 +42,9 @@ tooling/formal-verify/mutants.py .agents/skills/formal-verify-idempotency-key
 - 最も大きな前提は、`ON CONFLICT DO UPDATE` が `WHERE` の偽でも既存の行をロックして、トランザクションの終わりまで持つことである。
   `claim-does-not-lock-the-row` の変異が示すとおり、この前提が崩れると掃除が行を消し、`fetchSingle` が 500 になる。
   PostgreSQL の版を上げたとき、または `claim` を `ON CONFLICT DO NOTHING` や別の文に変えたときは、この前提を結合テストで二つのトランザクションを使って確かめる。
+- `OnlyExpectedOutcomes` が除くのは二つの状態である。
+  claim がロックした行が、読むときに無い。
+  commit 済みの行が Result を持たない。
 - 時刻は、要求が `claim` の前に一度読み、掃除が 1 回の実行の前に一度読む。
   読んだ時刻は、文の実行の時刻より古くてよい。
   `AtMostOnce` は、`claim` の文を実行した時刻で比べる。
@@ -70,6 +73,7 @@ git diff --stat "$(sed -n 's/^同期コミット：`\([0-9a-f]*\)`.*/\1/p' "$ski
 changeset は `includeAll` で読み込まれるため、新しい changeset は上の差分に出ない。
 同期コミット以降に足した changeset がキーの表を変えていないかを、次のコマンドで確かめる。
 出たら、一意索引、期限の列、RLS が前提を変えないかを読む。
+既存の changeset の変更も拾うため、`--diff-filter=AM` にする。
 
 ```bash
 git diff --name-only --diff-filter=AM "$(sed -n 's/^同期コミット：`\([0-9a-f]*\)`.*/\1/p' .agents/skills/formal-verify-idempotency-key/SKILL.md)" -- \
@@ -114,7 +118,7 @@ grep -rn "idempotency.execute(" backend/src/main/java --include=*.java
 | `no-payload-compare`            | `ReplayMatches`           |
 | `purge-without-row-lock`        | `PurgeDeletesOnlyExpired` |
 | `purge-ignores-expiry`          | `PurgeDeletesOnlyExpired` |
-| `overlapping-purges-without-row-lock` | `OverlapDeletesOnce` |
+| `overlapping-purges-without-row-lock` | `PurgeDeleteFindsRow` |
 
 ## 範囲と前提
 
@@ -139,15 +143,23 @@ grep -rn "idempotency.execute(" backend/src/main/java --include=*.java
   `lock_timeout` の打ち切りは、`claim` が待っている間にいつでも起こるアクションとして足してある。
 - クライアントの自動の再試行は、別の要求として扱う。
   同じ要求がトランザクションの途中でクラッシュすると、PostgreSQL が rollback して行ロックを放すため、`OperateFail` と同じである。
+- 業務の失敗は、`@Transactional` が rollback する例外（既定は `RuntimeException` と `Error`）だけを扱う。
+  CommandHandler が例外を握りつぶすか `noRollbackFor` を付けると、Result のないキーの行が commit され、再送は `IllegalStateException` になる。
+  `failed-operation-keeps-key` の変異は、この退行を写す。
+- 要求が `claim` の前に読んだ時刻は古くてよい。
+  古い時刻の要求は、実時間で期限を過ぎたキーの Result を返し直しうる。
+  これは保存期間の端の誤差として許し、`AtMostOnce` は `claim` の文を実行した時刻で比べる。
+- `claim` の取り直しが `result_json` を NULL に戻す文（`setNull`）は、`Save` が必ず上書きするため、モデルでは見えない。
 - 分離レベルは READ COMMITTED だけを扱う。
 
 ## 既知の発見
 
-なし。
+今のコードで破れる約束はない。
 
 ## 同期の記録
 
 同期コミット：`015cb07b10d550d6d1ab350a4b3126ab73986ba2`（main）
 
 このコミットで、「変更がこの検証に関わるか」のファイルと対応表がモデルと一致することを確かめた。
-読んだのはこのリポジトリのコードと ADR-126 で、PostgreSQL の振る舞いはモデルの冒頭の注記に並べた前提である。
+読んだのは `JooqIdempotency`、`IdempotencyKeyWriter`、`IdempotencyKeyPurge`、`IdempotencyKeyTable`、`ConflictTranslator`、changeset 029、031、033 と ADR-126 である。
+PostgreSQL の振る舞いはモデルの冒頭の注記に並べた前提で、版を決めて確かめてはいない。

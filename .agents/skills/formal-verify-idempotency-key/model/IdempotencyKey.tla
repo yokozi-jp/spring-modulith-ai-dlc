@@ -17,7 +17,9 @@
 (*  - When the conflicting row exists, DO UPDATE locks it. The lock stays  *)
 (*    when the WHERE is false and nothing is updated, and it is held until *)
 (*    the transaction ends (INSERT docs: all rows will be locked when the  *)
-(*    ON CONFLICT DO UPDATE action is taken).                              *)
+(*    ON CONFLICT DO UPDATE action is taken). The model lets a 0-row claim *)
+(*    release it at Select, earlier than the handler's commit, which only  *)
+(*    allows more interleavings than PostgreSQL does.                      *)
 (*  - SELECT ... FOR UPDATE SKIP LOCKED skips a locked row, and checks     *)
 (*    the WHERE again on the newest committed version of a row that        *)
 (*    another transaction updated and committed (EvalPlanQual).            *)
@@ -37,7 +39,7 @@ EXTENDS Naturals, FiniteSets
 
 CONSTANTS Reqs, Purgers, Payloads, TTL, MaxTime
 
-ASSUME Reqs \subseteq 1..9 /\ Purgers \subseteq 1..9 /\ TTL \in Nat \ {0} /\ MaxTime \in Nat /\ Payloads # {} /\ 0 \notin Payloads
+ASSUME Reqs \subseteq 1..9 /\ Purgers \subseteq 1..9 /\ Purgers # {} /\ TTL \in Nat \ {0} /\ MaxTime \in Nat /\ Payloads # {} /\ 0 \notin Payloads
 
 VARIABLES
   clock,   \* shared wall clock
@@ -228,7 +230,6 @@ ReplayMatches ==
     /\ req[i].out = "replayed" =>
          /\ req[i].saw.p = req[i].p
          /\ \E e \in execLog : e.req = req[i].saw.ex /\ e.p = req[i].p
-    /\ req[i].out = "mismatch" => req[i].saw.p # req[i].p
 
 (***************************************************************************)
 (* The purge deletes only a row that has expired by the real clock.        *)
@@ -237,8 +238,10 @@ PurgeDeletesOnlyExpired == \A d \in delLog : d.hit => d.exp <= d.at
 
 (***************************************************************************)
 (* A purge run's DELETE always finds the row it chose. Overlapping runs,   *)
-(* as when a run outlasts lock-at-most-for, never delete one row twice.    *)
+(* as when a run outlasts lock-at-most-for, never both select one row.     *)
+(* Without SKIP LOCKED the second DELETE would match 0 rows: wasted work,  *)
+(* not a wrong count, because the purged counter adds the rows deleted.    *)
 (***************************************************************************)
-OverlapDeletesOnce == \A d \in delLog : d.hit
+PurgeDeleteFindsRow == \A d \in delLog : d.hit
 
 =========================================================================

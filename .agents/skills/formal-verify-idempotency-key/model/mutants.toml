@@ -74,7 +74,7 @@ new = '''  /\ pend' = NoPend
 name = "overlapping-purges-without-row-lock"
 change = "two purge runs overlap and deleteMatching drops FOR UPDATE SKIP LOCKED, so both delete the same row"
 config = "overlapping-purges"
-invariants = ["OverlapDeletesOnce"]
+invariants = ["PurgeDeleteFindsRow"]
 
 [[mutant.edits]]
 old = '''       THEN /\ pend' = [h |-> PurgeHolder(k), kind |-> "del", p |-> 0, exp |-> 0, ex |-> 0]'''
