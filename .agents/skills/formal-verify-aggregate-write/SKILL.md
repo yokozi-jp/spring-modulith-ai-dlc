@@ -10,7 +10,10 @@ description: 集約の保存を、PostgreSQL の READ COMMITTED と行ロック�
 問いが「二つのトランザクションの文がどう交互に並んでも、楽観的ロックと行ロックで保存が正しく直列になるか」であり、テストでは文の間の割り込みとロック待ちの解け方を網羅できないためである。
 検査の実行、結果の読み方、切り分け、モデルの直し方、同期コミットの進め方は `docs/agents/formal-verification.md` に従う。
 
-モデルにした保存の経路は、今の唯一の呼び出し元である `JooqOrderRepository.update` である。
+モデルにした保存の経路は、`TableWriter.update` を呼ぶ `JooqOrderRepository.update` と `JooqTenantRepository.update` である。
+どちらも、ルートの行を `lock_no` で UPDATE してから、子の行を `ChildWriter` で入れ替える。
+テナントの子の行は所属（`m_membership`、鍵は `user_id`）で、ルートの列は持たず `lock_no` だけを進める。
+`Tenant` の `LAST_ADMIN`（管理者が 0 人にならない）は、読んだ所属で判定するため、同時の 2 つの保存が `NoLostUpdate` と `AggregateWhole` で直列になることに頼る。
 `docs/database/postgresql-concurrency-control.md` の「親子のテーブルの保存の順序」に従う Repository は同じ形になるため、新しい集約もこの検査の範囲に入る。
 
 ## 実行する
@@ -56,6 +59,10 @@ git diff --stat "$(sed -n 's/^同期コミット：`\([0-9a-f]*\)`.*/\1/p' "$ski
   backend/src/main/java/com/example/demo/shared/persistence/ChildWriter.java \
   backend/src/main/java/com/example/demo/shared/persistence/ConflictTranslator.java \
   backend/src/main/java/com/example/demo/ordering/infrastructure/persistence/JooqOrderRepository.java \
+  backend/src/main/java/com/example/demo/tenancy/infrastructure/persistence/JooqTenantRepository.java \
+  backend/src/main/java/com/example/demo/tenancy/domain/model/Tenant.java \
+  backend/src/main/java/com/example/demo/tenancy/application/ChangeMemberRoleCommandHandler.java \
+  backend/src/main/java/com/example/demo/tenancy/application/RemoveMemberCommandHandler.java \
   backend/src/main/java/com/example/demo/ordering/domain/model/Order.java \
   backend/src/main/java/com/example/demo/ordering/application/ChangeOrderLinesCommandHandler.java \
   backend/src/main/java/com/example/demo/ordering/application/ConfirmOrderCommandHandler.java \
@@ -65,6 +72,8 @@ git diff --stat "$(sed -n 's/^同期コミット：`\([0-9a-f]*\)`.*/\1/p' "$ski
   backend/src/main/java/com/example/demo/shared/persistence/ModuleRoles.java \
   backend/src/main/resources/db/changelog/changesets/004-create-order-tables.yaml \
   backend/src/main/resources/db/changelog/changesets/019-rebuild-order-tables-for-tenants.yaml \
+  backend/src/main/resources/db/changelog/changesets/016-create-tenant-and-membership-tables.yaml \
+  backend/src/main/resources/db/changelog/changesets/021-add-tenancy-foreign-keys.yaml \
   backend/src/main/resources/application.yaml \
   docs/database/postgresql-concurrency-control.md
 ```
@@ -74,7 +83,9 @@ git diff --stat "$(sed -n 's/^同期コミット：`\([0-9a-f]*\)`.*/\1/p' "$ski
 `ModuleRoleTransactionManager` は、開始直後の `set_config` の一文と、開始前の拒否だけが関わる。
 `ModuleRoles` は、どのトランザクションがテナントを要するか（その拒否の対象）だけが関わる。
 両方とも、範囲と前提の `ModuleRoleTransactionManager` の項目に結びつく。
-`TableWriter.update` の新しい呼び出し元（ほかの集約の Repository）ができたら、その保存の順序が `JooqOrderRepository.update` と同じかを確かめる。
+`TableWriter.update` の新しい呼び出し元（`JooqOrderRepository` と `JooqTenantRepository` 以外の Repository）ができたら、その保存の順序が同じかを確かめる。
+`m_membership` に所属を足す処理ができたら、同じトランザクションで `m_tenant.lock_no` を進めるかを確かめる。
+進めないと、読んだ後に足された行を `update` が消す（`JooqTenantRepository.update` のコメント）。
 違うなら、その経路をモデルに足す。
 
 ```bash
@@ -82,12 +93,12 @@ grep -rn "tableWriter.update(" backend/src/main/java --include=*.java
 ```
 
 changeset は `includeAll` で読み込まれるため、新しい changeset は上の差分に出ない。
-同期コミット以降に足した changeset が `t_order` か `t_order_line` を変えていないかを、次のコマンドで確かめる。
+同期コミット以降に足した changeset が `t_order`、`t_order_line`、`m_tenant`、`m_membership` を変えていないかを、次のコマンドで確かめる。
 出たら、その changeset の索引、外部キー、ポリシーが保存の順序の前提を変えないかを読む。
 
 ```bash
 git diff --name-only --diff-filter=A "$(sed -n 's/^同期コミット：`\([0-9a-f]*\)`.*/\1/p' .agents/skills/formal-verify-aggregate-write/SKILL.md)" -- \
-  backend/src/main/resources/db/changelog/changesets | xargs -r grep -l "t_order"
+  backend/src/main/resources/db/changelog/changesets | xargs -r grep -lE "t_order|m_tenant|m_membership"
 ```
 
 ## 対応表
@@ -144,7 +155,9 @@ git diff --name-only --diff-filter=A "$(sed -n 's/^同期コミット：`\([0-9a
 
 ## 同期の記録
 
-同期コミット：`f5ef3cf0937c45060d56e15451b18f71b414eef8`（main）
+同期コミット：`8041354b5357fd1b4f431266e1cbeaa3495066df`（main）
 
-このコミットで、「変更がこの検証に関わるか」のファイルと対応表がモデルと一致することを確かめた。
+前の同期コミット（`f5ef3cf0937c45060d56e15451b18f71b414eef8`）から、「変更がこの検証に関わるか」のファイルに差分はない。
+テナントの保存（`JooqTenantRepository.update`）を範囲に足した。
+`TableWriter.update`（ルートの `lock_no` の UPDATE の後に `ChildWriter` が子を入れ替える）の順序が、`JooqOrderRepository.update` と同じであることを読んで確かめた。モデルと設定は変えていない。
 読んだのはこのリポジトリのコードで、PostgreSQL の振る舞いはモデルの冒頭の注記に並べた前提である。
