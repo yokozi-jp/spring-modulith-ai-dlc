@@ -37,6 +37,69 @@ public record Shipment(String carrier, @Nullable String trackingCode) {}
     </test-code>
 
     <test-code>
+        <description>domain.model の下のパッケージのフィールドの @Nullable を報告する</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>6</expected-linenumbers>
+        <code><![CDATA[
+package com.example.demo.ordering.domain.model.shipping;
+
+import org.jspecify.annotations.Nullable;
+
+public final class Parcel {
+  private final @Nullable String trackingCode;
+
+  public Parcel(final @Nullable String trackingCode) {
+    this.trackingCode = trackingCode;
+  }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>domain.model の配列のフィールドと record の component が null を取る @Nullable を報告する</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>6,12</expected-linenumbers>
+        <code><![CDATA[
+package com.example.demo.ordering.domain.model;
+
+import org.jspecify.annotations.Nullable;
+
+public final class OrderCodes {
+  private final String @Nullable [] codes;
+
+  public OrderCodes(final String @Nullable [] codes) {
+    this.codes = codes;
+  }
+
+  public record Labels(String @Nullable [] labels) {}
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>domain.model の配列の要素の @Nullable は、型引数と同じく配列が null を取らないので報告しない</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+package com.example.demo.ordering.domain.model;
+
+import org.jspecify.annotations.Nullable;
+
+public final class OrderCodes {
+  private final @Nullable String[] codes;
+
+  private final String[] @Nullable [] rows;
+
+  public OrderCodes(final @Nullable String[] codes, final String[] @Nullable [] rows) {
+    this.codes = codes;
+    this.rows = rows;
+  }
+
+  public record Labels(@Nullable String[] labels) {}
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
         <description>domain.model のローカル変数、引数、戻り値の @Nullable は報告しない</description>
         <expected-problems>0</expected-problems>
         <code><![CDATA[
@@ -74,6 +137,24 @@ public final class OrderNotes {
 
   public OrderNotes(final List<@Nullable String> notes) {
     this.notes = notes;
+  }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>名前が domain.model で始まる別のパッケージのフィールドの @Nullable は報告しない</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+package com.example.demo.ordering.domain.modelling;
+
+import org.jspecify.annotations.Nullable;
+
+public final class Draft {
+  private final @Nullable String note;
+
+  public Draft(final @Nullable String note) {
+    this.note = note;
   }
 }
         ]]></code>
