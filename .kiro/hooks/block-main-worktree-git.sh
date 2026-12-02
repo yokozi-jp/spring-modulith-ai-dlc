@@ -8,9 +8,10 @@
 #
 # ponytail: shell-commands.awk is a tokenizer, not a shell parser. A directory it cannot know (a path
 # with `$`, `cd -`, `popd`, `--git-dir`, `--work-tree`, `git -C ""`), a wrapper option it does not know
-# (`sudo --user x git ...`), and a git call behind `bash -c`, `eval`, an alias, a function, or a script
-# file pass. The hook steers an agent that follows the docs; rebuild on a shell parser (for example
-# `shfmt --to-json`) if a real session passes it by one of these.
+# (`sudo --user x git ...`), the words after a command substitution (`git -c k=$(...) checkout x`), and
+# a git call behind `bash -c`, `eval`, an alias, a function, or a script file pass. The hook steers an
+# agent that follows the docs; rebuild on a shell parser (for example `shfmt --to-json`) if a real
+# session passes it by one of these.
 
 set -u
 [[ $0 == */* ]] && here="${0%/*}" || here=.

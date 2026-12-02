@@ -12,8 +12,9 @@
 # `commit` or `push` is refused. Behavior and limits: docs/agents/kiro-hooks.md.
 #
 # ponytail: shell-commands.awk is a tokenizer, not a shell parser, so `bash -c "git push"`, `eval`, an
-# alias, a function, and a git call inside a script file pass. The hook steers an agent that follows the
-# docs; rebuild on a shell parser (for example `shfmt --to-json`) if a real session passes it by one of these.
+# alias, a function, a git call inside a script file, and the words after a command substitution
+# (`git -c k=$(...) push`) pass. The hook steers an agent that follows the docs; rebuild on a shell
+# parser (for example `shfmt --to-json`) if a real session passes it by one of these.
 
 set -u
 [[ $0 == */* ]] && here="${0%/*}" || here=.
