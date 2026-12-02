@@ -38,7 +38,7 @@
 
 - **Before:**
 - **After:**
-- **Review:** <!-- 「/thermos <レビューした commit の SHA>: <指摘と対応>」か「skip: <理由（例：docs の誤字だけ）>」。CI の Validate PR title が形を検査する -->
+- **Review:** <!-- /thermos の指摘と対応。実行しなかったときは理由（例：docs の誤字だけ）を書く -->
 
 ## Merge Danger
 

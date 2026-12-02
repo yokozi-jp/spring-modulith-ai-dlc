@@ -17,7 +17,6 @@
 - ADR の番号の重複、索引の欠落：`task okf-check` の `adr-lint`
 - スキルを変えたのに `skills-lock.json` の hash が古い：`task skills-check`
 - 適用した Liquibase の changeset を書き換える（コメントだけでも）：`task applied-changesets-check`（pre-push と Backend CI）
-- `/thermos` を実行せずに Pull Request を作る、Review の行を後回しのまま残す：CI の `Validate PR title` の `tooling/pr-review-line/check.sh`
 - docs の ［PMD で検査：<規則>］ が ruleset に無い規則を指す：`DocsReferenceTest`
 - 検査が、確かめる対象に届く前に通る（書き出しなし、受け口の起動前）：検査ごとに `tooling/<検査>/test.sh` が壊した入力で落ちることを確かめる（`tooling/openapi-drift/test.sh`、`tooling/otel-collector-check/test.sh`）
 - 集約を保存する Repository を足したのに、`formal-verify-aggregate-write` の「関わるか」の一覧へ足さない：`AggregateWriteSkillTest`
