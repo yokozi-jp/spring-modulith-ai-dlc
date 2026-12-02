@@ -46,6 +46,10 @@ tags: [architecture, backend, spring-modulith, shared-module]
   キーの表は、起動のときに jOOQ のカタログからモジュールごとに引き、呼び出し中の CommandHandler の `*_pgm_cd` のモジュールで選ぶ。
   期限を過ぎたキーの行を消す定期のジョブ `IdempotencyKeyPurge` も `shared.persistence` に置き、行の削除は `IdempotencyKeyWriter` が行う。
   ジョブは、RLS で分けるモジュールの表を `tenancy.m_tenant` のテナントを 1 つずつ束縛して消し、どのモジュールの表もそのモジュールのロールのトランザクションで消す（[DB接続情報とロール分離](../database/connections.md#モジュールのロール)）。
+  この 5 クラスは、同じパッケージの package-private な `ConflictTranslator` と `TableWriter`、`CommonColumns`、`PgmCdAspect`、`ModuleRoles` を使うため、別のパッケージへ分けない（[#822](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/822)）。
+  分けると、これらを public にして、全機能モジュールへ公開する `@NamedInterface` の面を広げる。
+  jOOQ に依存しない `shared.idempotency` へも統合しない。
+  冪等キーの永続化が `TableWriter` と `CommonColumns` に依存しなくなったとき、または `shared.persistence` が冪等キーと無関係な理由で肥大化したときに、分けるかを決め直す。
   ヘッダーから `IdempotencyKey` の引数を作る resolver は、HTTP の型を使うため、`platform.web` の `IdempotencyKeyConfig` に置く。
 - 業務の概念を置かない。
   ルートのパッケージには `package-info.java` だけを置く。
