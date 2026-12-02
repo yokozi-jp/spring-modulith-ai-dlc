@@ -44,6 +44,12 @@ typestate は、遷移の前の値の保存、遷移元の誤り、状態に合�
 読み直した集約の保存と遷移元の誤りは、この ADR の形ではテストでしか止まらない。
 このリポジトリの操作はほぼすべて DB から読んだ集約に対するもので、状態は実行時まで分からない。そのため typestate でも、CommandHandler の入口では実行時の 422 になる。
 
+提案の後、実装に合わせて Decision の次の点を書き直した。
+
+- 失敗の理由の名前の規則を、API の problem type を変えないよう、新しく足す理由に限った。
+- `Kind` から record を作る switch を、Command で状態の種類を受け取る CommandHandler にも置くとした（商品の登録）。
+- 状態の record がメソッドを持たないことを、ArchUnit で検査するとした。
+
 ## Decision
 
 - 集約ルートは、今までどおり可変の `public final class` にし、`Versioned`、`ensureLockNo`、Repository の `update(集約)` を変えない。
@@ -61,12 +67,15 @@ typestate は、遷移の前の値の保存、遷移元の誤り、状態に合�
   `kind()` を呼ぶのは、Repository の実装と `*QueryService` だけにする。
 - 状態の遷移は、集約ルートのメソッドの中の `state = switch (state) { ... }` 1 文で書く。
   状態を変えない判定（明細を変えられるか、確定済みか）も、状態の switch で書く。
+  `isConfirmed()`、`isOnSale()` のように他モジュールに返す状態の意味も、この判定に含む（[ADR-075](ADR-075-return-state-meaning-in-query-results.md)）。
   switch には `default` を書かず、許さない状態も case に並べて例外を投げる。
   `==`、`!=`、`instanceof`、`equals`、`kind()` で状態を判定しない。
 - 複数の遷移を組み合わせる業務の操作（確定と出荷を一度に行う）は、集約ルートのメソッドにする。
   CommandHandler は、同じ集約の状態を変えるメソッドを 1 回だけ呼ぶ。
-- 許さない状態を拒む失敗の理由は、拒む条件を表す名前にする（取消できない状態なら `NOT_CANCELLABLE`）。
+- 新しく足す、許さない状態を拒む失敗の理由は、拒む条件を表す名前にする（取消できない状態なら `NOT_CANCELLABLE`）。
+  既存の理由（`OrderFailure.NOT_DRAFT`）は、名前が API の problem type（`/problems/ordering/not-draft`）になっており、変えると API の契約を壊すため、名前を変えない（[ADR-127](ADR-127-derive-problem-types-from-failure-reasons.md)）。
 - Repository の実装は、状態を列に書くときに record パターンで分解し、列から状態を戻すときに `Kind` の switch で record を作る。
+  Command で状態の種類を受け取る CommandHandler も、同じ形の switch で record を作る。
   集約の `restore` は、組み立てた状態を受け取る。
   `restore` を呼ぶのは Repository の実装だけにする。
 - 状態の遷移の表のテストは、`Kind` の switch 式で、操作ごとに許す状態を書く。
@@ -76,6 +85,7 @@ typestate は、遷移の前の値の保存、遷移元の誤り、状態に合�
   - `domain.model` の、名前が `Status` か `State` で終わる enum：ArchUnit。
   - `kind()` の呼び出し元：ArchUnit。
   - `restore` の呼び出し元：ArchUnit。
+  - 状態の record のメソッド：ArchUnit。
   - 状態の switch の `default`：既存の PMD の `NoDefaultInPatternOrEnumSwitch`。
   - 状態の switch の網羅：javac。
 
@@ -149,5 +159,7 @@ typestate は、遷移の前の値の保存、遷移元の誤り、状態に合�
 - [バックエンドの型の設計規約](../backend/java-type-modeling.md)
 - [クラスの役割：集約](../backend/class-roles/aggregate.md)
 - [ADR-050: バックエンドのクラスの役割と命名を定める](ADR-050-define-backend-class-roles-and-naming.md)
+- [ADR-075: 他モジュールが分岐に使う状態の意味を、状態を持つモジュールが参照の結果の boolean で返す](ADR-075-return-state-meaning-in-query-results.md)
+- [ADR-127: 失敗の理由の enum から problem type と title のキーを作る](ADR-127-derive-problem-types-from-failure-reasons.md)
 - [ADR-054: 楽観的ロックの競合を lock_no の条件と更新件数で判定し、業務テーブルの INSERT と UPDATE を集約の宣言から TableWriter が書く](ADR-054-detect-optimistic-lock-conflicts-by-update-count.md)
 - Scott Wlaschin, *Domain Modeling Made Functional*, Pragmatic Bookshelf, 2018
