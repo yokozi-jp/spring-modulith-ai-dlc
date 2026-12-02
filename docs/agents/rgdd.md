@@ -1,7 +1,7 @@
 ---
 type: Runbook
 title: RGDD の開発フロー
-description: README、grill-with-docs、poteto-mode、thermos、検証スキルの5つのフェーズと振り返りで開発する手順と、外部スキルの記述がリポジトリの規約と食い違うときの扱い。機能を作り始めるとき、pstack と thermos を使うとき、タスクの区切りで振り返るときに読む。
+description: README、grill-with-docs、poteto-mode、thermos、検証スキルの5つのフェーズと、Pull Request の作成後の `/correct` で開発する手順と、外部スキルの記述がリポジトリの規約と食い違うときの扱い。機能を作り始めるとき、pstack と thermos を使うとき、Pull Request を作ったあとに繰り返す誤りを仕組みへ戻すときに読む。
 tags: [runbook, workflow, agent-skills, pstack, thermos]
 ---
 
@@ -9,7 +9,7 @@ tags: [runbook, workflow, agent-skills, pstack, thermos]
 
 ## 要約
 
-- 開発は RGDD（README駆動 with Grill Driven Development）の5つのフェーズで進め、タスクの区切りで `/retro` を実行する（[ADR-084](../adr/ADR-084-adopt-rgdd-with-pstack-and-thermos.md)）。
+- 開発は RGDD（README駆動 with Grill Driven Development）の5つのフェーズで進め、実装、`/thermos`、指摘の修正、Pull Request の作成の順に進め、最後に `/correct` を実行する（[ADR-084](../adr/ADR-084-adopt-rgdd-with-pstack-and-thermos.md)）。
 - 各フェーズは、前のフェーズが残した README、`GLOSSARY.md`、ADR を読み、書き足すか、確かめて直す。
 - 外部から入れたスキル（`skills-lock.json` で取得元を持つものと、`.kiro/.kiro-plugins-installed` に載るもの）の記述が docs の規約や ADR と食い違うときは、docs の規約と ADR に従う。食い違いの例はフェーズ3にある。
 - スキルの導入と更新は [スキルの取得元と更新](skill-sources.md) に従う。
@@ -18,13 +18,13 @@ tags: [runbook, workflow, agent-skills, pstack, thermos]
 
 各フェーズで読む文書と、書き足すか確かめて直す文書は次のとおり。
 
-| フェーズ                        | 読むもの                                | 書き足すもの、確かめて直すもの   |
-| ------------------------------- | --------------------------------------- | -------------------------------- |
-| 1. README                       | なし                                    | 誰が、何のために、どう使うか     |
-| 2. `/grill-with-docs`           | README                                  | `GLOSSARY.md` の用語、ADR        |
-| 3. `/poteto-mode`               | README、`GLOSSARY.md`、ADR、docs の規約 | コード、Pull Request             |
-| 4. `/thermos`                   | フェーズ3の差分、`docs/code-review/`    | 差分の問題。直してからマージする |
-| 5. `/create-verification-skill` | 動くアプリ                              | 検証スキル、Feature Map          |
+| フェーズ                        | 読むもの                                | 書き足すもの、確かめて直すもの                   |
+| ------------------------------- | --------------------------------------- | ------------------------------------------------ |
+| 1. README                       | なし                                    | 誰が、何のために、どう使うか                     |
+| 2. `/grill-with-docs`           | README                                  | `GLOSSARY.md` の用語、ADR                        |
+| 3. `/poteto-mode`               | README、`GLOSSARY.md`、ADR、docs の規約 | コード、Pull Request                             |
+| 4. `/thermos`                   | フェーズ3の差分、`docs/code-review/`    | 差分の問題。すべて直してから Pull Request を作る |
+| 5. `/create-verification-skill` | 動くアプリ                              | 検証スキル、Feature Map                          |
 
 ### 1. README
 
@@ -45,7 +45,8 @@ ADR は [ADR の運用ルール](../adr/conventions.md)の基準と書式に従�
 
 ### 3. /poteto-mode
 
-`/poteto-mode` が作業の種類に合うプレイブック（機能追加、バグ修正、リファクタリングなど）を選び、Pull Request まで進める。
+`/poteto-mode` が作業の種類に合うプレイブック（機能追加、バグ修正、リファクタリングなど）を選び、実装とコミットまで進める。
+Pull Request はフェーズ4を終えてから作る。
 チケットごとに新しいセッションで始め、チケットの内容を最初のメッセージに渡す。
 
 仕組みを知りたいときは `/how`、設計の理由を知りたいときは `/why`、最近の経緯を集めたいときは `/recall` を使う。
@@ -54,7 +55,7 @@ ADR は [ADR の運用ルール](../adr/conventions.md)の基準と書式に従�
 pstack のプレイブックには、このリポジトリの規約と食い違う指示がある。
 次の場面では、プレイブックではなくリポジトリの規約に従う。
 
-- **Pull Request の作成**：`opening-a-pr.md` と `worker.md` は Draft にせずに開くよう指示する。このリポジトリでは Draft で作り、`/thermos` を実行して指摘を直し、CI と差分を確かめてから Ready for review にする（[Draftからマージまで](../pull-request/review-request-and-merge.md)）。
+- **Pull Request の作成**：`opening-a-pr.md` と `worker.md` は、実装の後すぐに Draft にせずに開くよう指示する。このリポジトリでは、`/thermos` を実行して指摘をすべて直してから Draft で作り、CI と差分を確かめて Ready for review にする（[Draftからマージまで](../pull-request/review-request-and-merge.md)）。
 - **Pull Request の本文**：`opening-a-pr.md` と `worker.md` は、Why、What changed、Scope、Tradeoffs、Blast Radius、Verification の見出しで書くよう指示する。このリポジトリでは [Pull Requestテンプレート](../../.github/PULL_REQUEST_TEMPLATE.md)の節（Why、Summary、Scope、Evidence、Merge Danger）で書く（[Pull Requestのタイトル、セルフコメント、チェックリスト](../pull-request/pull-request-description.md)）。
 - **rebase した履歴の push**：`autopilot-full.md` と `shipping.md` は `git push --force-with-lease` を使う（`babysit.md` は force push を禁じる）。権限の雛形（`.kiro/kiro-permissions.yaml`）は `git push *--force*` を拒否するため、エージェントは force push をせず、履歴の書き換えが要る場面では止めて利用者に報告する。
 
@@ -63,15 +64,16 @@ pstack のプレイブックには、このリポジトリの規約と食い違�
 `/thermos` が、正しさとセキュリティの監査と、保守性の監査を、2つのサブエージェントで並列に行い、指摘を一つの一覧にまとめる。
 2つの監査の観点は汎用で、このリポジトリの docs の規約を読まない。
 そのため、`/thermos` を実行したセッションで、差分を [レビュー観点と参照する規約](../code-review/review-viewpoints.md) に照らして見直し、見つけた問題を同じ一覧に加える。
-`/thermos` はコードを直さないので、一覧の指摘を直してからマージする。
+`/thermos` はコードを直さないので、一覧の指摘をすべて直す。
+直し終えてから Pull Request を Draft で作る。
 
-レビューする Pull Request のブランチをチェックアウトし、その中で Kiro CLI を起動して実行する。
+レビューするブランチをチェックアウトし、その中で Kiro CLI を起動して実行する。
 対象から `.kiro/.kiro-plugins-installed` に載るファイルを外し、重点を置くファイルを伝える。
 
 指摘への対応と、実行しなかった理由（例：docs の誤字だけ）は、Pull Request の Evidence の Review に書く。
 
 ```text
-/thermos PR #<番号>（<ブランチ> と main の差分）をレビューして。
+/thermos <ブランチ> と main の差分をレビューして。
 .kiro/.kiro-plugins-installed に載るファイルは上流のままなので対象外。
 重点は <ファイル>。
 ワークスペースのファイルを編集せず、ワークスペースで gradle を実行しない（実行が要るなら /tmp に写す）。
@@ -109,18 +111,19 @@ Kiro では、これらのサブエージェントは呼び出し元のチャッ
 
 ## 振り返り
 
-`/retro` を実行する条件は、常に読み込まれる `AGENTS.md` の「学びの還元」にある。
-対象のセッションを消去する前に、同じセッションで実行する。
+`/correct` を実行する条件は、常に読み込まれる `AGENTS.md` の「学びの還元」にある。
+Pull Request を作ったあと、対象のセッションを消去する前に、同じセッションで実行する。
 
-消去してしまった場合は、そのセッションのログを指定して実行する。
+`/correct` は、直近のコミット、revert、レビューの指摘、エージェント向けの指示から、繰り返した誤りの種類を探す。
+誤りは、アーキテクチャ、型と検査、振る舞いのテスト、docs の順に高い層から直し、新しい検査は過去の実際の誤りで失敗することを確かめる。
+`/correct` は、頻度の高い種類から順に直し、1種類を1コミットにする。
+還元の層の優先順位は[学びを仕組みへ還元し続ける](../principles/continuous-reinforcement.md)に従う。
+`AGENTS.md` の「繰り返した誤りと、それを止める検査」の表が、`/correct` の規則の表である。
+次の読み替えで、スキルの記述をこのリポジトリに合わせる。
 
-`/retro` は改善候補を提示するだけで、何も変更しない。
-利用者が選んだ候補だけを、[学びを仕組みへ還元し続ける](../principles/continuous-reinforcement.md)の5つの層の優先順位に従って還元する。
-次の読み替えで、上流の記述をこのリポジトリに合わせる。
-
-- 上流が `CODING_STANDARDS.md` に置く判断を要する規約は、該当する領域の docs に置き、`docs/code-review/review-viewpoints.md` から辿れるようにする。`CODING_STANDARDS.md` は作らない。
-- 機械的な誤りは、`docs/tooling/lint-and-test.md` の既存の検査から探し、接続されていない検査を先に指摘する。
+- 判断を要する規約は、該当する領域の docs に置き、`docs/code-review/review-viewpoints.md` から辿れるようにする。
+- 機械的な誤りは、`docs/tooling/lint-and-test.md` の既存の検査から探し、接続されていない検査を先に直す。
 - steering と `AGENTS.md` は案内に限る。規約の本文は docs へ置く（[ADR-038](../adr/ADR-038-route-steering-to-docs-knowledge.md)）。
-- 文書を書く前に、`/writing-for-agents` の基準に加えて、`docs/knowledge/documentation-authoring.md` と `docs/knowledge/steering-authoring.md` を読む。
+- 文書を書く前に、`docs/knowledge/documentation-authoring.md` と `docs/knowledge/steering-authoring.md` を読む。
 - 戻しにくい還元は、`docs/adr/conventions.md` の基準に当たれば ADR を起こす。
-- 規約や検査を追加する候補には、リポジトリに既にある違反の一覧を添える。
+- 規約や検査を追加するときは、リポジトリに既にある違反の一覧を添える。
