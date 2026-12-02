@@ -84,6 +84,7 @@ mainのworktreeは複数のセッションが同時に使うためである。
 別のセッションがブランチを切り替えると、未commitの変更がそのブランチへ移る。
 同じ`backend/build`へ書くGradleのテストが重なると、クラスが見つからない失敗になる。
 調べるだけの作業はmainのworktreeで行ってよい。
+mainのworktreeでブランチや作業ツリーを変えるgit（`git checkout`や`git switch`など）は、PreToolUseフック`block-main-worktree-git`が拒否する（[Kiroのフック](../agents/kiro-hooks.md#block-main-worktree-git)）。
 
 worktreeを作る前に、mainのworktreeで`npm ci`を実行しておく。
 mainのworktreeは最初にcloneした作業ツリーで、`git worktree list`の1行目に出る。

@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "block-main-worktree-git",
+      "trigger": "PreToolUse",
+      "description": "Blocks a command that switches the branch or changes the working tree in this repository's main worktree, which several sessions share, and points to `git worktree add` (docs/agents/kiro-hooks.md). Fail-open.",
+      "matcher": "execute_bash|executeBash|shell|bash",
+      "action": {
+        "type": "command",
+        "command": "bash .kiro/hooks/block-main-worktree-git.sh"
+      },
+      "timeout": 5
+    }
+  ]
+}

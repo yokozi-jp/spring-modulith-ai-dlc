@@ -1,15 +1,18 @@
 ---
 type: Reference
 title: Kiro のフック
-description: .kiro/hooks のフックについて、PreToolUse フックが拒否する書き込みと git の直接実行、presentation 層への書き込みのあとに示す task api-gen の手順、エージェントがターンを終えるときのフロントエンドの検査、トリガーごとの出力の扱い、判定の範囲、止め方、既知の限界、自己検査を示すリファレンス。エージェントの書き込みや git commit、git push がフックに拒否されたとき、フックの指示や検査の失敗を受け取ったとき、フックや守るパスを変えるときに読む。
+description: .kiro/hooks のフックについて、PreToolUse フックが拒否する書き込み、git の直接実行、main の worktree でブランチを切り替える git、presentation 層への書き込みのあとに示す task api-gen の手順、エージェントがターンを終えるときのフロントエンドの検査、トリガーごとの出力の扱い、判定の範囲、止め方、既知の限界、自己検査を示すリファレンス。エージェントの書き込みや git commit、git push、main の worktree での git checkout などがフックに拒否されたとき、フックの指示や検査の失敗を受け取ったとき、フックや守るパスを変えるときに読む。
 tags: [reference, kiro, hooks, agent-skills]
 ---
 
 # Kiro のフック
 
 `.kiro/hooks/` のフックは、エージェントの操作を止めるか、操作のあとに手順と検査へ導く。
-PreToolUse のフック（名前が `block-` で始まるもの）は、エージェントの書き込みや git の直接実行を `exit 2` で拒否し、STDERR に直し方を示す。
+PreToolUse のフック（名前が `block-` で始まるもの）は、エージェントの書き込み、git の直接実行、main の worktree での git の切り替えを `exit 2` で拒否し、STDERR に直し方を示す。
 `api-gen-reminder` は presentation 層への書き込みのあとに `task api-gen` を促し、`frontend-check` はエージェントがターンを終えるときに、変えたフロントエンドのファイルを検査する。
+
+フックごとの自己検査は `.kiro/hooks/<フックの名前>.test.sh` にある。
+`task skills-check` がすべての自己検査を実行するため、`.kiro/` を変えると Lefthook の pre-commit と CI でも動く。
 
 ## block-generated-writes
 
@@ -30,9 +33,6 @@ PreToolUse のフック（名前が `block-` で始まるもの）は、エー�
 rename や move のツールが他のファイルに加える編集と、shell のリダイレクトはフックを通らない。
 これらの書き換えは、CI で動く `task fe-route-tree-check`、`task api-client-check`、`task be-openapi-check`、`task skills-check` が検出する。
 
-自己検査は `bash .kiro/hooks/block-generated-writes.test.sh` で実行する。
-`task skills-check` が最初にこの自己検査を実行するため、`.kiro/` を変えると Lefthook の pre-commit と CI でも動く。
-
 ## block-iwe-normalize
 
 `iwe normalize` の通常の実行を拒否する。
@@ -40,14 +40,35 @@ hook が止めるのは shell の CLI の経路である。
 MCP の経路は `.kiro/settings/mcp.json` の `disabledTools` が止める。
 拒否する理由と、意図して実行する手順は [docs文書の作成と変更](../knowledge/documentation-authoring.md)の「破壊的操作」にある。
 
+## shell のコマンドの読み方
+
+`block-agent-git` と `block-main-worktree-git` は、shell のツールのコマンドの文字列を `.kiro/hooks/shell-commands.awk` で単純なコマンドに分けてから判定する。
+STDIN と `jq` を読む前処理は `.kiro/hooks/lib.sh` にあり、2 つのフックが共有する。
+
+分け方は次のとおり。
+
+- `;`、`&`、`|`、改行、`(`、`)`、`$(`、バッククォートでコマンドを区切る。二重引用符の中の `$(` とバッククォートも区切る。
+- コマンドの語の前にある予約語（`if`、`then`、`do`、`!`、`{` など）、環境変数の代入、ラッパー（`sudo`、`env`、`command`、`timeout`、`nice`、`xargs` など）と、ラッパーの option を飛ばす。
+- git では、`git` の後ろの option（`-C <パス>`、`-c <キー=値>`、`--no-pager` など）を飛ばして、サブコマンドを読む。
+- 引用符とバックスラッシュは shell と同じく語の一部として読み、`#` のコメント、リダイレクトの宛先、heredoc の本文はコマンドとして読まない。
+
+shell の構文は解析しないので、次は判定できずに通す。
+
+- `bash -c "…"`、`eval`、エイリアス、関数、スクリプトのファイルの中のコマンド。
+- 引数を次の語に取る長い option を付けたラッパー（`sudo --user x git …`）。その引数をコマンドの語と読み違える。
+- 区切りの語と完全には一致しない終わりの行を持つ heredoc。後ろをすべて本文として読み飛ばす。
+- コマンドの途中の `$( … )` かバッククォートより後ろの語（`git -c k=$(…) checkout x` の `checkout x`）。コマンドを `$(` の手前までで判定する。
+
+意図した回避は止めず、docs に従うエージェントを正しい手順へ導くためのフックである。
+実際のセッションでエージェントがこれらの形でフックを通ったら、shell の構文解析器（`shfmt --to-json` など）で読むように作り直す。
+
 ## block-agent-git
 
 shell のツールが `git commit` か `git push` を直接実行しようとすると拒否し、`task agent-commit`、`task agent-push`、`task agent-wait` を使うよう示す。
 この規約の正文と理由は、[エージェントが commit と push をするとき](../tooling/dev-workflow.md)にある。
 
-`.kiro/hooks/block-agent-git.json` が shell のツールの呼び出しを `.kiro/hooks/block-agent-git.sh` に渡し、スクリプトがコマンドの文字列を判定する。
-拒否するのは、コマンドの先頭にある `git commit` と `git push` である。
-行の先頭、`;`、`&`、`|`、`(`、バッククォート、`$(` の直後を先頭として扱い、環境変数の代入、`sudo`、`env`、git の option（`-C <パス>`、`-c <キー=値>`、`--no-pager`）が間にあっても拒否する。
+`.kiro/hooks/block-agent-git.json` が shell のツールの呼び出しを `.kiro/hooks/block-agent-git.sh` に渡す。
+スクリプトは、[shell のコマンドの読み方](#shell-のコマンドの読み方)で分けたコマンドのうち、git のサブコマンドが `commit` か `push` のものを拒否する。
 `git commit-tree`、`git status`、`git log --grep=commit` は通す。
 
 判定の範囲は次のとおり。
@@ -55,11 +76,47 @@ shell のツールが `git commit` か `git push` を直接実行しようとす
 - `task agent-commit` と `task agent-push` が内部で呼ぶ git は、ツールの呼び出しではないので、フックは見ない。
 - ツールの呼び出しが動くディレクトリは見ない。このリポジトリの外の checkout で `git commit` をしても拒否する。
 - STDIN がない、JSON として読めない、`jq` がない（`mise install --locked` で入る）、コマンドの項目がない、のいずれかのときは許可する。
-- コマンドを文字列として読むだけで、shell の構文は解析しない。heredoc の本文の行頭にある `git push` は拒否し、`bash -c "git push"` やスクリプトのファイルの中の git は通す。意図した回避は止めず、docs に従うエージェントを正しい手順へ導くためのフックである。
 - `task agent-push` が行うのは通常の push だけで、force push の手順はない。`.kiro/kiro-permissions.yaml` も `git push *--force*` を拒否する。外から入れたスキルの playbook に `git push --force-with-lease` を指示する記述（`.kiro/skills/poteto-mode/playbooks/shipping.md` など）があるが、履歴の書き換えが要る場面では止めて利用者に報告する（[RGDD の開発フロー](rgdd.md)）。
 
-自己検査は `bash .kiro/hooks/block-agent-git.test.sh` で実行する。
-`task skills-check` がこの自己検査も実行するため、`.kiro/` を変えると Lefthook の pre-commit と CI でも動く。
+## block-main-worktree-git
+
+shell のツールが、このリポジトリの main の worktree でブランチや作業ツリーを変えるコマンドを実行しようとすると拒否し、`git worktree add -b <ブランチ> ../<ディレクトリ> origin/main` で自分の worktree を作るよう示す。
+この規約の正文と理由は、[git worktreeで作業するとき](../tooling/dev-workflow.md#git-worktreeで作業するとき)にある。
+
+`.kiro/hooks/block-main-worktree-git.json` が shell のツールの呼び出しを `.kiro/hooks/block-main-worktree-git.sh` に渡す。
+スクリプトは、[shell のコマンドの読み方](#shell-のコマンドの読み方)で分けたコマンドのうち、次のものを判定する。
+
+- git のサブコマンドの `am`、`apply`、`bisect`、`checkout`、`checkout-index`、`cherry-pick`、`clean`、`merge`、`pull`、`read-tree`、`rebase`、`reset`、`restore`、`revert`、`rm`、`sparse-checkout`、`stash`、`switch`。
+- `gh pr checkout`。
+
+`--help` か `-h` を付けた呼び出しと、`git stash list`、`git stash show`、`git bisect log`、`git bisect view`、`git bisect visualize` は通す。
+`git worktree add` は main の worktree から実行する手順なので、`git worktree` は通す。
+`git status`、`git diff`、`git log`、`git fetch` などの読み取りも通す。
+`git submodule update`、`git branch -f`、`git symbolic-ref`、`git update-ref` も作業ツリーやブランチを変えうるが、判定の対象に含めない。
+
+コマンドごとに、実行するディレクトリを次の順に決める。
+
+1. 起点は、ツールの入力の `cwd`、なければ STDIN の `cwd`、なければフックの作業ディレクトリである。
+2. コマンドの文字列で、そのコマンドより前にある最後の `cd <パス>` か `pushd <パス>` が起点を変える。
+3. git の `-C <パス>` が、さらにその上で変える。
+
+相対パスは、直前のディレクトリから解決する。
+`( … )`、`$( … )`、バッククォート、パイプラインの各コマンド、`&` で背景に回したコマンドは subshell で動くので、その中の `cd` は後ろのコマンドに持ち越さない。
+
+決めたディレクトリが次をすべて満たすとき、このリポジトリの main の worktree とみなして拒否する。
+
+- 作業ツリーの中にある。
+- `git rev-parse --git-dir` と `--git-common-dir` が同じである。`git worktree add` で作った worktree では 2 つが異なるので、通す。
+- `--git-common-dir` が、フックのスクリプトを置いた checkout の `--git-common-dir` と同じである。別のリポジトリの main の worktree は通す。
+
+判定の範囲は次のとおり。
+
+- ディレクトリを決められないときは許可する。`$` やバッククォートを含むパス（`cd $PWD`、`cd "$(git rev-parse --show-toplevel)"` など）、`cd -`、`popd` のあと、`--git-dir` か `--work-tree` を付けた呼び出し、`git -C ""`、存在しないディレクトリ、リポジトリの外のディレクトリが当たる。
+- `git rev-parse --path-format=absolute` は git 2.31 から使える。それより古い git では、フックはすべて許可する。
+- STDIN がない、JSON として読めない、`jq` がない、コマンドの項目がない、のいずれかのときも許可する。
+- `task agent-commit` などの Task が内部で呼ぶ git は、ツールの呼び出しではないので、フックは見ない。
+
+自己検査は、一時の main の worktree に置いたフックの写しで、拒否と許可、ディレクトリの決め方、別のリポジトリ、fail-open を確かめる。
 
 ## api-gen-reminder
 

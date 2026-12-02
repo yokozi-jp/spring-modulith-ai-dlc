@@ -497,18 +497,13 @@ tasks:
 
   # スキルの skills-lock.json、.agents/skills の実体、.kiro/skills のリンク、kiro/install.sh が入れたファイルの内容ハッシュを検査する。
   # 検査の本体は tooling/skills-check/skills-check.mjs に置き、壊れた木に対する自己検査（test.sh）を先に実行する。
-  # 入れたファイルへの書き込みを止めるフック（.kiro/hooks/block-generated-writes.sh）も同じ記録を読むため、その自己検査もここで実行する。
-  # エージェントの git commit と git push の直接実行を止めるフック（.kiro/hooks/block-agent-git.sh）の自己検査も同じ場所で実行する。
-  # task api-gen を促すフック（.kiro/hooks/api-gen-reminder.json）と、ターンの終わりのフロントエンドの検査（.kiro/hooks/frontend-check.sh）の自己検査も同じ場所で実行する。
+  # .kiro/hooks のフックの自己検査（*.test.sh）もここで実行する。入れたファイルへの書き込みを止めるフックが同じ記録を読むためである。
   # 手順の正文は docs/agents/skill-sources.md にある。
   skills-check:
     desc: スキルの skills-lock.json、.agents/skills の実体、.kiro/skills のリンク、kiro/install.sh が入れたファイルの内容ハッシュを検証
     silent: true
     cmds:
-      - bash .kiro/hooks/block-generated-writes.test.sh
-      - bash .kiro/hooks/block-agent-git.test.sh
-      - bash .kiro/hooks/api-gen-reminder.test.sh
-      - bash .kiro/hooks/frontend-check.test.sh
+      - for t in .kiro/hooks/*.test.sh; do bash "$t" || exit 1; done
       - bash tooling/skills-check/test.sh
       - node tooling/skills-check/skills-check.mjs
       # 検査の範囲に .agents があるが、okf-check は .agents の変更で起動しない。
