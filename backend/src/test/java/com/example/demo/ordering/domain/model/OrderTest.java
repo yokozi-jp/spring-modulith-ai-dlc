@@ -1,6 +1,7 @@
 package com.example.demo.ordering.domain.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.groups.Tuple.tuple;
 
@@ -11,8 +12,10 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -20,6 +23,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /** 注文の作成、明細の置き換え、状態遷移、ロック番号の確認を検証する。 */
@@ -54,7 +58,7 @@ class OrderTest {
     final Order order = draft(item(PEN, 2), item(ERASER, 1));
 
     assertThat(order.id().value().version()).as("注文 ID の UUID の版").isEqualTo(4);
-    assertThat(order.status()).isEqualTo(OrderStatus.DRAFT);
+    assertThat(order.state()).isEqualTo(new OrderState.Draft());
     assertThat(order.lockNo()).isEqualTo(1L);
     assertThat(order.orderedAt()).isEqualTo(Instant.now(CLOCK));
     assertThat(order.total().amount()).isEqualByComparingTo(new BigDecimal("320"));
@@ -124,8 +128,72 @@ class OrderTest {
     final Order cancelled = draft(item(PEN, 1));
     cancelled.cancel();
 
-    assertThat(confirmed.status()).isEqualTo(OrderStatus.CONFIRMED);
-    assertThat(cancelled.status()).isEqualTo(OrderStatus.CANCELLED);
+    assertThat(confirmed.state()).isEqualTo(new OrderState.Confirmed());
+    assertThat(cancelled.state()).isEqualTo(new OrderState.Cancelled());
+  }
+
+  /** 状態で可否が決まる注文の操作。 */
+  private enum Operation {
+    /** 明細の置き換え。 */
+    CHANGE_LINES,
+    /** 確定。 */
+    CONFIRM,
+    /** 取消。 */
+    CANCEL
+  }
+
+  /** 操作を注文に行う処理を返す。 */
+  private static Consumer<Order> action(final Operation operation) {
+    return switch (operation) {
+      case CHANGE_LINES -> order -> order.changeLines(List.of(item(ERASER, 2)), OFFERS);
+      case CONFIRM -> Order::confirm;
+      case CANCEL -> Order::cancel;
+    };
+  }
+
+  /** 状態の遷移の表。状態の種類ごとに、許す操作を返す。状態を足すと、ここがコンパイルで止まる（ADR-147）。 */
+  private static Set<Operation> allowedIn(final OrderState.Kind kind) {
+    return switch (kind) {
+      case DRAFT -> EnumSet.of(Operation.CHANGE_LINES, Operation.CONFIRM, Operation.CANCEL);
+      case CONFIRMED -> EnumSet.noneOf(Operation.class);
+      case CANCELLED -> EnumSet.noneOf(Operation.class);
+    };
+  }
+
+  /** 状態の種類の注文を、下書きから操作で作る。 */
+  private static Order orderIn(final OrderState.Kind kind) {
+    final Order order = draft(item(PEN, 1));
+    final Consumer<Order> reach =
+        switch (kind) {
+          case DRAFT -> unchanged -> {};
+          case CONFIRMED -> Order::confirm;
+          case CANCELLED -> Order::cancel;
+        };
+    reach.accept(order);
+    assertThat(order.state().kind()).as("orderId=%s の前提の状態", order.id().value()).isEqualTo(kind);
+    return order;
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @EnumSource(OrderState.Kind.class)
+  @DisplayName("遷移の表で許す操作だけができ、許さない操作は NOT_DRAFT で拒み、状態を変えない")
+  void operationsFollowTransitionTable(final OrderState.Kind kind) {
+    for (final Operation operation : Operation.values()) {
+      final Order order = orderIn(kind);
+      final OrderState before = order.state();
+      if (allowedIn(kind).contains(operation)) {
+        assertThatCode(() -> action(operation).accept(order))
+            .as("%s の %s", kind, operation)
+            .doesNotThrowAnyException();
+      } else {
+        assertThatThrownBy(() -> action(operation).accept(order))
+            .as("%s の %s", kind, operation)
+            .isInstanceOfSatisfying(
+                BusinessRuleViolationException.class,
+                exception -> assertThat(exception.reason()).isEqualTo(OrderFailure.NOT_DRAFT));
+        assertThat(order.state()).as("%s の %s の後の状態", kind, operation).isEqualTo(before);
+      }
+    }
   }
 
   /** 下書きでない注文への操作。 */
@@ -147,7 +215,7 @@ class OrderTest {
       final String name, final Consumer<Order> prepare, final Consumer<Order> operation) {
     final Order order = draft(item(PEN, 1));
     prepare.accept(order);
-    final OrderStatus before = order.status();
+    final OrderState before = order.state();
 
     assertThatThrownBy(() -> operation.accept(order))
         .as(name)
@@ -155,7 +223,7 @@ class OrderTest {
             BusinessRuleViolationException.class,
             exception -> assertThat(exception.reason()).isEqualTo(OrderFailure.NOT_DRAFT))
         .hasMessage("order is not draft: orderId=" + order.id().value() + ", status=" + before);
-    assertThat(order.status()).as(name).isEqualTo(before);
+    assertThat(order.state()).as(name).isEqualTo(before);
   }
 
   @Test

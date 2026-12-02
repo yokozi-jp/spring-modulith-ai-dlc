@@ -56,7 +56,7 @@ git diff --stat "$(sed -n 's/^同期コミット：`\([0-9a-f]*\)`.*/\1/p' "$ski
   backend/src/main/java/com/example/demo/ordering/application/ConfirmOrderCommandHandler.java \
   backend/src/main/java/com/example/demo/ordering/application/CancelOrderCommandHandler.java \
   backend/src/main/java/com/example/demo/ordering/domain/model/Order.java \
-  backend/src/main/java/com/example/demo/ordering/domain/model/OrderStatus.java \
+  backend/src/main/java/com/example/demo/ordering/domain/model/OrderState.java \
   backend/src/main/java/com/example/demo/ordering/application/OrderQueryService.java \
   backend/src/main/java/com/example/demo/payment/application/OrderConfirmedListener.java \
   backend/src/main/java/com/example/demo/payment/application/ChargeOrderCommandHandler.java \

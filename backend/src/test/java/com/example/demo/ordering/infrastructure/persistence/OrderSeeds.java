@@ -3,7 +3,7 @@ package com.example.demo.ordering.infrastructure.persistence;
 import com.example.demo.ordering.domain.model.Order;
 import com.example.demo.ordering.domain.model.OrderId;
 import com.example.demo.ordering.domain.model.OrderLine;
-import com.example.demo.ordering.domain.model.OrderStatus;
+import com.example.demo.ordering.domain.model.OrderState;
 import com.example.demo.ordering.domain.model.ProductOffer;
 import com.example.demo.ordering.domain.model.Quantity;
 import com.example.demo.shared.persistence.CommonColumns;
@@ -56,13 +56,15 @@ public final class OrderSeeds {
     TestCommonColumns.runAs(
         PGM_CD,
         () -> {
-          orders.add(add(dsl, ids, base, 1, OrderStatus.DRAFT, line(p01, 1), line(p02, 2)));
-          orders.add(add(dsl, ids, base, 2, OrderStatus.DRAFT, line(p03, 1)));
-          orders.add(add(dsl, ids, base, 3, OrderStatus.CONFIRMED, line(p01, 2), line(p04, 1)));
-          orders.add(add(dsl, ids, base, 4, OrderStatus.CANCELLED, line(p02, 1)));
+          orders.add(add(dsl, ids, base, 1, new OrderState.Draft(), line(p01, 1), line(p02, 2)));
+          orders.add(add(dsl, ids, base, 2, new OrderState.Draft(), line(p03, 1)));
+          orders.add(
+              add(dsl, ids, base, 3, new OrderState.Confirmed(), line(p01, 2), line(p04, 1)));
+          orders.add(add(dsl, ids, base, 4, new OrderState.Cancelled(), line(p02, 1)));
           // C05 と C06 は C04 の後に引き、C01〜C04 の ID を変えない。
-          orders.add(add(dsl, ids, base, 5, OrderStatus.CONFIRMED, line(p03, 2)));
-          orders.add(add(dsl, ids, base, 6, OrderStatus.CONFIRMED, line(p04, 1), line(p03, 1)));
+          orders.add(add(dsl, ids, base, 5, new OrderState.Confirmed(), line(p03, 2)));
+          orders.add(
+              add(dsl, ids, base, 6, new OrderState.Confirmed(), line(p04, 1), line(p03, 1)));
         });
     return new Confirmed(orders.get(2), orders.get(4));
   }
@@ -72,7 +74,7 @@ public final class OrderSeeds {
       final Supplier<UUID> ids,
       final Instant base,
       final int number,
-      final OrderStatus status,
+      final OrderState state,
       final Line... lines) {
     final List<OrderLine> orderLines = new ArrayList<>();
     for (int i = 0; i < lines.length; i++) {
@@ -86,8 +88,7 @@ public final class OrderSeeds {
     }
     final Instant orderedAt = base.minus(Duration.ofHours(7L - number));
     final Order order =
-        Order.restore(
-            new OrderId(ids.get()), "SEED-C0" + number, status, orderLines, orderedAt, 1L);
+        Order.restore(new OrderId(ids.get()), "SEED-C0" + number, state, orderLines, orderedAt, 1L);
     // JooqOrderRepository は CommonColumns の Clock から時刻を取るので、注文ごとに作る。
     final CommonColumns commonColumns = TestCommonColumns.at(orderedAt);
     new JooqOrderRepository(dsl, new TableWriter(dsl, commonColumns)).add(order);
