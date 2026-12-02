@@ -33,6 +33,7 @@ tooling/formal-verify/mutants.py .agents/skills/formal-verify-idempotency-key
 | ------------------------------ | ---------------------------------------------------------------------------------- | ------------ |
 | `two-requests-and-purge.cfg`   | 二つの要求が、ペイロードのどの組み合わせでも、掃除と、期限をまたいで同時に動く     | pass         |
 | `overlapping-purges.cfg`       | 二つの要求と、ロックなしで重なる二つの掃除の回（`lock-at-most-for` を超えた回の最悪の場合）が、期限をまたいで同時に動く | pass         |
+| `requests-terminate.cfg`       | 二つの要求が、公平性の下で必ず終わる（ロック待ちで止まらない）。`OnlyExpectedOutcomes` は終わらない要求を見逃すため、これで補う | pass         |
 | `three-requests-and-purge.cfg` | 三つの要求（同じペイロード）が、掃除と、期限をまたいで同時に動く（取り直しの連鎖） | pass         |
 
 ## 切り分けの手がかり

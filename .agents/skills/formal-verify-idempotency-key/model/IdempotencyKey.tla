@@ -39,7 +39,7 @@ EXTENDS Naturals, FiniteSets
 
 CONSTANTS Reqs, Purgers, Payloads, TTL, MaxTime
 
-ASSUME Reqs \subseteq 1..9 /\ Purgers \subseteq 1..9 /\ Purgers # {} /\ TTL \in Nat \ {0} /\ MaxTime \in Nat /\ Payloads # {} /\ 0 \notin Payloads
+ASSUME Reqs \subseteq 1..9 /\ Purgers \subseteq 1..9 /\ Purgers # {} /\ TTL \in Nat \ {0} /\ MaxTime \in Nat /\ MaxTime >= TTL /\ Payloads # {} /\ 0 \notin Payloads
 
 VARIABLES
   clock,   \* shared wall clock
@@ -243,5 +243,20 @@ PurgeDeletesOnlyExpired == \A d \in delLog : d.hit => d.exp <= d.at
 (* not a wrong count, because the purged counter adds the rows deleted.    *)
 (***************************************************************************)
 PurgeDeleteFindsRow == \A d \in delLog : d.hit
+
+(***************************************************************************)
+(* Every request ends, whatever the other requests and the purge do. A     *)
+(* request is never stuck at a lock wait, because ClaimTimeout is always   *)
+(* possible while another transaction holds the key. Checked only by       *)
+(* requests-terminate.cfg, which uses LiveSpec.                            *)
+(***************************************************************************)
+ReqStep == \E i \in Reqs :
+  \/ Start(i) \/ ClaimInsert(i) \/ ClaimRecreate(i) \/ ClaimLock(i)
+  \/ ClaimTimeout(i) \/ OperateOk(i) \/ OperateFail(i) \/ Save(i)
+  \/ Commit(i) \/ Select(i)
+
+LiveSpec == Spec /\ WF_vars(ReqStep) /\ WF_vars(Tick)
+
+RequestsTerminate == <>AllDone
 
 =========================================================================
