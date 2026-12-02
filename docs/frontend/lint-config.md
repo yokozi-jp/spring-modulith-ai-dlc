@@ -63,11 +63,11 @@ packageの`vite.config.ts`に`lint`か`fmt`があると、`vp lint`をpackageで
   `reportUnusedDisableDirectives`は、使われていないコメントを止める別の検査である。
 - **`lint/**`**：`import/no-nodejs-modules`、`new-cap`、`typescript/no-unsafe-assignment`、`typescript/no-unsafe-call`、`typescript/no-unsafe-member-access`をoffにし、Nodeのglobalを許した`no-undef`を有効にする。
   `lint/**`のJSDocの型の注釈は消さない。
-- **`packages/ui/**`**：`shadcn/no-restyle`、`shadcn/no-arbitrary-values`、`shadcn/require-static-classes`、`react/only-export-components`をoffにする。
+- **`packages/ui/**`**：`shadcn/no-restyle`、`shadcn/no-arbitrary-values`、`shadcn/require-static-classes`、`react/only-export-components`、`react/no-multi-comp`をoffにする（`Table`と`TableRow`のように、1つのfileに組みの部品を並べるため）。
   Base UIをimportできるのはこのpackageだけで、`apps/**`では禁止する。
 - **shadcnの部品の認識**：`@shadcn/lint`は、アプリの`components.json`の`aliases.ui`（`@frontend/ui`）と、ルートの`settings.shadcn.componentImports`（`^@frontend/ui(/|$)`）の両方で、`@frontend/ui`からimportした部品を認識する。
   認識した部品の`className`に、部品が持つ見た目のclass（`p-4`など）を渡すと`shadcn/no-restyle`が報告し、`mt-2`のような配置のclassは許す。
-- **`jsx-a11y`を部品へ効かせる**：`settings["jsx-a11y"].components`で`Link`を`a`、`Button`を`button`に対応づけ、中身が空の`Link`と`Button`を`anchor-has-content`と`control-has-associated-label`が報告するようにする。
+- **`jsx-a11y`を部品へ効かせる**：`settings["jsx-a11y"].components`で`Link`を`a`、`Button`を`button`、`Input`を`input`のように、`packages/ui`の部品を包む素の要素へ対応づけ、中身が空の`Link`と`Button`を`anchor-has-content`と`control-has-associated-label`が報告するようにする。
   `jsx-a11y/anchor-is-valid`は`specialLink: ["to"]`にして、`<Link to>`を有効なリンクとして扱う（この規則だけで、ほかの規則は`href`を見る）。`<a href="#">`は引き続き報告する。
   `<Link to onClick>`は`no-static-element-interactions`などが報告する。
   `packages/ui`の部品が`components`に載っているかは、`frontend/lint/workspace-layout.test.js`が確かめる。
@@ -168,6 +168,10 @@ cacheの書き換えの禁止は外れない。
 
 - **`feature-boundaries/no-cross-feature-import`**：`apps/*/src/features/**`で、feature間のimportを禁じる（[フロントエンドアーキテクチャ](architecture.md#境界の検査)）。
 - **`ui-composition/no-button-in-link`**：`Link`か`a`の内側の`Button`か`button`と、`Button`の`render`に渡した`Link`か`a`を報告する（[フロントエンドのUIとスタイル](ui-and-style.md#uiの書き方)）。
+- **`ui-composition/no-raw-element`**：`apps/web/**`で、shadcnの部品がある素の要素（`input`、`select`、`option`、`label`、`fieldset`、`legend`、`table`、`thead`、`tbody`、`tr`、`th`、`td`）を報告する。
+  `type="hidden"`の`input`は許す。
+  素の要素の部品が`packages/ui`に無いときは、`vp exec shadcn add`で足してから、`lint/ui-composition.js`の表に載せる（[フロントエンドのUIとスタイル](ui-and-style.md#uiの書き方)）。
+  `react/forbid-elements`は、`jsx-a11y.components`の対応づけを通して`Input`も`input`として報告するため使えない。
   `render`に関数を渡す場合は、関数が直接返す`Link`か`a`を報告する。
   要素は名前だけで判定するので、別名でimportしたcomponent、変数に入れてから返す要素、条件演算子で返す要素は検出しない。
 - **`react-rules/no-effect`**：`react`の`useEffect`、`useLayoutEffect`、`useInsertionEffect`、`useEffectEvent`の、名前付きimportと再export、default importの名前（`React.useEffect`）の参照、分割代入を報告する（[Effectの禁止](routing-and-state.md#effectの禁止)）。

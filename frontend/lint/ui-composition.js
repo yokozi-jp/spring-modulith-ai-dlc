@@ -72,9 +72,53 @@ export const noButtonInLink = {
   },
 };
 
+// shadcn の部品がある素の要素。部品を使うと、見た目と aria-invalid の扱いがアプリ全体で揃う。
+// 足りない要素の部品は、packages/ui へ `vp exec shadcn add` で足してから、この表に載せる。
+const rawElementReplacements = new Map([
+  ["input", "Input from @frontend/ui/input"],
+  ["select", "NativeSelect from @frontend/ui/native-select"],
+  ["option", "NativeSelectOption from @frontend/ui/native-select"],
+  ["label", "Label from @frontend/ui/label"],
+  ["fieldset", "FieldSet from @frontend/ui/field"],
+  ["legend", "FieldLegend from @frontend/ui/field"],
+  ["table", "Table from @frontend/ui/table"],
+  ["thead", "TableHeader from @frontend/ui/table"],
+  ["tbody", "TableBody from @frontend/ui/table"],
+  ["tr", "TableRow from @frontend/ui/table"],
+  ["th", "TableHead from @frontend/ui/table"],
+  ["td", "TableCell from @frontend/ui/table"],
+]);
+
+export const noRawElement = {
+  meta: {
+    messages: {
+      raw: "Use {{replacement}} instead of a raw <{{element}}>. If the shadcn component does not exist yet, add it to packages/ui with `vp exec shadcn add`.",
+    },
+    schema: [],
+  },
+  create(context) {
+    return {
+      JSXOpeningElement(node) {
+        const element = elementName(node);
+        const replacement = rawElementReplacements.get(element);
+        // 見えない input は部品の見た目が要らないので許す。
+        const isHidden = node.attributes.some(
+          (attribute) =>
+            attribute.type === "JSXAttribute" &&
+            attribute.name.name === "type" &&
+            attribute.value?.value === "hidden",
+        );
+        if (replacement !== undefined && isHidden !== true) {
+          context.report({ node, messageId: "raw", data: { element, replacement } });
+        }
+      },
+    };
+  },
+};
+
 const uiComposition = {
   meta: { name: "ui-composition" },
-  rules: { "no-button-in-link": noButtonInLink },
+  rules: { "no-button-in-link": noButtonInLink, "no-raw-element": noRawElement },
 };
 
 export default uiComposition;

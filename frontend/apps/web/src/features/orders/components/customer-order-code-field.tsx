@@ -1,5 +1,7 @@
+import { Input } from "@frontend/ui/input";
 import { useTranslation } from "react-i18next";
 
+import { LabeledField } from "@/features/orders/components/labeled-field";
 import { firstErrorMessage, withFieldGroup } from "@/features/orders/form";
 import { customerOrderCodeMax } from "@/features/orders/schemas";
 
@@ -22,18 +24,16 @@ export const CustomerOrderCodeField = withFieldGroup({
   render: function CustomerOrderCodeFieldRender({ group, idPrefix, serverError, onFieldChange }) {
     const { t } = useTranslation();
     const id = `${idPrefix}-customer-order-code`;
-    const errorId = `${id}-error`;
 
     return (
       <group.Field name="customerOrderCode">
         {(field) => {
           const error = firstErrorMessage(field.state.meta.errors) ?? serverError;
           return (
-            <div className="flex flex-col gap-1">
-              <label htmlFor={id}>{t("orders.fields.customerOrderCode")}</label>
-              <input
+            <LabeledField id={id} label={t("orders.fields.customerOrderCode")} error={error}>
+              <Input
                 id={id}
-                className="h-8 max-w-sm rounded-md border bg-background px-2 aria-invalid:border-destructive"
+                className="max-w-sm"
                 required
                 maxLength={customerOrderCodeMax}
                 autoComplete="off"
@@ -45,14 +45,9 @@ export const CustomerOrderCodeField = withFieldGroup({
                 }}
                 {...(error === undefined
                   ? {}
-                  : { "aria-invalid": true, "aria-describedby": errorId })}
+                  : { "aria-invalid": true, "aria-describedby": `${id}-error` })}
               />
-              {error === undefined ? undefined : (
-                <p id={errorId} className="text-sm text-destructive">
-                  {error}
-                </p>
-              )}
-            </div>
+            </LabeledField>
           );
         }}
       </group.Field>

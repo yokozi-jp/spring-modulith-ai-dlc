@@ -1,14 +1,15 @@
 import type { ProductSummaryResponse } from "@frontend/api/models";
 import { Button } from "@frontend/ui/button";
-import type { ReactElement } from "react";
+import { FieldLegend, FieldSet } from "@frontend/ui/field";
+import { Input } from "@frontend/ui/input";
+import { NativeSelect, NativeSelectOption } from "@frontend/ui/native-select";
 import { useTranslation } from "react-i18next";
 
+import { LabeledField } from "@/features/orders/components/labeled-field";
 import { firstErrorMessage, productOptions, withFieldGroup } from "@/features/orders/form";
 import { newLine, quantityMax, quantityMin } from "@/features/orders/schemas";
 import type { OrderLinesValues } from "@/features/orders/schemas";
 import type { ServerFieldErrors } from "@/features/orders/server-errors";
-
-const inputClassName = "h-8 rounded-md border bg-background px-2 aria-invalid:border-destructive";
 
 interface OrderLinesFieldsProps {
   idPrefix: string;
@@ -32,14 +33,6 @@ const invalid = (
 ): { "aria-invalid"?: boolean; "aria-describedby"?: string } =>
   text === undefined ? {} : { "aria-invalid": true, "aria-describedby": id };
 
-/** 欄の直下の誤りの文言。aria-describedby が id で指す。 */
-const errorText = (text: string | undefined, id: string): ReactElement | undefined =>
-  text === undefined ? undefined : (
-    <p id={id} className="text-sm text-destructive">
-      {text}
-    </p>
-  );
-
 /** 作成と明細の変更が共有する明細の入力欄。送信時の検証とサーバーの 400 の両方を欄の直下に出す。 */
 export const OrderLinesFields = withFieldGroup({
   defaultValues,
@@ -61,31 +54,30 @@ export const OrderLinesFields = withFieldGroup({
         {(linesField) => {
           const linesError = message("lines", linesField.state.meta.errors);
           return (
-            <fieldset className="flex flex-col gap-4">
-              <legend className="font-semibold">{t("orders.fields.lines")}</legend>
-              {errorText(linesError, `${idPrefix}-lines-error`)}
+            <FieldSet>
+              <FieldLegend>{t("orders.fields.lines")}</FieldLegend>
+              {linesError === undefined ? undefined : (
+                <p id={`${idPrefix}-lines-error`} className="text-sm text-destructive">
+                  {linesError}
+                </p>
+              )}
               {linesField.state.value.map((line, index) => {
                 const number = index + 1;
                 const productName = `lines[${index}].productId` as const;
                 const quantityName = `lines[${index}].quantity` as const;
                 return (
-                  <fieldset
-                    key={line.rowKey}
-                    className="flex flex-wrap items-end gap-4 rounded-md border p-3"
-                  >
-                    <legend className="px-1 text-sm">
+                  <FieldSet key={line.rowKey} className="flex-row flex-wrap items-end">
+                    <FieldLegend variant="label">
                       {t("orders.form.lineLegend", { number })}
-                    </legend>
+                    </FieldLegend>
                     <group.Field name={productName}>
                       {(field) => {
                         const id = `${idPrefix}-line-${index}-product`;
                         const error = message(productName, field.state.meta.errors);
                         return (
-                          <div className="flex flex-col gap-1">
-                            <label htmlFor={id}>{t("orders.fields.product")}</label>
-                            <select
+                          <LabeledField id={id} label={t("orders.fields.product")} error={error}>
+                            <NativeSelect
                               id={id}
-                              className={inputClassName}
                               required
                               value={field.state.value}
                               onBlur={field.handleBlur}
@@ -95,15 +87,16 @@ export const OrderLinesFields = withFieldGroup({
                               }}
                               {...invalid(error, `${id}-error`)}
                             >
-                              <option value="">{t("orders.form.selectProduct")}</option>
+                              <NativeSelectOption value="">
+                                {t("orders.form.selectProduct")}
+                              </NativeSelectOption>
                               {productOptions(t, products, line.productId).map((option) => (
-                                <option key={option.productId} value={option.productId}>
+                                <NativeSelectOption key={option.productId} value={option.productId}>
                                   {option.label}
-                                </option>
+                                </NativeSelectOption>
                               ))}
-                            </select>
-                            {errorText(error, `${id}-error`)}
-                          </div>
+                            </NativeSelect>
+                          </LabeledField>
                         );
                       }}
                     </group.Field>
@@ -112,11 +105,9 @@ export const OrderLinesFields = withFieldGroup({
                         const id = `${idPrefix}-line-${index}-quantity`;
                         const error = message(quantityName, field.state.meta.errors);
                         return (
-                          <div className="flex flex-col gap-1">
-                            <label htmlFor={id}>{t("orders.fields.quantity")}</label>
-                            <input
+                          <LabeledField id={id} label={t("orders.fields.quantity")} error={error}>
+                            <Input
                               id={id}
-                              className={inputClassName}
                               type="number"
                               inputMode="numeric"
                               required
@@ -131,8 +122,7 @@ export const OrderLinesFields = withFieldGroup({
                               }}
                               {...invalid(error, `${id}-error`)}
                             />
-                            {errorText(error, `${id}-error`)}
-                          </div>
+                          </LabeledField>
                         );
                       }}
                     </group.Field>
@@ -146,7 +136,7 @@ export const OrderLinesFields = withFieldGroup({
                     >
                       {t("orders.form.removeLine", { number })}
                     </Button>
-                  </fieldset>
+                  </FieldSet>
                 );
               })}
               <Button
@@ -160,7 +150,7 @@ export const OrderLinesFields = withFieldGroup({
               >
                 {t("orders.form.addLine")}
               </Button>
-            </fieldset>
+            </FieldSet>
           );
         }}
       </group.Field>

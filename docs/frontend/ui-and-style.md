@@ -46,6 +46,9 @@ feature固有styleは対象componentの近くへ置く。
   `Button` の `render` にlinkを渡すと、Base UIがroleを `button` に上書きするため使わない。
   `<Link><Button /></Link>` のような入れ子も作らない。
   どちらもOxlintの `ui-composition/no-button-in-link` が検査する（[フロントエンドのLint設定](lint-config.md#ファイルの範囲ごとの制限)）。
+- **素の要素**：`input`、`select`、`label`、`fieldset`、`table`系は、`@frontend/ui`の`Input`、`NativeSelect`、`Label`、`FieldSet`、`Table`系で書く。
+  部品が無い素の要素は、先に`packages/ui`へ追加する。Oxlintの `ui-composition/no-raw-element` が検査する（[フロントエンドのLint設定](lint-config.md#ファイルの範囲ごとの制限)）。
+  `<output>`の通知（`ProblemNotice`）とページ全体の`role="alert"`のsectionは、`Alert`では置き換えない。`Alert`は`role="alert"`の箱で、live regionの規約と見た目が違うためである。
 - **空状態、確認dialog、skeleton**：shadcnの `Empty`、`AlertDialog`、`Skeleton` を、最初に使う時点でregistryから `packages/ui` へ追加する。
 - **読み込み中の表示**：skeletonの装飾は `aria-hidden` にし、読み込み中の文言を一つだけ支援技術に伝える。
 - **live region**：状態の変化を読み上げる領域にはlintの推奨どおり `<output>` を使う（`components/route-pending.tsx`）。

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 describe("snapshot の matcher", () => {
   it("snapshot で値を比べる", async () => {
     expect(1).toMatchSnapshot();
-    expect(1).toMatchInlineSnapshot();
+    expect(1).toMatchInlineSnapshot(`1`);
     expect(() => 1).toThrowErrorMatchingSnapshot();
     expect(() => 1).toThrowErrorMatchingInlineSnapshot();
     await expect(1).toMatchFileSnapshot("total.txt");
