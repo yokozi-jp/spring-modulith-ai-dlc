@@ -1,5 +1,6 @@
 import { getFindOrderByIdMockHandler } from "@frontend/api/mocks/ordering/ordering.msw";
 import { getListPaymentsMockHandler } from "@frontend/api/mocks/payment/payment.msw";
+import { getListProductsMockHandler } from "@frontend/api/mocks/product/product.msw";
 import type {
   OrderDetailsResponse,
   OrderSummaryResponse,
@@ -8,6 +9,7 @@ import type {
 import { http, HttpResponse } from "msw";
 import type { DefaultBodyType, JsonBodyType } from "msw";
 
+import { stubCsrfCookie } from "./csrf-cookie";
 import { server } from "./msw";
 
 // 注文の画面のテストが共有する固定の値（生成された MSW handler に渡す）。
@@ -16,7 +18,7 @@ export const notebookId = "22222222-2222-4222-8222-222222222222";
 export const eraserId = "33333333-3333-4333-8333-333333333333";
 export const orderId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
-export const products: ProductSummaryListResponse = {
+const products: ProductSummaryListResponse = {
   items: [
     {
       productId: penId,
@@ -86,6 +88,20 @@ export const serveDetail = (initial: OrderDetailsResponse): { order: OrderDetail
     getListPaymentsMockHandler({ items: [] }),
   );
   return state;
+};
+
+/** CSRF の cookie と商品の一覧を用意する。 */
+export const prepareOrderScreen = (): void => {
+  stubCsrfCookie();
+  server.use(getListProductsMockHandler(products));
+};
+
+/** 画面を用意し、注文の詳細の応答を order にする。 */
+export const prepareOrderDetail = (
+  order: OrderDetailsResponse,
+): { order: OrderDetailsResponse } => {
+  prepareOrderScreen();
+  return serveDetail(order);
 };
 
 /** 更新系の要求の本文を記録し、respond の応答を返す。 */

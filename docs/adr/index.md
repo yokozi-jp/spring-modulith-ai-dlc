@@ -83,7 +83,7 @@
 - [ADR-079: 失敗したイベント出版を、ShedLock で 1 つのインスタンスに絞った定期のジョブで、リスナーごとの方針で再投入する](ADR-079-resubmit-failed-event-publications-periodically-with-shedlock.md)（Proposed, 2026-10-10）
 - [ADR-080: バックエンドのテストの非同期の条件の待ちに Awaitility を使う](ADR-080-wait-for-async-conditions-with-awaitility.md)（Proposed, 2026-10-12）
 - [ADR-081: 一覧 API の sort を domain.model の enum で受け、default のない switch 式で項目名と列に写す](ADR-081-map-list-sort-via-domain-enum-and-exhaustive-switch.md)（Proposed, 2026-10-14）
-- [ADR-082: retro を導入し、タスクがひと段落したら必ず実行する](ADR-082-adopt-retro-and-run-it-at-task-boundaries.md)（Proposed, 2026-10-21）
+- [ADR-082: retro を導入し、タスクの振り返りは correct で行う](ADR-082-adopt-retro-and-run-it-at-task-boundaries.md)（Proposed, 2026-10-21）
 - [ADR-083: CodeQL を advanced setup で管理し、build-mode を明示する](ADR-083-manage-codeql-as-advanced-setup-with-explicit-build-mode.md)（Proposed, 2026-10-22）
 - [ADR-084: pstack と thermos を導入し、RGDD の5つのフェーズで開発する](ADR-084-adopt-rgdd-with-pstack-and-thermos.md)（Proposed, 2026-11-16）
 - [ADR-085: バックエンドのテストの依存を Testcontainers で fork ごとに起動し、テストを並列に実行する](ADR-085-start-test-dependencies-per-fork-with-testcontainers.md)（Proposed, 2026-11-16）
@@ -145,4 +145,5 @@
 - [ADR-143: 重複する実行を省いて GitHub Actions の実行時間を減らす](ADR-143-cut-github-actions-minutes-by-skipping-redundant-runs.md)（Proposed, 2026-12-01）
 - [ADR-144: フロントエンドの data を生成 Hook だけで読み書きし、書き方の規則を Oxlint で止める](ADR-144-read-frontend-data-through-generated-hooks-and-tighten-lint.md)（Proposed, 2026-12-01）
 - [ADR-145: パッケージを役割で分け、機能横断の設定を platform モジュールに集める](ADR-145-split-packages-by-role-and-add-platform-module.md)（Proposed, 2026-12-01）
+- [ADR-146: テストに hook を書かず、全テストの前後の処理を each-test.ts に、1 つのテストの準備を prepare の関数に置く](ADR-146-ban-test-hooks-and-share-setup-in-each-test-file.md)（Proposed, 2026-12-01）
 - [ADR-147: 集約の状態を sealed interface の record で持ち、遷移を集約ルートの switch 式に書く](ADR-147-hold-aggregate-state-in-sealed-records.md)（Proposed, 2026-12-02）

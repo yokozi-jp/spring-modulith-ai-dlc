@@ -89,6 +89,7 @@ const expectTransientFailure = async (
   { product, failure }: { product: Product; failure: ChargeFailure },
 ): Promise<void> => {
   // 決済の欄の読み直しの期間（15 秒）を、確定の後と読み直しのボタンの後の二度待つため、既定の 30 秒を超える。
+  // oxlint-disable-next-line playwright/no-slowed-test -- 上の理由で、このテストだけ上限を延ばす。
   test.slow();
   const restores: (() => Promise<void>)[] = [];
   const { orderId } = await createAndConfirm(
@@ -105,7 +106,9 @@ const expectTransientFailure = async (
       .toBeGreaterThanOrEqual(1);
     // 欄は読み直しの期間が過ぎるまで処理中を出し、その後に再投入待ちを出す。
     await expectPaymentText(screens.orderDetailPage, screens.orderDetailPage.paymentNotYetText);
-    expect(await listPayments(screens.page.request, orderId), `orderId=${orderId}`).toEqual([]);
+    expect(await listPayments(screens.page.request, orderId), `orderId=${orderId}`).toStrictEqual(
+      [],
+    );
     await expectNoA11yViolations(`${failure.kind}-not-yet`);
   } finally {
     await Promise.all(restores.map((restore) => restore()));

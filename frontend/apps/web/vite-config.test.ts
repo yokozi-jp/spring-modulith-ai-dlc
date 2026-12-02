@@ -13,7 +13,7 @@ import type { AddressInfo } from "node:net";
 import { http, passthrough } from "msw";
 import { createServer, resolveConfig } from "vite-plus";
 import type { ViteDevServer } from "vite-plus";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { server as mswServer } from "./src/testing/msw";
 
@@ -100,10 +100,6 @@ const enableTelemetry = (): void => {
 // 開発サーバーの生成はほかのテストより重いので、vite.config.ts の testTimeout（30 秒）より長くする。
 // ponytail: タイムアウトは性能の検証ではなくハング検出のためなので、pre-push の並列実行の負荷にも余裕を持たせた 60 秒にする。
 describe("Vite の設定", { timeout: 60_000 }, () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
   it("開発サーバーのオリジンを固定し、proxy の転送先に SERVER_PORT を使う", async () => {
     vi.stubEnv("SERVER_PORT", "19090");
     const server = await createDevelopmentServer();

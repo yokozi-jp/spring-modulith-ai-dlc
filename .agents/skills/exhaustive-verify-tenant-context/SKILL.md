@@ -54,7 +54,7 @@ Java の検証器（JBMC など）は、`ScopedValue` と SLF4J の MDC を持�
   マネージャー自体と `set_config` の SQL は動かさない。
 - 一つのスレッドだけを動かす。
   次の理由で、スレッドをまたぐ組み合わせは今のコードにない。
-  `TenantContext.call` を呼ぶのは `TenantSelectionFilter` と `TenantListenerAspect` だけで（ArchUnit が守る）、リスナーは `@Async` の別のスレッドで動く。
+  `TenantContext.call` を呼ぶのは `TenantSelectionFilter`、`TenantListenerAspect`、`IdempotencyKeyPurge`（定期のジョブが、テナントを一つずつ順に、最も外側で束縛する）だけで、リスナーは `@Async` の別のスレッドで動く。
   このアプリは `spring.threads.virtual.enabled=true` で、リクエストもリスナーも、使い回さない仮想スレッドで動く。
   `StructuredTaskScope` は使っていない。
   使うと `ScopedValue` は子に継承され、MDC は継承されないため、この検査では見つからない。
@@ -143,9 +143,11 @@ grep -rn "TenantContext.call\|TenantContext\.<" backend/src/main/java --include=
 
 ## 同期の記録
 
-同期コミット：`4fe673a25c619cd0fecbb3b14e7f5a7ed2f7d22b`（main。Pull Request #617 の土台）
+同期コミット：`f5ef3cf0937c45060d56e15451b18f71b414eef8`（main）
 
-`TenantContext.call` の MDC の出し入れは Pull Request #617 が足すため、「変更がこの検証に関わるか」のコマンドは、#617 が main に入るまで #617 の変更を差分に出す。
-差分を読み、列挙の式と変異が `TenantContext.call` の今の形と一致することを確かめた。
-main の変更のうち、関わるファイルに触れたのは `application.yaml` のセッションの保存先（ADR-111）だけで、`spring.threads` と `spring.task` は変わっていない。
+`TenantContext.call` の MDC の出し入れ（#617）は main に入っている。
+前の同期コミット（`4fe673a2`）は #712 の改名（`shared.tenant` から `shared.tenancy`）より前で、`git diff -- <パス>` が改名を追わず、関わるファイルを丸ごと追加として出していた。
+前の同期から今までの変更を読み、列挙の式と九つの変異が `TenantContext.call` の今の形と一致することを確かめた。
+`spring.threads` と `spring.task` は変わっていない。
+新しい呼び出し元 `IdempotencyKeyPurge` は、定期のジョブから一テナントずつ最も外側で束縛するため、既存の列挙に収まる。
 Pull Request の中のコミットを書かない理由と、進め方は `docs/agents/formal-verification.md` の「同期コミットを進める」にある。

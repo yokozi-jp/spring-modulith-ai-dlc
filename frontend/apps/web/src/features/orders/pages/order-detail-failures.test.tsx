@@ -1,13 +1,11 @@
 /* @vitest-environment jsdom */
 
-import { getListProductsMockHandler } from "@frontend/api/mocks/product/product.msw";
 import type { OrderDetailsResponse } from "@frontend/api/models";
 import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
-import { stubCsrfCookie } from "@/testing/csrf-cookie";
 import { recordKeysAndRespond } from "@/testing/idempotency-keys";
 import { server } from "@/testing/msw";
 import { getFirstLineRow, getNotice, saveQuantity } from "@/testing/order-detail-screen";
@@ -16,8 +14,9 @@ import {
   noContent,
   orderId,
   penId,
+  prepareOrderDetail,
+  prepareOrderScreen,
   problemResponse,
-  products,
   serveDetail,
   serveDetailFailingRefetch,
   serveUpdate,
@@ -69,12 +68,8 @@ const inProgressTitle = "同じ Idempotency-Key の要求を処理していま�
 const inProgress = { type: "/problems/idempotency-key-in-progress" };
 
 describe("注文の詳細の画面の失敗", () => {
-  beforeEach(() => {
-    stubCsrfCookie();
-    server.use(getListProductsMockHandler(products));
-  });
-
   it("明細の変更の 409 は入力を残して最新を表示し、通知を出し、選択肢を live region の外に出す", async () => {
+    prepareOrderScreen();
     await submitConflictingChange();
 
     expect(getNotice().textContent).toContain("ほかの操作で注文が更新されました。");
@@ -85,6 +80,7 @@ describe("注文の詳細の画面の失敗", () => {
   });
 
   it("「捨てる」で form を最新の値にし、通知と選択肢を消す", async () => {
+    prepareOrderScreen();
     const { user } = await submitConflictingChange();
 
     await user.click(screen.getByRole("button", { name: "変更を捨てて最新を表示する" }));
@@ -95,6 +91,7 @@ describe("注文の詳細の画面の失敗", () => {
   });
 
   it("keyboard で「適用し直す」を選ぶと、今の入力を最新の lockNo で 1 回だけ送る", async () => {
+    prepareOrderScreen();
     const { user, bodies } = await submitConflictingChange();
     screen.getByRole("button", { name: "変更を捨てて最新を表示する" }).focus();
 
@@ -110,6 +107,7 @@ describe("注文の詳細の画面の失敗", () => {
   });
 
   it("409 の後の取り直しが失敗したら、読み込めなかったことを通知し、選択肢を出さず入力を残す", async () => {
+    prepareOrderScreen();
     serveDetailFailingRefetch(draftOrder());
     serveUpdate("put", "lines", () => problemResponse(409, conflictTitle, versionConflict));
     const { user } = await renderRoute(detailPath);
@@ -123,7 +121,7 @@ describe("注文の詳細の画面の失敗", () => {
   });
 
   it("409 の後の最新が下書きでなければ、変更できないことを通知する", async () => {
-    const detail = serveDetail(draftOrder());
+    const detail = prepareOrderDetail(draftOrder());
     serveUpdate("put", "lines", () => {
       detail.order = draftOrder({ lockNo: 2, status: "CONFIRMED" });
       return problemResponse(409, conflictTitle, versionConflict);
@@ -139,7 +137,7 @@ describe("注文の詳細の画面の失敗", () => {
   });
 
   it("確定の 409 は通知して最新を表示する", async () => {
-    const detail = serveDetail(draftOrder());
+    const detail = prepareOrderDetail(draftOrder());
     serveUpdate("post", "confirm", () => {
       detail.order = draftOrder({ lockNo: 2, status: "CANCELLED" });
       return problemResponse(409, conflictTitle, versionConflict);
@@ -154,7 +152,7 @@ describe("注文の詳細の画面の失敗", () => {
   });
 
   it("明細の変更の 422 は理由の title と説明を通知し、入力を残す", async () => {
-    serveDetail(draftOrder());
+    prepareOrderDetail(draftOrder());
     serveUpdate("put", "lines", () =>
       problemResponse(422, "販売を終了した商品です", {
         type: "/problems/ordering/product-discontinued",
@@ -170,7 +168,7 @@ describe("注文の詳細の画面の失敗", () => {
   });
 
   it("problem+json でない 409 は、一般の見出しで通知する", async () => {
-    serveDetail(draftOrder());
+    prepareOrderDetail(draftOrder());
     serveUpdate("post", "confirm", () => new HttpResponse("conflict", { status: 409 }));
     const { user } = await renderRoute(detailPath);
 
@@ -198,7 +196,7 @@ describe("注文の詳細の画面の失敗", () => {
       text: "時間をおいてもう一度お試しください。",
     },
   ] as const)("「$name」の $status は通知する", async ({ name, path, status, problem, text }) => {
-    serveDetail(draftOrder());
+    prepareOrderDetail(draftOrder());
     serveUpdate("post", path, () => problemResponse(status, problem.title, { type: problem.type }));
     const { user } = await renderRoute(detailPath);
 
@@ -211,13 +209,8 @@ describe("注文の詳細の画面の失敗", () => {
 });
 
 describe("注文の詳細の画面の Idempotency-Key の再試行", () => {
-  beforeEach(() => {
-    stubCsrfCookie();
-    server.use(getListProductsMockHandler(products));
-  });
-
   it("確定の 503 は同じ Idempotency-Key で自動で再試行し、成功を通知する", async () => {
-    serveDetail(draftOrder());
+    prepareOrderDetail(draftOrder());
     const keys = serveKeyed(
       "post",
       "confirm",
@@ -234,7 +227,7 @@ describe("注文の詳細の画面の Idempotency-Key の再試行", () => {
   });
 
   it("失敗の通知の後に確定を押し直すと、新しい Idempotency-Key で送る", async () => {
-    serveDetail(draftOrder());
+    prepareOrderDetail(draftOrder());
     const keys = serveKeyed(
       "post",
       "confirm",
@@ -254,7 +247,7 @@ describe("注文の詳細の画面の Idempotency-Key の再試行", () => {
   });
 
   it("明細の変更の処理中の 409 が続くと、処理中を通知し、競合の選択肢を出さず入力を残す", async () => {
-    serveDetail(draftOrder());
+    prepareOrderDetail(draftOrder());
     const keys = serveKeyed("put", "lines", () =>
       problemResponse(409, inProgressTitle, inProgress),
     );
@@ -271,13 +264,8 @@ describe("注文の詳細の画面の Idempotency-Key の再試行", () => {
 });
 
 describe("注文の詳細の画面の決済の失敗", () => {
-  beforeEach(() => {
-    stubCsrfCookie();
-    server.use(getListProductsMockHandler(products));
-  });
-
   it("決済の参照が 500 なら決済の欄に失敗と読み直しのボタンを出し、注文の見出しと明細と操作を残す", async () => {
-    serveDetail(draftOrder());
+    prepareOrderDetail(draftOrder());
     server.use(http.get("*/api/v1/payments", () => problemResponse(500, "Internal Server Error")));
 
     await renderRoute(detailPath);

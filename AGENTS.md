@@ -5,8 +5,8 @@
 作業で得た学びは、その作業の中で仕組みへ還元し、同じ誤りを次に起こさないようにする。
 還元先はアーキテクチャ、型と静的検査、振る舞いのテスト、エージェント向けのdocs、人のレビューの順に検討し、上の層を優先する。
 不具合を直したとき、レビューで指摘を受けたとき、エージェントが誤った変更をしたときは、`docs/principles/continuous-reinforcement.md` を読む。
-タスクがひと段落したら（`/thermos` の指摘を直し終えた、Pull Request を作成した、利用者が作業の区切りを示した、のいずれかが最初に起きたとき）、セッションを消去する前に必ず `/retro` を実行する。
-還元する候補の扱いは `docs/agents/rgdd.md` の「振り返り」にある。
+実装、`/thermos`、`/thermos` の指摘の修正、Pull Request の作成を終えたら（利用者が作業の区切りを先に示したときは、その時点で）、セッションを消去する前に必ず `/correct` を実行する。
+`/correct` の扱いは `docs/agents/rgdd.md` の「振り返り」にある。
 
 繰り返した誤りと、それを止める検査は次のとおり。
 誤りを直されたら、この表に行を足すか、既にある行の検査を上の層へ強める。
@@ -69,7 +69,7 @@ Kiro Web では、tool call の最初に `source docs/local-env-setup/kiro-web.s
 
 commitとpushの前に、`docs/tooling/dev-workflow.md`の「エージェントがcommitとpushをするとき」を読む。
 pushはその文書のとおりbackgroundで実行する。
-Pull RequestはDraftで作り、Ready for reviewにする前に`/thermos`を実行して指摘を直す（`docs/agents/rgdd.md`のフェーズ4）。
+実装が終わったら、Pull Requestを作る前に`/thermos`を実行して指摘をすべて直し、そのあとにPull RequestをDraftで作る（`docs/agents/rgdd.md`のフェーズ4）。
 ファイルを変える作業は自分のgit worktreeで行い、作り方と依存の入れ方は同じ文書の「git worktreeで作業するとき」に従う。
 
 ### Commit messages

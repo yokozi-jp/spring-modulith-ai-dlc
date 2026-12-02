@@ -1,8 +1,9 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { idempotencyKeyHeaders } from "@frontend/api/idempotency-key";
-import { expect, test as base } from "@playwright/test";
+import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+import { test as base } from "./each-test.ts";
 import { findCookie } from "./environment.ts";
 import { OrderCreatePage } from "./order-create-page.ts";
 import { OrderDetailPage } from "./order-detail-page.ts";
@@ -69,8 +70,6 @@ export interface App {
 // WCAG 2.2 の AA までの規則と best-practice の規則で検査する（ADR-142）。
 const axeTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
 
-// task e2e は Faro を有効にしてビルドする（ADR-068）が、Collector は起動しないので、/collect を既定で 202 で返す。
-// page.route は context.route より優先されるので、spec ごとに上書きできる。
 export const test = base.extend<{
   productFactory: (options?: { onSale?: boolean; unitPrice?: number }) => Promise<Product>;
   orderCreatePage: OrderCreatePage;
@@ -83,10 +82,6 @@ export const test = base.extend<{
   // 今の画面の screenshot と、axe の結果の全体（incomplete を含む）を report に添付し、違反があれば失敗する。
   expectNoA11yViolations: (name: string) => Promise<void>;
 }>({
-  context: async ({ context }, provide) => {
-    await context.route("**/collect", (route) => route.fulfill({ status: 202 }));
-    await provide(context);
-  },
   productFactory: async ({ page }, provide) => {
     await provide((options) => createProduct(page, options));
   },
@@ -136,7 +131,7 @@ export const test = base.extend<{
           targets: nodes.map(({ target }) => target.join(" ")),
           helpUrl,
         }));
-        expect(violations, `${name} の axe の違反`).toEqual([]);
+        expect(violations, `${name} の axe の違反`).toStrictEqual([]);
       }),
     );
   },

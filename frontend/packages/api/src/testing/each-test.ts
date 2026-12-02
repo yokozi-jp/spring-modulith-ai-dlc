@@ -12,6 +12,7 @@ afterEach(() => {
   server.resetHandlers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.useRealTimers();
 });
 

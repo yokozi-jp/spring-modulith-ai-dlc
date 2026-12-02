@@ -109,7 +109,12 @@ PITのHTMLとXMLのレポートは、変異対象がある場合に`backend/buil
 
 `eslint-plugin-testing-library`はOxlintの`jsPlugins`で読み込み、`apps/*/src`のテストと`src/testing/`に`await-async-queries`、`await-async-utils`、`no-container`、`no-manual-cleanup`、`no-node-access`、`no-unnecessary-act`、`no-wait-for-multiple-assertions`、`no-wait-for-side-effects`、`prefer-find-by`、`prefer-screen-queries`、`prefer-user-event`をerrorで適用する。
 Oxlintで読めることを確かめて入れた。依存を1つ足すだけで外せるので、ADRは起こさない。
-Vitestは`globals`を渡さず、Testing Libraryの自動cleanupが効かない。そのため`src/testing/setup.ts`の`cleanup()`が唯一の後片付けで、このファイルだけ`no-manual-cleanup`を`off`にする。
+Vitestは`globals`を渡さず、Testing Libraryの自動cleanupが効かない。そのため`src/testing/each-test.ts`の`cleanup()`が唯一の後片付けで、このファイルだけ`no-manual-cleanup`を`off`にする。
+
+`eslint-plugin-playwright`も`jsPlugins`で読み込み、`apps/*/e2e/**`に全規則をerrorで適用する。
+Oxlintのcategoryを全部errorにしているのと同じく、版を上げて増えた規則もerrorで入る（[ADR-034](../adr/ADR-034-pin-frontend-runtime-and-enforce-oxlint-categories.md)）。
+外す規則と理由は、`frontend/vite.config.ts`の`apps/*/e2e/**`のoverrideのコメントにある。
+`eslint-plugin-testing-library`と同じ理由で、ADRは起こさない。
 
 フロントエンドのLintの例外と調整、ファイルの範囲ごとの制限、Lintを通る書き方は[フロントエンドのLint設定](../frontend/lint-config.md)にある。
 
@@ -198,7 +203,7 @@ Vitestは`globals`を渡さず、Testing Libraryの自動cleanupが効かない�
 - **`task mise-lock-check`**：`mise.toml`の全ての道具の版が`mise.lock`に載っていることを、`mise install --locked --dry-run`で検査する（[ADR-090](../adr/ADR-090-pin-cli-tools-with-mise-lock.md)）。
   CIのjobは使う道具だけを入れるので、ほかの道具の版だけを上げてlockを作り直さない変更をここで止める。CIだけで実行する。
 - **`task skills-check`**：`skills-lock.json`と`.kiro/.kiro-plugins-installed`の記録が、`.agents/skills`の実体、`.kiro/skills`のリンク、`kiro/install.sh`が入れたファイルと合っているかを検査する。
-  入れたファイルへの書き込みを止めるフックの自己検査（`.kiro/hooks/block-generated-writes.test.sh`）、エージェントの`git commit`と`git push`の直接実行を止めるフックの自己検査（`.kiro/hooks/block-agent-git.test.sh`）、`task api-gen`を促すフックの自己検査（`.kiro/hooks/api-gen-reminder.test.sh`）、ターンの終わりのフロントエンドの検査の自己検査（`.kiro/hooks/frontend-check.test.sh`）、`tooling/skills-check/test.sh`を先に実行してから、`tooling/skills-check/skills-check.mjs`が実際の木を検査する。
+  `.kiro/hooks/*.test.sh`（フックの自己検査）と`tooling/skills-check/test.sh`を先に実行してから、`tooling/skills-check/skills-check.mjs`が実際の木を検査する。
   失敗にする状態は`tooling/skills-check/test.sh`のケースが正で、この文書には写さない。
   手順の正文は[スキルの取得元と更新](../agents/skill-sources.md)である。
 - **`task release-check`**：release-pleaseのmanifest、版ファイル、Gradle版、設定の一致を検証する。
@@ -316,8 +321,8 @@ pre-pushの「変更」は、`origin/main`とのmerge-baseからの差分で判�
 - **`static-analysis.yml`**：`lint-semgrep`相当、`lint-duplicates`、`lint-taskfile`、`lint-lefthook`、`agent-git-test`、`lefthook-install-test`、`lint-scratch-git`、`test-slot-test`を実行する。
   `test-slot-test`は振る舞いのテストだが、常に動くこのworkflowに置く（[ADR-087](../adr/ADR-087-gate-required-checks-with-single-aggregate-job.md)）。
   Code ScanningはSARIFの`suppressions`を読まないため、`nosemgrep`で抑止した検出をSARIFから除いてから送る。
-- **`trivy.yml`**：`scan-vulns`相当を実行する。Trivy本体の版は`SCAN_TRIVY_VERSION`で明示し、Taskfileの`aquasec/trivy`の版とそろえる（[ADR-097](../adr/ADR-097-keep-trivy-and-align-its-version.md)）。
-- **`depscan.yml`**：`scan-depscan-backend`と`scan-depscan-frontend`を実行し、レポートをartifactにする。SARIFを出さないのでCode Scanningには送らない。
+- **`trivy.yml`**：`scan-vulns`相当を実行する。Trivy本体の版は`SCAN_TRIVY_VERSION`で明示し、Taskfileの`aquasec/trivy`の版とそろえる（[ADR-097](../adr/ADR-097-keep-trivy-and-align-its-version.md)）。SBOM生成の前にBackend CIのtestと同じGradle cacheをread-onlyで復元する。
+- **`depscan.yml`**：`scan-depscan-backend`と`scan-depscan-frontend`を実行し、backendはBackend CIのtestと同じGradle cacheをread-onlyで復元する。レポートをartifactにする。SARIFを出さないのでCode Scanningには送らない。
 - **`dast.yml`**：PRで`scan-dast`、週1回のscheduleと手動実行で`scan-dast-active`を実行し、Informationalを除いたSARIFをCode Scanningに送る。
 - **`actionlint.yml`**：`lint-actions`相当を実行する。
 - **`ci.yml`**：`pull_request`で動く検査を呼び出し、集約ジョブ`CI gate`が全ジョブの`success`を確かめる。`ci-gate-check`も実行する（[ADR-087](../adr/ADR-087-gate-required-checks-with-single-aggregate-job.md)）。

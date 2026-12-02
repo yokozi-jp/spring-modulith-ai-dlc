@@ -5,19 +5,17 @@ import {
   getListOrdersMockHandler,
 } from "@frontend/api/mocks/ordering/ordering.msw";
 import { getListPaymentsMockHandler } from "@frontend/api/mocks/payment/payment.msw";
-import { getListProductsMockHandler } from "@frontend/api/mocks/product/product.msw";
 import type { RegisteredRouter } from "@tanstack/react-router";
 import { screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
-import { stubCsrfCookie } from "@/testing/csrf-cookie";
 import { server } from "@/testing/msw";
 import {
   draftOrder,
   noContent,
   notebookId,
   orderId,
-  products,
+  prepareOrderScreen,
   serveUpdate,
 } from "@/testing/orders";
 import { renderRoute } from "@/testing/render-route";
@@ -39,20 +37,21 @@ const visitOrderAndGoBack = async (router: RegisteredRouter): Promise<void> => {
   await screen.findByRole("heading", { level: 1, name: "注文 C-002" });
 };
 
-describe("注文の詳細の画面の履歴", () => {
-  beforeEach(() => {
-    stubCsrfCookie();
-    server.use(
-      getListProductsMockHandler(products),
-      getFindOrderByIdMockHandler(({ params }) =>
-        params.orderId === otherOrderId ? otherOrder : draftOrder(),
-      ),
-      getListPaymentsMockHandler({ items: [] }),
-      getListOrdersMockHandler({ items: [] }),
-    );
-  });
+/** 画面を用意し、orderId と otherOrderId の詳細と、空の一覧と決済を返す。 */
+const prepareHistory = (): void => {
+  prepareOrderScreen();
+  server.use(
+    getFindOrderByIdMockHandler(({ params }) =>
+      params.orderId === otherOrderId ? otherOrder : draftOrder(),
+    ),
+    getListPaymentsMockHandler({ items: [] }),
+    getListOrdersMockHandler({ items: [] }),
+  );
+};
 
+describe("注文の詳細の画面の履歴", () => {
   it("履歴で別の注文の詳細へ戻ると、その注文の明細と lockNo を表示して送る", async () => {
+    prepareHistory();
     const bodies = serveUpdate("put", "lines", noContent);
     const { router, user } = await renderRoute(`/orders/${otherOrderId}`);
     await screen.findByRole("heading", { level: 1, name: "注文 C-002" });

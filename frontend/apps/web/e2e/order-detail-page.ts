@@ -50,6 +50,7 @@ export class OrderDetailPage {
 
   // 明細の表の、1 行目の数量。
   public get firstLineQuantity(): Locator {
+    // oxlint-disable-next-line playwright/no-nth-methods -- 明細の行と列は名前を持たないため、見出しの行を除いた 1 行目の数量の列を位置で取る。
     return this.lineRows.nth(1).getByRole("cell").nth(2);
   }
 

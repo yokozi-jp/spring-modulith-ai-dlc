@@ -7,34 +7,21 @@
 # The tasks run git inside their own scripts, so this hook never sees that git call.
 #
 # Contract: read the harness PreToolUse JSON on stdin, print a reason to
-# stderr and exit 2 to REFUSE, exit 0 to ALLOW.
-# Only a shell tool's command string is judged. A `git commit` or `git push` is refused when it
-# stands where a command starts: the start of a line, or after `;`, `&`, `|`, `(`, a backtick,
-# or `$(`. Environment assignments, `sudo`, `env`, `command`, `time`, `exec`, `nohup`, and git's own
-# options (`-C <path>`, `-c <key=value>`, `--no-pager`, `--git-dir=<path>`) may sit in between.
+# stderr and exit 2 to REFUSE, exit 0 to ALLOW. Anything that cannot be judged ALLOWS.
+# A simple command of the shell tool's command string (shell-commands.awk) whose git subcommand is
+# `commit` or `push` is refused. Behavior and limits: docs/agents/kiro-hooks.md.
 #
-# Fail-open: no stdin, invalid JSON, missing jq, or no command ALLOWS.
-#
-# ponytail: this reads the command string as text, so it is not a shell parser. A line inside a
-# heredoc that starts with `git push` is refused, and `bash -c "git push"` or a git call that a
-# script makes inside a file passes. The hook steers an agent that follows the docs; it does not
-# stop a deliberate bypass. `git commit-tree` and other subcommands pass.
+# ponytail: shell-commands.awk is a tokenizer, not a shell parser, so `bash -c "git push"`, `eval`, an
+# alias, a function, a git call inside a script file, and the words after a command substitution
+# (`git -c k=$(...) push`) pass. The hook steers an agent that follows the docs; rebuild on a shell
+# parser (for example `shfmt --to-json`) if a real session passes it by one of these.
 
 set -u
+[[ $0 == */* ]] && here="${0%/*}" || here=.
+# shellcheck source-path=SCRIPTDIR source=lib.sh
+. "$here/lib.sh"
 
-payload="$(cat 2>/dev/null || true)"
-[ -n "$payload" ] || exit 0
-command -v jq >/dev/null 2>&1 || exit 0
-
-command_str="$(printf '%s' "$payload" | jq -r '.tool_input.command // .tool_input.arguments.command // empty' 2>/dev/null || true)"
-[ -n "$command_str" ] || exit 0
-
-start='(^|[;&|(`]|\$\()[[:space:]]*'
-prefix='(([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*|sudo|env|command|time|exec|nohup)[[:space:]]+)*'
-git_options='(([[:space:]]+(-C|-c|--git-dir|--work-tree|--namespace)[[:space:]]+[^[:space:]]+)|([[:space:]]+-[A-Za-z-]+(=[^[:space:]]*)?))*'
-subcommand='[[:space:]]+(commit|push)([[:space:]]|$|[;&|)])'
-
-if printf '%s\n' "$command_str" | grep -Eq "${start}${prefix}git${git_options}${subcommand}"; then
+if shell_commands "" | awk -F'\t' '$2 == "git" && ($3 == "commit" || $3 == "push") { found = 1 } END { exit !found }'; then
   {
     echo "block-agent-git: refused. Do not run \`git commit\` or \`git push\` directly. Commit and push with the Tasks that wait for the hooks (docs/tooling/dev-workflow.md):"
     echo "  task agent-commit -- <message file> <path>... && task agent-wait"

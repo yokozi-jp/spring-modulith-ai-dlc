@@ -134,7 +134,7 @@ pstack のうち、次のスキルは入れない。
 - [RGDD の開発フロー](../agents/rgdd.md)
 - [スキルの取得元と更新](../agents/skill-sources.md)
 - [ADR-039: Matt Pocock のスキルフローを導入する](ADR-039-adopt-matt-pocock-skills-workflow.md)
-- [ADR-082: retro を導入し、タスクがひと段落したら必ず実行する](ADR-082-adopt-retro-and-run-it-at-task-boundaries.md)
+- [ADR-082: retro を導入し、タスクの振り返りは correct で行う](ADR-082-adopt-retro-and-run-it-at-task-boundaries.md)
 - [yokozi-jp/cursor-plugins の kiro/README.ja.md](https://github.com/yokozi-jp/cursor-plugins/blob/main/kiro/README.ja.md)
 - [cursor/plugins の pstack](https://github.com/cursor/plugins/tree/main/pstack)
 - [cursor/plugins の thermos](https://github.com/cursor/plugins/tree/main/thermos)

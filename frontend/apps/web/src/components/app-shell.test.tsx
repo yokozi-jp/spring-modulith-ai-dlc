@@ -3,7 +3,7 @@
 import { maskedCsrfToken } from "@frontend/api/csrf";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { replaceTelemetryForTesting } from "@/lib/telemetry";
 import { renderRoute } from "@/testing/render-route";
@@ -26,10 +26,6 @@ const renderLogoutForm = async (): Promise<HTMLFormElement> => {
 };
 
 describe("アプリシェルのログアウトのフォーム", () => {
-  afterEach(() => {
-    replaceTelemetryForTesting();
-  });
-
   it("ログアウトを押すと、テレメトリの session ID を切り替えてから、フォームを 1 回だけ送信する", async () => {
     const user = userEvent.setup();
     const calls: string[] = [];

@@ -32,8 +32,8 @@ Keycloak の画面でログインする手順（`signInOnKeycloak`）も持ち�
 注文ごとの失敗のスタブ（`failChargesFor`）と、注文 ID を冪等性キーにした請求の回数（`chargeRequestCount`）である。
 `frontend/apps/web/e2e/fixtures.ts` は、商品を登録する API（`POST /api/v1/products`）で商品を作る `productFactory`、画面で注文を作る `createOrder` と、axe で画面を検査する `makeAxeBuilder` と `expectNoA11yViolations` を持つ（[アクセシビリティの検査](#アクセシビリティの検査)）。
 `frontend/apps/web/e2e/api.ts` は、公開 API の応答の本文を読む `readJson` と、注文の決済記録を読む `listPayments` を持つ。
-`environment.ts`、`fixtures.ts`、`api.ts`、`payment-gateway.ts` と、画面のクラス（`order-create-page.ts`、`order-list-page.ts`、`order-detail-page.ts`）は、Playwright の外から Node が直接 import できるよう、相対の import に拡張子 `.ts` を付ける。
-`task fe-check` が、この 7 つを Node で import できることを確かめる。
+`environment.ts`、`each-test.ts`、`fixtures.ts`、`api.ts`、`payment-gateway.ts` と、画面のクラス（`order-create-page.ts`、`order-list-page.ts`、`order-detail-page.ts`）は、Playwright の外から Node が直接 import できるよう、相対の import に拡張子 `.ts` を付ける。
+`task fe-check` が、この 8 つを Node で import できることを確かめる。
 `fixtures.ts` が import する `@axe-core/playwright` も、この import で解決できることを確かめる。
 画面の操作と文言は、[ページオブジェクト](#ページオブジェクト)に従い、画面ごとのクラスに置く。
 決済の欄は、確定した注文に決済記録がない間、確定から 15 秒まで 1 秒ごとに自分で読み直し、その間は処理中を出す。
@@ -134,9 +134,23 @@ Cookie を外した要求は、DB のセッションを消した要求と同じ�
   role で取れないもの（`html` の `lang` など）だけ locator を使う。
 - 待ちは web-first assertion（`await expect(locator).toBeVisible()` など）に任せ、固定時間で待たない。
 - `test.only` は CI の `forbidOnly` が失敗させる。
+- 準備と後片付けは、[準備と後片付け](#準備と後片付け)に従う。
 - Lint はルートの `frontend/vite.config.ts` の設定で `vp check` が検査する。
   Playwright Test の API に当たる vitest plugin の規則だけを `apps/web/e2e/**` で外している（[フロントエンドのLint設定](../frontend/lint-config.md#ファイルの範囲ごとの制限)）。
+  `eslint-plugin-playwright` の規則は全部 error で当たる（外す規則は [Lintとテストのリファレンス](../tooling/lint-and-test.md#フロントエンド)）。
+  規約の例外（`html` の `lang`、hidden input、名前を持たない表の行と列、待ちの長いテストの `test.slow()`）は、`oxlint-disable-next-line` に理由を書いて残す。
   `apps/web/e2e/**` からもテレメトリの SDK（`@grafana/*`）を import できない。
+
+## 準備と後片付け
+
+準備と後片付けの置き場と `prepare` の関数は、[フロントエンドのテスト](../frontend/testing.md#準備と後片付け)の表に従う。
+Playwright では次のとおりである。
+
+- `e2e/each-test.ts` は、`/collect` を 202 で応答する `context` と、開いたすべてのタブの Content Security Policy の違反を集めてテストの終わりに 0 件であることを確かめる `cspMessages`（`auto: true`）を持つ。
+- spec は `test` を `fixtures.ts` から受け取る。`fixtures.ts` は `each-test.ts` の `test` を広げ、ページオブジェクトなどの fixture を足す。
+- 後片付けが要る準備は `fixtures.ts` の fixture にする。
+- `playwright/no-hooks` と `playwright/require-hook` が hook とファイルの直下の処理を禁止する。`require-hook` の文言は hook へ移すよう促すが、hook ではなく fixture か `prepare` の関数へ移す。
+- jsPlugin の `e2e/use-shared-test` が、`each-test.ts` と `fixtures.ts` を除く E2E のファイルで、`@playwright/test` の `test` の import と再 export を禁止する。
 
 ## アクセシビリティの検査
 
@@ -154,6 +168,7 @@ Cookie を外した要求は、DB のセッションを消した要求と同じ�
 
 画面の操作と要素の探し方は、画面ごとのクラス（ページオブジェクト）に置く。
 spec は `new` せず、`fixtures.ts` の `test.extend` が注入する fixture（`orderCreatePage`、`orderListPage`、`orderDetailPage`）で受け取る。
+spec で `*-page.ts` を値として import すると、lint（`e2e/no-page-object-import`）が失敗にする。型としての import は許す。
 
 - クラスは、画面の操作のメソッドと、要素の Locator と、画面の定数を持つ。
   固定の Locator は getter、引数を取る Locator は引数付きのメソッドにする。
@@ -164,6 +179,7 @@ spec は `new` せず、`fixtures.ts` の `test.extend` が注入する fixture�
 - アサーションは spec に置く。
   クラスは「何を操作するか」を持ち、「何を確かめるか」は持たない。
   `expect` を呼ばないので、クラスは `fixtures.ts` を import しない。
+  `*-page.ts` から `@playwright/test` の `expect` と `./fixtures` を import すると、lint が失敗にする。
 - 別のタブで同じ画面を開くときは、クラスのメソッド（`OrderDetailPage.openInNewTab`）が同じクラスの新しいインスタンスを返す。
   spec が `new` で作らない。
 - クラスは `Page` だけを受け取り、`Page` を公開しない。

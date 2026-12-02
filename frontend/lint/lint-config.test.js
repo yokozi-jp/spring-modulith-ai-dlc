@@ -14,10 +14,11 @@ const diagnostics = lintFixtureProject(".");
 /**
  * @param {string} file package の src からの相対パス
  * @param {string} [directory] file を置いた package。省略するとアプリ
+ * @param {string} [source] package の中の置き場。省略すると src
  */
-const codesIn = (file, directory = appDirectory) =>
+const codesIn = (file, directory = appDirectory, source = "src") =>
   diagnostics
-    .filter((diagnostic) => diagnostic.filename === `${directory}/src/${file}`)
+    .filter((diagnostic) => diagnostic.filename === `${directory}/${source}/${file}`)
     .map((diagnostic) => diagnostic.code);
 
 /**
@@ -666,5 +667,57 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
     it("kebab-case のファイル名を許可する", () => {
       expect(codesIn("features/order/order-summary.tsx")).toStrictEqual([]);
     });
+  });
+});
+
+/** @param {string} file アプリの e2e からの相対パス */
+const e2eCodes = (file) => codesIn(file, appDirectory, "e2e");
+
+describe("fixture に適用したテストの準備と E2E の lint 設定", () => {
+  it("テストファイルで hook と、ファイルの直下の処理を禁止する", () => {
+    const codes = codesIn("features/order/hooks-in-test.test.ts");
+    expect(codes.filter((code) => code === "vitest(no-hooks)")).toHaveLength(2);
+    expect(codes.filter((code) => code === "vitest(require-hook)")).toHaveLength(1);
+  });
+
+  it("src/testing の補助での hook を禁止し、each-test.ts の hook を許可する", () => {
+    expect(codesIn("testing/hooks-in-helper.ts").toSorted()).toStrictEqual([
+      "vitest(no-hooks)",
+      "vitest(require-top-level-describe)",
+    ]);
+    expect(codesIn("testing/each-test.ts")).toStrictEqual([]);
+  });
+
+  it("spec で test id、CSS の locator、固定時間の待ちを禁止する", () => {
+    expect(e2eCodes("locator.spec.ts").toSorted()).toStrictEqual([
+      "playwright(no-raw-locators)",
+      "playwright(no-wait-for-timeout)",
+      "test-queries(no-test-id)",
+    ]);
+  });
+
+  it("ページオブジェクトから expect と fixtures の import を禁止する", () => {
+    expect(e2eCodes("order-page.ts")).toStrictEqual([
+      "eslint(no-restricted-imports)",
+      "eslint(no-restricted-imports)",
+    ]);
+  });
+
+  it("spec でページオブジェクトを値として import することを禁止し、型としての import を許可する", () => {
+    expect(e2eCodes("page-import.spec.ts")).toStrictEqual(["e2e(no-page-object-import)"]);
+  });
+
+  it("spec で @playwright/test の test の import と、その再 export を禁止する", () => {
+    expect(e2eCodes("shared-test.spec.ts")).toStrictEqual(["e2e(use-shared-test)"]);
+    expect(e2eCodes("shared-test-reexport.ts")).toStrictEqual(["e2e(use-shared-test)"]);
+  });
+
+  it("each-test.ts と fixtures.ts では、@playwright/test の test の import と再 export を許可する", () => {
+    expect(e2eCodes("each-test.ts")).toStrictEqual([]);
+    expect(e2eCodes("fixtures.ts")).toStrictEqual([]);
+  });
+
+  it("role と名前で探し web-first assertion で待つ spec を許可する", () => {
+    expect(e2eCodes("ok.spec.ts")).toStrictEqual([]);
   });
 });
