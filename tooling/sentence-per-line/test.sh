@@ -35,4 +35,10 @@ expect "text after a closed code block fails" 1 '```
 a。 b
 ```
 一つ目の文。 二つ目の文。'
+expect "a tilde fence holding a backtick line passes, and a joined line after it fails" 1 '~~~
+```
+a。 b
+~~~
+一つ目の文。 二つ目の文。'
+bash "$dir/check.sh" "$tmp/missing" >/dev/null 2>&1 && { echo "FAIL: a missing directory passes"; failures=$((failures + 1)); }
 exit $((failures > 0))

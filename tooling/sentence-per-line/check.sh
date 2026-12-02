@@ -8,11 +8,20 @@ set -uo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 dir="${1:-$root/docs}"
+if [ ! -d "$dir" ]; then
+  echo "✗ ディレクトリが無い: $dir" >&2
+  exit 1
+fi
 
 found="$(
   find "$dir" -name '*.md' -print0 | sort -z | xargs -0 -r awk '
-    FNR == 1 { fence = 0 }
-    /^[[:space:]]*(```|~~~)/ { fence = !fence; next }
+    FNR == 1 { fence = "" }
+    match($0, /^[[:space:]]*(```|~~~)/) {
+      marker = substr($0, RLENGTH - 2, 3)
+      if (fence == "") fence = marker
+      else if (fence == marker) fence = ""
+      next
+    }
     fence || /^[[:space:]]*\|/ { next }
     /。 +[^[:space:]]/ { print FILENAME ":" FNR }
   '

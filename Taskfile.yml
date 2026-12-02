@@ -361,7 +361,7 @@ tasks:
       - bash tooling/iwe-tools/test.sh
       - bash tooling/iwe-tools/check.sh
 
-  # docs の地の文で、句点の後に空白を挟んで次の文を同じ行に続けた行を検査する（一文ごとに改行する）。
+  # docs の地の文で、句点の後に空白を挟んで次の文を同じ行に続けた行を検査する（iwe create が文をつないだ形）。
   sentence-per-line-check:
     internal: true
     silent: true
