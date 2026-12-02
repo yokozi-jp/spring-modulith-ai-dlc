@@ -550,6 +550,11 @@ describe("fixture に適用したテストの準備と E2E の lint 設定", () 
     expect(e2eCodes("shared-test-reexport.ts")).toStrictEqual(["e2e(use-shared-test)"]);
   });
 
+  it("each-test.ts と fixtures.ts では、@playwright/test の test の import と再 export を許可する", () => {
+    expect(e2eCodes("each-test.ts")).toStrictEqual([]);
+    expect(e2eCodes("fixtures.ts")).toStrictEqual([]);
+  });
+
   it("role と名前で探し web-first assertion で待つ spec を許可する", () => {
     expect(e2eCodes("ok.spec.ts")).toStrictEqual([]);
   });
