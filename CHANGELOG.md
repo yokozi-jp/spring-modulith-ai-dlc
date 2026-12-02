@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.2.0](https://github.com/yokozi-jp/spring-modulith-ai-dlc/compare/v1.1.0...v1.2.0) (2026-12-02)
+
+
+### Features
+
+* **frontend-observability:** emit hidden source maps outside the delivered bundle ([#847](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/847)) ([cbfc536](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/cbfc536b5a870f93a439059e0b9bd5466a4fc6b4)), closes [#181](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/181)
+* **frontend-observability:** split the browser receivers out of the shared collector config ([#851](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/851)) ([74ce47d](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/74ce47d18b8915f019690c85db8374bfbdffa373)), closes [#182](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/182)
+* **frontend:** lint e2e with eslint-plugin-playwright and ban test hooks ([#835](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/835)) ([68de086](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/68de0867f87efc156d5ac6a3aa121410caf6eebf))
+* **frontend:** lint layer directions, type-only cycles and tests ([#824](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/824)) ([6cfaa6a](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/6cfaa6a4821df45aaf6d2e0f5e069ac89f2aae39))
+* **frontend:** tighten frontend writing style with lint rules and hooks ([#820](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/820)) ([316be22](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/316be22e30c141ec69a9d1ffcfd9a9090c43766c))
+* **hooks:** main の worktree でブランチを切り替える git をフックで拒否する ([#837](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/837)) ([27a5c4d](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/27a5c4de90d310cba1670776950f47163a4d256c)), closes [#836](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/836)
+* **skills:** idempotency-key の取り直しと掃除を TLA+ で全順序検査するスキルを足す ([#840](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/840)) ([ceac929](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/ceac929991fbfb3008fc4fc28290a5e47b92f5d7))
+
+
+### Bug Fixes
+
+* **backend:** resolve gradle plugins from maven central first and retry downloads ([#843](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/843)) ([8041354](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/8041354b5357fd1b4f431266e1cbeaa3495066df))
+* **deps:** frontendの推移的依存の脆弱性をロックの更新で解消する ([#807](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/807)) ([feb9ffc](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/feb9ffc9ad41801c7c9ee92dd314a0fde8788c62))
+* **frontend:** resolve code scanning alerts for regexp and minimatch ([#848](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/848)) ([a140dc1](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/a140dc1c097d64764f8d53f8cd3589f6cca15469))
+* **frontend:** ログアウトの _csrf を送信の直前に Cookie から読む ([#834](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/834)) ([8e96d82](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/8e96d82be6bad70ff128872373dbbf4899461955)), closes [#829](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/829)
+* **frontend:** ログアウトの後に bfcache から戻った画面を読み直し、業務データを残さない ([#833](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/833)) ([b9630cc](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/b9630cc61765f640748971e374f22a3b08daa6ff)), closes [#830](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/830)
+* **frontend:** 注文の詳細で path param が変わったとき、明細エディタを作り直す ([#831](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/831)) ([5142704](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/5142704308a032cb69de59bdd748e2acf9523702)), closes [#827](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/827)
+
 ## [1.1.0](https://github.com/yokozi-jp/spring-modulith-ai-dlc/compare/v1.0.0...v1.1.0) (2026-11-26)
 
 
