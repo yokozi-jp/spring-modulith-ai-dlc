@@ -158,7 +158,18 @@ Java では `ResubmissionPoliciesTest` の `abandonAndDueFollowListenerLimit` �
 
 ## 同期の記録
 
-同期コミット：`8dea10562e6fc5dcf2bf3e7e0ef1361c4d39e211`（main。#740 の Pull Request の土台）
+同期コミット：`f5ef3cf0937c45060d56e15451b18f71b414eef8`（main）
+
+前の同期コミット（`8dea10562e6fc5dcf2bf3e7e0ef1361c4d39e211`）からの main の変更のうち、関わる節に触れるものを読み、「変更がこの検証に関わるか」のファイルと対応表がモデルと一致することを確かめた。モデルと設定は変えていない。
+- #762（#740 の squash merge）：`StalePublications` の 1 文の UPDATE は、前の同期で確かめたコードと同じである。
+- #794：`concurrency-limit` を外し、`max-per-run` を 100 から 2 にした。配信の待ちは DB の接続（`QueueMax`）だけになり、モデルは前から接続の待ちとして写している。`max-per-run` は定数に持たず、一覧の長さの上限は検査の範囲に影響しない。接続を取れずにリスナーが始まらない経路は、モデルにない（#795）。
+- #810：`LockConfig`（`REQUIRES_NEW` の jOOQ の provider、DB の時刻、ロック名 `LOCK_NAME` は変わらない）、`PeriodicLockTiming`（`lockAtLeastFor` = `interval / 2`、上限 > 間隔の `@AssertTrue`）、`Properties.runBudget`（`lockAtMostFor / 2`）、`Scheduling` の `@Scheduled`（`fixedDelay` と `initialDelay` は `interval`）、`ResubmitOnceConfig` は、移しただけでモデルの行と一致する。
+- #760 と #766：冪等性キーの掃除は同じ `LockingTaskExecutor` を別のロック名（`idempotency-key-purge`）で使い、archive の保持期限の削除はロックを使わず archive だけを消す。どちらも再投入のロックの行と `event_publication` の行に触れず、`@Scheduled` のタスクが増えても、仮想スレッドの `SimpleAsyncTaskScheduler` は `spring.task.scheduling` の上限を持たないため、再投入のジョブの回は重ならない（`ThreadFree`）。
+- `ResubmissionOptionsLearningTest` は、古い出版を `FAILED` に戻す Spring Modulith の学習テストを、使わなくなったため消した。残りの学習テスト（`resubmit` と `AbandonPolicy`）は同じ。
+- `build.gradle` の変更（jOOQ 3.21.10、error_prone 2.53.0、AWS SDK 2.59.4、テストの依存）と `application.yaml` の変更（セッション、観測、冪等性キーと archive の節）は、関わる節に触れない。Spring Boot 4.2.0、Spring Modulith 2.2.0、ShedLock 7.11.0 は変わらないため、ライブラリは読み直していない。
+`check.sh` の全設定が期待どおりで、`mutants.py` の全変異が `caught` であることを確かめた。
+
+前の同期（`8dea10562e6fc5dcf2bf3e7e0ef1361c4d39e211`、#740 の Pull Request の土台）
 
 #740 の Pull Request のコード（古い出版を `FAILED` に戻す処理を、`StalePublications` の 1 文の UPDATE に替えた後）で、「変更がこの検証に関わるか」のファイルと対応表がモデルと一致することを確かめ、`StaleFind` と `StaleMark` を 1 つの `StaleMark` にし、既知の発見 1 と 2 と 2 つの設定を消し、変異 `stale-mark-without-recheck` を足した。
 前の同期コミット（`648c83ddf1709bb64b0e1c3ff368ddd5bf796754`）からの main の変更のうち、関わる節に触れるのは #747（#741 の squash merge）だけで、#741 の Pull Request のコードは前の同期で確かめ済みである。

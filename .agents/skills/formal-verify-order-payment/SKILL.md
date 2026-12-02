@@ -173,7 +173,7 @@ git diff --name-only --diff-filter=A "$(sed -n 's/^同期コミット：`\([0-9a
 
 ## 同期の記録
 
-同期コミット：`7502ba4c571a37c7134ced687faf67019f206137`（main。#551 の Pull Request の土台）
+同期コミット：`f5ef3cf0937c45060d56e15451b18f71b414eef8`（main）
 
 #742 の変更（`ConfirmOrderCommandHandler.handle` と `CancelOrderCommandHandler.handle` が `idempotency.execute` で包まれた後）を読んだ。
 同じ冪等性キーの再送は、保存した Result を返して `confirm` と `cancel` の本体を実行しない。そのため確定と取消の書き込みと `OrderConfirmed` の発行は 1 回のままで、モデルの `CmdRead` と `CmdWrite` は変わらない。
@@ -186,3 +186,12 @@ git diff --name-only --diff-filter=A "$(sed -n 's/^同期コミット：`\([0-9a
 
 #556 の Pull Request のコード（古い出版を `FAILED` に戻す処理を再投入のロックの中に移した後）で、`FailedPublicationSweep` と `EventPublicationResubmitter` の変更を読んだ。
 `Stale` はモデルに時間もロックもなく、既存の `FAILED` でない行ならいつでも `FAILED` にするため、呼び出しの場所が変わってもモデルは変わらない。
+
+#551 以降の main（`7502ba4c` から `f5ef3cf0`）の差分を読み、モデルを変えずに同期コミットを進めた。
+`ChargeOrderCommandHandler`、`PaymentRepository`、`JooqPaymentRepository`、`TableWriter.insert`、`AggregateTable.ofIdempotentOn` は、#551 の Pull Request のコードがそのまま main に入っている。
+`StalePublications` は状態と `last_resubmission_date` を確かめる 1 文の UPDATE で、モデルの `Stale`（時間も状態も持たずいつでも起きる）はこれを含む。
+`FailedPublicationSweep` は `StalePublications.markFailed` を再投入のロックの中で呼び、`EventPublicationResubmitter` は `@Scheduled` を `EventPublicationResubmissionConfig` へ移し、`runBudget()` を使う。呼ぶ順序と範囲は変わらない。
+`application.yaml` は `max-per-run`（100 から 2）と `concurrency-limit` の削除だけが再投入に関わる。モデルは時間も流量も持たず、`completion-mode: archive`、`completion: in-interceptor`、`abandon-after-attempts: 5`、`payment-gateway` の再試行（`default` の `max-attempts: 1`）は変わらない。
+`build.gradle` の `springModulithVersion` は 2.2.0 のままで、Spring Modulith のクラスは読み直さなかった。
+`ModuleRoles` の追加（`transactionNameIn`）は、`IdempotencyKeyPurge` が使う名前の組み立てで、トランザクションの拒否の対象は変わらない。
+新しい changeset のうち `t_order` か `t_payment` を変えるものはなかった（`035-create-history-tables.yaml` は `t_order_line` の履歴の `h_order_line` だけ）。
