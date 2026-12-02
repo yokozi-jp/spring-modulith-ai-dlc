@@ -47,11 +47,15 @@ class DocsReferenceTest {
   private static final List<String> REFERRING = List.of("docs", ".agents", ".kiro", "AGENTS.md");
 
   @Test
-  @DisplayName("docs の「ArchUnit で検査」「テストで検査」「Error Prone で検査」「PMD で検査」の名前が backend にある")
+  @DisplayName(
+      "docs、スキル、steering、AGENTS.md の「ArchUnit で検査」「テストで検査」「Error Prone で検査」「PMD で検査」の名前が backend にある")
   void claimedChecksExist() throws IOException {
     final List<String> missing =
         missing(
-            markdown(REPOSITORY_ROOT.resolve("docs"))
+            REFERRING.stream()
+                .map(REPOSITORY_ROOT::resolve)
+                .filter(Files::exists)
+                .flatMap(DocsReferenceTest::markdown)
                 .flatMap(doc -> claims(REPOSITORY_ROOT.relativize(doc).toString(), lines(doc))));
     assertThat(missing)
         .as(
