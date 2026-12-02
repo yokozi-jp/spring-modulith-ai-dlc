@@ -136,7 +136,8 @@ Collector は文書の URL と `sourceFile` を残さず、`blockedURL` を orig
 CSP に `'report-sample'` を足さない。
 足すと、報告の `sample` に違反した DOM の文字列が入る。
 
-ブラウザの例外と画面の計測を送るかはビルド時の `FRONTEND_OTEL_ENABLED` で決め、既定は無効にする（[ADR-068](../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md)）。
+ブラウザの例外と画面の計測と CSP 違反の報告を送るかは `FRONTEND_OTEL_ENABLED` で決め、既定は無効にする。
+無効のときは、SDK を bundle に入れず、配信点が CSP の `report-to` と `Reporting-Endpoints` を付けない（[ADR-068](../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md)）。
 環境ごとの値は次のとおり。
 
 - 開発（`.env`）：既定は `false`。ローカルで例外を送って確かめるときだけ `true` にし、`task compose-up` と `task fe-dev` の再起動で有効にする（README の手順）。
