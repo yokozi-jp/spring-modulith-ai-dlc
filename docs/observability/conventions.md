@@ -128,6 +128,7 @@ Web Vitals は LCP、INP、CLS の主値を一つだけ残し、付加情報を�
 ログアウトの送信前に session ID を切り替え、`__Host-APP_SESSION` と利用者情報へ結び付けない。
 ブラウザは `traceparent` を付けず、span も送らない。
 Collector へは Cookie を送らない（`credentials: "omit"`）。
+`/collect` は、2026-12-02 の主要な広告ブロッカーの filter list に遮断されない。host が `analytics.` か `track.` で始まる origin だけは遮断される（[手順と結果](runbook-adblock-collect.md)）。
 CSP 違反の報告は Reporting API が同一オリジンの Cookie を付けて送るので、`/collect` と `/csp-report` を転送する層（開発は Vite の proxy、本番は CDN か reverse proxy）が `Cookie`、`Authorization`、`Proxy-Authorization` を消す（[ADR-068](../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md)）。
 
 CSP 違反の報告は、ブラウザが文書の URL、`referrer`、`user_agent`、適用中の CSP の全体を本文に入れて送る。
