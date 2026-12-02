@@ -3,6 +3,7 @@
 - [可観測性データの規約](conventions.md)：ログと例外の記録、相関、ログとトレースのテナントと利用者の項目、発生源で渡さない値、Collector の allowlist、保持、アクセス、本番の受け入れ条件を確認するとき、Collector の設定を変えるとき、フロントエンドのテレメトリに値を足すとき（フロントエンドの allowlist を確認するとき）、本番のロググループを作るとき
 - [指標の名前と属性](metrics.md)：バックエンドの指標や span の属性を足す、変えるとき、`management.observations`、`management.metrics`、`management.otlp.metrics` の設定を変えるとき、ダッシュボードや警報のクエリを書くとき
 - [可観測性データ混入対応](runbook-data-contamination.md)：アプリケーションから渡さないと決めた値（秘密情報、意図して出した個人データ）を可観測性データから検知し、生成停止、削除、確認、記録を行うとき
+- [ブラウザのテレメトリの法務の確認の資料](browser-telemetry-legal-review.md)：本番でブラウザのテレメトリを有効にする前に法務の確認を受けるとき、転用先で有効にするか決めるとき
 - [/collect が広告ブロッカーに遮断されるかを確かめる](runbook-adblock-collect.md)：ブラウザの受け口 `/collect` のパスや Faro の送信先を変えるとき、本番のホスト名を決めるとき、ブラウザのテレメトリが届かない原因に広告ブロッカーを疑うとき
 - [API エラーのログイベント](runbook-api-errors.md)：API の例外処理と security の entry point が出す WARN と ERROR のログに対応するとき、そのログを追加または変更するとき
 - [ログレベルの使い分けと切り替え](log-levels.md)：ログを出力するコードでレベルを選ぶとき、環境のログレベルを変えるとき

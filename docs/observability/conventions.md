@@ -162,6 +162,7 @@ exporter と `memory_limiter` は、両方のファイルに同じ名前と同�
 - **バックエンドのメトリクス**：加工しない。計装を追加して禁止値が入る属性が見つかった場合は、transform で消す。
 
 ログに属性を追加するときは、Collector の `keep_keys` とこの文書の許可する値を同じ変更で直す。
+フロントエンドのテレメトリの値、送信先、端末に保存する識別子を変えるときは、[法務の確認の資料](browser-telemetry-legal-review.md)も同じ変更で直す。
 現在の `keep_keys` は、使っている `exception.type`、`exception.message`、`exception.stacktrace`、`http.response.status_code`、`conflict.kind`、`problem.type`、`error.type`、`tenant.id`、`user.id`、`event_publication.id`、`event_publication.event_type`、`event_publication.listener_id`、`event_publication.completion_attempts`、`event_publication.resubmitted.count`、`event_publication.over_limit.count`、`event_publication.completed.count`、`event_publication.incomplete.count`、`event_publication.remaining.count` だけを持つ。
 
 フロントエンドのログは、バックエンドと別の pipeline（`logs/frontend`）で絞る。
