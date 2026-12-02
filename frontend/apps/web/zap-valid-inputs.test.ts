@@ -1,4 +1,3 @@
-/// <reference types="node" />
 // oxlint-disable-next-line import/no-nodejs-modules -- ZAP の script と plan と OpenAPI の契約を、ZAP と同じファイルから読む。
 import { readFileSync } from "node:fs";
 // oxlint-disable-next-line import/no-nodejs-modules -- ZAP の httpsender script を、ZAP の Java の型の代わりを入れた文脈で評価する。
@@ -266,6 +265,7 @@ describe("ZAP の valid-inputs.js", () => {
       const plan = readRepoFile(`docker/zap/${file}`);
       const openapiJob = plan.indexOf("- type: openapi");
 
+      expect(openapiJob).toBeGreaterThan(0);
       expect(plan).toContain("file: /zap/plans/scripts/httpsender/valid-inputs.js");
       for (const list of lists) {
         const request = plan.indexOf(`- url: ${target}${list}\n`);
