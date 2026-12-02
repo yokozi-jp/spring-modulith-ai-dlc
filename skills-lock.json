@@ -3,17 +3,17 @@
   "skills": {
     "codebase-design": {
       "source": "mattpocock/skills",
-      "ref": "5863806dd4e15c63174bee4e7515a4256792ecfa",
+      "ref": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
       "sourceType": "github",
       "skillPath": "skills/engineering/codebase-design/SKILL.md",
       "computedHash": "aa11a96c08451f4ff86052d5da94004a8c97bb4ea41b2ac8a4300c189f66c89c"
     },
     "domain-modeling": {
       "source": "mattpocock/skills",
-      "ref": "5863806dd4e15c63174bee4e7515a4256792ecfa",
+      "ref": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
       "sourceType": "github",
       "skillPath": "skills/engineering/domain-modeling/SKILL.md",
-      "computedHash": "b3eb40152b81f0c98fd2095a023c019452dbdce56f7540cc67fece2972db8369"
+      "computedHash": "6dbd300c37a2af209be0a30d415153d9a22aedd196766b73652bc044f667353b"
     },
     "exhaustive-verify-tenant-context": {
       "source": "./local",
@@ -47,21 +47,21 @@
     },
     "grill-with-docs": {
       "source": "mattpocock/skills",
-      "ref": "5863806dd4e15c63174bee4e7515a4256792ecfa",
+      "ref": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
       "sourceType": "github",
       "skillPath": "skills/engineering/grill-with-docs/SKILL.md",
       "computedHash": "35e62aa423aaeab6a414bcac273f56dfb17802ef2334b41b6a3b00f28196c8cf"
     },
     "grilling": {
       "source": "mattpocock/skills",
-      "ref": "5863806dd4e15c63174bee4e7515a4256792ecfa",
+      "ref": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
       "sourceType": "github",
       "skillPath": "skills/productivity/grilling/SKILL.md",
       "computedHash": "e40cc1d348f6d935e28f1e24474302d7368f0a400429271a43b35fe154891dc5"
     },
     "improve-codebase-architecture": {
       "source": "mattpocock/skills",
-      "ref": "5863806dd4e15c63174bee4e7515a4256792ecfa",
+      "ref": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
       "sourceType": "github",
       "skillPath": "skills/engineering/improve-codebase-architecture/SKILL.md",
       "computedHash": "f768cb44209e0d30e3449b8f95ea3dc8293093f73cfe02127d530db43412cf76"
@@ -74,31 +74,31 @@
     },
     "prototype": {
       "source": "mattpocock/skills",
-      "ref": "5863806dd4e15c63174bee4e7515a4256792ecfa",
+      "ref": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
       "sourceType": "github",
       "skillPath": "skills/engineering/prototype/SKILL.md",
       "computedHash": "d3fc74689bd993e39c44bfae510d014eecffbeec2922764b065377fd1327c0f6"
     },
     "research": {
       "source": "mattpocock/skills",
-      "ref": "5863806dd4e15c63174bee4e7515a4256792ecfa",
+      "ref": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
       "sourceType": "github",
       "skillPath": "skills/engineering/research/SKILL.md",
       "computedHash": "5d85b64ecceed6b3f6d5996dc8af07180be8d1ff11ef3d26eda2acff078fbd39"
     },
     "retro": {
       "source": "mattpocock/skills",
-      "ref": "5863806dd4e15c63174bee4e7515a4256792ecfa",
+      "ref": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
       "sourceType": "github",
       "skillPath": "skills/engineering/retro/SKILL.md",
       "computedHash": "b8d55851a2909e26c2dbb2e8563719c87b3b700559f604e4df344f8c27e21047"
     },
     "setup-matt-pocock-skills": {
       "source": "mattpocock/skills",
-      "ref": "5863806dd4e15c63174bee4e7515a4256792ecfa",
+      "ref": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
       "sourceType": "github",
       "skillPath": "skills/engineering/setup-matt-pocock-skills/SKILL.md",
-      "computedHash": "50d6c45174f56a4323b24978f36fcc9169fae0b3abb026587bf636e468c4954c"
+      "computedHash": "7f4b7ef88fab391fdc2c1fb51bf2f779480d7ccb7631f2b47685f0bf1bf60ee2"
     },
     "skill-creator": {
       "source": "anthropics/skills",
@@ -110,28 +110,28 @@
     },
     "to-questionnaire": {
       "source": "mattpocock/skills",
-      "ref": "5863806dd4e15c63174bee4e7515a4256792ecfa",
+      "ref": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
       "sourceType": "github",
       "skillPath": "skills/productivity/to-questionnaire/SKILL.md",
       "computedHash": "befbec7005695163741a57bc94810dc5048fb766baaa485d5160b1d7f86335c1"
     },
     "to-spec": {
       "source": "mattpocock/skills",
-      "ref": "5863806dd4e15c63174bee4e7515a4256792ecfa",
+      "ref": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
       "sourceType": "github",
       "skillPath": "skills/engineering/to-spec/SKILL.md",
       "computedHash": "3fa1a0695d4ea242fae9e569e4d22aa1788623197abb33bfadafae7315789bbf"
     },
     "to-tickets": {
       "source": "mattpocock/skills",
-      "ref": "5863806dd4e15c63174bee4e7515a4256792ecfa",
+      "ref": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
       "sourceType": "github",
       "skillPath": "skills/engineering/to-tickets/SKILL.md",
-      "computedHash": "5f871bdc46a9212222214ba399be4965374208af1bd7f48f1271bef72841dd31"
+      "computedHash": "9d7607b52196555b015a00f755a81a33aa85e225c755d766e90db7a1aaa605f8"
     },
     "triage": {
       "source": "mattpocock/skills",
-      "ref": "5863806dd4e15c63174bee4e7515a4256792ecfa",
+      "ref": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
       "sourceType": "github",
       "skillPath": "skills/engineering/triage/SKILL.md",
       "computedHash": "a683e69163e23630f39c05a50fb9d83a3795a6a6fbd317357669e082cd43a158"
@@ -157,14 +157,14 @@
     },
     "wayfinder": {
       "source": "mattpocock/skills",
-      "ref": "5863806dd4e15c63174bee4e7515a4256792ecfa",
+      "ref": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
       "sourceType": "github",
       "skillPath": "skills/engineering/wayfinder/SKILL.md",
       "computedHash": "22338d9356ef84430c5ca916f2632f226583d9d7366433f62bfde5b1b6781e9e"
     },
     "writing-for-agents": {
       "source": "mattpocock/skills",
-      "ref": "5863806dd4e15c63174bee4e7515a4256792ecfa",
+      "ref": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
       "sourceType": "github",
       "skillPath": "skills/productivity/writing-for-agents/SKILL.md",
       "computedHash": "95da47fc97af998e85b7d7e6d57b3ac76727c1e290cfe9ea09005aacb826959f"
