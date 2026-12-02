@@ -61,6 +61,7 @@ Spring Batch 6.0 のリファレンスは「Running Jobs from within a Web Conta
 Job の名前を渡した起動は、手での 1 回の再投入（[失敗したイベント出版の再投入](../integration/event-publication-resubmission.md)）と同じ形にする。
 
 - Web のサーバーを動かさない（`spring.main.web-application-type=none`）。
+  Web のない文脈でアプリケーション全体が組み上がることは、手での 1 回の再投入の起動で確かめる［テスト で検査：ResubmitOnceStartupTest］。Job の入口を足すときも同じ文脈で組み上がるようにし、Web 専用の設定は `@ConditionalOnWebApplication` で外す。
 - 失敗したイベント出版の定期の再投入（古い出版を `FAILED` に戻す処理を含む）を動かさない（`event-publication.resubmission.enabled=false`）。
   `ResubmitOnceConfig.ResubmitOnceEnvironment` は再投入の対象だけを見てこの 2 つを設定するので、Job の名前でも同じ設定を入れる。
 - Job の名前と手での再投入の対象（`event-publication.resubmit-once.target`）を両方渡した起動は、どちらも流さずに終了コード 1 で終える。

@@ -9,6 +9,7 @@ import java.time.Duration;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.health.actuate.endpoint.HealthEndpoint;
@@ -45,9 +46,14 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
  * /actuator/health} のルートとそれ以外の health 配下は、ログイン済みでも誰にも許可しない（ADR-061）。 probe のパスは明示しているため、{@code
  * management.endpoints.web.base-path} を変えたらここも直す。 拒否する側は {@link EndpointRequest#to}
  * でエンドポイントクラスから解決する。
+ *
+ * <p>{@link HttpSecurity} と MVC の {@code handlerExceptionResolver} は servlet の Web アプリにしかないため、この設定も
+ * servlet のときだけ登録する。手での 1 回の再投入は {@code spring.main.web-application-type=none}
+ * で起動し、登録すると起動に失敗する（ADR-079）。 {@code ResubmitOnceStartupTest} が確かめる。
  */
 @Slf4j
 @Configuration
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @EnableConfigurationProperties(SecurityConfig.SessionLifetimeProperties.class)
 public class SecurityConfig {
 
