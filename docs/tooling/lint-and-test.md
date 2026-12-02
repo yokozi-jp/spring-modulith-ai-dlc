@@ -198,7 +198,7 @@ Vitestは`globals`を渡さず、Testing Libraryの自動cleanupが効かない�
 - **`task mise-lock-check`**：`mise.toml`の全ての道具の版が`mise.lock`に載っていることを、`mise install --locked --dry-run`で検査する（[ADR-090](../adr/ADR-090-pin-cli-tools-with-mise-lock.md)）。
   CIのjobは使う道具だけを入れるので、ほかの道具の版だけを上げてlockを作り直さない変更をここで止める。CIだけで実行する。
 - **`task skills-check`**：`skills-lock.json`と`.kiro/.kiro-plugins-installed`の記録が、`.agents/skills`の実体、`.kiro/skills`のリンク、`kiro/install.sh`が入れたファイルと合っているかを検査する。
-  入れたファイルへの書き込みを止めるフックの自己検査（`.kiro/hooks/block-generated-writes.test.sh`）、エージェントの`git commit`と`git push`の直接実行を止めるフックの自己検査（`.kiro/hooks/block-agent-git.test.sh`）、`task api-gen`を促すフックの自己検査（`.kiro/hooks/api-gen-reminder.test.sh`）、ターンの終わりのフロントエンドの検査の自己検査（`.kiro/hooks/frontend-check.test.sh`）、`tooling/skills-check/test.sh`を先に実行してから、`tooling/skills-check/skills-check.mjs`が実際の木を検査する。
+  入れたファイルへの書き込みを止めるフックの自己検査（`.kiro/hooks/block-generated-writes.test.sh`）、エージェントの`git commit`と`git push`の直接実行を止めるフックの自己検査（`.kiro/hooks/block-agent-git.test.sh`）、mainのworktreeでブランチや作業ツリーを変えるgitを止めるフックの自己検査（`.kiro/hooks/block-main-worktree-git.test.sh`）、`task api-gen`を促すフックの自己検査（`.kiro/hooks/api-gen-reminder.test.sh`）、ターンの終わりのフロントエンドの検査の自己検査（`.kiro/hooks/frontend-check.test.sh`）、`tooling/skills-check/test.sh`を先に実行してから、`tooling/skills-check/skills-check.mjs`が実際の木を検査する。
   失敗にする状態は`tooling/skills-check/test.sh`のケースが正で、この文書には写さない。
   手順の正文は[スキルの取得元と更新](../agents/skill-sources.md)である。
 - **`task release-check`**：release-pleaseのmanifest、版ファイル、Gradle版、設定の一致を検証する。
