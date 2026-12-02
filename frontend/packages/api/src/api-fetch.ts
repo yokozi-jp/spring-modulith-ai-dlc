@@ -2,7 +2,7 @@ import { ApiProblemError } from "./api-error";
 import { csrfToken } from "./csrf";
 import type { ProblemDetail } from "./generated/models";
 
-async function readProblem(response: Response): Promise<ProblemDetail | undefined> {
+const readProblem = async (response: Response): Promise<ProblemDetail | undefined> => {
   if (!(response.headers.get("Content-Type") ?? "").startsWith("application/problem+json")) {
     return undefined;
   }
@@ -12,7 +12,7 @@ async function readProblem(response: Response): Promise<ProblemDetail | undefine
   } catch {
     return undefined;
   }
-}
+};
 
 /** CSRF の検査の対象外の method（RFC 9110 §9.2.1 の safe method のうち fetch で送れるもの）。 */
 const csrfExemptMethods = new Set(["GET", "HEAD", "OPTIONS"]);
@@ -21,7 +21,7 @@ const csrfExemptMethods = new Set(["GET", "HEAD", "OPTIONS"]);
 const csrfTokenInvalidType = "/problems/csrf-token-invalid";
 
 /** 更新系の要求にだけ、CSRF の Cookie の値を X-XSRF-TOKEN で付けた header を返す。 */
-function requestHeaders(url: string, options: RequestInit): Headers {
+const requestHeaders = (url: string, options: RequestInit): Headers => {
   const headers = new Headers(options.headers);
   // 別の origin へ token を送らないよう、送信先を location の上で解決した origin が同じときだけ付ける。
   // method を省いた要求は Fetch の既定どおり GET として扱う。
@@ -36,18 +36,21 @@ function requestHeaders(url: string, options: RequestInit): Headers {
     }
   }
   return headers;
-}
+};
 
 /**
  * Orval が生成した API 関数から呼ばれる mutator。
  * @public
  */
-export async function apiFetch<TResponse>(url: string, options: RequestInit): Promise<TResponse> {
+export const apiFetch = async <TResponse>(
+  url: string,
+  options: RequestInit,
+): Promise<TResponse> => {
   // 送るたびに Cookie から token を読み直す。
-  async function send() {
+  const send = async (): Promise<{ response: Response; problem: ProblemDetail | undefined }> => {
     const response = await fetch(url, { ...options, headers: requestHeaders(url, options) });
     return { response, problem: response.ok ? undefined : await readProblem(response) };
-  }
+  };
   let { response, problem } = await send();
   // CSRF の 403 だけ、Cookie を読み直して 1 回だけ再送する。権限不足の 403（about:blank）と 2 回目の失敗は再送しない。
   // 再送してよい根拠：この type を返すのは CSRF filter の失敗だけで、1 通目は controller に届いていない。非冪等な POST でも二重には実行されない。
@@ -67,7 +70,7 @@ export async function apiFetch<TResponse>(url: string, options: RequestInit): Pr
   const data: unknown = text === "" ? undefined : JSON.parse(text);
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 生成コードが期待する { data, status, headers } の型に合わせる。
   return { data, status: response.status, headers: response.headers } as TResponse;
-}
+};
 
 /**
  * 生成される hook のエラー型（Orval が mutator のファイルから読む）。

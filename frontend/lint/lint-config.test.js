@@ -15,28 +15,38 @@ const diagnostics = lintFixtureProject(".");
  * @param {string} file package の src からの相対パス
  * @param {string} [directory] file を置いた package。省略するとアプリ
  */
-function codesIn(file, directory = appDirectory) {
-  return diagnostics
+const codesIn = (file, directory = appDirectory) =>
+  diagnostics
     .filter((diagnostic) => diagnostic.filename === `${directory}/src/${file}`)
     .map((diagnostic) => diagnostic.code);
-}
 
 /**
  * @param {string} file
  * @param {string} code
  * @param {string} [directory]
  */
-function countIn(file, code, directory = appDirectory) {
-  return codesIn(file, directory).filter((found) => found === code).length;
-}
+const countIn = (file, code, directory = appDirectory) =>
+  codesIn(file, directory).filter((found) => found === code).length;
+
+/**
+ * @param {string} file package の src からの相対パス
+ * @returns {(string | undefined)[]} no-restricted-imports の報告の help。patterns の message が入る
+ */
+const messagesIn = (file) =>
+  diagnostics
+    .filter(
+      (diagnostic) =>
+        diagnostic.filename === `${appDirectory}/src/${file}` &&
+        diagnostic.code === "eslint(no-restricted-imports)",
+    )
+    .map((diagnostic) => diagnostic.help);
 
 /** @param {string} file */
-function canonicalMessagesOf(file) {
-  return diagnostics
+const canonicalMessagesOf = (file) =>
+  diagnostics
     .filter((diagnostic) => diagnostic.filename.endsWith(file))
     .filter((diagnostic) => diagnostic.code === "better-tailwindcss(enforce-canonical-classes)")
     .map((diagnostic) => diagnostic.message);
-}
 
 describe("fixture に適用したプロジェクトの lint 設定", () => {
   describe("feature 間の境界", () => {
@@ -73,11 +83,14 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
       expect(codesIn("features/order/module-react.test.ts")).toStrictEqual([]);
     });
 
-    it("form.ts と queries.ts は TanStack の react-* を使えるが、React 本体は禁止する", () => {
+    it("form.ts は TanStack の react-* を使えるが、React 本体は禁止する", () => {
       expect(codesIn("features/order/form.ts")).toStrictEqual([]);
-      expect(codesIn("features/order/queries.ts")).toStrictEqual([]);
       expect(countIn("features/customer/form.ts", "eslint(no-restricted-imports)")).toBe(1);
-      expect(codesIn("features/customer/queries.ts")).toStrictEqual([]);
+    });
+
+    // query は生成の Hook から読み、queries.ts は作らない（ADR-144）。queryOptions に渡した queryFn は、生成の関数ではないので no-query-fn-override の対象外である。
+    it("queries.ts からも TanStack の react-* の import を禁止する", () => {
+      expect(codesIn("features/order/queries.ts")).toStrictEqual(["eslint(no-restricted-imports)"]);
     });
 
     // 実物のアプリが 1 つの間は、apps/web の設定を複製した fixture のアプリで、規則が apps/* に効くことを確かめる。
@@ -117,13 +130,75 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
 
     it("components から api-fetch と生成 API の endpoints、models、zod の import を禁止し、api-error、csrf、unauthorized-redirect を許可する", () => {
       expect(countIn("components/generated-api-import.ts", "eslint(no-restricted-imports)")).toBe(
-        4,
+        6,
       );
       expect(codesIn("components/api-entry-import.ts")).toStrictEqual([]);
     });
 
     it("lib から components の import を禁止する", () => {
       expect(countIn("lib/component-import.ts", "eslint(no-restricted-imports)")).toBe(1);
+    });
+
+    describe("向きと循環", () => {
+      // 領域は上から、components と api の段、i18n の段、lib の段に分かれ、同じ段と上の段を参照しない。
+      describe("共有層の向き", () => {
+        it.each([
+          ["lib/api-import.ts", "lib must not depend on components, api, i18n, features, routes."],
+          ["lib/i18n-import.ts", "lib must not depend on components, api, i18n, features, routes."],
+          ["i18n/api-import.ts", "i18n must not depend on components, api, features, routes."],
+          [
+            "i18n/component-import.ts",
+            "i18n must not depend on components, api, features, routes.",
+          ],
+          ["api/component-import.ts", "api must not depend on components, features, routes."],
+          ["components/api-import.ts", "components must not depend on api, features, routes."],
+        ])("%s の import を禁止する", (file, message) => {
+          expect(messagesIn(file)).toStrictEqual([message]);
+        });
+      });
+
+      describe("テストの層の向き", () => {
+        it.each([
+          [
+            "lib/layer-import.test.ts",
+            "lib must not depend on components, api, i18n, features, routes.",
+          ],
+          [
+            "i18n/layer-import.test.ts",
+            "i18n must not depend on components, api, features, routes.",
+          ],
+          ["api/layer-import.test.ts", "api must not depend on components, features, routes."],
+          [
+            "components/layer-import.test.ts",
+            "components must not depend on api, features, routes.",
+          ],
+          ["features/order/route-import.test.ts", "Use getRouteApi instead of importing a route."],
+        ])("%s の層の import を禁止する", (file, message) => {
+          expect(messagesIn(file)).toStrictEqual([message]);
+        });
+
+        it.each(["lib", "i18n", "api", "components", "features/order"])(
+          "%s のテストから msw と testing の import を許可する",
+          (directory) => {
+            expect(messagesIn(`${directory}/testing-import.test.ts`)).toStrictEqual([]);
+          },
+        );
+      });
+
+      it("lib から、api-error、csrf、unauthorized-redirect 以外の @frontend/api の import を禁止する", () => {
+        expect(countIn("lib/frontend-api-import.ts", "eslint(no-restricted-imports)")).toBe(6);
+      });
+
+      it("lib から api-error、csrf、unauthorized-redirect の import を許可する", () => {
+        expect(countIn("lib/api-entry-import.ts", "eslint(no-restricted-imports)")).toBe(0);
+      });
+
+      it.each(["lib/cycle-a.ts", "lib/cycle-b.ts", "lib/type-cycle-a.ts", "lib/type-cycle-b.ts"])(
+        "%s の値の循環と型だけの循環を禁止する",
+        (file) => {
+          expect(countIn(file, "import(no-cycle)")).toBe(1);
+        },
+      );
     });
 
     it("共有コードから API client の import を許可する", () => {
@@ -209,6 +284,26 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
       it("完全な class 名を値と連結したものと、組み立てた key で選んだ class 名を許可する", () => {
         expect(codesIn("features/order/static-class.tsx")).toStrictEqual([]);
       });
+
+      it("アプリでは、variant と負の値を含めて space-x-*、space-y-*、z-*、animate-pulse を禁止する", () => {
+        expect(
+          countIn(
+            "features/order/restricted-class.tsx",
+            "better-tailwindcss(no-restricted-classes)",
+          ),
+        ).toBe(7);
+      });
+
+      it("アプリの flex と gap、ほかの animate-*、size-* と、@frontend/ui の z-*、animate-pulse、space-y-* を許可する", () => {
+        expect(codesIn("features/order/stack-class.tsx")).toStrictEqual([]);
+        expect(codesIn("restricted-class.tsx", uiDirectory)).toStrictEqual([]);
+      });
+
+      it("同じ値の h-* と w-* を size-* にまとめさせる", () => {
+        expect(canonicalMessagesOf("apps/web/src/features/order/size-class.tsx")).toContain(
+          'The classes: "h-10, w-10" can be simplified to "size-10".',
+        );
+      });
     });
 
     describe("アクセシビリティ", () => {
@@ -247,6 +342,21 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
       ).toBe(1);
     });
 
+    it("関数式と export default の関数宣言の custom Hook の定義を禁止する", () => {
+      expect(
+        countIn("features/order/hook-function-expression.tsx", "react-rules(no-hook-definition)"),
+      ).toBe(1);
+      expect(
+        countIn("features/order/hook-default-export.tsx", "react-rules(no-hook-definition)"),
+      ).toBe(1);
+    });
+
+    it("関数を返す呼び出しの結果と、use で始まらない名前を許可する", () => {
+      expect(countIn("features/order/hook-from-call.ts", "react-rules(no-hook-definition)")).toBe(
+        0,
+      );
+    });
+
     it("hooks/ の中の custom Hook の定義を許可する", () => {
       expect(codesIn("features/order/hooks/use-order-draft.ts")).toStrictEqual([]);
     });
@@ -258,6 +368,61 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
     it("他の Hook と、useEffect プロパティを持つローカルのオブジェクトを許可する", () => {
       expect(codesIn("features/order/effect-clean.tsx")).toStrictEqual([]);
     });
+
+    it("feature の Hook が useState の組、生成の Hook の結果、配列、primitive を返すのを、式を本体にしたアロー関数でも禁止する", () => {
+      for (const hook of [
+        "use-order-state",
+        "use-order-query",
+        "use-order-tuple",
+        "use-order-count",
+      ]) {
+        expect(countIn(`features/order/hooks/${hook}.ts`, "react-rules(hook-returns-object)")).toBe(
+          1,
+        );
+      }
+    });
+
+    it("feature の Hook の値のない return と、object literal を式の本体にしたアロー関数を許可する", () => {
+      expect(codesIn("features/order/hooks/use-order-title.ts")).toStrictEqual([]);
+      expect(codesIn("features/order/hooks/use-order-summary.ts")).toStrictEqual([]);
+    });
+
+    describe("component の props", () => {
+      it("component の props を分割代入せずに 1 つの引数で受けるのを、アロー関数、as で包んだアロー関数、関数式で禁止する", () => {
+        expect(
+          countIn("features/order/props-parameter.tsx", "component-props(no-props-parameter)"),
+        ).toBe(4);
+      });
+
+      it("分割代入した props と、keyword 型の引数と、小文字で始まる関数の引数を許可する", () => {
+        expect(codesIn("features/order/props-destructured.tsx")).toStrictEqual([]);
+        expect(codesIn("lib/props-free.ts")).toStrictEqual([]);
+      });
+
+      it("is、has、can、should で始まらない boolean の props を禁止する", () => {
+        expect(
+          countIn("features/order/boolean-props.tsx", "component-props(boolean-prop-name)"),
+        ).toBe(3);
+      });
+
+      it("is、has、can、should で始まる boolean の props と、boolean 以外を含む union を許可する", () => {
+        expect(codesIn("features/order/boolean-props-clean.tsx")).toStrictEqual([]);
+      });
+
+      it("shadcn から取り込む @frontend/ui の部品では、is などで始まらない boolean の props を許可する", () => {
+        expect(codesIn("dialog-props.tsx", uiDirectory)).toStrictEqual([]);
+      });
+
+      it("同じファイルで宣言した interface と type を props の型に使うのを禁止する", () => {
+        expect(countIn("features/order/props-type.tsx", "component-props(inline-props-type)")).toBe(
+          2,
+        );
+      });
+
+      it("引数に書いた型の literal と、import した型と、Omit などの型の関数を許可する", () => {
+        expect(codesIn("features/order/props-type-clean.tsx")).toStrictEqual([]);
+      });
+    });
   });
 
   describe("ネットワークアクセス", () => {
@@ -268,6 +433,56 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
 
     it("@frontend/api の中では fetch と XMLHttpRequest を許可する", () => {
       expect(codesIn("client.ts", apiDirectory)).toStrictEqual([]);
+    });
+
+    it("src/api と src/testing の外では、TanStack Query の取得の Hook と apiFetch の import を禁止する", () => {
+      expect(
+        countIn("features/order/hooks/use-raw-query.ts", "eslint(no-restricted-imports)"),
+      ).toBe(8);
+      expect(countIn("routes/raw-query.tsx", "eslint(no-restricted-imports)")).toBe(2);
+      expect(countIn("lib/raw-query.ts", "eslint(no-restricted-imports)")).toBe(2);
+      expect(countIn("i18n/raw-query.ts", "eslint(no-restricted-imports)")).toBe(1);
+      expect(countIn("components/raw-query.ts", "eslint(no-restricted-imports)")).toBe(1);
+    });
+
+    it("src/api と src/testing では、TanStack Query の取得の Hook と apiFetch を許可する", () => {
+      expect(codesIn("api/raw-query.ts")).toStrictEqual([]);
+      expect(codesIn("testing/raw-query.ts")).toStrictEqual([]);
+    });
+
+    it("src/api の外では query client の cache を書き換える method を禁止し、読む method と Set の clear を許可する", () => {
+      expect(countIn("features/order/cache-write.ts", "eslint(no-restricted-properties)")).toBe(8);
+    });
+
+    it("src/api では query client の cache を書き換える method を許可する", () => {
+      expect(codesIn("api/cache-write.ts")).toStrictEqual([]);
+    });
+
+    it("配列で書いた queryKey を禁止し、生成の queryKey を許可する", () => {
+      expect(
+        countIn(
+          "features/order/hooks/use-query-overrides.ts",
+          "generated-api(no-handwritten-query-key)",
+        ),
+      ).toBe(2);
+    });
+
+    it("生成の Hook に渡した queryFn を禁止する", () => {
+      expect(
+        countIn(
+          "features/order/hooks/use-query-overrides.ts",
+          "generated-api(no-query-fn-override)",
+        ),
+      ).toBe(1);
+    });
+
+    it("生成の Hook の mutation の option の onSuccess、onError、onSettled を禁止し、retry と mutate に渡す callback を許可する", () => {
+      expect(
+        countIn(
+          "features/order/hooks/use-mutation-callbacks.ts",
+          "generated-api(no-mutation-callbacks-in-options)",
+        ),
+      ).toBe(3);
     });
   });
 
@@ -302,7 +517,8 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
     });
 
     it("production source から msw と msw/node を含むテスト用部品の import を禁止する", () => {
-      expect(countIn("components/msw-import.ts", "eslint(no-restricted-imports)")).toBe(5);
+      // @frontend/api/mocks は、テスト用部品の制限と @frontend/api の入口の制限の両方が報告する。
+      expect(countIn("components/msw-import.ts", "eslint(no-restricted-imports)")).toBe(6);
     });
 
     it("src/testing とテストファイルではテスト用部品を許可する", () => {
@@ -331,12 +547,30 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
       expect(codesIn("features/order/global-stub.test.ts")).toStrictEqual([]);
     });
 
-    it("production code では 10 個を超える import を禁止する", () => {
-      expect(countIn("features/order/many-imports.ts", "import(max-dependencies)")).toBe(1);
+    describe("import の数", () => {
+      it("production code では 10 個を超える import を禁止する", () => {
+        expect(countIn("features/order/many-imports.ts", "import(max-dependencies)")).toBe(1);
+      });
+
+      it("テストファイルでは 10 個を超える import を許可する", () => {
+        expect(codesIn("features/order/many-imports.test.ts")).toStrictEqual([]);
+      });
     });
 
-    it("テストファイルでは 10 個を超える import を許可する", () => {
-      expect(codesIn("features/order/many-imports.test.ts")).toStrictEqual([]);
+    describe("テストの書き方", () => {
+      it("「こと」で終わる it と test の title を禁止し、途中の「こと」を許可する", () => {
+        expect(countIn("features/order/title-koto.test.ts", "vitest(valid-title)")).toBe(2);
+      });
+
+      it("data-testid の属性と、*ByTestId の query を禁止する", () => {
+        expect(countIn("features/order/test-id.test.tsx", "test-queries(no-test-id)")).toBe(3);
+      });
+
+      it("soft、not、resolves、rejects の付いた形を含めて snapshot の matcher を禁止する", () => {
+        expect(countIn("features/order/snapshot.test.ts", "vitest(no-restricted-matchers)")).toBe(
+          12,
+        );
+      });
     });
   });
 
@@ -349,6 +583,22 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
 
       it("式の中の void を禁止する", () => {
         expect(countIn("lib/void-expression.ts", "eslint(no-void)")).toBe(1);
+      });
+    });
+
+    describe("export の形", () => {
+      it("default export を禁止する", () => {
+        expect(countIn("lib/default-export.ts", "import(no-default-export)")).toBe(1);
+      });
+
+      it("default export を読む道具の *.config.ts では default export を許可する", () => {
+        expect(codesIn("lib/sample.config.ts")).toStrictEqual([]);
+      });
+    });
+
+    describe("loop", () => {
+      it("1 回しか回らない loop を禁止し、条件付きで抜ける loop を許可する", () => {
+        expect(countIn("lib/unreachable-loop.ts", "eslint(no-unreachable-loop)")).toBe(1);
       });
     });
 
@@ -376,12 +626,30 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
     });
 
     describe("関数の定義", () => {
-      it("変数に代入した arrow function と関数式を禁止する", () => {
-        expect(countIn("lib/arrow-function.ts", "eslint(func-style)")).toBe(2);
+      it("関数宣言を禁止する", () => {
+        expect(countIn("lib/function-declaration.ts", "eslint(func-style)")).toBe(1);
       });
 
-      it("型注釈を付けた関数式を禁止する", () => {
-        expect(countIn("lib/typed-function-expression.ts", "eslint(func-style)")).toBe(1);
+      it("変数に代入した関数式と export default の関数宣言を禁止する", () => {
+        expect(countIn("lib/arrow-function.ts", "function-style(arrow-only)")).toBe(1);
+        expect(
+          countIn("features/order/hook-default-export.tsx", "function-style(arrow-only)"),
+        ).toBe(1);
+      });
+
+      it("component の関数式を禁止する", () => {
+        expect(
+          countIn(
+            "features/order/component-function-expression.tsx",
+            "react(function-component-definition)",
+          ),
+        ).toBe(1);
+      });
+
+      it("戻り値の型がない arrow function と関数式を禁止する", () => {
+        expect(countIn("lib/arrow-function.ts", "typescript(explicit-function-return-type)")).toBe(
+          2,
+        );
       });
 
       it("型注釈を付けた arrow function と、callback の arrow function を許可する", () => {

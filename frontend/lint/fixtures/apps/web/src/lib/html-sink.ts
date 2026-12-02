@@ -1,1 +1,2 @@
-export const parseHtml = (input: string) => new DOMParser().parseFromString(input, "text/html");
+export const parseHtml = (input: string): Document =>
+  new DOMParser().parseFromString(input, "text/html");

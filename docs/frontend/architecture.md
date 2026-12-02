@@ -177,7 +177,6 @@ frontend/apps/web/src/
 │       ├── components/        # feature固有componentがある場合だけ追加
 │       ├── hooks/             # custom Hook（use-*.ts）がある場合だけ追加
 │       ├── <関心>.ts          # Reactを使わない型、定数、純粋関数（module）
-│       ├── queries.ts         # queryの合成が必要な場合だけ追加
 │       ├── schemas.ts         # 手書き入力schemaがある場合だけ追加
 │       └── *.test.ts          # moduleのテスト
 │
@@ -216,7 +215,7 @@ frontend/packages/api/
 
 この構成は完成形の雛形ではなく、ファイルの所属を決めるための上限である。
 
-空の `components`、`hooks`、`queries.ts`、`schemas.ts` は作らず、対応するコードが生じた時点で追加する。
+空の `components`、`hooks`、`schemas.ts` は作らず、対応するコードが生じた時点で追加する。
 `pages/` は、画面が一つの feature にも作る。
 featureの直下には `.tsx` を置かず、`*-page.tsx` は `pages/` にだけ置く。
 この配置は `frontend/lint/feature-layout.test.js` が検査する。
@@ -241,7 +240,7 @@ featureから別featureのファイルは例外なくimportしない。
 
 他のfeatureのdataや表示が要るときは、次の形で書く。
 
-- **data**：`@frontend/api/endpoints` の生成query optionsを直接使い、変換は使う側の `select` で書く。
+- **data**：`@frontend/api/endpoints` の生成Hookを直接使い、変換は使う側で生成Hookの `query` のoptionsの `select` に書く。
 - **区分値の表示名**：catalogのkeyで引く（[componentの命名と設計](component-design.md#区分値の表示)）。
 - **複数featureをまたぐ画面**：routeで合成する。
 - **他のfeatureのcomponentを自分の画面の内側に置く場合**：routeから `children` かslot propで受け取る。
@@ -259,6 +258,7 @@ feature間の境界は、`frontend/lint/feature-boundaries.js` のOxlint JS plug
 `../` によるimportは `import/no-relative-parent-imports` が禁じているため、この規則はaliasだけを見る。
 
 共有層、route、Base UI、`fetch`、テスト用部品のimportの制限は、`no-restricted-imports`、`no-restricted-globals`、`no-restricted-properties` のoverrideで書いている。
+TanStack Queryの取得とmutationのHookと `apiFetch` のimport、`src/api` の外でのcacheの書き換えも、同じoverrideで禁じている（[ルーティング](routing-and-state.md#ルーティング)）。
 ファイルの範囲ごとに効く制限は[フロントエンドのLint設定](lint-config.md#ファイルの範囲ごとの制限)にある。
 
 `@grafana/*` のimportは、`no-restricted-imports` のすべての禁止の一覧に加え、`src/lib/telemetry.ts` のoverrideだけで外している。
@@ -267,7 +267,7 @@ feature間の境界は、`frontend/lint/feature-boundaries.js` のOxlint JS plug
 
 jsPluginは、動的な境界規則をこの一本だけと想定している。
 アプリやパッケージに分かれたとき、または動的な境界規則が三本を超えたときは、dependency-cruiserへ移る。
-境界でない規則のjsPlugin（`ui-composition`、`tailwind-classes`、`local-security`、`react-rules`）は、この本数に数えない。
+境界でない規則のjsPlugin（UIの組み合わせ、class名、componentとdataの書き方の検査など）は、この本数に数えない。
 OxlintのJS plugin APIはalphaである。
 
 ## 共有コード
@@ -319,7 +319,7 @@ components -> @frontend/ui
 
 `main.tsx` はProviderとRouterの組立てだけを担当し、業務処理を持たない。
 
-`routes` はfeature、アプリシェル、loaderに必要なquery optionsを参照できる。
+`routes` はfeature、アプリシェル、loaderに必要なquery options、route fileのcomponentが読む生成Hookを参照できる。
 
 `features` は生成API、共通UI、utility、国際化を参照できる。
 
@@ -327,21 +327,28 @@ components -> @frontend/ui
 
 `components` が参照できる `@frontend/api` の入口は、`api-error`、`csrf`、`unauthorized-redirect` だけである。
 送信の `api-fetch` と、`endpoints`、`models`、`zod` は参照せず、データの取得はrouteとfeatureが行う。
+`lib` も同じ入口だけを参照できる。
 
-`lib` は最下層であり、`components` も参照しない。
+アプリ内の共有層は、次の3段に分かれる。
+同じ段の層どうしと、上の段の層は参照しない。
+
+``` text
+components、api（apps/web/src/api）  ← 互いに参照しない
+i18n
+lib                                  ← 最下層
+```
 
 `@frontend/ui` からアプリのコードを参照しない。
 
 `@frontend/api` は `@frontend/ui` を `package.json` に書かないので、UIを参照できない。
 
-`lib` から `@frontend/api`、`i18n` から `components`、`components` から `api`（`apps/web/src/api`）の向きは、図に定めがないためlintでは止めていない。
-使う場面が出たら、図に向きを書いてから検査を加えるか外す。
-
 featureからrouteを参照せず、routeの情報は `getRouteApi` で取る。
 
 feature間のimportと循環依存を作らない。
+循環は `import/no-cycle` が検査し、型だけのimportも数える。
 
 これらの向きは[境界の検査](#境界の検査)に書いたlintが検査する。
+テストファイルも、テスト用部品（[一覧](lint-config.md#ファイルの範囲ごとの制限)）を除いて、同じ向きの制限を受ける。
 
 ## テストの置き場所
 

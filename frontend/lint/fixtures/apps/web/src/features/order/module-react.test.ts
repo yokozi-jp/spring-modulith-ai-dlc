@@ -1,9 +1,11 @@
+import type { Dispatch, SetStateAction } from "react";
 import { useState } from "react";
 import { describe, expect, it } from "vite-plus/test";
 
-function useHarness() {
-  return useState(0);
-}
+const useHarness = (): [number, Dispatch<SetStateAction<number>>] => {
+  const [value, setValue] = useState(0);
+  return [value, setValue];
+};
 
 describe("注文", () => {
   it("テストの補助の Hook で React を使う", () => {

@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 import { orderStatuses, orderStatusLabel } from "@/features/orders/order-status";
@@ -8,7 +9,11 @@ const linkClassName =
   "rounded-md px-2 py-1 underline-offset-4 hover:underline aria-[current=page]:bg-muted aria-[current=page]:font-semibold";
 
 /** 状態の絞り込み。選択中のリンクだけに aria-current="page" を付ける。 */
-export function OrderStatusFilter({ status }: { status: OrderStatus | undefined }) {
+export const OrderStatusFilter = ({
+  status,
+}: {
+  status: OrderStatus | undefined;
+}): ReactElement => {
   const { t } = useTranslation();
 
   return (
@@ -41,4 +46,4 @@ export function OrderStatusFilter({ status }: { status: OrderStatus | undefined 
       </ul>
     </nav>
   );
-}
+};

@@ -1,5 +1,4 @@
 import { Button } from "@base-ui/react/button";
+import type { ReactElement } from "react";
 
-export function OrderButton() {
-  return <Button />;
-}
+export const OrderButton = (): ReactElement => <Button />;

@@ -22,7 +22,7 @@ React の state を使わない処理を component や Hook に書くと、業�
 - **`features/orders/server-errors.ts`**：入力検証の 400 の `errors` を、入力欄の名前ごとの誤りに振り分ける関数。
 
 feature の直下の `.ts` でも、入力 schema の `schemas.ts` は [feature の入力 schema](feature-schema.md)、TanStack Form の `form.ts` は [feature の form の組み立て](feature-form.md)の役割である。
-query options を合成する `queries.ts` も module ではなく、`@tanstack/react-query` を使える。
+query の合成は、手書きの query options を置く `queries.ts` を作らず、[feature の Hook](feature-hook.md) で生成 Hook を組み合わせる（[ルーティング](../routing-and-state.md#ルーティング)）。
 複数の feature が使う関数は feature の module にせず、`src/lib/` に置く（[共有コード](../architecture.md#共有コード)）。
 
 ## 置き場所と命名
@@ -34,7 +34,7 @@ query options を合成する `queries.ts` も module ではなく、`@tanstack/
 
 ## 必須の記述
 
-- 関数は関数宣言で書き、named export にする。
+- 関数はアロー関数で書き、named export にする。
 - 文言が要る関数は、i18next の `TFunction` を最初の引数 `t` で受ける（`orderStatusLabel(t, status)`、`formFailure(t, error, descriptions)`）。
 - 戻り値は文字列、通知の `Notice`、`ServerFieldErrors` のような data にし、JSX を返さない。
 - 区分値の表示名は、catalog の key の対応を `as const satisfies Record<区分値, string>` で書き、対応にない値はコード値をそのまま返す（[区分値の表示](../component-design.md#区分値の表示)）。
@@ -72,29 +72,27 @@ const salesStatusLabels = {
   DISCONTINUED: "orders.salesStatus.discontinued",
 } as const satisfies Record<"ON_SALE" | "DISCONTINUED", string>;
 
-export function isOrderStatus(value: string | null | undefined): value is OrderStatus {
-  return typeof value === "string" && Object.hasOwn(orderStatusLabels, value);
-}
+export const isOrderStatus = (value: string | null | undefined): value is OrderStatus =>
+  typeof value === "string" && Object.hasOwn(orderStatusLabels, value);
 
 /** 対応にない値はコード値をそのまま、値がなければ catalog の「なし」を返す。 */
-export function orderStatusLabel(t: TFunction, status?: string): string {
+export const orderStatusLabel = (t: TFunction, status?: string): string => {
   if (status === undefined) {
     return t("orders.missingValue");
   }
   return isOrderStatus(status) ? t(orderStatusLabels[status]) : status;
-}
+};
 
-export function salesStatusLabel(t: TFunction, status?: string): string {
+export const salesStatusLabel = (t: TFunction, status?: string): string => {
   if (status === "ON_SALE" || status === "DISCONTINUED") {
     return t(salesStatusLabels[status]);
   }
   return status ?? t("orders.missingValue");
-}
+};
 
 /** loader と component が同じ query key を作るよう、一覧の引数をここで組む。 */
-export function listOrdersParams(status: OrderStatus | undefined): ListOrdersParams | undefined {
-  return status === undefined ? undefined : { status };
-}
+export const listOrdersParams = (status: OrderStatus | undefined): ListOrdersParams | undefined =>
+  status === undefined ? undefined : { status };
 ```
 
 典型的な例は、作成と明細の変更の失敗を振り分ける `features/orders/notice.ts` である。
@@ -110,11 +108,11 @@ import { failureNotice, problemNotice } from "@/lib/notice";
 import type { Notice } from "@/lib/notice";
 
 /** 作成と明細の変更の失敗を、通知と入力欄のサーバーのエラーに分ける。入力は呼び出し側が残す。 */
-export function formFailure(
+export const formFailure = (
   t: TFunction,
   error: unknown,
   descriptions: { conflict: string | undefined; unprocessable: string },
-): { notice: Notice; serverErrors: ServerFieldErrors } {
+): { notice: Notice; serverErrors: ServerFieldErrors } => {
   const fieldErrors = serverFieldErrors(error);
   if (fieldErrors !== undefined) {
     return {
@@ -126,14 +124,14 @@ export function formFailure(
     };
   }
   return { notice: failureNotice(t, error, descriptions), serverErrors: noServerErrors };
-}
+};
 
 /** 明細の変更の 409 の後の通知と、2 つの選択肢を出すか。 */
-export function linesConflictOutcome(
+export const linesConflictOutcome = (
   t: TFunction,
   error: unknown,
   latest: OrderDetailsResponse | undefined,
-): { notice: Notice; conflict: boolean } {
+): { notice: Notice; conflict: boolean } => {
   if (latest === undefined) {
     return {
       notice: problemNotice(t, error, t("orders.notice.conflictReloadFailed")),
@@ -144,12 +142,13 @@ export function linesConflictOutcome(
     return { notice: problemNotice(t, error, t("orders.notice.notEditable")), conflict: false };
   }
   return { notice: problemNotice(t, error, t("orders.notice.linesConflict")), conflict: true };
-}
+};
 ```
 
 ## 対応するテスト
 
-feature の module は、Node 環境の unit test で確かめる（[観点ごとのテスト](../test-strategy.md#観点ごとのテスト)）。
+feature の module は、隣に置いた Node 環境の unit test で確かめる。
+隣に `.test.ts` を置かないときの扱いは[観点ごとのテスト](../test-strategy.md#観点ごとのテスト)にある。
 jsdom の指定（`/* @vitest-environment jsdom */`）を書かず、`t` は catalog だけを読んだ `@/testing/catalog-i18n` から使う。
 期待する文言は catalog の日本語で書く。
 
@@ -209,7 +208,7 @@ describe("注文の入力の失敗の通知", () => {
 
 - [ ] `features/<feature>/` の直下に、関心を表す名詞の名前の `.ts` で置く。直下に `.tsx` は置かない。［配置の検査：frontend/lint/feature-layout.test.js（名前は自分で点検）］
 - [ ] ファイル名を kebab-case にする。［Oxlint で検査：unicorn/filename-case］
-- [ ] 関数を関数宣言で書く。［Oxlint で検査：func-style］
+- [ ] 関数をアロー関数で書く。［Oxlint で検査：func-style、function-style/arrow-only］
 - [ ] Hook を呼ばず、文言が要る関数は `t` を引数で受ける。［Oxlint で検査：react/rules-of-hooks（`t` の受け方は自分で点検）］
 - [ ] `react`、`react-i18next`、`@tanstack/react-*`、`@frontend/ui`、`lucide-react`、同じ feature の画面、component、Hook に依存しない（alias と `./` の両方）。［Oxlint で検査：no-restricted-imports。React に依存する新しい package は自分で点検］
 - [ ] 区分値の表示名を `as const satisfies Record<区分値, string>` の対応で書き、対応にない値はコード値を返す。［自分で点検］
@@ -218,4 +217,4 @@ describe("注文の入力の失敗の通知", () => {
 - [ ] 他の feature を import しない。［Oxlint で検査：feature-boundaries/no-cross-feature-import］
 - [ ] route、テスト用の部品、テレメトリの SDK を import しない。［Oxlint で検査：no-restricted-imports］
 - [ ] `../` で親の directory から import しない。［Oxlint で検査：import/no-relative-parent-imports］
-- [ ] Node 環境の unit test を隣に置き、`t` を `@/testing/catalog-i18n` から使う。［自分で点検］
+- [ ] Node 環境の unit test を隣に置き、`t` を `@/testing/catalog-i18n` から使う。［配置の検査：frontend/lint/feature-layout.test.js（隣の `.test.ts` があることだけ。`t` の使い方は自分で点検）］

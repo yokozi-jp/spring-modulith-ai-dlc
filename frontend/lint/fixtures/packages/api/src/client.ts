@@ -1,7 +1,3 @@
-export function loadOrders() {
-  return fetch("/api/orders");
-}
+export const loadOrders = (): Promise<Response> => fetch("/api/orders");
 
-export function createRequest() {
-  return new XMLHttpRequest();
-}
+export const createRequest = (): XMLHttpRequest => new XMLHttpRequest();

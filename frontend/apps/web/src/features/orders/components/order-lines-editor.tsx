@@ -1,6 +1,7 @@
 import type { ProductSummaryResponse } from "@frontend/api/models";
 import { Button } from "@frontend/ui/button";
 import { useId } from "react";
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { useOrderLinesEditor } from "@/features/orders/hooks/use-order-lines-editor";
@@ -8,13 +9,13 @@ import type { useOrderLinesEditor } from "@/features/orders/hooks/use-order-line
 import { OrderLinesFields } from "./order-lines-fields";
 
 /** 下書きの注文の明細の変更の form。 */
-export function OrderLinesEditor({
+export const OrderLinesEditor = ({
   editor,
   products,
 }: {
   editor: ReturnType<typeof useOrderLinesEditor>;
   products: readonly ProductSummaryResponse[];
-}) {
+}): ReactElement => {
   const { t } = useTranslation();
   const idPrefix = useId();
 
@@ -44,4 +45,4 @@ export function OrderLinesEditor({
       </Button>
     </form>
   );
-}
+};

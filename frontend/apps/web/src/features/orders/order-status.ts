@@ -16,26 +16,24 @@ const salesStatusLabels = {
   DISCONTINUED: "orders.salesStatus.discontinued",
 } as const satisfies Record<"ON_SALE" | "DISCONTINUED", string>;
 
-export function isOrderStatus(value: string | null | undefined): value is OrderStatus {
-  return typeof value === "string" && Object.hasOwn(orderStatusLabels, value);
-}
+export const isOrderStatus = (value: string | null | undefined): value is OrderStatus =>
+  typeof value === "string" && Object.hasOwn(orderStatusLabels, value);
 
 /** 対応にない値はコード値をそのまま、値がなければ catalog の「なし」を返す。 */
-export function orderStatusLabel(t: TFunction, status?: string): string {
+export const orderStatusLabel = (t: TFunction, status?: string): string => {
   if (status === undefined) {
     return t("orders.missingValue");
   }
   return isOrderStatus(status) ? t(orderStatusLabels[status]) : status;
-}
+};
 
-export function salesStatusLabel(t: TFunction, status?: string): string {
+export const salesStatusLabel = (t: TFunction, status?: string): string => {
   if (status === "ON_SALE" || status === "DISCONTINUED") {
     return t(salesStatusLabels[status]);
   }
   return status ?? t("orders.missingValue");
-}
+};
 
 /** loader と component が同じ query key を作るよう、一覧の引数をここで組む。 */
-export function listOrdersParams(status: OrderStatus | undefined): ListOrdersParams | undefined {
-  return status === undefined ? undefined : { status };
-}
+export const listOrdersParams = (status: OrderStatus | undefined): ListOrdersParams | undefined =>
+  status === undefined ? undefined : { status };

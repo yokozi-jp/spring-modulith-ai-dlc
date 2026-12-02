@@ -2,9 +2,10 @@ import { takeReturnTo } from "@frontend/api/login-return-to";
 import { Button } from "@frontend/ui/button";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
-function HomePage() {
+const HomePage = (): ReactElement => {
   const [count, setCount] = useState(0);
   const { t } = useTranslation();
 
@@ -16,7 +17,7 @@ function HomePage() {
           <div className="rounded-full border bg-muted px-3 py-1 text-sm text-muted-foreground">
             {t("stack")}
           </div>
-          <div className="max-w-2xl space-y-3">
+          <div className="flex max-w-2xl flex-col gap-3">
             <h1 id="page-heading" className="text-4xl font-semibold tracking-tight sm:text-5xl">
               {t("heading")}
             </h1>
@@ -37,7 +38,7 @@ function HomePage() {
           <section className="rounded-xl border bg-card p-6 text-card-foreground shadow-sm">
             <h2 className="text-xl font-semibold">{t("documentationHeading")}</h2>
             <p className="mt-2 text-sm/6 text-muted-foreground">{t("documentationLead")}</p>
-            <ul className="mt-6 space-y-3">
+            <ul className="mt-6 flex flex-col gap-3">
               <li>
                 <a
                   className="font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
@@ -64,7 +65,7 @@ function HomePage() {
           <section className="rounded-xl border bg-card p-6 text-card-foreground shadow-sm">
             <h2 className="text-xl font-semibold">{t("communityHeading")}</h2>
             <p className="mt-2 text-sm/6 text-muted-foreground">{t("communityLead")}</p>
-            <ul className="mt-6 space-y-3">
+            <ul className="mt-6 flex flex-col gap-3">
               <li>
                 <a
                   className="font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
@@ -91,9 +92,9 @@ function HomePage() {
       </div>
     </div>
   );
-}
+};
 
-function beforeLoad({ preload }: { preload: boolean }) {
+const beforeLoad = ({ preload }: { preload: boolean }): void => {
   // 先読みで戻り先を消さない。
   if (preload) {
     return;
@@ -103,7 +104,7 @@ function beforeLoad({ preload }: { preload: boolean }) {
     // oxlint-disable-next-line typescript/only-throw-error -- TanStack Router は redirect を throw で受け取る。
     throw redirect({ href: returnTo });
   }
-}
+};
 
 export const Route = createFileRoute("/_authenticated/_tenant/")({
   beforeLoad,

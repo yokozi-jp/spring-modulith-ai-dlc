@@ -18,7 +18,9 @@ Proposed
 ## Context
 
 > 書き直し：React Doctor を外したため（[ADR-098](ADR-098-remove-react-doctor-over-license-restriction.md)）、Decision から React Doctor の記述を除いた。
+> 書き直し：関数の書き方を関数宣言からアロー関数へ改め、戻り値の型を書かせるため。`func-style` を `"expression"` にし、`typescript/explicit-function-return-type` を有効にした。
 > 書き直し：規約文書 `lint-config.md` から理由を除くため（Issue #532）、個別の例外の理由を Decision の 1 つの一覧に集めた。
+> 書き直し：default export の禁止、nursery の規則の個別の有効化、data の読み書きと cache の書き換えの制限を決めたため（[ADR-144](ADR-144-read-frontend-data-through-generated-hooks-and-tighten-lint.md)）、Decision の該当する箇所を改めた。
 
 Frontend は Vite+ をツールチェーンの単一入口とし、Node.js は Vite+ が管理する。
 これまで Node.js の版はプロジェクトに明示されておらず、Vite+ はローカルで LTS を選び、Frontend CI は `actions/setup-node` にメジャー版 `22` だけを渡していた。
@@ -35,6 +37,7 @@ Lint は `vp check` へ集約し、型認識 Lint と型検査、React、Tailwin
 event handler から `navigate()` や `invalidateQueries()` を呼ぶ書き方は、`void`、async handler、`.catch` を含めて 7 通りすべてが違反になった。
 `undefined` の判定は、`x !== undefined` も `typeof x !== "undefined"` も違反になり、型名と比べる形しか通らなかった。
 また、共有層、route、Base UI、`fetch`、テスト用部品の import を制限する規則がなく、`no-restricted-imports` は有効でも禁止の一覧が空だった。
+後に、`lib`、`i18n`、`api`、`components` の間の向きと、型だけの循環と、テストファイルの層の制限が検査されていないことが分かった。既存のコードを真似る書き方が増える前に、これらも lint で止める。
 
 ## Decision
 
@@ -43,15 +46,16 @@ Vite+ は `.node-version` を最優先で解決し、Frontend CI も `node-versi
 Vite+ と Vite 互換コアは catalog で完全固定（`1.6.0`）し、更新は明示的な依存更新の PR で行う。
 
 Oxlint の `correctness`、`suspicious`、`pedantic`、`perf`、`style`、`restriction` をすべてエラーにする。
-開発中の `nursery` は有効化しない。
+開発中の `nursery` はカテゴリでは有効化せず、使う規則だけを個別に有効にする（`no-unreachable-loop`、[ADR-144](ADR-144-read-frontend-data-through-generated-hooks-and-tighten-lint.md)）。
 組み込みプラグインは eslint core に加えて `unicorn`、`typescript`、`oxc`、`react`、`import`、`vitest`、`jsx-a11y`、`promise` を有効にする。
 `denyWarnings` で警告も CI を止め、`reportUnusedDisableDirectives` で不要になった抑制コメントをエラーとして検出する。
 `typeAware` と `typeCheck` は維持する。
 
 カテゴリ全体を維持したうえで、次のものに限って個別規則を無効化または調整する。
-相互に矛盾する規則（named/default export の強制など）、automatic JSX runtime で不要な規則、Vite の default export や TanStack Router の named export や CSS の副作用 import、React の `className` と props spread、modern な async / optional chaining / rest、Vitest の hook や import に関する標準構文、Oxfmt や型推論と役割が重複するか可読性を下げる規則である。
+相互に矛盾する規則（default export の強制など）、automatic JSX runtime で不要な規則、TanStack Router の named export や CSS の副作用 import、React の `className` と props spread、modern な async / optional chaining / rest、Vitest の hook や import に関する標準構文、Oxfmt や型推論と役割が重複するか可読性を下げる規則である。
 加えて、次の規則を調整する。
 
+- `import/no-default-export` は有効にし、default export を読む Vite、Playwright、Orval の設定ファイル（`**/*.config.ts`）と jsPlugin の module（`lint/*.js`）だけで無効にする（[ADR-144](ADR-144-read-frontend-data-through-generated-hooks-and-tighten-lint.md)）。
 - `no-void` を `allowAsStatement: true` にする。
   event handler から呼ぶ Promise を捨てる書き方が、`void`、async handler、`.catch` を含めてすべて違反になるためである。
   `void` を付けてよいのは、reject しない Promise（`invalidateQueries`、`refetchQueries`、`refetch`）、内部で失敗を処理した Promise、`onSubmit` が例外を投げない場合の `form.handleSubmit()` に限る。
@@ -60,9 +64,15 @@ Oxlint の `correctness`、`suspicious`、`pedantic`、`perf`、`style`、`restr
   有効なままだと型名と比べる形しか通らないためであり、上書きと shadowing は有効なままの `no-global-assign` と `no-shadow-restricted-names` が防ぐ。
 - `better-tailwindcss/enforce-canonical-classes` を有効にし、class の表記を正規形にそろえる。
   `enforce-shorthand-classes` は役割が重なるため有効にしない。
-- `func-style` は関数宣言にそろえる。
-  関数の型注釈から引数を推論させる必要があるアロー関数だけを、理由付きの行単位の抑制で許す。
-  `allowTypeAnnotation` は型注釈付きの関数式も許し、宣言にそろえる意味が薄れるため使わない。
+- `func-style` は `"expression"` にし、名前を付ける関数をアロー関数にそろえる。
+  関数型（`type OrderPolicy = (order: Order) => Decision` など）を実装側に型注釈で強制でき、型の推論が要る場所で `func-style` の抑制を書かずに済むためである。
+  `react/function-component-definition` も component をアロー関数にそろえる。
+  `.tsx` のジェネリックなアロー関数は `<T,>` と書く。
+  `func-style` の `"expression"` は関数式と `export default` の関数宣言を許すので、ローカルの `function-style/arrow-only` が `const` に代入した関数式と `export default` の関数宣言を禁じる。
+- `typescript/explicit-function-return-type` を `allowExpressions: true` で有効にし、`const` に代入するアロー関数に戻り値の型を書かせる。
+  コードをエージェントが書くため、型を書く負担が小さく、関数の契約が読み取れる利点が勝つ。
+  callback と、関数型の注釈を付けた変数は対象外である。
+  型引数が多く書き下せない戻り値（TanStack Form の `form` など）だけ、理由付きの行単位の抑制で許す。
 - `react/jsx-filename-extension` は、既定が `.jsx` だけを許すため、`.tsx` も許可する。
 - `id-length` は、react-i18next の翻訳関数の慣用名である `t` だけを例外にする。
 - `no-underscore-dangle` は、`apps/web/vite.config.ts` の `define` が置き換える `__TELEMETRY_ENABLED__` と `__TELEMETRY_APP__` だけを許可する。
@@ -88,6 +98,7 @@ import と global の静的な制限は、組み込みの `no-restricted-imports
 共有層（`src/{api,components,lib,i18n}/**`）から feature と route を、feature（`src/features/**`）から route を、`src/components/ui/**` 以外から `@base-ui/**` を禁じる。
 `src/api/**` 以外では global の `fetch` と `XMLHttpRequest`、`window.fetch`、`globalThis.fetch` を禁じる。
 テストファイルと `src/testing/**` 以外では `msw`、`msw/**`、`@/api/generated/mocks/**`、`@/testing/**`、`@testing-library/**` を禁じる。
+`src/api/**`、`src/testing/**`、テストファイル以外では TanStack Query の取得と mutation の Hook と `apiFetch` の import を、`src/api/**` 以外では query client の cache を書き換える method を禁じる（[ADR-144](ADR-144-read-frontend-data-through-generated-hooks-and-tighten-lint.md)）。
 override の option はマージされず後の override で置き換わるため、既存の `DOMParser` と HTML 系 property の禁止を含めて禁止の一覧を `vite.config.ts` の定数に分け、override ごとに組み合わせる。
 組み合わせた結果は、違反例の fixture（`lint/fixtures/**`、通常の Lint から除外）を実際の設定で Lint するテストで確かめる。
 feature 間の import は、動的な規則が要るため jsPlugin の `feature-boundaries/no-cross-feature-import` で禁じる（[ADR-032](ADR-032-organize-frontend-by-business-feature.md)）。
@@ -111,7 +122,10 @@ feature 間の import は、動的な規則が要るため jsPlugin の `feature
 - Oxlint の更新で規則やカテゴリの内容が変わると、例外リストの見直しが必要になる。
 - Node.js の版更新は `.node-version` を書き換えるだけでよい。CI の workflow は `node-version-file` で、Vite+ は `.node-version` で、同じ値を読む。
 - import と global の制限は override の並び順と option の置き換えに依存し、override を並べ替えるときは fixture のテストで組合せを確かめる必要がある。
-- テストファイルの override は層の import 制限も外すため、テストにも層の制限が要るようになったら dependency-cruiser への移行を判断する必要がある。
+- アロー関数にそろえると、`const` への代入が定義の前の呼び出しを許さず、補助の関数を使う側より前に書く必要がある。
+- 型引数が多く書き下せない戻り値（TanStack Form、zod、TanStack Router）には、理由付きの行単位の抑制が残る。
+- アロー関数への統一に、Oxlint の組み込み規則だけでは足りず、ローカルの規則（`function-style/arrow-only`）を保つ必要がある。
+- テストファイルの override は option を置き換えるため、領域ごとの層の制限を、後ろの override で組み直して戻している。領域を足すときは、この組み直しにも足す。
 
 ### Neutral
 
@@ -151,6 +165,7 @@ feature 間の import は、動的な規則が要るため jsPlugin の `feature
 - [Vite+: Environment（Node.js 選択）](https://viteplus.dev/guide/env)
 - [Oxlint: Configuring（overrides）](https://oxc.rs/docs/guide/usage/linter/config.html)
 - [ADR-032: Frontendを業務機能単位で構成する](ADR-032-organize-frontend-by-business-feature.md)
+- [ADR-144: フロントエンドの data を生成 Hook だけで読み書きし、書き方の規則を Oxlint で止める](ADR-144-read-frontend-data-through-generated-hooks-and-tighten-lint.md)
 - `frontend/lint/lint-config.test.js`
 - `frontend/vite.config.ts`
 - `frontend/.node-version`

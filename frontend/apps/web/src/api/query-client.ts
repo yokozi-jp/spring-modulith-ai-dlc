@@ -3,7 +3,7 @@ import { createUnauthorizedRedirect } from "@frontend/api/unauthorized-redirect"
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 
 /** 本番とテストが同じ設定で使う QueryClient を作る。 */
-export function createQueryClient(): QueryClient {
+export const createQueryClient = (): QueryClient => {
   const redirect = createUnauthorizedRedirect();
   const queryClient: QueryClient = new QueryClient({
     queryCache: new QueryCache(redirect),
@@ -23,4 +23,4 @@ export function createQueryClient(): QueryClient {
     },
   });
   return queryClient;
-}
+};

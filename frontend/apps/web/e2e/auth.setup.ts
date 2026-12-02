@@ -11,13 +11,13 @@ import {
 } from "./environment";
 import { expect, test as setup } from "./fixtures";
 
-async function sessionCookie(context: BrowserContext): Promise<string> {
+const sessionCookie = async (context: BrowserContext): Promise<string> => {
   const { value } = await findCookie(context, sessionCookieName);
   return value;
-}
+};
 
 // 戻り先がテナントを選ぶ画面であることと、認証の前後で __Host-APP_SESSION の値が変わったことで、ログインの成立を確かめる。
-async function logIn(page: Page, context: BrowserContext): Promise<string> {
+const logIn = async (page: Page, context: BrowserContext): Promise<string> => {
   // storageState を持たない context で、認証の開始から始める。
   await page.goto("/oauth2/authorization/web");
   await expect(page).toHaveURL((url) => url.origin === idpOrigin);
@@ -31,7 +31,7 @@ async function logIn(page: Page, context: BrowserContext): Promise<string> {
   const sessionAfterLogin = await sessionCookie(context);
   expect(sessionAfterLogin).not.toBe(sessionBeforeLogin);
   return sessionAfterLogin;
-}
+};
 
 setup(
   "Keycloak の画面から test-user でログインし、テナントを選んでトップページへ戻る",

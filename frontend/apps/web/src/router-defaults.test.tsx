@@ -12,6 +12,7 @@ import {
 import type { AnyRoute } from "@tanstack/react-router";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactElement } from "react";
 import { I18nextProvider } from "react-i18next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -23,18 +24,16 @@ import { createGate } from "@/testing/gate";
 
 type Sink = NonNullable<Parameters<typeof replaceTelemetryForTesting>[0]>;
 
-function LoadedPage() {
-  return <p>loaded</p>;
-}
+const LoadedPage = (): ReactElement => <p>loaded</p>;
 
-function treeWithLoader(loader: () => Promise<unknown>) {
+const treeWithLoader = (loader: () => Promise<unknown>): AnyRoute => {
   const rootRoute = createRootRoute();
   return rootRoute.addChildren([
     createRoute({ getParentRoute: () => rootRoute, path: "/", loader, component: LoadedPage }),
   ]);
-}
+};
 
-function renderRouter(tree: AnyRoute, path: string, defaultPendingMs?: number) {
+const renderRouter = (tree: AnyRoute, path: string, defaultPendingMs?: number): void => {
   const router = createRouter({
     history: createMemoryHistory({ initialEntries: [path] }),
     routeTree: tree,
@@ -47,7 +46,7 @@ function renderRouter(tree: AnyRoute, path: string, defaultPendingMs?: number) {
       <RouterProvider router={router} />
     </I18nextProvider>,
   );
-}
+};
 
 describe("router の既定値", () => {
   beforeEach(async () => {

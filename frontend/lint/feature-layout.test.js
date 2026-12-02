@@ -3,7 +3,8 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vite-plus/test";
 
-const featuresRoot = fileURLToPath(new URL("../apps/web/src/features", import.meta.url));
+const srcRoot = fileURLToPath(new URL("../apps/web/src", import.meta.url));
+const featuresRoot = `${srcRoot}/features`;
 const roleDirectories = new Set(["pages", "components", "hooks"]);
 
 /** @typedef {{ directory: string | undefined, depth: number, name: string, isTest: boolean, isPage: boolean }} Entry */
@@ -47,8 +48,8 @@ const rules = [
  * @param {string[]} files features/ からの相対パス（orders/pages/orders-page.tsx など）
  * @returns {string[]}
  */
-function layoutViolations(files) {
-  return files.flatMap((file) => {
+const layoutViolations = (files) =>
+  files.flatMap((file) => {
     const [, ...inFeature] = file.split("/");
     const name = inFeature.at(-1) ?? file;
     /** @type {Entry} */
@@ -62,13 +63,58 @@ function layoutViolations(files) {
     const broken = rules.find(({ applies }) => applies(entry));
     return broken ? [`${file}: ${broken.message}`] : [];
   });
-}
+
+// Hook は component のテストを通して確かめるため、検査の対象にしない（docs/frontend/test-strategy.md）。
+/** @type {Record<string, string>} */
+const untestedModules = {
+  "features/orders/order-status.ts":
+    "表示名は form.test.ts が、一覧の引数は orders-page.test.tsx の絞り込みが確かめる",
+  "features/orders/schemas.ts": "送信時の検証の文言を order-new-page.test.tsx が欄ごとに確かめる",
+  "features/orders/server-errors.ts":
+    "400 の errors の振り分けを order-new-page.test.tsx の「400 の errors」が確かめる",
+};
+
+/** @param {string} root */
+const filesUnder = (root) =>
+  readdirSync(root, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => `${entry.parentPath}/${entry.name}`.slice(root.length + 1));
+
+/**
+ * @param {string[]} files
+ * @returns {string[]}
+ */
+const modulesWithoutTest = (files) => {
+  const present = new Set(files);
+  return files.filter(
+    (file) =>
+      /^(?:features\/[^/]+|lib)\/[^/]+\.ts$/u.test(file) &&
+      !/\.(?:test|d)\.ts$/u.test(file) &&
+      !present.has(file.replace(/\.ts$/u, ".test.ts")),
+  );
+};
+
+describe("module のテストファイル", () => {
+  it("features/<feature>/ と lib/ の直下の module は、隣に .test.ts を持つか、例外の一覧に理由とともに載る", () => {
+    expect(modulesWithoutTest(filesUnder(srcRoot)).toSorted()).toStrictEqual(
+      Object.keys(untestedModules).toSorted(),
+    );
+  });
+
+  it.each([
+    [["features/orders/form.ts"], ["features/orders/form.ts"]],
+    [["lib/notice.ts"], ["lib/notice.ts"]],
+    [["features/orders/form.ts", "features/orders/form.test.ts"], []],
+    [["features/orders/hooks/use-order-detail.ts", "features/orders/pages/orders-page.tsx"], []],
+    [["features/orders/form.test.ts", "lib/notice.test.ts", "i18n/index.ts"], []],
+  ])("%j のうち %j をテストのない module とする", (files, expected) => {
+    expect(modulesWithoutTest(files)).toStrictEqual(expected);
+  });
+});
 
 describe("feature のファイルの配置", () => {
   it("実際の features/ は配置の規則に従う", () => {
-    const files = readdirSync(featuresRoot, { recursive: true, withFileTypes: true })
-      .filter((entry) => entry.isFile())
-      .map((entry) => `${entry.parentPath}/${entry.name}`.slice(featuresRoot.length + 1));
+    const files = filesUnder(featuresRoot);
 
     expect(files.length).toBeGreaterThan(0);
     expect(layoutViolations(files)).toStrictEqual([]);

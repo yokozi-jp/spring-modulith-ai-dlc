@@ -15,10 +15,10 @@ import { routeTree } from "@/routeTree.gen";
 import { createTestQueryClient } from "./query-client";
 
 /** main.tsx と同じ provider と router の既定値で、path の route を loader から描画する。 */
-export async function renderRoute(
+export const renderRoute = async (
   path: string,
   options?: { locale?: "ja" | "en" },
-): Promise<{ router: AnyRouter; queryClient: QueryClient; user: UserEvent }> {
+): Promise<{ router: AnyRouter; queryClient: QueryClient; user: UserEvent }> => {
   await i18n.changeLanguage(options?.locale ?? "ja");
   // jsdom は scrollTo を実装していない（scrollRestoration が呼ぶ）。
   vi.spyOn(globalThis, "scrollTo").mockReturnValue();
@@ -41,4 +41,4 @@ export async function renderRoute(
     </I18nextProvider>,
   );
   return { router, queryClient, user };
-}
+};

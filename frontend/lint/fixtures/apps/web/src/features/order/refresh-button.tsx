@@ -1,16 +1,17 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useListOrders } from "@frontend/api/endpoints/ordering/ordering";
+import type { ReactElement } from "react";
 
-export function RefreshButton({ label }: { label: string }) {
-  const queryClient = useQueryClient();
+export const RefreshButton = ({ label }: { label: string }): ReactElement => {
+  const { refetch } = useListOrders();
 
   return (
     <button
       type="button"
       onClick={() => {
-        void queryClient.invalidateQueries({ queryKey: ["orders"] });
+        void refetch();
       }}
     >
       {label}
     </button>
   );
-}
+};

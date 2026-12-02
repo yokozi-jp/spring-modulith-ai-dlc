@@ -4,11 +4,11 @@ export { useInsertionEffect as useMount } from "react";
 
 const { useEffect: pulled } = React;
 
-export function Effects() {
+export const Effects = (): null => {
   useEffect(() => {}, []);
   layout(() => {}, []);
   React.useInsertionEffect(() => {}, []);
   pulled(() => {}, []);
   useEffectEvent(() => {});
   return null;
-}
+};

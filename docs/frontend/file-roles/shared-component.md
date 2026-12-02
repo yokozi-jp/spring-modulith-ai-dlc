@@ -37,7 +37,7 @@ feature の中のコードを components へ移す条件は[共有コード](../
 - ファイル名は component 名を kebab-case にする（`AppShell` は `app-shell.tsx`）。
 - router の既定の表示は、component 名を `Route` に状態の名前を付けた形にし（`RoutePending`、`RouteError`、`RouteNotFound`）、ファイル名を `route-<状態>.tsx` にする。
 - 1 ファイルに component を 1 つだけ置き、component 以外を export しない。
-- component は関数宣言で書き、名前付きで export する（`export function AppShell()`）。
+- component はアロー関数で書き、名前付きで export する（`export const AppShell = (): ReactElement => { ... }`）。
 
 命名の全体は [componentの命名と設計](../component-design.md#命名) に従う。
 
@@ -59,8 +59,8 @@ feature の中のコードを components へ移す条件は[共有コード](../
 
 ## 依存してよいもの、してはいけないもの
 
-- **依存してよいもの**：`@frontend/ui` の部品、`@/lib` の関数と型、react-i18next の `useTranslation`、TanStack Router と TanStack Query の Hook と component。
-- **依存してはいけないもの**：`@/features/**`、`@/routes/**`、`@/routeTree.gen`、`@base-ui/**`、テスト用部品（`msw`、`@frontend/api/mocks/**`、`@/testing/**`、`@testing-library/**`）、`@grafana/*`、global の `fetch` と `XMLHttpRequest`。
+- **依存してよいもの**：`@frontend/ui` の部品、`@/lib` の関数と型、react-i18next の `useTranslation`、TanStack Router の Hook と component、TanStack Query の `useQueryErrorResetBoundary` のような、取得と mutation でない Hook。
+- **依存してはいけないもの**：`@/features/**`、`@/routes/**`、`@/routeTree.gen`、TanStack Query の取得と mutation の Hook（`useQuery`、`useSuspenseQuery`、`useMutation` など）、`@base-ui/**`、テスト用部品（`msw`、`@frontend/api/mocks/**`、`@/testing/**`、`@testing-library/**`）、`@grafana/*`、global の `fetch` と `XMLHttpRequest`。
 
 テレメトリは `@/lib/telemetry` の関数を通して呼ぶ（`AppShell` の `resetTelemetrySession`）。
 ファイルの範囲ごとの禁止の一覧は[ファイルの範囲ごとの制限](../lint-config.md#ファイルの範囲ごとの制限)にある。
@@ -75,15 +75,16 @@ feature の中のコードを components へ移す条件は[共有コード](../
 最小の例は、読み込み中の表示の `RoutePending` である（`frontend/apps/web/src/components/route-pending.tsx`）。
 
 ```tsx
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
-export function RoutePending() {
+export const RoutePending = (): ReactElement => {
   const { t } = useTranslation();
 
   return (
     <output className="block px-6 py-16 text-muted-foreground sm:px-10">{t("loading")}</output>
   );
-}
+};
 ```
 
 典型的な例は、エラーの表示の `RouteError` である（`frontend/apps/web/src/components/route-error.tsx`）。
@@ -95,10 +96,11 @@ import { Button, buttonVariants } from "@frontend/ui/button";
 import { useQueryErrorResetBoundary } from "@tanstack/react-query";
 import { Link, useRouter } from "@tanstack/react-router";
 import type { ErrorComponentProps } from "@tanstack/react-router";
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 // error.message は内部情報を含みうるため表示せず、カタログの文言だけを出す。
-export function RouteError({ error }: ErrorComponentProps) {
+export const RouteError = ({ error }: ErrorComponentProps): ReactElement => {
   const { t } = useTranslation();
   const { reset } = useQueryErrorResetBoundary();
   const router = useRouter();
@@ -146,34 +148,34 @@ export function RouteError({ error }: ErrorComponentProps) {
       </Button>
     </section>
   );
-}
+};
 ```
 
 通知の `ProblemNotice` は、見出しと説明を別の要素に分ける（`frontend/apps/web/src/components/problem-notice.tsx`）。
 
 ```tsx
+import type { ReactElement } from "react";
+
 import type { Notice } from "@/lib/notice";
 
 /** 常に描画する live region。output の内容は phrasing content なので、見出しは strong で表す。見出しと説明を別の要素に分け、1 つの文字列に連結しない。 */
-export function ProblemNotice({ notice }: { notice: Notice | undefined }) {
-  return (
-    <output className="block space-y-1">
-      {notice === undefined ? undefined : (
-        <>
-          <strong className="block">{notice.heading}</strong>
-          {notice.description === undefined ? undefined : (
-            <span className="block text-muted-foreground">{notice.description}</span>
-          )}
-          {notice.details?.map((detail) => (
-            <span key={detail} className="block text-sm">
-              {detail}
-            </span>
-          ))}
-        </>
-      )}
-    </output>
-  );
-}
+export const ProblemNotice = ({ notice }: { notice: Notice | undefined }): ReactElement => (
+  <output className="flex flex-col gap-1">
+    {notice === undefined ? undefined : (
+      <>
+        <strong className="block">{notice.heading}</strong>
+        {notice.description === undefined ? undefined : (
+          <span className="block text-muted-foreground">{notice.description}</span>
+        )}
+        {notice.details?.map((detail) => (
+          <span key={detail} className="block text-sm">
+            {detail}
+          </span>
+        ))}
+      </>
+    )}
+  </output>
+);
 ```
 
 ## 対応するテスト
@@ -215,14 +217,14 @@ jsdom の component test で、role と label から要素を探し、利用者�
 - [ ] `apps/web/src/components/` の直下に置く。［自分で点検］
 - [ ] ファイル名を component 名の kebab-case にする。［Oxlint で検査：unicorn/filename-case］
 - [ ] 1 ファイルに component を 1 つだけ置き、component 以外を export しない。［Oxlint で検査：react/no-multi-comp、react/only-export-components］
-- [ ] component を関数宣言で書く。［Oxlint で検査：func-style、react/prefer-function-component］
-- [ ] feature、route、route tree、Base UI、テスト用部品、テレメトリ SDK を import しない。［Oxlint で検査：no-restricted-imports］
+- [ ] component をアロー関数で書く。［Oxlint で検査：func-style、function-style/arrow-only、react/prefer-function-component］
+- [ ] feature、route、route tree、TanStack Query の取得と mutation の Hook、Base UI、テスト用部品、テレメトリ SDK を import しない。［Oxlint で検査：no-restricted-imports］
 - [ ] `@frontend/api` は `api-error`、`csrf`、`unauthorized-redirect` だけを import し、`api-fetch`、`endpoints`、`models`、`zod` を import しない。［Oxlint で検査：no-restricted-imports］
 - [ ] `fetch` と `XMLHttpRequest` を使わない。［Oxlint で検査：no-restricted-globals、no-restricted-properties］
 - [ ] 文言を JSX に直接書かず、`t` で catalog から出す。［JSX の子は Oxlint で検査：react/jsx-no-literals。属性の文言は自分で点検］
 - [ ] `error.message` と `detail` を表示しない。［自分で点検］
 - [ ] backend の `title` は独立した要素に出し、catalog の文言と連結しない。［自分で点検］
-- [ ] 状態の変化を読み上げる領域を `<output>` にする。［Oxlint で検査：jsx-a11y/prefer-tag-over-role（`role="status"` を書いた場合だけ。領域の要否は自分で点検）］
+- [ ] 状態の変化を読み上げる領域を `<output>` にする。［自分で点検］
 - [ ] 通知の `<output>` を、通知がない間も描画する。［自分で点検］
 - [ ] button の見た目の link を `buttonVariants` で書く。［Oxlint で検査：ui-composition/no-button-in-link］
 - [ ] `@frontend/ui` の部品の見た目の class を `className` で上書きしない。［Oxlint で検査：shadcn/no-restyle］

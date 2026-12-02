@@ -75,7 +75,7 @@ production source は `@/testing/**`、`msw`、`@testing-library/**` を import 
 
 ```ts
 /** release を呼ぶまで解決しない promise を作る。待つ上限を持たず、MSW の handler や loader をテストが解放するまで止める。 */
-export function createGate() {
+export const createGate = (): { promise: Promise<void>; release: () => void } => {
   // oxlint-disable-next-line eslint/init-declarations -- Promise の executor が同期に代入する。
   let release!: () => void;
   // oxlint-disable-next-line promise/avoid-new -- Promise.withResolvers は tsconfig の lib（ES2023）にない。
@@ -83,7 +83,7 @@ export function createGate() {
     release = resolve;
   });
   return { promise, release };
-}
+};
 ```
 
 テストは、止める側の loader か handler で `promise` を返し、確かめたい状態を見てから `release` を呼ぶ（`router-defaults.test.tsx`）。
@@ -106,10 +106,10 @@ export function createGate() {
 
 ```tsx
 /** main.tsx と同じ provider と router の既定値で、path の route を loader から描画する。 */
-export async function renderRoute(
+export const renderRoute = async (
   path: string,
   options?: { locale?: "ja" | "en" },
-): Promise<{ router: AnyRouter; queryClient: QueryClient; user: UserEvent }> {
+): Promise<{ router: AnyRouter; queryClient: QueryClient; user: UserEvent }> => {
   await i18n.changeLanguage(options?.locale ?? "ja");
   // jsdom は scrollTo を実装していない（scrollRestoration が呼ぶ）。
   vi.spyOn(globalThis, "scrollTo").mockReturnValue();
@@ -132,19 +132,19 @@ export async function renderRoute(
     </I18nextProvider>,
   );
   return { router, queryClient, user };
-}
+};
 ```
 
 `createTestQueryClient` は、本番の設定を受け継いで query の再試行だけを外す（`apps/web/src/testing/query-client.ts`）。
 
 ```ts
 /** 本番と同じ設定の QueryClient から、query の再試行だけを外す。失敗の表示を待たずに確かめるため。 */
-export function createTestQueryClient(): QueryClient {
+export const createTestQueryClient = (): QueryClient => {
   const queryClient = createQueryClient();
   const defaults = queryClient.getDefaultOptions();
   queryClient.setDefaultOptions({ ...defaults, queries: { ...defaults.queries, retry: false } });
   return queryClient;
-}
+};
 ```
 
 ## 対応するテスト

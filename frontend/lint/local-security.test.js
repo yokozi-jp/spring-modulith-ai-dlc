@@ -8,14 +8,14 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { noJsxSrcDoc } from "./local-security.js";
 
-function checkAttribute(name) {
+const checkAttribute = (name) => {
   const report = vi.fn();
   const visitor = noJsxSrcDoc.create({ report });
 
   visitor.JSXAttribute({ name: { type: "JSXIdentifier", name } });
 
   return report;
-}
+};
 
 describe("local-security/no-jsx-srcdoc", () => {
   it("srcDoc 属性を禁止する", () => {
@@ -48,7 +48,5 @@ describe("HTML sink の制限", () => {
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }
-    // vp lint をプロセスとして起動しプロジェクトの設定と plugin を読み込むため、所要時間は CPU の空きに比例する。
-    // pre-push の並列実行では 15 秒を超えたので、ハング検出として十分な 60 秒にする。
-  }, 60_000);
+  });
 });

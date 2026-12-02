@@ -5,9 +5,8 @@
 const featurePattern = /^(?:.*\/)?src\/features\/(?<name>[^/]+)\//u;
 const importPattern = /^@\/features\/(?<name>[^/]+)/u;
 
-function featureName(pattern, path) {
-  return String(pattern.exec(String(path).replaceAll("\\", "/"))?.groups?.name ?? "");
-}
+const featureName = (pattern, path) =>
+  String(pattern.exec(String(path).replaceAll("\\", "/"))?.groups?.name ?? "");
 
 export const noCrossFeatureImport = {
   meta: {
@@ -22,12 +21,12 @@ export const noCrossFeatureImport = {
     if (source === "") {
       return {};
     }
-    function check(node) {
+    const check = (node) => {
       const target = featureName(importPattern, node.source?.value ?? "");
       if (target !== "" && target !== source) {
         context.report({ node: node.source, messageId: "forbidden", data: { source, target } });
       }
-    }
+    };
     return {
       ImportDeclaration: check,
       ExportNamedDeclaration: check,

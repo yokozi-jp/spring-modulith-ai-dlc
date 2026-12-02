@@ -15,12 +15,12 @@ export const { useAppForm, withFieldGroup } = createFormHook({
 });
 
 /** TanStack Form の errors（Standard Schema の issue）から最初の文言を取る。 */
-export function firstErrorMessage(errors: readonly unknown[]): string | undefined {
+export const firstErrorMessage = (errors: readonly unknown[]): string | undefined => {
   const [error] = errors;
   return typeof error === "object" && error !== null && "message" in error
     ? String(error.message)
     : undefined;
-}
+};
 
 export interface ProductOption {
   productId: string;
@@ -28,11 +28,11 @@ export interface ProductOption {
 }
 
 /** 販売中の商品と、選択中の販売終了の商品だけを選択肢にする。 */
-export function productOptions(
+export const productOptions = (
   t: TFunction,
   products: readonly ProductSummaryResponse[],
   selectedId: string,
-): ProductOption[] {
+): ProductOption[] => {
   const options: ProductOption[] = [];
   for (const { productId, productName: name, salesStatus } of products) {
     if (salesStatus === "ON_SALE") {
@@ -48,4 +48,4 @@ export function productOptions(
     }
   }
   return options;
-}
+};

@@ -15,33 +15,29 @@ const detailPath = `/orders/${orderId}`;
 const recordedAt = "2026-10-06T01:02:03.123456Z";
 
 /** 注文の決済記録。 */
-function payment(overrides: Partial<PaymentSummaryResponse> = {}): PaymentSummaryResponse {
-  return {
-    paymentId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-    orderId,
-    amount: 240,
-    status: "PAID",
-    recordedAt,
-    ...overrides,
-  };
-}
+const payment = (overrides: Partial<PaymentSummaryResponse> = {}): PaymentSummaryResponse => ({
+  paymentId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+  orderId,
+  amount: 240,
+  status: "PAID",
+  recordedAt,
+  ...overrides,
+});
 
 /** 決済の欄（見出し「決済」の region）。 */
-function paymentRegion() {
-  return screen.findByRole("region", { name: "決済" });
-}
+const paymentRegion = (): Promise<HTMLElement> => screen.findByRole("region", { name: "決済" });
 
 /** 決済の欄の状態の文言が text になるまで待つ。 */
-async function expectPaymentStatus(text: string) {
+const expectPaymentStatus = async (text: string): Promise<HTMLElement> => {
   const region = await paymentRegion();
   await waitFor(() => {
     expect(within(region).getByRole("status").textContent).toBe(text);
   });
   return region;
-}
+};
 
 /** 決済の参照の応答を items() にし、受けた要求の数を数える。 */
-function servePayments(items: () => PaymentSummaryResponse[]) {
+const servePayments = (items: () => PaymentSummaryResponse[]): { requests: number } => {
   const counter = { requests: 0 };
   server.use(
     getListPaymentsMockHandler(() => {
@@ -50,7 +46,7 @@ function servePayments(items: () => PaymentSummaryResponse[]) {
     }),
   );
   return counter;
-}
+};
 
 describe("注文の詳細の画面の決済の状態", () => {
   beforeEach(() => {

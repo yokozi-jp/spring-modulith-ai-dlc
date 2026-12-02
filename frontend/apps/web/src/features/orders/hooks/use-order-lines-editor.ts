@@ -19,26 +19,24 @@ import { noServerErrors, withoutField } from "@/features/orders/server-errors";
 import type { ServerFieldErrors } from "@/features/orders/server-errors";
 import type { Notice } from "@/lib/notice";
 
-function linesValues(order: OrderDetailsResponse): OrderLinesValues {
-  return {
-    lines: order.lines.map((line) => ({
-      rowKey: crypto.randomUUID(),
-      productId: line.productId,
-      quantity: String(line.quantity),
-    })),
-  };
-}
+const linesValues = (order: OrderDetailsResponse): OrderLinesValues => ({
+  lines: order.lines.map((line) => ({
+    rowKey: crypto.randomUUID(),
+    productId: line.productId,
+    quantity: String(line.quantity),
+  })),
+});
 
 /** 全 query の無効化が終わった後の cache の詳細。再取得が失敗していれば undefined を返す（lockNo を推測しない）。 */
-function reloadedOrder(
+const reloadedOrder = (
   queryClient: QueryClient,
   orderId: string,
-): OrderDetailsResponse | undefined {
+): OrderDetailsResponse | undefined => {
   const queryKey = getFindOrderByIdQueryKey(orderId);
   return queryClient.getQueryState(queryKey)?.status === "success"
     ? queryClient.getQueryData<{ data: OrderDetailsResponse }>(queryKey)?.data
     : undefined;
-}
+};
 
 interface Base {
   lockNo: number;
@@ -56,11 +54,12 @@ const submitMeta: { lockNo: number | undefined } = { lockNo: undefined };
  * 明細の変更の form と、409 のときの「捨てる」と「適用し直す」を持つ（docs/frontend/update-conflicts.md）。
  * form は mount のときの詳細と lockNo（base）を一度だけ持ち、query の data が変わっても作り直さない。
  */
-export function useOrderLinesEditor(
+export const useOrderLinesEditor = (
   orderId: string,
   order: OrderDetailsResponse,
   setNotice: (notice: Notice | undefined) => void,
-) {
+  // oxlint-disable-next-line typescript/explicit-function-return-type -- TanStack Form の form は 12 個の型引数を持ち、書き下せない。
+) => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const mutation = useChangeOrderLines();
@@ -75,11 +74,11 @@ export function useOrderLinesEditor(
   });
   const schema = changeOrderLinesFormSchema(t);
 
-  function send(
+  const send = (
     lines: OrderLineRequest[],
     lockNo: number,
     reset: (values: OrderLinesValues) => void,
-  ) {
+  ): void => {
     setNotice(undefined);
     setFeedback({ conflict: false, serverErrors: noServerErrors });
     mutation.mutate(
@@ -118,7 +117,7 @@ export function useOrderLinesEditor(
         },
       },
     );
-  }
+  };
 
   const form = useAppForm({
     defaultValues: base.values,
@@ -163,4 +162,4 @@ export function useOrderLinesEditor(
       void form.handleSubmit({ lockNo });
     },
   };
-}
+};
