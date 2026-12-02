@@ -75,6 +75,11 @@ ZAP の Firefox に `network.proxy.testing_localhost_is_secure_when_hijacked` �
 どちらの plan も、ZAP の `openapi` job でコミット済みの `openapi/openapi.yaml` を取り込み、全 operation を `test-admin` で送ってから spider を動かす。
 契約の `servers` は `/` なので、`targetUrl` で送り先を `http://localhost:4173` にする。
 取り込んだ URL が 0 件なら業務 API がスキャンの対象に入らないので、`openapi.urls.added` の統計の test で plan を失敗させる。
+この test が確かめるのは取り込みが動いたことだけで、一部の operation の取り込み漏れは止めない。
+passive の plan も、取り込んだ POST、PUT、DELETE を送る。DB は使い捨てで、決済代行は WireMock なので、書き込みが起きても外へ影響しない。
+ZAP はパスの変数に変数名（`/api/v1/orders/orderId` など）を入れ、更新系の要求に有効な `Idempotency-Key` を付けない。
+そのため、ID を取る operation と更新系の operation の多くは、入力の検証の 400 で止まり、業務の処理まで届かない。
+実在の ID と `Idempotency-Key` を渡すことは [#854](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/854) で扱う。
 
 `__Host-XSRF-TOKEN` Cookie の値を `X-XSRF-TOKEN` Header に写す httpsender script（`carry-host-cookies.js`）を作り、リポジトリで管理する。
 スキャンの前に、認証した状態の `GET /api/missing` と `POST /api/missing` がどちらも 404 になることを確かめる。
