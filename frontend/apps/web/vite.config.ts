@@ -21,11 +21,13 @@ const repositoryRoot = `${import.meta.dirname}/../../..`;
 // 本番のビルドが source map を出す先。配信物（dist）の外で、.gitignore の /build/ に入る。保存先は AWS の基盤ができてから決める（#185）。
 const sourcemapDirectory = path.resolve(repositoryRoot, "build/frontend-sourcemaps");
 
-// hidden で生成した source map を配信物から取り除き、sourcemapDirectory へ移す。
+// 本番のビルドだけ、source map を hidden で生成し、配信物から取り除いて sourcemapDirectory へ移す。
 // 配信物には .map も sourceMappingURL も残らない。例外の stack frame の /assets/<名前>.js:行:列 は、この map で元の位置へ戻す（ADR-068、build-and-delivery.md）。
-const moveSourcemapsOutOfBundle = (): Plugin => ({
-  name: "move-sourcemaps-out-of-bundle",
-  apply: "build",
+// test mode の build（E2E）と開発サーバーは source map を作らない。
+const hiddenSourcemapsOutsideBundle = (): Plugin => ({
+  name: "hidden-sourcemaps-outside-bundle",
+  apply: (_config, env) => env.command === "build" && env.mode === "production",
+  config: () => ({ build: { sourcemap: "hidden" } }),
   generateBundle(_options, bundle) {
     rmSync(sourcemapDirectory, { recursive: true, force: true });
     for (const [fileName, output] of Object.entries(bundle)) {
@@ -33,6 +35,7 @@ const moveSourcemapsOutOfBundle = (): Plugin => ({
         const destination = path.resolve(sourcemapDirectory, fileName);
         mkdirSync(path.dirname(destination), { recursive: true });
         writeFileSync(destination, output.source);
+        // oxlint の no-dynamic-delete が delete bundle[fileName] を禁じる。
         Reflect.deleteProperty(bundle, fileName);
       }
     }
@@ -142,11 +145,9 @@ export default defineConfig(({ mode }) => {
       tanstackRouter({ target: "react" }),
       react({ compiler: process.env.FRONTEND_REACT_COMPILER !== "false" }),
       tailwindcss(),
-      ...(mode === "production" ? [moveSourcemapsOutOfBundle()] : []),
+      hiddenSourcemapsOutsideBundle(),
     ],
     define: telemetryDefine(mode),
-    // 本番と検証環境の build は、source map を公開しない（build-and-delivery.md）。test mode の build は source map を作らない。
-    build: { sourcemap: mode === "production" ? "hidden" : false },
     // エイリアスの正本は tsconfig.json の paths とする。
     resolve: { tsconfigPaths: true },
     test: {

@@ -2,7 +2,7 @@
 // 使い方: node tooling/frontend-sourcemap-check/check.mjs <配信物のディレクトリ> <source map のディレクトリ> <throw する文字列>
 // 失敗: 配信物に .map がある、JavaScript か CSS に sourceMappingURL がある、JavaScript に対応する source map がない、
 // 文字列の位置（ブラウザが報告する 1 始まりの行と列）が、元のソースのその文字列がある行に戻らない。
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { SourceMap } from "node:module";
 import { join, relative } from "node:path";
 
@@ -16,14 +16,18 @@ const walk = (dir) =>
   readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) => join(entry.parentPath, entry.name));
+if (!existsSync(distDir)) {
+  console.error(`配信物のディレクトリがありません: ${distDir}。先に本番ビルドを実行する。`);
+  process.exit(2);
+}
 const files = walk(distDir);
-const scripts = files.filter((file) => file.endsWith(".js"));
+const scripts = files.filter((file) => /\.[cm]?js$/.test(file));
 const errors = [];
 
 for (const file of files.filter((f) => f.endsWith(".map"))) {
   errors.push(`配信物に source map があります: ${file}`);
 }
-for (const file of files.filter((f) => /\.(?:js|css)$/.test(f))) {
+for (const file of files.filter((f) => /\.(?:[cm]?js|css)$/.test(f))) {
   if (readFileSync(file, "utf8").includes("sourceMappingURL=")) {
     errors.push(`配信物に sourceMappingURL があります: ${file}`);
   }
@@ -51,6 +55,10 @@ for (const script of scripts) {
   const lineno = before.length;
   const colno = before.at(-1).length + 1;
   const entry = new SourceMap(payload).findEntry(lineno - 1, colno - 1);
+  if (entry.originalSource === undefined) {
+    errors.push(`${script}:${lineno}:${colno} に対応する位置が source map にありません`);
+    continue;
+  }
   const content = payload.sourcesContent?.[payload.sources.indexOf(entry.originalSource)];
   const originalLine = content?.split("\n")[entry.originalLine] ?? "";
   if (originalLine.includes(marker)) {

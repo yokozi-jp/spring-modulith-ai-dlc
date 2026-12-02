@@ -47,16 +47,14 @@ tags: [convention, frontend, build, delivery, cache, future-arch-guidelines]
 
 - 本番と検証環境は `vp build` の本番buildでminifyし、検証環境のbuild設定を本番と同じにする。
 - 本番と検証環境では、`build.sourcemap` を `true` にしない。
-- 本番のbuild（`vp build`の既定のmode）は、`build.sourcemap: "hidden"` でsource mapを生成する。
-  `apps/web/vite.config.ts`のplugin `move-sourcemaps-out-of-bundle`が、`generateBundle`で`.map`を配信物（`apps/web/dist`）から外し、リポジトリ直下の`build/frontend-sourcemaps/`へ書く。
+- 本番のbuild（`vp build`の既定のmode）は`build.sourcemap: "hidden"`でsource mapを生成し、配信物（`apps/web/dist`）の外のリポジトリ直下`build/frontend-sourcemaps/`へ出す。
   配信物には`.map`も、JavaScriptの`//# sourceMappingURL=`もない。
   `--mode test`のbuild（E2E）と開発サーバーはsource mapを作らない。
 - 例外のstack frameの`/assets/<名前>.js`と行と列は、`build/frontend-sourcemaps/assets/<名前>.js.map`で元のソースの位置へ戻す。
-  mapの`sources`は`apps/web/dist/assets`からの相対pathのままで、内容は`sourcesContent`に入っている。
-- `task fe-sourcemap-check`（`task fe-test-build`が呼ぶ）が、配信物に`.map`と`sourceMappingURL`がないこと、各JavaScriptにmapがあること、`main.tsx`のthrowの文字列の位置（ブラウザと同じ1始まりの行と列）がmapで元のソースのその行へ戻ることを確かめる。
+  mapの`sources`は`apps/web/dist/assets`からの相対pathのままで、ソースの内容は`sourcesContent`に入っている。
+- `task fe-sourcemap-check`（`task fe-test-build`が呼ぶ）が、これらを実際のbuildで確かめる。
   mapを配信物へ戻すか、`build.sourcemap`を`true`にすると失敗する。
 - source mapをrelease単位で保存する非公開の場所は、本番の基盤ができてから決める（[#185](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/185)）。
-- error reportingのサービスへsource mapを送る場合は、`build/frontend-sourcemaps/`のmapを送る。
 - 開発用のデプロイ環境では、debugのためにsource mapを生成してよい。
 - 閉域の社内システムで本番にsource mapを公開する場合は、セキュリティポリシーに照らしてADRで判断する。
 
