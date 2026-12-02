@@ -155,7 +155,7 @@ backend/src/main/java/com/example/demo/
 `batch` は [#667](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/667) で検査に足すまで作れない。
 各パッケージに置ける型の名前は、次の一覧で閉じる。
 一覧で縛るのは、トップレベルの型のうち public の型と Spring の Bean であり、package-private で Bean でない補助のクラスの名前は縛らない。
-検査は ArchUnit の `classesResideInKnownPackages`、`packagesHoldOnlyTheirRoles`、`modulePackagesAreFreeOfCycles` が行う（[ADR-144](../adr/ADR-144-split-packages-by-role-and-add-platform-module.md)）。
+検査は ArchUnit の `classesResideInKnownPackages`、`packagesHoldOnlyTheirRoles`、`modulePackagesAreFreeOfCycles` が行う（[ADR-145](../adr/ADR-145-split-packages-by-role-and-add-platform-module.md)）。
 
 - **`presentation.web`**：`*Controller`
 - **`presentation.web.request`**：`*Request`
@@ -278,7 +278,7 @@ CommandHandler は `application` にあるため、他モジュールから呼�
 ## 全体設定
 
 `com.example.demo` 直下には、アプリケーションの起動クラス `DemoApplication` だけを置く。
-機能横断の設定は `platform` モジュールに置く（[ADR-144](../adr/ADR-144-split-packages-by-role-and-add-platform-module.md)）。
+機能横断の設定は `platform` モジュールに置く（[ADR-145](../adr/ADR-145-split-packages-by-role-and-add-platform-module.md)）。
 
 - **`platform.security`**：Spring Security の filter chain、OIDC のクライアント、ログインとセッションの設定
 - **`platform.web`**：API の版、ロケール、OpenAPI、冪等キーの Web MVC の設定

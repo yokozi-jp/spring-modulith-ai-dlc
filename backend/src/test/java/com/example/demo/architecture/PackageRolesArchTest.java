@@ -41,8 +41,8 @@ import org.springframework.stereotype.Component;
 class PackageRolesArchTest {
 
   /** パッケージを役割で分け、platform モジュールを足すと決めた ADR のパス。 */
-  /* package */ static final String ADR_144 =
-      "docs/adr/ADR-144-split-packages-by-role-and-add-platform-module.md";
+  /* package */ static final String ADR_145 =
+      "docs/adr/ADR-145-split-packages-by-role-and-add-platform-module.md";
 
   /** プロダクションコードの基底パッケージ。 */
   private static final String BASE_PACKAGE = DemoApplication.class.getPackageName();
@@ -202,7 +202,7 @@ class PackageRolesArchTest {
                 + "PackageRolesArchTest の表に行を足す"
                 + "（業務のバッチの batch は Issue #667 が足すため、それまで置けない）。"
                 + "規約：docs/backend/architecture.md、"
-                + ADR_144);
+                + ADR_145);
   }
 
   /** {@link #packageRoles} の行ごとに、そのパッケージの型をその行の名前に限る規則を組み立てる。 */
@@ -234,7 +234,7 @@ class PackageRolesArchTest {
                 + "直し方：型の名前を失敗の文が示すパッケージの役割の名前にするか、役割に合うパッケージへ移す。"
                 + "ほかのパッケージから使わない補助の型は、package-private にして Bean にしない。"
                 + "規約：docs/backend/architecture.md、"
-                + ADR_144);
+                + ADR_145);
   }
 
   /**
@@ -253,7 +253,7 @@ class PackageRolesArchTest {
                 + "直し方：両方のパッケージが使う型を、依存される側のパッケージへ移す"
                 + "（Controller とセキュリティの規則が共に使う API のパスは presentation.security に置く）。"
                 + "規約：docs/backend/architecture.md、"
-                + ADR_144);
+                + ADR_145);
   }
 
   /** 単純名が {@code suffixes} のどれかで終わる型の述語を作る。 */

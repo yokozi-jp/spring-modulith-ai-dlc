@@ -9,7 +9,7 @@ import org.springframework.modulith.Modulithic;
 
 /** Spring Boot アプリケーションのエントリポイント。 */
 @SpringBootApplication
-// 共通処理の shared（ADR-048）と横断の設定の platform（ADR-144）を、モジュール単位の統合テストでも常に起動する。
+// 共通処理の shared（ADR-048）と横断の設定の platform（ADR-145）を、モジュール単位の統合テストでも常に起動する。
 @Modulithic(sharedModules = {"shared", "platform"})
 public class DemoApplication {
 

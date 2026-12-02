@@ -46,7 +46,7 @@ ADR は Proposed のままであるため、新しい ADR を起こさず、こ�
 この ADR は Proposed のままであるため、同じ版で Decision を書き直す。
 `type` と `title` のキーの形は [ADR-127](ADR-127-derive-problem-types-from-failure-reasons.md) が決める。
 
-[ADR-144](ADR-144-split-packages-by-role-and-add-platform-module.md) は `error` モジュールを `platform.error` へ移した。そこで、パッケージと ArchUnit の規則の名前を書き直した。
+[ADR-145](ADR-145-split-packages-by-role-and-add-platform-module.md) は `error` モジュールを `platform.error` へ移した。そこで、パッケージと ArchUnit の規則の名前を書き直した。
 
 ## Decision
 

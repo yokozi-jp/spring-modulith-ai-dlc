@@ -37,7 +37,7 @@ Proposed
 [ADR-115](ADR-115-build-business-batches-with-spring-batch.md) は、機能モジュールに業務のバッチの層 `batch` を足し、`shared` に `shared.batch` を置いた。
 そこで、Context の層の数を書き直し、`shared` を使う層の決定に `shared.batch` を書き足した。
 
-[ADR-144](ADR-144-split-packages-by-role-and-add-platform-module.md) は、Request と Response を `presentation.web` のサブパッケージへ分け、`error` モジュールを `platform.error` へ移した。
+[ADR-145](ADR-145-split-packages-by-role-and-add-platform-module.md) は、Request と Response を `presentation.web` のサブパッケージへ分け、`error` モジュールを `platform.error` へ移した。
 そこで、Request、Response、API のエラー契約の置き場所の決定を書き直した。
 
 ## Decision
@@ -97,7 +97,7 @@ Proposed
 ### Presentation と Infrastructure
 
 - Controller は集約ごとに `<Aggregate>Controller` として `presentation.web` に置く。
-- リクエストボディを受けるユースケースごとに `<UseCase>Request` を、参照の結果ごとに `<QueryResult>Response` を、それぞれ `presentation.web.request` と `presentation.web.response` の record として置く（[ADR-144](ADR-144-split-packages-by-role-and-add-platform-module.md)）。
+- リクエストボディを受けるユースケースごとに `<UseCase>Request` を、参照の結果ごとに `<QueryResult>Response` を、それぞれ `presentation.web.request` と `presentation.web.response` の record として置く（[ADR-145](ADR-145-split-packages-by-role-and-add-platform-module.md)）。
 - 作成の成功は 201 と、作成したリソースの URI を示す `Location` で返す。`POST` の対象 URI はコレクションなので、`Location` がないと作成したリソースを示せない（[RFC 9110 15.3.2](https://www.rfc-editor.org/rfc/rfc9110#section-15.3.2)）。Spring では `ResponseEntity.created(URI)` と `ServletUriComponentsBuilder` で組み立てる（[Javadoc: ResponseEntity](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/http/ResponseEntity.html)、[Spring, URI Links](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-uri-building.html)）。
 - Request から Command への変換は Request のインスタンスメソッド `toCommand(...)`（パス変数の値は引数で受け取る）に、ルートの record から Response への変換は Response の static メソッド `from(...)` に置き、`presentation.web` に Mapper クラスを作らない。
 - Presentation は Domain に依存せず、Application の Command、Result、CommandHandler と、ルートの Queries と record だけを使う。
@@ -131,7 +131,7 @@ Proposed
 
 ### 既存コードと規約の書き方
 
-- API のエラー契約は `platform` モジュールの `platform.error` に置き、Controller の置き場所の規則の例外は `platform.error` だけにする（[ADR-144](ADR-144-split-packages-by-role-and-add-platform-module.md)）。
+- API のエラー契約は `platform` モジュールの `platform.error` に置き、Controller の置き場所の規則の例外は `platform.error` だけにする（[ADR-145](ADR-145-split-packages-by-role-and-add-platform-module.md)）。
 - 規約文書には条件付きの規則を書かない。空のパッケージを最初のクラスより先に作らないことだけを、固定の規則として残す。
 - 上の規則は、`PackageByFeatureOnionArchitectureTest` と `ClassRoleArchTest` の ArchUnit 規則で検査する。各規則は、`archfixture` パッケージの規約どおりのフィクスチャで誤検出がないこと、違反フィクスチャを検出することを `ArchitectureRuleFixtureTest` で確かめる。
 

@@ -78,7 +78,7 @@ jOOQの生成物の`com.example.demo.jooq`はOPENのモジュールであり、`
 - `servicesResideInApplicationOrDomainService`：`@Service`を付けた型は`application`か`domain.service`に置く。
 - `controllersResideInPresentationWeb`：`@Controller`と`@RestController`を付けた型は`presentation.web`か`platform.error`に置き、名前を`Controller`で終える。
   `presentation.web`のサブパッケージ（`request`と`response`）には置かない。
-  `platform.error`に置くのは、`/error`へ転送された失敗を返す`ApiErrorController`である（[ADR-144](../adr/ADR-144-split-packages-by-role-and-add-platform-module.md)）。
+  `platform.error`に置くのは、`/error`へ転送された失敗を返す`ApiErrorController`である（[ADR-145](../adr/ADR-145-split-packages-by-role-and-add-platform-module.md)）。
 - `repositoriesResideInPersistenceAdapters`：`@Repository`を付けた型は`infrastructure.persistence`に置く。
 - `presentationDoesNotDependOnDomain`：`presentation`はDomainに依存しない。
 - `domainInterfacesAreImplementedInInfrastructure`：Domainの外で`domain.model`のインタフェースを実装するクラスは`infrastructure`に置く。
@@ -87,7 +87,7 @@ jOOQの生成物の`com.example.demo.jooq`はOPENのモジュールであり、`
 - `transactionalIsNotDeclaredAtClassLevel`：クラスに`@Transactional`と、それをメタアノテーションに持つアノテーションを付けない。
 - `transactionalMethodsArePublicApplicationMethods`：`@Transactional`と、それをメタアノテーションに持つ`@ApplicationModuleListener`を付けたメソッドは、`application`のpublicメソッドに限る。
 
-ベースパッケージ直下の起動クラスと、機能横断の設定を置く`platform`モジュールは、オニオン規則の所属検査から除外する（[ADR-144](../adr/ADR-144-split-packages-by-role-and-add-platform-module.md)）。
+ベースパッケージ直下の起動クラスと、機能横断の設定を置く`platform`モジュールは、オニオン規則の所属検査から除外する（[ADR-145](../adr/ADR-145-split-packages-by-role-and-add-platform-module.md)）。
 `platform`が機能モジュールに依存しないことは、ArchUnitの規則を足さず、`platform`の`@ApplicationModule(allowedDependencies = "shared :: *")`と`ApplicationModuleArchitectureTest`が検査する。
 
 業務のバッチの`<module>.batch`と`shared.batch`（[ADR-115](../adr/ADR-115-build-business-batches-with-spring-batch.md)）の規則は、まだない。
@@ -104,7 +104,7 @@ jOOQの生成物の`com.example.demo.jooq`はOPENのモジュールであり、`
 
 ## パッケージの一覧と型の名前
 
-`PackageRolesArchTest`は、型を置けるパッケージ、パッケージごとに置ける型の名前、モジュールの中のパッケージの間の循環を検査する（[ADR-144](../adr/ADR-144-split-packages-by-role-and-add-platform-module.md)）。
+`PackageRolesArchTest`は、型を置けるパッケージ、パッケージごとに置ける型の名前、モジュールの中のパッケージの間の循環を検査する（[ADR-145](../adr/ADR-145-split-packages-by-role-and-add-platform-module.md)）。
 置けるパッケージと名前は、[バックエンドアーキテクチャのパッケージ構成](architecture.md#パッケージ構成)に示す。
 規則のコードは、置けるパッケージごとに1行を持つ表を1つだけ持ち、行はArchUnitのパッケージのパターンと名前の述語の組である。
 パターンの`*`はモジュールの名前の1つのパッケージに一致する。

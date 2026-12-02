@@ -40,7 +40,7 @@ Pull Request のレビューで Decision を書き直した。
 
 [ADR-111](ADR-111-store-sessions-in-postgresql-until-user-growth-needs-redis.md) で Redis を外したため、Proposed の間に起動するものから Redis を除いた。
 
-[ADR-144](ADR-144-split-packages-by-role-and-add-platform-module.md) で `OpenApiContractTest` を `platform.web` へ移したため、契約の再生成のコマンドのクラス名を書き直した。
+[ADR-145](ADR-145-split-packages-by-role-and-add-platform-module.md) で `OpenApiContractTest` を `platform.web` へ移したため、契約の再生成のコマンドのクラス名を書き直した。
 
 ## Decision
 

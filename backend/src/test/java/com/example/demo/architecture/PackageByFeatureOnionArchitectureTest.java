@@ -1,6 +1,6 @@
 package com.example.demo.architecture;
 
-import static com.example.demo.architecture.PackageRolesArchTest.ADR_144;
+import static com.example.demo.architecture.PackageRolesArchTest.ADR_145;
 import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.ANNOTATIONS;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.INTERFACES;
@@ -270,7 +270,7 @@ class PackageByFeatureOnionArchitectureTest {
                   + "規約：docs/backend/class-roles/controller.md、"
                   + ADR_050
                   + "、"
-                  + ADR_144);
+                  + ADR_145);
 
   /** Spring の Repository を Persistence Adapter に置く。 */
   @ArchTest
@@ -426,7 +426,7 @@ class PackageByFeatureOnionArchitectureTest {
                 + "規約：docs/backend/architecture.md、"
                 + ADR_002
                 + "、"
-                + ADR_144);
+                + ADR_145);
   }
 
   /**
@@ -547,7 +547,7 @@ class PackageByFeatureOnionArchitectureTest {
                 + "例外の変換と Problem Details の組み立ては platform.error の ApiExceptionHandler と "
                 + "ApiProblemDetails に置く。"
                 + "規約：docs/backend/class-roles/business-exception.md、docs/web-api/status-codes.md、"
-                + ADR_144);
+                + ADR_145);
   }
 
   /**

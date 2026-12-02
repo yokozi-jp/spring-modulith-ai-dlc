@@ -71,7 +71,7 @@ Application は Presentation と Infrastructure の実装へ依存させない�
 
 HTTP からの入力と出力を扱う外側の領域を **Presentation** とする。
 
-Presentation には次のパッケージと型を置く（[ADR-144](../adr/ADR-144-split-packages-by-role-and-add-platform-module.md)）。
+Presentation には次のパッケージと型を置く（[ADR-145](../adr/ADR-145-split-packages-by-role-and-add-platform-module.md)）。
 
 - **[`<Aggregate>Controller`](class-roles/controller.md)**：`presentation.web` に置く、集約ごとの Spring MVC の Controller。Request を Command に変換して CommandHandler を呼び、参照は `<Feature>Queries` を呼ぶ。
 - **[`<UseCase>Request`](class-roles/request.md)**：`presentation.web.request` に置く、リクエストボディを受けるユースケースの入力の record。`toCommand()` で Command に変換する。

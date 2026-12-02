@@ -1,7 +1,7 @@
 package com.example.demo.architecture;
 
 import static com.example.demo.architecture.PackageByFeatureOnionArchitectureTest.EXTERNAL_SYSTEM_INTERFACE;
-import static com.example.demo.architecture.PackageRolesArchTest.ADR_144;
+import static com.example.demo.architecture.PackageRolesArchTest.ADR_145;
 import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
@@ -748,7 +748,7 @@ class ClassRoleArchTest {
                     "docs/backend/class-roles/request.md",
                     "docs/backend/class-roles/response.md",
                     ADR_050,
-                    ADR_144));
+                    ADR_145));
   }
 
   /** 名前が {@code suffix} で終わる型を、{@code pattern}（基底パッケージより後ろ）の record に限る規則を組み立てる。 */

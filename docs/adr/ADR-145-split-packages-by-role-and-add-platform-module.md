@@ -1,11 +1,11 @@
 ---
 type: ADR
-title: 'ADR-144: パッケージを役割で分け、機能横断の設定を platform モジュールに集める'
+title: 'ADR-145: パッケージを役割で分け、機能横断の設定を platform モジュールに集める'
 description: ベースパッケージ直下の設定と error モジュールを platform モジュールへ移し、presentation を Controller、Request、Response、セキュリティの部品に分け、パッケージごとに置ける役割を ArchUnit で閉じる決定。
 tags: [adr, backend, architecture, archunit, spring-modulith]
 ---
 
-# ADR-144: パッケージを役割で分け、機能横断の設定を platform モジュールに集める
+# ADR-145: パッケージを役割で分け、機能横断の設定を platform モジュールに集める
 
 ## Status
 

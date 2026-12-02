@@ -37,7 +37,7 @@ ADR-058 の `/problems/<kebab-case>` のままでは、モジュールをまた�
 その後、#540 で [ADR-126](ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md) の `Idempotency-Key` の type を `CommonProblem` に足したので、`CommonProblem` の記述を中身の一覧から置く規則に変えた。
 同じ #540 で、例外の理由から type を選ぶ `switch` を、競合の種類のほかに `Idempotency-Key` の誤りの理由にも使った。
 
-[ADR-144](ADR-144-split-packages-by-role-and-add-platform-module.md) は `error` モジュールを `platform.error` へ移した。そこで、パッケージと ArchUnit の規則の名前を書き直した。
+[ADR-145](ADR-145-split-packages-by-role-and-add-platform-module.md) は `error` モジュールを `platform.error` へ移した。そこで、パッケージと ArchUnit の規則の名前を書き直した。
 
 ## Decision
 
