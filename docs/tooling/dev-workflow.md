@@ -123,8 +123,8 @@ slot 1: web http://localhost:21173、backend http://localhost:21080、Keycloak h
 一度に起動できるのは1つのworktreeで、別のworktreeで起動する前に、起動中のほうを`task compose-down`などで止める。
 
 - **`.env`が無い。** `.env`はgitignoreされていて、worktreeには存在しない。開発環境を動かすworktreeでは、`cp .env.example .env`で作ってパスワードを変更する。`.env.test`は、テスト系のTaskが`.env.test.example`から自動で作るので、手で作らない。
-- **Composeのprojectとボリュームが共有される。** `docker/compose.yml`の`name:`は`spring-modulith-local`で固定なので、PostgreSQL、Redis、Keycloak、Grafanaのボリュームがworktreeをまたいで同じになる。2つ目のworktreeで`task compose-up`すると、エラーなしに、そのworktreeのファイルでコンテナが作り直される。
-- **ホスト側のポートが固定である。** Keycloakの8080とWireMockの8090は固定で、PostgreSQL、Redis、Grafana、Collectorのポートは`.env`の値（`DB_PORT`など）で決まる。別のprojectで同じポートを使うと、`port is already allocated`で起動に失敗する。
+- **Composeのprojectとボリュームが共有される。** `docker/compose.yml`の`name:`は`spring-modulith-local`で固定なので、PostgreSQL、Keycloak、Grafanaのボリュームがworktreeをまたいで同じになる。2つ目のworktreeで`task compose-up`すると、エラーなしに、そのworktreeのファイルでコンテナが作り直される。
+- **ホスト側のポートが固定である。** Keycloakの8080とWireMockの8090は固定で、PostgreSQL、Grafana、Collectorのポートは`.env`の値（`DB_PORT`など）で決まる。別のprojectで同じポートを使うと、`port is already allocated`で起動に失敗する。
 - **Viteの開発サーバーは5173に固定である。** `strictPort: true`なので、別のworktreeが5173を使っていると起動に失敗する（[ADR-033](../adr/ADR-033-pin-vite-dev-origin-and-source-proxy-port.md)）。Keycloakのrealmのredirect URIも、5173、18080、4173とcompose-testのslot用のポートに固定している。ほかのポートで動かすと、ログインのコールバックが拒否される。
 - **initdbとrealmは、ボリュームを作った最初の起動でしか効かない。** `docker/initdb`と`docker/keycloak/realm.json`が変わったら、`task compose-reset CONFIRM_RESET=yes`でボリュームを消して作り直す（ほかのサービスのデータも消える）。realmにredirect URIを足しても、既存のボリュームでは「Import skipped」になり、Keycloakに届かない。
 - **マイグレーションの版が違うと、DBが壊れる。** ボリュームを共有したまま、版の違うworktreeで`task be-migrate`すると、古い版のmigrateが警告なしに成功し、アプリのロールが`permission denied for schema product`になることがある（新しい版のchangeset 012がGRANTを外したため）。古いinitdbで作ったボリュームに新しい版のmigrateをかけると、`role "product_module" does not exist`で失敗する。

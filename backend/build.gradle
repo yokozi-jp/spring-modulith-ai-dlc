@@ -268,6 +268,8 @@ tasks.named('test') {
     }
     // テストのコンテナは compose のイメージとコマンド、初期化のスクリプトを読むため、変えたらテストをやり直す。
     inputs.file(layout.projectDirectory.file('../docker/compose-test.yml')).withPropertyName('testCompose')
+    // ComposeImagesTest は開発用の compose のイメージも読むため、変えたらテストをやり直す。
+    inputs.file(layout.projectDirectory.file('../docker/compose.yml')).withPropertyName('devCompose')
     inputs.dir(layout.projectDirectory.dir('../docker/initdb')).withPropertyName('testInitdb')
     // 決済代行の結合テストは docker/wiremock のスタブを読むため、スタブを変えたらテストをやり直す。
     inputs.dir(layout.projectDirectory.dir('../docker/wiremock')).withPropertyName('wiremockStubs')

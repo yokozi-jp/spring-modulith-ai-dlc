@@ -51,6 +51,11 @@ expect "別の識別子の一部は一致させない" 0 "OK   removed-names"
 printf 'OldWriter ^docs/adr/ADR-001-\n' >"$tmp/names.txt"
 expect "区切りがタブでない行は失敗にする" 1 "names.txt の行が"
 
+printf 'old-task\t-\n' >"$tmp/names.txt"
+printf '# 規約\ntask old-task を使う。\n' >"$tmp/repo/docs/backend/rule.md"
+git -C "$tmp/repo" add -A
+expect "ハイフンを含む Task の名前も、残っていれば失敗にする" 1 "削除した識別子 old-task が残っている"
+
 if [ "$failures" -gt 0 ]; then
   echo "$failures failure(s)"
   exit 1

@@ -73,7 +73,7 @@ circuit breaker が open の間に回数を消費する限界は、ADR-079 の C
   値は `.env.example` を見る。
 - **テスト**：`.env.test.example` から作る `.env.test`。
   値は `.env.test.example` を見る。
-- **コンテナ**：`docker/compose.yml` が `.env` の値を渡す。
+- **ローカルの起動**：`bootRun` が `.env` を読む。
   5 つとも必須である。
 - **本番**：このリポジトリに ECS のタスク定義はなく、値は未設定である。
   想定する値は ADR-079 にある。

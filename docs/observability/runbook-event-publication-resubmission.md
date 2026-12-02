@@ -329,11 +329,13 @@ SELECT id, listener_id, event_type, serialized_event, publication_date,
 定期のジョブと違い、時間の予算（次の節）は適用しない。
 運用者が完了を待つ入口であり、件数は `max-per-run` が抑える。
 
-ローカルでは Compose の `backend` サービスで起動する。
+ローカルでは、依存を `task compose-up` で起動し、ホストの `bootRun` で起動する。
+`bootRun` は `.env` を読む。
+`bootRun` は起動に失敗しても Gradle の終了コードが 0 になるため、結果は `Event publications resubmitted once` のログで確かめる。
 
 ```bash
-docker compose --env-file .env -f docker/compose.yml --profile backend run --rm \
-  -e EVENT_PUBLICATION_RESUBMIT_ONCE_TARGET=policy:payment backend
+cd backend
+EVENT_PUBLICATION_RESUBMIT_ONCE_TARGET=policy:payment ./gradlew bootRun
 ```
 
 本番と STG では、同じタスク定義を ECS の RunTask で 1 回だけ動かすか、Kubernetes の Job にし、環境変数を足す。

@@ -1268,29 +1268,20 @@ tasks:
     cmds:
       - '{{.DOCKER}} compose --env-file "{{.COMPOSE_ENV_FILE}}" -f "{{.COMPOSE_FILE}}" up -d --wait'
 
-  compose-up-backend:
-    desc: backendを含む全サービスをビルドして起動
-    env:
-      # Collector が CSP の報告に付ける service.version（ADR-068）。正本は version.txt。
-      FRONTEND_SERVICE_VERSION:
-        sh: cat version.txt
-    cmds:
-      - '{{.DOCKER}} compose --env-file "{{.COMPOSE_ENV_FILE}}" -f "{{.COMPOSE_FILE}}" --profile backend up -d --build --wait'
-
   compose-down:
     desc: Composeサービスをnamed volumeを保持して停止
     cmds:
-      - '{{.DOCKER}} compose --env-file "{{.COMPOSE_ENV_FILE}}" -f "{{.COMPOSE_FILE}}" --profile backend down'
+      - '{{.DOCKER}} compose --env-file "{{.COMPOSE_ENV_FILE}}" -f "{{.COMPOSE_FILE}}" down --remove-orphans'
 
   compose-ps:
     desc: Composeサービスの状態を表示
     cmds:
-      - '{{.DOCKER}} compose --env-file "{{.COMPOSE_ENV_FILE}}" -f "{{.COMPOSE_FILE}}" --profile backend ps'
+      - '{{.DOCKER}} compose --env-file "{{.COMPOSE_ENV_FILE}}" -f "{{.COMPOSE_FILE}}" ps'
 
   compose-logs:
     desc: Composeサービスのログを追跡
     cmds:
-      - '{{.DOCKER}} compose --env-file "{{.COMPOSE_ENV_FILE}}" -f "{{.COMPOSE_FILE}}" --profile backend logs --follow'
+      - '{{.DOCKER}} compose --env-file "{{.COMPOSE_ENV_FILE}}" -f "{{.COMPOSE_FILE}}" logs --follow'
 
   keycloak-logs:
     desc: Keycloakのログを追跡
@@ -1698,7 +1689,7 @@ tasks:
           echo "全サービスのデータを削除して初期化します。実行するには CONFIRM_RESET=yes を指定してください（例: task compose-reset CONFIRM_RESET=yes）。" >&2
           exit 1
         fi
-      - '{{.DOCKER}} compose --env-file "{{.COMPOSE_ENV_FILE}}" -f "{{.COMPOSE_FILE}}" --profile backend down --volumes --remove-orphans'
+      - '{{.DOCKER}} compose --env-file "{{.COMPOSE_ENV_FILE}}" -f "{{.COMPOSE_FILE}}" down --volumes --remove-orphans'
 
   # Security
   # betterleaks v1.10.0 以降は .betterleaks.toml を自動で読み込まないため、-c で渡す。

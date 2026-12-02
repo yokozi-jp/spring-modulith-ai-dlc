@@ -44,7 +44,7 @@ kiro-web-netns task e2e
 
 対象の Task は次のとおり。
 
-- `task compose-up`、`task compose-up-backend`、`task dev`
+- `task compose-up`、`task dev`
 - `task e2e`
 - `task scan-dast`、`task scan-dast-active`
 
