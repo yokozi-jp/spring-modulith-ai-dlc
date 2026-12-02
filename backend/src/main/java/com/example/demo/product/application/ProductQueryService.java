@@ -53,7 +53,7 @@ class ProductQueryService implements ProductQueries {
         product.productCode(),
         product.productName(),
         product.unitPrice(),
-        product.salesStatus().name(),
-        product.salesStatus().isOnSale());
+        product.salesState().kind().name(),
+        product.isOnSale());
   }
 }

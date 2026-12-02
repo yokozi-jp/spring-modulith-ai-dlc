@@ -2,7 +2,7 @@ package com.example.demo.product.application;
 
 import com.example.demo.product.domain.model.Product;
 import com.example.demo.product.domain.model.ProductRepository;
-import com.example.demo.product.domain.model.SalesStatus;
+import com.example.demo.product.domain.model.SalesState;
 import com.example.demo.shared.idempotency.Idempotency;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,7 +36,7 @@ public class RegisterProductCommandHandler {
             command.productCode(),
             command.productName(),
             command.unitPrice(),
-            SalesStatus.valueOf(command.salesStatus()));
+            SalesState.of(SalesState.Kind.valueOf(command.salesStatus())));
     productRepository.add(product);
     return new RegisterProductResult(product.id().value().toString());
   }
