@@ -76,5 +76,5 @@ kill -- -"$(cat /tmp/be.pid)"      # セッションのリーダー（task be-ru
 ```
 
 Launch の最初に控えたサービスが動いていなかったときだけ、`task compose-down` を実行する。
-`compose-down` は `--profile backend` も止めるので、別の worktree が使っているスタックでは実行しない。
+`compose-down` は開発用のスタック全体を止めるので、別の worktree が使っているスタックでは実行しない。
 `build/verify-grafana/` は消さない。
