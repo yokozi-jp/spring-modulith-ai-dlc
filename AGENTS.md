@@ -16,6 +16,7 @@
 - 削除した識別子が docs やスキルに残る：`tooling/removed-names/check.sh`（消した名前は `names.txt` に足す）
 - ADR の番号の重複、索引の欠落：`task okf-check` の `adr-lint`
 - スキルを変えたのに `skills-lock.json` の hash が古い：`task skills-check`
+- 集約を保存する Repository を足したのに、`formal-verify-aggregate-write` の「関わるか」の一覧へ足さない：`AggregateWriteSkillTest`
 
 ## テスト
 
