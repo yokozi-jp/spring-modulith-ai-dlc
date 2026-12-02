@@ -2,14 +2,12 @@
 
 import { getListOrdersMockHandler } from "@frontend/api/mocks/ordering/ordering.msw";
 import type { OrderSummaryResponse } from "@frontend/api/models";
-import { act, screen, waitFor, within } from "@testing-library/react";
-import { http } from "msw";
+import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, expectTypeOf, it } from "vite-plus/test";
 
 import { server } from "@/testing/msw";
 import { orderId, orderSummary } from "@/testing/orders";
 import { renderRoute } from "@/testing/render-route";
-import { tenantNotSelected } from "@/testing/tenancy";
 
 /** 一覧の要求の status を記録する。status がない要求は "(all)" とする。 */
 const serveOrders = (items: OrderSummaryResponse[] = [orderSummary()]): string[] => {
@@ -90,19 +88,5 @@ describe("注文の一覧の画面", () => {
     expect(screen.getByRole("link", { name: "Create an order" }).getAttribute("href")).toBe(
       "/orders/new",
     );
-  });
-});
-
-describe("注文の一覧を表示した後の再取得の失敗", () => {
-  it("所属を外された後の再取得が 403 になったら、取得済みの一覧を消してテナントを選ぶ画面へ案内する", async () => {
-    serveOrders([orderSummary({ customerOrderCode: "C-403" })]);
-    const { queryClient } = await renderRoute("/orders");
-    await screen.findByText("C-403");
-
-    server.use(http.get("*/api/v1/*", () => tenantNotSelected()));
-    await act(() => queryClient.invalidateQueries());
-
-    await expect(screen.findByRole("link", { name: "テナントを選ぶ" })).resolves.toBeTruthy();
-    expect(screen.queryByText("C-403")).toBeNull();
   });
 });

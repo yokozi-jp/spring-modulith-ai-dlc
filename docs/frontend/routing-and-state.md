@@ -1,7 +1,7 @@
 ---
 type: Convention
 title: フロントエンドのルーティングと状態管理
-description: TanStack Router の route file の責務と形、認証が要る画面の layout、loader による server state の preload、状態表示の分担、mutation の後の cache の無効化、状態の置き場所、custom Hook を作る条件と置き場所と名前、Effect の禁止と代わりの書き方を定める。route、loader、mutation、state、Hook、Effect を追加または変更するときに読む。
+description: TanStack Router の route file の責務と形、認証が要る画面の layout、loader による server state の preload、生成 Hook による data の読み書き、状態表示の分担、mutation の後の cache の無効化と書き換えの範囲、状態の置き場所、custom Hook を作る条件と置き場所と名前と戻り値、Effect の禁止と代わりの書き方を定める。route、loader、mutation、state、Hook、Effect を追加または変更するときに読む。
 tags: [convention, frontend, routing, state, react]
 ---
 
@@ -22,11 +22,18 @@ route fileはpath、path parameter、search parameter、loader、error境界、�
 
 初期描画に必要なserver stateはloaderからTanStack Queryへpreloadし、componentのmount後に同じ取得を開始してwaterfallを作らない。
 
-Orvalが生成したquery optionsだけで要件を表せる場合は、それをloaderとcomponentの両方から利用する。
+Orvalが生成したquery optionsだけで要件を表せる場合は、loaderで生成の `get<Operation>SuspenseQueryOptions()` を使い、componentで同じ引数の生成の `use<Operation>Suspense()` を呼ぶ。
 
-別のtagの生成query optionsは、他のfeatureから直接使ってよく、変換は使う側の `select` で書く。
+別のtagの生成Hookは、他のfeatureから直接使ってよく、変換は使う側で生成Hookの `query` のoptionsの `select` に書く。
 
-複数queryの合成、業務上の既定値、追加のselect処理が必要な場合だけ、feature内の `queries.ts` または用途を表すcustom Hookへ閉じ込める。
+複数queryの合成、業務上の既定値、追加のselect処理が必要な場合だけ、用途を表すcustom Hookで生成Hookを組み合わせ、引数を組む関数はfeatureのmoduleに置く（`listOrdersParams`）。
+
+dataは生成Hookだけで読み書きする（[ADR-144](../adr/ADR-144-read-frontend-data-through-generated-hooks-and-tighten-lint.md)）。
+TanStack Queryの `useQuery`、`useSuspenseQuery`、`useMutation` などの取得とmutationのHookと、`@frontend/api/api-fetch` は、`src/api`、`src/testing`、テストファイルの外でimportしない。
+生成Hookと生成のquery optionsに `queryFn` を渡さない。
+足りないAPIはOpenAPIに足して `task api-gen` で生成する。
+importはOxlintの `no-restricted-imports` が、`queryFn` は `generated-api/no-query-fn-override` が検査する（[ファイルの範囲ごとの制限](lint-config.md#ファイルの範囲ごとの制限)）。
+`useQueryClient` は、cacheを読むときだけ使う（[mutationの後のcache](#mutationの後のcache)）。
 
 routeの近くへテストを置く場合は、TanStack Routerのroute候補に含めないよう、現在の規約どおりファイル名を `-` で始める。
 
@@ -77,7 +84,8 @@ layout routeにcomponentを持たせるなら、そのcomponentで `<Outlet />` 
 
 ## 状態表示の分担
 
-初期描画のdataは、loaderで生成された `get<Operation>SuspenseQueryOptions()` を `preloadQuery`（`src/api/preload-query.ts`）でcacheに入れ、componentは同じoptionsを `src/api/use-suspense-query.ts` の `useSuspenseQuery` で読む。
+初期描画のdataは、loaderで生成された `get<Operation>SuspenseQueryOptions()` を `preloadQuery`（`src/api/preload-query.ts`）でcacheに入れ、componentは同じ引数で生成された `use<Operation>Suspense()` を呼んで読む。
+`use<Operation>Suspense()` は中で同じ `get<Operation>SuspenseQueryOptions()` を作るので、query keyがloaderと一致し、loaderが入れたcacheを読む。
 `preloadQuery` は、TanStack Queryが `ensureQueryData` の後継とする `queryClient.query()` を呼び、cacheにdataがあれば取得しない。
 ただし、mutationの後に無効化されたqueryは取得し直すので、更新の後に遷移した画面は古い値を描画せずにpendingを表示する。
 `ensureQueryData` は非推奨（Oxlintの `typescript/no-deprecated` が検出する）であり、suspense用のoptionsは `queryFn` を省略可能とする型のため `exactOptionalPropertyTypes` の下で `query` へそのまま渡せないので、loaderから直接呼ばない。
@@ -102,11 +110,6 @@ errorの表示はcatalogの文言を使い、`error.message` を画面に出さ�
 `isTenantNotSelected` でない403は、`RouteError` が権限がないことを伝える画面とトップへのリンクを出し、再試行は出さない。
 再試行しても結果が変わらず、4xxは自動の再試行もしないためである。
 必要な役割は文言に書かない。役割の構成が変わっても文言を直さずに済むようにするためである。
-
-TanStackの `useSuspenseQuery` はcacheにdataがあると再取得の失敗を投げないため、`src/api/use-suspense-query.ts` の `useSuspenseQuery` が再取得の403の `ApiProblemError` を描画中に投げて `RouteError` に渡す。
-403以外の失敗は、取得済みのdataを残す。
-画面ごとに `error` を読んで403を投げ直さない。
-TanStackのsuspenseのHookと生成の `use<Operation>Suspense` のimportは、Lintが禁じる（[ファイルの範囲ごとの制限](lint-config.md#ファイルの範囲ごとの制限)）。
 
 再試行は、`useQueryErrorResetBoundary` の `reset()` でqueryのerrorを戻してから `router.invalidate()` を呼ぶ。
 
@@ -144,11 +147,12 @@ route固有の `pendingComponent` や `errorComponent` は、`react/no-multi-com
 mutationの後のcacheは次のとおりに扱う。
 
 - mutationのたびに、`createQueryClient()`（`src/api/query-client.ts`）の `MutationCache` の `onSettled` が全queryを無効化する。成功でも失敗でも無効化し、描画中のqueryの再取得（再試行を含む）が終わるまで、mutationは `isPending` のままになる。
+- cacheを書き換える `queryClient` のmethod（`setQueryData`、`invalidateQueries` など）は `src/api` の中だけで呼ぶ。featureとrouteは `useQueryClient` でcacheを読むだけにし、再取得はglobalの `onSettled` に任せる。`src/api` の外の呼び出しはOxlintの `no-restricted-properties` が報告し、対象のmethodは[ファイルの範囲ごとの制限](lint-config.md#ファイルの範囲ごとの制限)にある。
 - 無効化の範囲を絞るときは、mutationに `mutationKey` か `meta` を付けてglobalの `onSettled` で分けるか、Orvalの `mutationInvalidates` を使う。
-- 個別に無効化するときは、生成された `get<Operation>QueryKey()` を使い、配列のkeyを手書きしない。OrvalのkeyはURLの文字列を先頭に持つので、手書きのkeyは一致しない。
+- query keyは生成された `get<Operation>QueryKey()` を使い、配列のkeyを手書きしない。OrvalのkeyはURLの文字列を先頭に持つので、手書きのkeyは一致しない。`src/api` の外で `queryKey` に配列を書くと、Oxlintの `generated-api/no-handwritten-query-key` が報告する。
 - `router.invalidate()` は呼ばない。例外は、mutationの結果が `beforeLoad` やloaderの戻り値（`useLoaderData` で読む値）を変える場合である。
-- 画面遷移と通知は `mutate` に渡すcallbackに置き、`useMutation` のoptionsやglobalのcallbackに置かない。`mutate` のcallbackは再取得が終わった後に呼ばれるので、最新のcacheを読める。
-- 応答を `setQueryData` でcacheに書くときは、cacheの形（`{ data, status, headers }`）と型をqueryの型に合わせる。
+- 画面遷移と通知は `mutate` に渡すcallbackに置き、生成Hookの `mutation` のoptionsやglobalのcallbackに置かない。`mutate` のcallbackは再取得が終わった後に呼ばれるので、最新のcacheを読める。生成Hookの `mutation` のoptionsに書いた `onSuccess`、`onError`、`onSettled` は、Oxlintの `generated-api/no-mutation-callbacks-in-options` が報告する。
+- `src/api` で応答を `setQueryData` でcacheに書くときは、cacheの形（`{ data, status, headers }`）と型をqueryの型に合わせる。
 - mutationの結果が非同期のListenerで後から決まるとき（確定の後の決済記録）は、無効化の再取得だけでは結果を拾えない。
   queryの `refetchInterval` を関数にし、結果がない間だけ読み直し、期間か回数の上限を名前付きの定数で置き、失敗したら止める。
   上限を過ぎたら読み直しのボタンを出し、状態の文言はlive regionに入れる（例は `payment-status.tsx`）。
@@ -176,6 +180,9 @@ stateful logicの再利用、外部systemとの同期、画面のmutation、form
 呼び出し元が一つの画面だけでもよく、再利用の有無は判断しない。
 
 一回の `useState` を隠すだけのHook、生成Hookをそのまま返すだけのwrapper Hook、`useMount` のようにReact lifecycleを言い換えるHookは作らない。
+
+featureのHookは、状態と操作をobject literalで返す（`return { order, handleConfirm }`）。
+`features/*/hooks/**` のexportしたHookが、生成Hookの結果、`useState` の組、配列を返すと、Oxlintの `react-rules/hook-returns-object` が報告する。
 
 日付変換、金額計算、responseの整形など、React stateを使わない処理は通常のTypeScript関数にする。
 

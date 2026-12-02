@@ -1,7 +1,7 @@
 ---
 type: Convention
 title: ファイルの役割：API層
-description: frontend/packages/api/src（apiFetch、CSRF の token、Orval の生成物、テストの準備）と frontend/apps/web/src/api（createQueryClient、preloadQuery、useSuspenseQuery）に置く API 層の定義、置き場所と命名、必須の記述、生成物の使い方、依存、例、テスト、アンチパターン、作成時のチェックリストを定める。API の呼び出し方、transport、QueryClient の設定を変えるとき、生成した client を画面から使うときに読む。
+description: frontend/packages/api/src（apiFetch、CSRF の token、Orval の生成物、テストの準備）と frontend/apps/web/src/api（createQueryClient、preloadQuery）に置く API 層の定義、置き場所と命名、必須の記述、生成物の使い方、依存、例、テスト、アンチパターン、作成時のチェックリストを定める。API の呼び出し方、transport、QueryClient の設定を変えるとき、生成した client を画面から使うときに読む。
 tags: [convention, frontend, file-role]
 ---
 
@@ -9,7 +9,7 @@ tags: [convention, frontend, file-role]
 
 API 層は、画面とバックエンドの HTTP API のあいだに置くファイルであり、`@frontend/api`（`frontend/packages/api/src`）とアプリの `src/api/` に分かれる。
 `@frontend/api` は、Orval の生成物と、生成物が呼ぶ `apiFetch` と、CSRF の token の読み取りを持ち、`fetch` を使えるのはこの package だけである。
-アプリの `src/api/` は、`QueryClient` を作る `createQueryClient` と、loader が使う `preloadQuery` と、component が読む `useSuspenseQuery` を持つ。
+アプリの `src/api/` は、`QueryClient` を作る `createQueryClient` と、loader が使う `preloadQuery` を持つ。
 生成物は手で書き換えず、生成元を変えて再生成する。
 
 ## 定義
@@ -26,9 +26,8 @@ API 層は、画面とバックエンドの HTTP API のあいだに置くファ
 - **`packages/api/src/testing/`**：この package のテストが共有する MSW の server と setup。
 - **`apps/web/src/api/query-client.ts`**：本番とテストが同じ設定で使う `QueryClient` を作る `createQueryClient`。
 - **`apps/web/src/api/preload-query.ts`**：loader で生成 query options の data を cache に入れる `preloadQuery`。
-- **`apps/web/src/api/use-suspense-query.ts`**：TanStack の `useSuspenseQuery` を包み、再取得の 403 を描画中に投げる `useSuspenseQuery`。
 
-`createQueryClient`、`preloadQuery`、`useSuspenseQuery` は、共有するかを ADR-092 が決めていないのでアプリに残す（[`@frontend/api`の公開](../api-client-orval.md#frontendapiの公開)）。
+`createQueryClient` と `preloadQuery` は、共有するかを ADR-092 が決めていないのでアプリに残す（[`@frontend/api`の公開](../api-client-orval.md#frontendapiの公開)）。
 Orval と custom mutator を採る理由は [ADR-024](../../adr/ADR-024-adopt-orval-for-frontend-api-client.md) に、生成物をコミットする理由は [ADR-052](../../adr/ADR-052-commit-openapi-contract-and-check-generated-client.md) に示す。
 
 API 層は業務の処理を持たない。
@@ -57,7 +56,7 @@ API 層は業務の処理を持たない。
 - `main.tsx` は `createQueryClient()` で `QueryClient` を作り、テストの `createTestQueryClient()`（`src/testing/query-client.ts`）も同じ関数から作る。
 - `createQueryClient()` は、`createUnauthorizedRedirect()` が返す `onSuccess` と `onError` を `QueryCache` と `MutationCache` に、`defaultOptions.queries.retry` に `retryUnlessClientError` を、`defaultOptions.mutations.retry` に `retryIdempotentMutation` を渡し、`MutationCache` の `onSettled` で全 query を無効化する（[mutationの後のcache](../routing-and-state.md#mutationの後のcache)）。
 - `preloadQuery` は `queryClient.query()` を呼び、無効化された query だけを取得し直す（[状態表示の分担](../routing-and-state.md#状態表示の分担)）。
-- TanStack の suspense の Hook を import するのは `use-suspense-query.ts` だけにする。`useSuspenseQuery` は、cache に data があっても再取得の 403 の `ApiProblemError` を投げて `RouteError` に渡す（[状態表示の分担](../routing-and-state.md#状態表示の分担)）。
+- アプリで cache を書き換える `queryClient` の method（`setQueryData`、`invalidateQueries` など）を呼べるのは、`src/api/` だけである（[mutationの後のcache](../routing-and-state.md#mutationの後のcache)）。
 
 ## 生成物の扱い
 
@@ -94,10 +93,11 @@ export const Route = createFileRoute("/_authenticated/_tenant/orders/new")({
 });
 ```
 
-component は同じ生成 query options を `@/api/use-suspense-query` の `useSuspenseQuery` で読む（`frontend/apps/web/src/features/tenancy/pages/tenant-members-page.tsx`）。
+component は、同じ引数で生成の `use<Operation>Suspense()` を呼んで読む（`frontend/apps/web/src/features/tenancy/pages/tenant-members-page.tsx`）。
+生成 Hook は中で同じ `get<Operation>SuspenseQueryOptions()` を作るので、loader と同じ query key になる。
 
 ```tsx
-  const { data } = useSuspenseQuery(getListTenantMembersSuspenseQueryOptions());
+  const { data, error } = useListTenantMembersSuspense();
 ```
 
 典型的な例は `createQueryClient` である（`frontend/apps/web/src/api/query-client.ts`）。
@@ -186,9 +186,9 @@ export const createQueryClient = (): QueryClient => {
 - [ ] custom mutator は、組み込みの Fetch で表せない transport の要件があるときだけ足す。［自分で点検］
 - [ ] 非 2xx を `ApiProblemError` で投げ、`detail` を `message` に入れない。［自分で点検］
 - [ ] problem type を文字列のまま比べ、比べる値がコミット済みの契約にあることをテストで確かめる。［自分で点検］
-- [ ] loader は `preloadQuery` と生成した `get<Operation>SuspenseQueryOptions()` を使い、component は同じ options を `@/api/use-suspense-query` の `useSuspenseQuery` で読む。［TanStack の suspense の Hook と生成の `use<Operation>Suspense` の import は Oxlint で検査：no-restricted-imports。ほかは自分で点検］
+- [ ] loader は `preloadQuery` と生成した `get<Operation>SuspenseQueryOptions()` を使い、component は同じ引数で生成の `use<Operation>Suspense()` を呼ぶ。［自分で点検］
 - [ ] `ensureQueryData` を呼ばない。［Oxlint で検査：typescript/no-deprecated］
-- [ ] 個別の無効化は `get<Operation>QueryKey()` を使い、key を手書きしない。［自分で点検］
+- [ ] 個別の無効化を含む cache の書き換えは `src/api/` に置き、key に `get<Operation>QueryKey()` を使う。［`src/api/` の外の書き換えは Oxlint で検査：no-restricted-properties。`src/api/` の中の key は自分で点検］
 - [ ] 生成した MSW の handler とテスト用部品を production source から import しない。［Oxlint で検査：no-restricted-imports］
 - [ ] アプリの `src/api/` から feature、route、route tree を import しない。［Oxlint で検査：no-restricted-imports］
 - [ ] `@frontend/api` の `package.json` に `@frontend/ui` とアプリを書かない。［Vitest で検査：lint/workspace-layout.test.js］

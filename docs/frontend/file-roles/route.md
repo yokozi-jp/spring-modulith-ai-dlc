@@ -40,7 +40,7 @@ URL の path を増やさずに、配下の route に `beforeLoad` と layout �
 
 - `export const Route = createFileRoute("<route id>")({ ... })` を一つだけ書く。
 - 初期描画の data は、loader で生成の `get<Operation>SuspenseQueryOptions()` を `preloadQuery`（`src/api/preload-query.ts`）に渡して cache に入れる。
-  画面は同じ options を `@/api/use-suspense-query` の `useSuspenseQuery` で読む（[状態表示の分担](../routing-and-state.md#状態表示の分担)）。
+  画面は同じ引数で生成の `use<Operation>Suspense()` を呼んで読む（[状態表示の分担](../routing-and-state.md#状態表示の分担)）。
 - 一つの画面が複数の query を使うときは、loader で `Promise.all` に並べて同時に取得する。
 - loader と `beforeLoad` は、`__root.tsx` の `createRootRouteWithContext<{ queryClient: QueryClient }>()` が渡す `context.queryClient` を使う。
 - search parameter は `validateSearch` で検証し、loader が使う値だけを `loaderDeps` で取り出す（`orders/index.tsx`）。
@@ -53,13 +53,13 @@ URL の path を増やさずに、配下の route に `beforeLoad` と layout �
 
 ## 依存してよいもの、してはいけないもの
 
-- **依存してよいもの**：`@tanstack/react-router`、`@frontend/api/endpoints/<tag>/<tag>` の生成 query options、`@frontend/api/zod/<tag>/<tag>.zod` の生成 schema、`@frontend/api/api-error` の `ApiProblemError` と `isTenantNotSelected`、`@/api/preload-query`、`@/components/` の共有の component、`@/features/<feature>/` の画面と [feature の module](feature-module.md)（`isOrderStatus`、`listOrdersParams`）。
-- **依存してはいけないもの**：Base UI（`@base-ui/**`）、テスト用の部品（`msw`、`@/testing/**`、`@testing-library/**`）、テレメトリの SDK（`@grafana/*`）、global の `fetch` と `XMLHttpRequest`。
+- **依存してよいもの**：`@tanstack/react-router`、`@frontend/api/endpoints/<tag>/<tag>` の生成 query options と、route file の component が読む生成 Hook（`useFindCurrentTenantSuspense`）、`@frontend/api/zod/<tag>/<tag>.zod` の生成 schema、`@frontend/api/api-error` の `ApiProblemError` と `isTenantNotSelected`、`@/api/preload-query`、`@/components/` の共有の component、`@/features/<feature>/` の画面と [feature の module](feature-module.md)（`isOrderStatus`、`listOrdersParams`）。
+- **依存してはいけないもの**：TanStack Query の取得と mutation の Hook（`useQuery`、`useSuspenseQuery`、`useMutation` など）、`@frontend/api/api-fetch`、Base UI（`@base-ui/**`）、テスト用の部品（`msw`、`@/testing/**`、`@testing-library/**`）、テレメトリの SDK（`@grafana/*`）、global の `fetch` と `XMLHttpRequest`。
 
 ## 最小の例と典型的な例
 
 最小の例は、注文の作成の画面を接続する `routes/_authenticated/_tenant/orders/new.tsx` である。
-loader が商品の一覧を cache に入れ、`OrderNewPage` が同じ options で読む。
+loader が商品の一覧を cache に入れ、`OrderNewPage` が同じ引数の `useListProductsSuspense()` で読む。
 
 ```tsx
 import { getListProductsSuspenseQueryOptions } from "@frontend/api/endpoints/product/product";
@@ -165,7 +165,7 @@ describe("ログアウト後の画面", () => {
 - 業務機能の画面の表示と操作を route file に書く。
 - component の mount の後に取得を始める。
   loader の取得と直列になり、waterfall ができる。
-- loader と画面で異なる query options を使う。
+- loader の query options と画面の生成 Hook に異なる引数を渡す。
   query key が一致せず、同じ data を二度取得する。
 - loader から `ensureQueryData` を直接呼ぶ。
 - 存在しない resource の 404 を捕まえず、再試行できるエラーとして表示する。
@@ -182,13 +182,13 @@ describe("ログアウト後の画面", () => {
 - [ ] ログインが要る画面は `_authenticated/` の下に、テナントを選んだ後の業務の画面は `_tenant/` の下に置く。［自分で点検］
 - [ ] 業務機能の画面は feature の画面を `component` に渡し、route file に表示と操作を書かない。［自分で点検］
 - [ ] component を一つのファイルに一つだけ書く。［Oxlint で検査：react/no-multi-comp］
-- [ ] 初期描画の data は、loader で生成の `get<Operation>SuspenseQueryOptions()` を `preloadQuery` に渡し、画面と同じ options にする。［自分で点検］
+- [ ] 初期描画の data は、loader で生成の `get<Operation>SuspenseQueryOptions()` を `preloadQuery` に渡し、画面が呼ぶ生成の `use<Operation>Suspense()` と同じ引数にする。［自分で点検］
 - [ ] loader から `ensureQueryData` を呼ばない。［Oxlint で検査：typescript/no-deprecated］
 - [ ] 複数の query は `Promise.all` で並べて取得する。［自分で点検］
 - [ ] 存在しない resource は、loader で `notFound()` を投げる。［自分で点検］
 - [ ] `redirect()` と `notFound()` を投げる行の抑制に、同じ行の `--` の後に、TanStack Router が throw で受け取る理由を書く。［理由の有無は Oxlint で検査：disable-reason/require-disable-reason。内容は自分で点検］
 - [ ] layout の component は `<Outlet />` を描画する。［自分で点検］
 - [ ] 文言を JSX に直接書かず、catalog の key を `t` で引く。［JSX の子は Oxlint で検査：react/jsx-no-literals。属性の文言は自分で点検］
-- [ ] Base UI、テスト用の部品、テレメトリの SDK を import しない。［Oxlint で検査：no-restricted-imports］
+- [ ] TanStack Query の取得と mutation の Hook、`apiFetch`、Base UI、テスト用の部品、テレメトリの SDK を import しない。［Oxlint で検査：no-restricted-imports］
 - [ ] `fetch` と `XMLHttpRequest` を直接使わない。［Oxlint で検査：no-restricted-globals、no-restricted-properties］
 - [ ] 業務機能の route は、画面のテストが `renderRoute` で確かめる。業務機能に属さない route は、`-` で始まるテストを route の近くに置く。［自分で点検］

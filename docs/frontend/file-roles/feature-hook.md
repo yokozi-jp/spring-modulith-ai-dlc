@@ -40,25 +40,26 @@ React の state を使わない処理は Hook にせず、[feature の module](f
 ## 必須の記述
 
 - `export const use<用途> = (...) => { ... }` のアロー関数にし、ファイルに一つだけ export する。
-- mutation は `@frontend/api/endpoints/<tag>/<tag>` の生成の `use<Operation>()` で送る。
+- data は `@frontend/api/endpoints/<tag>/<tag>` の生成の `use<Operation>Suspense()` で読み、mutation は生成の `use<Operation>()` で送る（[ルーティング](../routing-and-state.md#ルーティング)）。
 - `Idempotency-Key` を求める mutation は、利用者が操作するたびに `idempotencyKeyHeaders()` を呼び、`mutate` の変数の `headers` に入れる（[ADR-126](../../adr/ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md)）。
   同じ値を送るのは、同じ変数で呼ばれる自動の再試行だけにする。
   自動の再試行は `createQueryClient()` の mutation の既定が行い、Hook は再試行を書かない（[状態表示の分担](../routing-and-state.md#状態表示の分担)）。
-- 画面遷移と通知は、`mutate` に渡す callback（`onSuccess`、`onError`）に置き、`useMutation` の options に置かない（[mutationの後のcache](../routing-and-state.md#mutationの後のcache)）。
+- 画面遷移と通知は、`mutate` に渡す callback（`onSuccess`、`onError`）に置き、生成 Hook の `mutation` の options に置かない（[mutationの後のcache](../routing-and-state.md#mutationの後のcache)）。
 - 失敗の通知は、`@/lib/notice` の `failureNotice` か、feature の module の関数（`formFailure`）で作る。
   見出しは backend の `title` を使い、説明は操作ごとの catalog の文言にする（[更新の競合（409）の画面の扱い](../update-conflicts.md)）。
 - 既存の版を変える操作の `lockNo` と 409 の扱いは、[更新の競合（409）の画面の扱い](../update-conflicts.md)に従う。
 - 送信中の 2 回目は送らない。
 - 複数の Hook が一つの通知を共有するときは、通知の state を呼び出し側に置き、`setNotice` を引数で受ける（`use-order-status-actions.ts`、`use-member-actions.ts`）。
+- cache は `useQueryClient` で読むだけにし、書き換え（`setQueryData`、`invalidateQueries` など）は `src/api` に任せる（[mutationの後のcache](../routing-and-state.md#mutationの後のcache)）。
 - cache を読むときは、生成の `get<Operation>QueryKey()` を使い、key を手書きしない。
 - 文言は `useTranslation` の `t` で catalog から引く。
-- 戻り値は object にし、event handler に渡す関数を `handle<操作>` と名付ける（`handleConfirm`、`handleDiscard`）。
+- 戻り値は object literal にし、event handler に渡す関数を `handle<操作>` と名付ける（`handleConfirm`、`handleDiscard`）。生成 Hook の結果と配列をそのまま返さない。
 - Hook の中だけで使う純粋な関数は、export せずに同じファイルに置く（`createdOrderId`、`linesValues`）。
 
 ## 依存してよいもの、してはいけないもの
 
-- **依存してよいもの**：`@frontend/api/endpoints/<tag>/<tag>` の生成 Hook、query options、query key、`@frontend/api/models` の型、`@frontend/api/idempotency-key` の `idempotencyKeyHeaders`、`@/api/use-suspense-query` の `useSuspenseQuery`、`@tanstack/react-query` の `useQueryClient`、`@tanstack/react-router` の `useNavigate`、`react` の `useState`、`react-i18next`、`@/lib/notice`、同じ feature の module と Hook。
-- **依存してはいけないもの**：`@/routes/**` と `@/routeTree.gen`、他の feature、同じ feature の画面と component、`@/components/` の共有の component、Base UI（`@base-ui/**`）、テスト用の部品、テレメトリの SDK、global の `fetch` と `XMLHttpRequest`、Effect（`useEffect`、`useLayoutEffect`、`useInsertionEffect`、`useEffectEvent`）。
+- **依存してよいもの**：`@frontend/api/endpoints/<tag>/<tag>` の生成 Hook と query key、`@frontend/api/models` の型、`@frontend/api/idempotency-key` の `idempotencyKeyHeaders`、`@tanstack/react-query` の `useQueryClient`（cache を読むときだけ）、`@tanstack/react-router` の `useNavigate`、`react` の `useState`、`react-i18next`、`@/lib/notice`、同じ feature の module と Hook。
+- **依存してはいけないもの**：`@/routes/**` と `@/routeTree.gen`、他の feature、同じ feature の画面と component、TanStack Query の取得と mutation の Hook（`useQuery`、`useSuspenseQuery`、`useMutation` など）、`@frontend/api/api-fetch`、`@/components/` の共有の component、Base UI（`@base-ui/**`）、テスト用の部品、テレメトリの SDK、global の `fetch` と `XMLHttpRequest`、Effect（`useEffect`、`useLayoutEffect`、`useInsertionEffect`、`useEffectEvent`）。
 
 ## 最小の例と典型的な例
 
@@ -134,12 +135,11 @@ export const useMemberActions = (
 画面の data を読み、明細の変更と、確定と取消の Hook に一つの通知を共有させ、送信中は送信中の通知を返す。
 
 ```ts
-import { getFindOrderByIdSuspenseQueryOptions } from "@frontend/api/endpoints/ordering/ordering";
-import { getListProductsSuspenseQueryOptions } from "@frontend/api/endpoints/product/product";
+import { useFindOrderByIdSuspense } from "@frontend/api/endpoints/ordering/ordering";
+import { useListProductsSuspense } from "@frontend/api/endpoints/product/product";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useSuspenseQuery } from "@/api/use-suspense-query";
 import type { Notice } from "@/lib/notice";
 
 import { useOrderLinesEditor } from "./use-order-lines-editor";
@@ -149,8 +149,8 @@ import { useOrderStatusActions } from "./use-order-status-actions";
 // oxlint-disable-next-line typescript/explicit-function-return-type -- TanStack Form の form は 12 個の型引数を持ち、書き下せない。
 export const useOrderDetail = (orderId: string) => {
   const { t } = useTranslation();
-  const { data: order } = useSuspenseQuery(getFindOrderByIdSuspenseQueryOptions(orderId));
-  const { data: products } = useSuspenseQuery(getListProductsSuspenseQueryOptions());
+  const { data: order } = useFindOrderByIdSuspense(orderId);
+  const { data: products } = useListProductsSuspense();
   const [notice, setNotice] = useState<Notice>();
   const editor = useOrderLinesEditor(orderId, order.data, setNotice);
   const actions = useOrderStatusActions(orderId, order.data.lockNo, setNotice);
@@ -217,13 +217,15 @@ Hook は、Hook を使う画面の component test で確かめ、Hook ごとの�
 - [ ] アロー関数で書く。［Oxlint で検査：func-style、function-style/arrow-only］
 - [ ] `useState` の戻り値を値と setter の組に分割代入する。［Oxlint で検査：react/hook-use-state］
 - [ ] Effect を使わない。［Oxlint で検査：react-rules/no-effect］
-- [ ] mutation を生成 Hook で送り、画面遷移と通知を `mutate` の callback に置く。［自分で点検］
+- [ ] data を生成の `use<Operation>Suspense()` で読み、mutation を生成の `use<Operation>()` で送る。［TanStack Query の取得と mutation の Hook の import は Oxlint で検査：no-restricted-imports］
+- [ ] 画面遷移と通知を `mutate` の callback に置く。［Oxlint で検査：generated-api/no-mutation-callbacks-in-options］
 - [ ] 操作のたびに `idempotencyKeyHeaders()` で新しい `Idempotency-Key` を採る。［型検査で検査：生成した変数の型の必須の `headers`（値の採り方は自分で点検）］
 - [ ] 失敗の通知は `failureNotice` か feature の module の関数で作り、見出しを backend の `title` にする。［自分で点検］
 - [ ] 表示中の `lockNo` を送り、409 を自動で再送しない。［自分で点検］
 - [ ] 送信中の 2 回目を送らない。［自分で点検］
-- [ ] cache の key に生成の `get<Operation>QueryKey()` を使う。［自分で点検］
-- [ ] 戻り値を object にし、event handler に渡す関数を `handle<操作>` と名付ける。［自分で点検］
+- [ ] cache を書き換えず、`useQueryClient` で読むだけにする。［Oxlint で検査：no-restricted-properties］
+- [ ] cache の key に生成の `get<Operation>QueryKey()` を使う。［`queryKey` に書いた配列は Oxlint で検査：generated-api/no-handwritten-query-key。`getQueryData` に渡す key は自分で点検］
+- [ ] 戻り値を object literal にし、event handler に渡す関数を `handle<操作>` と名付ける。［Oxlint で検査：react-rules/hook-returns-object（`handle<操作>` の名前は自分で点検）］
 - [ ] `useMemo` と `useCallback` を先回りして足さない。［自分で点検］
 - [ ] route、同じ feature の画面と component、`@/components/`、Base UI、テスト用の部品、テレメトリの SDK を import しない。［Oxlint で検査：no-restricted-imports］
 - [ ] 他の feature を import しない。［Oxlint で検査：feature-boundaries/no-cross-feature-import］

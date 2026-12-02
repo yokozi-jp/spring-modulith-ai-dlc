@@ -22,6 +22,23 @@ const japaneseTitle = String.raw`[\p{Script=Hiragana}\p{Script=Katakana}\p{Scrip
 const mockMessage = "Use MSW, vi.spyOn or vi.stubGlobal instead of module mocks.";
 const waitMessage =
   "Use findBy or waitFor from Testing Library, expect.poll, or createGate from src/testing/gate.ts.";
+const snapshotMessage =
+  "Assert the value the user sees with toStrictEqual, toHaveTextContent or toHaveAccessibleName instead of a snapshot.";
+// 規則は expect の chain 全体と一致させるため、soft、not、resolves、rejects の付いた形も並べる。expect.soft(x) の chain は soft. で始まる。
+const snapshotModifiers = ["", "not.", "resolves.", "rejects.", "resolves.not.", "rejects.not."];
+const snapshotMatchers = Object.fromEntries(
+  ["", "soft."].flatMap((soft) =>
+    snapshotModifiers.flatMap((modifier) =>
+      [
+        "toMatchSnapshot",
+        "toMatchInlineSnapshot",
+        "toThrowErrorMatchingSnapshot",
+        "toThrowErrorMatchingInlineSnapshot",
+        "toMatchFileSnapshot",
+      ].map((matcher) => [`${soft}${modifier}${matcher}`, snapshotMessage]),
+    ),
+  ),
+);
 const networkGlobals = ["fetch", "XMLHttpRequest"].map((name) => ({ name, message: apiMessage }));
 const htmlSinkProperties = [
   ...restrictedHtmlProperties,
@@ -34,7 +51,7 @@ const networkProperties = [
 ];
 interface ImportPattern {
   group: string[];
-  importNamePattern?: string;
+  importNames?: string[];
   message: string;
 }
 
@@ -74,6 +91,44 @@ const featureImports = {
   group: ["@/routes/**", "@/routeTree.gen"],
   message: "Use getRouteApi instead of importing a route.",
 };
+// useQueryClient は cache を読むために許す（書き込みは下の cacheWriteProperties が禁じる）。
+const queryHookImports: ImportPattern = {
+  group: ["@tanstack/react-query"],
+  importNames: [
+    "useQuery",
+    "useMutation",
+    "useSuspenseQuery",
+    "useInfiniteQuery",
+    "useSuspenseInfiniteQuery",
+    "useQueries",
+    "useSuspenseQueries",
+  ],
+  message:
+    "Call the generated use<Operation>() or use<Operation>Suspense() from @frontend/api/endpoints/<tag>/<tag>.",
+};
+const dataAccessImports = [
+  queryHookImports,
+  {
+    group: ["@frontend/api/api-fetch"],
+    message:
+      "Call the generated hooks from @frontend/api/endpoints/<tag>/<tag> instead of apiFetch.",
+  },
+];
+const cacheWriteMessage =
+  "Write the query cache only in src/api. Mutations refetch through the MutationCache onSettled in src/api/query-client.ts.";
+// ponytail: clear は Set や user-event にもあるため、queryClient という名前の変数に限る。別の名前の変数と context.queryClient.clear() は見逃す。
+const cacheWriteProperties = [
+  ...[
+    "setQueryData",
+    "setQueriesData",
+    "invalidateQueries",
+    "removeQueries",
+    "resetQueries",
+    "refetchQueries",
+    "cancelQueries",
+  ].map((property) => ({ property, message: cacheWriteMessage })),
+  { object: "queryClient", property: "clear", message: cacheWriteMessage },
+];
 // 同じ feature の画面、component、Hook は、alias と、feature の直下の ./ の両方で禁じる。../ は import/no-relative-parent-imports が禁じる。
 const pageGlobs = ["@/features/*/pages/**", "./pages/**"];
 const componentGlobs = ["@/features/*/components/**", "./components/**"];
@@ -110,47 +165,33 @@ const telemetrySdkImports = {
   message: "Call the telemetry SDK only through src/lib/telemetry.ts (ADR-068).",
 };
 
-// TanStack の suspense の Hook と、それを呼ぶ生成 Hook（use<Operation>Suspense）は、data があると再取得の 403 を投げない。
-// アプリは src/api/use-suspense-query.ts を通して読む（docs/frontend/routing-and-state.md）。
-const suspenseQueryMessage =
-  "Use useSuspenseQuery from @/api/use-suspense-query with get<Operation>SuspenseQueryOptions(). TanStack's suspense Hooks keep cached data on a refetch 403.";
-interface ImportPath {
-  name: string;
-  importNames: string[];
-  message: string;
-}
-const suspenseQueryPaths: ImportPath[] = [
-  {
-    name: "@tanstack/react-query",
-    importNames: ["useSuspenseQuery", "useSuspenseQueries", "useSuspenseInfiniteQuery"],
-    message: suspenseQueryMessage,
-  },
-];
-const generatedSuspenseHookImports: ImportPattern = {
-  group: ["@frontend/api/endpoints/**"],
-  importNamePattern: String.raw`^use\w+Suspense$`,
-  message: suspenseQueryMessage,
-};
-
 const productionBaseline = [baseUiImports, testOnlyImports, telemetrySdkImports];
 // 領域の制限を、テストにも戻すために分けて持つ。テスト用部品はテストなので許す。
 const testBaseline = [baseUiImports, telemetrySdkImports];
+// apps/*/src の本番のコードが共通に持つ禁止。層ごとの override は、これに層の禁止を足す。
+const appBaseImports = [...dataAccessImports, ...productionBaseline];
 // option は override ごとに置き換わるので、領域の制限と共通の制限を一緒に渡す。
-// suspense の Hook の制限は、ここで全部の override に足す。外すのは src/api/use-suspense-query.ts だけである。
 const restrictedImports = (
   patterns: ImportPattern[],
-): ["error", { paths: ImportPath[]; patterns: ImportPattern[] }] => [
-  "error",
-  { paths: suspenseQueryPaths, patterns: [...patterns, generatedSuspenseHookImports] },
-];
+): { "no-restricted-imports": ["error", { patterns: ImportPattern[] }] } => ({
+  "no-restricted-imports": ["error", { patterns }],
+});
 const sharedLayerPatterns = {
   api: [layerImports("api")],
   i18n: [layerImports("i18n")],
   components: [layerImports("components"), frontendApiEntryImports],
   lib: [layerImports("lib"), frontendApiEntryImports],
 };
+// 本番のコードでは、生成の Hook を通さないデータの取得も禁じる。api は生成の Hook と apiFetch を持つので足さない。
+// components と lib は frontendApiEntryImports が api-fetch を禁じるので、Query の Hook の禁止だけを足す（重ねると同じ import を 2 回報告する）。
+const productionLayerPatterns = {
+  api: sharedLayerPatterns.api,
+  i18n: [...sharedLayerPatterns.i18n, ...dataAccessImports],
+  components: [...sharedLayerPatterns.components, queryHookImports],
+  lib: [...sharedLayerPatterns.lib, queryHookImports],
+};
 
-const featurePatterns = [featureImports, ...productionBaseline];
+const featurePatterns = [featureImports, ...appBaseImports];
 
 // better-tailwindcss の規則。entryPoint を option で渡すため、規則の一覧をここに持つ。
 const tailwindRuleNames = [
@@ -161,6 +202,25 @@ const tailwindRuleNames = [
   "no-conflicting-classes",
   "enforce-canonical-classes",
 ];
+
+// packages/ui の部品は重なりと読み込みの表示を持つため、アプリだけに効かせる。
+const restrictedAppClasses = [
+  {
+    pattern: String.raw`^(?:\S+:)?-?space-[xy]-`,
+    message: "Use flex with gap-* on the parent instead of space-x-* or space-y-*.",
+  },
+  {
+    pattern: String.raw`^(?:\S+:)?-?z-`,
+    message: "Do not set z-index in the app. Use a @frontend/ui component that owns the stacking.",
+  },
+  {
+    pattern: String.raw`^(?:\S+:)?animate-pulse$`,
+    message:
+      "Show the loading state with text in an <output> (RoutePending) instead of animate-pulse.",
+  },
+];
+
+const webStyleEntryPoint = `${import.meta.dirname}/apps/web/src/style.css`;
 
 // entryPoint の相対パスは cwd 基準で、vp run -r は package の dir で走るため解決しない。呼び出し側は設定ファイルの場所から作った絶対パスを渡す（ADR-092）。
 const tailwindRules = (entryPoint: string): Record<string, ["error", { entryPoint: string }]> =>
@@ -211,6 +271,9 @@ export default defineConfig({
       { name: "ui-composition", specifier: "./lint/ui-composition.js" },
       { name: "react-rules", specifier: "./lint/react-rules.js" },
       { name: "function-style", specifier: "./lint/function-style.js" },
+      { name: "generated-api", specifier: "./lint/generated-api.js" },
+      { name: "component-props", specifier: "./lint/component-props.js" },
+      { name: "test-queries", specifier: "./lint/test-queries.js" },
       { name: "testing-library", specifier: "eslint-plugin-testing-library" },
     ],
     rules: {
@@ -219,7 +282,7 @@ export default defineConfig({
       "react/jsx-filename-extension": ["error", { extensions: [".jsx", ".tsx"] }],
       "react/jsx-max-depth": "off",
       "react/jsx-props-no-spreading": "off",
-      "import/no-default-export": "off",
+      "import/no-default-export": "error",
       "import/no-named-export": "off",
       "import/prefer-default-export": "off",
       "import/exports-last": "off",
@@ -264,11 +327,12 @@ export default defineConfig({
       "vitest/require-test-timeout": "off",
       "vite-plus/prefer-vite-plus-imports": "error",
       "react/no-danger": "error",
+      "vitest/no-restricted-matchers": ["error", snapshotMatchers],
       "vitest/no-restricted-vi-methods": [
         "error",
         { mock: mockMessage, doMock: mockMessage, waitFor: waitMessage, waitUntil: waitMessage },
       ],
-      "no-restricted-imports": restrictedImports(productionBaseline),
+      "no-restricted-imports": ["error", { patterns: productionBaseline }],
       "no-restricted-globals": ["error", ...htmlSinkGlobals, ...networkGlobals],
       "no-restricted-properties": ["error", ...htmlSinkProperties, ...networkProperties],
       "local-security/no-jsx-srcdoc": "error",
@@ -279,6 +343,13 @@ export default defineConfig({
       "ui-composition/no-button-in-link": "error",
       "function-style/arrow-only": "error",
       "react-rules/no-effect": "error",
+      "component-props/no-props-parameter": "error",
+      "component-props/boolean-prop-name": "error",
+      "component-props/inline-props-type": "error",
+      "generated-api/no-mutation-callbacks-in-options": "error",
+      "test-queries/no-test-id": "error",
+      // nursery の規則はカテゴリ指定で有効にならないため、個別に有効にする。
+      "no-unreachable-loop": "error",
       // テスト名は日本語で書く。describe だけは、空白を含まない 1 語のコードの名前も許す（docs/frontend/testing.md）。
       "vitest/valid-title": [
         "error",
@@ -288,6 +359,8 @@ export default defineConfig({
             test: japaneseTitle,
             describe: `${japaneseTitle}|^\\S+$`,
           },
+          // 「〜こと」で終わる title は振る舞いではなく要件の箇条書きになる。「〜する」「〜を返す」で書く。
+          mustNotMatch: { it: "こと$", test: "こと$" },
         },
       ],
       "shadcn/no-restyle": ["error", { allow: ["layout"] }],
@@ -304,7 +377,13 @@ export default defineConfig({
       // アプリごとの CSS を指す（ADR-092）。
       {
         files: ["apps/web/**"],
-        rules: tailwindRules(`${import.meta.dirname}/apps/web/src/style.css`),
+        rules: {
+          ...tailwindRules(webStyleEntryPoint),
+          "better-tailwindcss/no-restricted-classes": [
+            "error",
+            { entryPoint: webStyleEntryPoint, restrict: restrictedAppClasses },
+          ],
+        },
       },
       {
         files: ["apps/*/src/**/*.test.{ts,tsx}", "apps/*/src/testing/**"],
@@ -327,6 +406,11 @@ export default defineConfig({
         files: ["apps/*/src/testing/setup.ts"],
         rules: { "testing-library/no-manual-cleanup": "off" },
       },
+      // default export を読む道具のファイル。Vite、Playwright、Orval は設定の default export を、Oxlint は jsPlugin の module の default export を読む。
+      {
+        files: ["**/*.config.ts", "lint/*.js"],
+        rules: { "import/no-default-export": "off" },
+      },
       {
         files: ["lint/**"],
         env: { node: true },
@@ -339,41 +423,47 @@ export default defineConfig({
           "typescript/no-unsafe-member-access": "off",
         },
       },
-      ...Object.entries(sharedLayerPatterns).map(([layer, patterns]) => ({
-        files: [`apps/*/src/${layer}/**`],
-        rules: { "no-restricted-imports": restrictedImports([...patterns, ...productionBaseline]) },
-      })),
-      // TanStack の useSuspenseQuery を import できる唯一のファイル。
+      // no-restricted-imports は後の層ごとの override が置き換えるため、この一覧が残るのは routes と src の直下のファイルである。
       {
-        files: ["apps/*/src/api/use-suspense-query.ts"],
+        files: ["apps/*/src/**"],
         rules: {
-          "no-restricted-imports": [
+          "no-restricted-imports": ["error", { patterns: appBaseImports }],
+          "no-restricted-properties": [
             "error",
-            {
-              patterns: [
-                ...sharedLayerPatterns.api,
-                ...productionBaseline,
-                generatedSuspenseHookImports,
-              ],
-            },
+            ...htmlSinkProperties,
+            ...networkProperties,
+            ...cacheWriteProperties,
           ],
+          "generated-api/no-handwritten-query-key": "error",
+          "generated-api/no-query-fn-override": "error",
         },
       },
+      {
+        files: ["apps/*/src/api/**"],
+        rules: {
+          "no-restricted-properties": ["error", ...htmlSinkProperties, ...networkProperties],
+          "generated-api/no-handwritten-query-key": "off",
+          "generated-api/no-query-fn-override": "off",
+        },
+      },
+      ...Object.entries(productionLayerPatterns).map(([layer, patterns]) => ({
+        files: [`apps/*/src/${layer}/**`],
+        rules: restrictedImports([...patterns, ...productionBaseline]),
+      })),
       // テレメトリの SDK を呼ぶ唯一のファイル（ADR-068）。
       {
         files: ["apps/*/src/lib/telemetry.ts"],
         rules: {
-          "no-restricted-imports": restrictedImports([
-            ...sharedLayerPatterns.lib,
-            baseUiImports,
-            testOnlyImports,
-          ]),
+          "no-restricted-imports": [
+            "error",
+            { patterns: [...productionLayerPatterns.lib, baseUiImports, testOnlyImports] },
+          ],
         },
       },
       {
         files: ["apps/*/src/features/**"],
         rules: {
-          "no-restricted-imports": restrictedImports(featurePatterns),
+          "no-restricted-imports": ["error", { patterns: featurePatterns }],
           // custom Hook は hooks/ にだけ書く（下の override が hooks/ だけで外す）。
           "react-rules/no-hook-definition": "error",
         },
@@ -382,30 +472,28 @@ export default defineConfig({
         files: ["apps/*/src/features/*/hooks/**"],
         rules: {
           "react-rules/no-hook-definition": "off",
-          "no-restricted-imports": restrictedImports([...featurePatterns, hookImports]),
+          "react-rules/hook-returns-object": "error",
+          "no-restricted-imports": ["error", { patterns: [...featurePatterns, hookImports] }],
         },
       },
       // feature の直下の .ts は module で、React を使わない。テストは、後ろのテストの override が制限を置き換える。
       {
         files: ["apps/*/src/features/*/*.ts"],
         rules: {
-          "no-restricted-imports": restrictedImports([
-            ...featurePatterns,
-            reactImports,
-            reactLibraryImports,
-            featureUiImports,
-          ]),
+          "no-restricted-imports": [
+            "error",
+            { patterns: [...featurePatterns, reactImports, reactLibraryImports, featureUiImports] },
+          ],
         },
       },
-      // form.ts は @tanstack/react-form、queries.ts は @tanstack/react-query を使う。React 本体と画面、component、Hook には依存しない。
+      // form.ts は @tanstack/react-form を使う。React 本体と画面、component、Hook には依存しない。query は生成の Hook から読み、queries.ts は作らない（ADR-144）。
       {
-        files: ["apps/*/src/features/*/{form,queries}.ts"],
+        files: ["apps/*/src/features/*/form.ts"],
         rules: {
-          "no-restricted-imports": restrictedImports([
-            ...featurePatterns,
-            reactImports,
-            featureUiImports,
-          ]),
+          "no-restricted-imports": [
+            "error",
+            { patterns: [...featurePatterns, reactImports, featureUiImports] },
+          ],
         },
       },
       // Base UI を import できる唯一の package（ADR-025、ADR-092）。ui は api とアプリを package.json に書かないので、層の import 制限は要らない。
@@ -418,6 +506,8 @@ export default defineConfig({
           "shadcn/require-static-classes": "off",
           "no-restricted-imports": ["error", { patterns: [testOnlyImports, telemetrySdkImports] }],
           "react/only-export-components": "off",
+          // shadcn が生成する部品の props（showCloseButton、inset）の名前を、取り込んだまま保つ。
+          "component-props/boolean-prop-name": "off",
         },
       },
       // fetch と XMLHttpRequest を使える唯一の package（ADR-092）。
@@ -458,7 +548,7 @@ export default defineConfig({
           "packages/*/src/testing/**",
         ],
         rules: {
-          "no-restricted-imports": restrictedImports(testBaseline),
+          ...restrictedImports(testBaseline),
           // renderHook の wrapper など、テストの補助の Hook を許す。
           "react-rules/no-hook-definition": "off",
         },
@@ -467,7 +557,7 @@ export default defineConfig({
       ...Object.entries({ ...sharedLayerPatterns, features: [featureImports] }).map(
         ([layer, patterns]) => ({
           files: [`apps/*/src/${layer}/**/*.{test,spec}.{ts,tsx,js,jsx}`],
-          rules: { "no-restricted-imports": restrictedImports([...patterns, ...testBaseline]) },
+          rules: restrictedImports([...patterns, ...testBaseline]),
         }),
       ),
     ],

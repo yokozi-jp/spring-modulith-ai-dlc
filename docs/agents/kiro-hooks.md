@@ -1,13 +1,15 @@
 ---
 type: Reference
 title: Kiro のフック
-description: .kiro/hooks の PreToolUse フックが拒否する書き込みと git の直接実行、守るパスの置き場所、判定の範囲、既知の限界、自己検査、フックを通らない書き換えの検出を示すリファレンス。エージェントの書き込みや git commit、git push がフックに拒否されたとき、フックや守るパスを変えるときに読む。
+description: .kiro/hooks のフックについて、PreToolUse フックが拒否する書き込みと git の直接実行、presentation 層への書き込みのあとに示す task api-gen の手順、エージェントがターンを終えるときのフロントエンドの検査、トリガーごとの出力の扱い、判定の範囲、止め方、既知の限界、自己検査を示すリファレンス。エージェントの書き込みや git commit、git push がフックに拒否されたとき、フックの指示や検査の失敗を受け取ったとき、フックや守るパスを変えるときに読む。
 tags: [reference, kiro, hooks, agent-skills]
 ---
 
 # Kiro のフック
 
-`.kiro/hooks/` の PreToolUse フックは、エージェントの書き込みや git の直接実行を `exit 2` で拒否し、STDERR に直し方を示す。
+`.kiro/hooks/` のフックは、エージェントの操作を止めるか、操作のあとに手順と検査へ導く。
+PreToolUse のフック（名前が `block-` で始まるもの）は、エージェントの書き込みや git の直接実行を `exit 2` で拒否し、STDERR に直し方を示す。
+`api-gen-reminder` は presentation 層への書き込みのあとに `task api-gen` を促し、`frontend-check` はエージェントがターンを終えるときに、変えたフロントエンドのファイルを検査する。
 
 ## block-generated-writes
 
@@ -58,3 +60,85 @@ shell のツールが `git commit` か `git push` を直接実行しようとす
 
 自己検査は `bash .kiro/hooks/block-agent-git.test.sh` で実行する。
 `task skills-check` がこの自己検査も実行するため、`.kiro/` を変えると Lefthook の pre-commit と CI でも動く。
+
+## api-gen-reminder
+
+エージェントが `backend/src/main/java/**/presentation/` の Java ファイル（Controller、request と response の DTO）を書き込むと、`task api-gen` の実行と[APIを変更する](../web-api/runbook-api-change.md)の手順を促す指示を、書き込みのツールの結果に足す。
+書き込みは止めない。
+
+`.kiro/hooks/api-gen-reminder.json` の PostFileSave フックが、`matcher` の正規表現を書き込んだファイルのパスに当て、一致したら `action` の `prompt` を足す。
+Kiro はツールに渡したままのパスで判定するため、`matcher` は相対パスと、別の worktree の絶対パスの両方に一致させている。
+PostFileSave のコマンドの出力はエージェントに届かないので、このフックはスクリプトを持たない（[トリガーごとの出力の扱い](#トリガーごとの出力の扱い)）。
+
+判定の範囲は次のとおり。
+
+- 書き込み、追記、置換のツールが書いたファイルだけを判定する。shell のリダイレクト、rename や move のツールが加える編集、ファイルの削除は判定しない。
+- 一致した書き込みのたびに指示を足すので、DTO を続けて変えると同じ指示が続けて出る。
+- presentation の外にある `OpenApiConfig` や Controller の変更でも契約は変わるが、判定しない。再生成を忘れた契約は、CI の `task be-openapi-check` が検出する。
+
+止めるときは、`.kiro/hooks/api-gen-reminder.json` のフックに `"enabled": false` を足す。
+
+自己検査は `bash .kiro/hooks/api-gen-reminder.test.sh` で実行する。
+Kiro と同じ JavaScript の正規表現で `matcher` を当て、presentation の下の Controller と DTO のパスの例に一致し、application 層やテストのファイルのパスの例に一致しないことを確かめる。
+自己検査はパスの例だけを使い、backend の実際のファイルを走査しない。
+自己検査は `.kiro/` を変えたときだけ動くため、走査すると、関係のない backend の変更が `.kiro/` の Pull Request を失敗させるからである。
+
+## frontend-check
+
+エージェントがターンを終えるとき、変えたフロントエンドのファイルに `vp lint` を実行し、Lint の設定か feature の配置を変えていれば Lint の設定のテストも実行する。
+失敗したら、失敗したコマンドと出力を理由にして、エージェントに作業を続けさせる。
+`--fix` は渡さず、ファイルを書き換えない。
+
+`.kiro/hooks/frontend-check.json` の Stop フックが `.kiro/hooks/frontend-check.sh` を実行する。
+スクリプトは、対象の checkout ごとに `frontend/` の下の変更（`git diff HEAD` と未追跡のファイル）を集め、`frontend` で次を実行する。
+
+- `vp lint -f agent <変えたファイル>`：JavaScript と TypeScript のファイルだけを渡し、削除したファイルは渡さない。生成物と `lint/fixtures/**` は、`vite.config.ts` の `ignorePatterns` で外れる。
+- `vp test run --dir lint --exclude '**/fixtures/**' lint-config feature-layout`：`frontend/lint/**` か、`frontend/lint/lint-project.js` が fixture のプロジェクトへ複製する設定のファイルを変えたとき。複製するのは、`frontend/` の `vite.config.ts`、`package.json`、`tsconfig.base.json` と、各 package の `vite.config.ts`、`tsconfig.json`、`package.json`、`components.json`、`src/style.css` である。
+- `vp test run --dir lint --exclude '**/fixtures/**' feature-layout`：`frontend/apps/*/src/features/` か `frontend/apps/*/src/lib/` の下でファイルを追加、削除、rename したとき。`feature-layout` は、`lib/` の直下の module が隣にテストを持つかも検査するためである。
+
+どのコマンドも、環境変数 `SYNCKIT_TIMEOUT` を 120,000 ミリ秒にして実行する。
+better-tailwindcss は class の照会を worker に任せ、既定では 30 秒で打ち切る。
+負荷が高いと打ち切られ、`vp lint` はそのファイルを `Error running JS plugin` と `Atomics.wait() failed: timed-out` の行で報告する。
+この行だけのファイルは失敗として扱わず、検査しなかったファイルとして 1 行で示す。
+ほかに失敗がなければ、理由はその 1 行だけになり、作業を終えてよいと伝える。
+
+対象の checkout は、同じセッションが書き込みのツールで `frontend/` の下に書いた、同じリポジトリの checkout だけである。
+セッションは main の worktree で動き、ファイルは自分の worktree で変えることが多い（[開発ワークフロー](../tooling/dev-workflow.md)の「git worktreeで作業するとき」）。
+そのため、同じ JSON の PostFileSave フック `frontend-check-record` が、`frontend/` の下に書き込んだファイルの git のルートを `~/.local/state/kiro-hooks/frontend-check/<KIRO_SESSION_ID>` に記録し、Stop フックがそれを読む。
+フックを読んだ checkout も、記録になければ検査しない。
+別のセッションや利用者が残した変更の失敗を、その checkout に書いていないセッションに直させないためである。
+7 日より古い記録は、Stop フックが消す。
+
+サブエージェントの書き込みは、親のセッションの記録に入る。
+Kiro はサブエージェントのフックにも、`KIRO_SESSION_ID` に親と同じ root conversation の ID を渡すためである。
+そのため SubagentStop フックは置かず、親のセッションの Stop フックがまとめて検査する。
+SubagentStop で検査すると、親のセッションが書いた checkout の失敗を、読み取りだけのサブエージェントにまで直させることになる。
+
+Kiro は Stop のフックを、1 回のプロンプトにつき 1 回だけ実行する。
+失敗を返して作業を続けたあとにもう一度ターンを終えるときは、フックが動かずにそのまま止まる。
+直っていない失敗は、次のプロンプトの終わりにもう一度返る。
+
+判定の範囲は次のとおり。
+
+- 理由に載せるのは、コマンドごとに出力の先頭 40 行（テストは失敗の節から）で、全体で約 2,800 文字までである。Kiro は 3,000 文字を超えるフックの出力をファイルへ書き出し、先頭だけを示すためである。全文は、理由に載るコマンドを実行して読む。
+- shell だけで変えた checkout は、書き込みのツールがその checkout の `frontend/` の下に書くまで検査しない。ファイルを消すだけの変更も記録しない。
+- STDIN がない、JSON として読めない、`jq`、`git`、`vp` のどれかがない、セッションの記録がない、`frontend/node_modules` がない checkout、のいずれかのときは検査せずに止める。
+- `frontend-check.json` の `timeout`（300 秒）を超えると、Kiro がプロセスを止め、エージェントはそのまま止まる。Kiro は時間切れのフックの出力も終了コードも読まないため、検査が終わらなかったことはエージェントに届かない。
+- 負荷の平均が 15 の開発機で、変えたファイル 10 個への `vp lint` に 107 秒、Lint の設定のテストに 75 秒かかった。両方を実行するターンは、終わるまでその分だけ待つ。`timeout` の 300 秒は、この合計の 182 秒に余裕を足した値である。
+- スクリプトは `exit 0` だけで終わる。Stop では `exit 1` が「作業を続ける」の意味になるためである。
+
+止めるときは、`.kiro/hooks/frontend-check.json` の 2 つのフックに `"enabled": false` を足す。
+
+自己検査は `bash .kiro/hooks/frontend-check.test.sh` で実行する。
+一時のリポジトリと `vp` の代わりのスクリプトで、実行するコマンドと `SYNCKIT_TIMEOUT`、`--fix` を渡さないこと、記録した checkout だけを検査すること、SubagentStop で検査しないこと、worker の打ち切りの扱い、失敗の理由、上限、fail-open を確かめる。
+`mktemp` が失敗したときに、自己検査が作業ディレクトリを消さずに止まることも確かめる。
+
+## トリガーごとの出力の扱い
+
+フックの出力がエージェントに届くかは、トリガーと終了コードで決まる。
+次の内容は、Kiro のエンジン 3.8.0（`~/.local/share/kiro-cli/kas/<版>/node_modules/@kiro/agent/dist/server/acp-server.js`）の実装から読んだ。
+
+- **共通**：STDIN は `session_id`、`hook_event_name`、`cwd` を持つ JSON で、環境変数 `KIRO_SESSION_ID` にセッションの root conversation が入る。コマンドは workspace のルートで動き、`timeout` の既定は 60 秒である。時間切れのプロセスは止められ、終了コードは効かない。
+- **PreToolUse**：STDIN は `tool_name` と `tool_input` も持つ。`exit 2` で拒否し、STDERR を理由にする。`exit 0` の STDOUT は、許可の判断（`hookSpecificOutput` の `permissionDecision`）の JSON として読む。
+- **PostFileSave と PostToolUse**：PostFileSave の STDIN は `file_path`（ツールに渡したままのパス）を、PostToolUse の STDIN は `tool_name`、`tool_input`、`tool_response` を持つ。どちらもコマンドの出力と終了コードは効かず、`action` の `type` が `agent` のフックだけが `prompt` をツールの結果に足す。PostFileSave は `matcher` をパスに、PostToolUse はツールの名前に当てる。
+- **Stop と SubagentStop**：`exit 0` の STDOUT が `{"decision":"block","reason":"…"}` なら、理由を示してエージェントに作業を続けさせる。`exit 1` は STDERR を理由に作業を続けさせ、それ以外は止める。STDIN は前回の Stop が続けさせたかを持たない（`stop_hook_active` はない）が、Kiro が 1 回のプロンプトにつき 1 回だけ実行する。実行するのは `type` が `command` のフックだけである。
