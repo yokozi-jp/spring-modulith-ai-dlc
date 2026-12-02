@@ -254,8 +254,8 @@ Faro を更新するたびに、lockfile で `ua-parser-js` の版を確かめ�
   画面は `documentURL` を残さないことで、コードの位置は #422 で分からなくなった。
   directive と止めた先を手がかりに、開発環境のブラウザで再現する。
 - `/collect` は、広告ブロッカーの filter list に遮断されうる。
-  2026-12-02 の EasyList、EasyPrivacy、uBlock Origin の既定の list では遮断されないが、host が `analytics.` か `track.` で始まる origin は遮断される（[手順と結果](../observability/runbook-adblock-collect.md)）。
-  list は更新されるので、遮断されないことは将来も保証されない。
+  遮断されると、ブラウザのテレメトリが届かない。
+  遮断されるかは [手順](../observability/runbook-adblock-collect.md) で確かめる。
 - HTTP のローカル開発では CSP の報告が届かない。
 - 報告は Reporting API を実装した Chromium 系のブラウザからだけ届く。
   Firefox と Safari は `report-to` を無視するので、これらのブラウザの違反は届かない。
