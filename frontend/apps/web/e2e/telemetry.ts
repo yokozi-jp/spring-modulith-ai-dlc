@@ -176,8 +176,8 @@ export const exerciseSession = async (page: Page, run: SessionRun): Promise<stri
 // 1 件の payload は 1 種類の signal だけを持ち、URL の query や fragment、利用者の情報を含まない。
 export const expectWireLimits = (payloads: string[]): void => {
   for (const payload of payloads) {
-    const itemCount = ["exceptions", "events", "measurements"].filter((key) =>
-      new RegExp(`"${key}":\\[[^\\]]`, "u").test(payload),
+    const itemCount = ["exceptions", "events", "measurements"].filter(
+      (key) => payload.includes(`"${key}":[`) && !payload.includes(`"${key}":[]`),
     ).length;
     expect(itemCount).toBeLessThanOrEqual(1);
   }
