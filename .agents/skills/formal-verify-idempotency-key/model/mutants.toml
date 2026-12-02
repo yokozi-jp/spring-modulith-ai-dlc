@@ -1,0 +1,81 @@
+# Code regressions for tooling/formal-verify/mutants.py (docs/agents/formal-verification.md).
+# Each edit's old text must occur exactly once in IdempotencyKey.tla when the edit is applied.
+
+[[mutant]]
+name = "overwrite-valid-key"
+change = "IdempotencyKeyWriter.claim loses its WHERE expires_at <= now, so DO UPDATE takes a valid key again"
+config = "two-requests-and-purge"
+invariants = ["AtMostOnce"]
+
+[[mutant.edits]]
+old = '''  /\ row.exp <= req[i].now
+  /\ pend' = [h |-> i, kind |-> "upd"'''
+new = '''  /\ pend' = [h |-> i, kind |-> "upd"'''
+
+[[mutant]]
+name = "claim-does-not-lock-the-row"
+change = "claim is INSERT ... ON CONFLICT DO NOTHING, so a 0-row claim leaves the row unlocked until the SELECT"
+config = "two-requests-and-purge"
+invariants = ["OnlyExpectedOutcomes"]
+
+[[mutant.edits]]
+old = '''  /\ pend' = [h |-> i, kind |-> "lock", p |-> row.p, exp |-> row.exp, ex |-> row.ex]
+  /\ req' = [req EXCEPT ![i].pc = "select"]
+  /\ UNCHANGED <<clock, row, purge, execLog, delLog>>'''
+new = '''  /\ req' = [req EXCEPT ![i].pc = "select"]
+  /\ UNCHANGED <<clock, row, pend, purge, execLog, delLog>>'''
+
+[[mutant]]
+name = "purge-without-row-lock"
+change = "IdempotencyKeyWriter.deleteMatching drops FOR UPDATE SKIP LOCKED from the subquery"
+config = "two-requests-and-purge"
+invariants = ["PurgeDeletesOnlyExpired"]
+
+[[mutant.edits]]
+old = '''       THEN /\ pend' = [h |-> PurgeHolder(k), kind |-> "del", p |-> 0, exp |-> 0, ex |-> 0]'''
+new = '''       THEN /\ pend' = pend'''
+
+[[mutant]]
+name = "purge-ignores-expiry"
+change = "the purge DELETE loses its expires_at <= now condition"
+config = "two-requests-and-purge"
+invariants = ["PurgeDeletesOnlyExpired"]
+
+[[mutant.edits]]
+old = '''  /\ IF row.on /\ row.exp <= purge[k].now /\ pend.h = NoHolder'''
+new = '''  /\ IF row.on /\ pend.h = NoHolder'''
+
+[[mutant]]
+name = "no-payload-compare"
+change = "JooqIdempotency.execute returns the stored Result without MessageDigest.isEqual on the payload hash"
+config = "two-requests-and-purge"
+invariants = ["ReplayMatches"]
+
+[[mutant.edits]]
+old = '''ELSE IF row.p # req[i].p THEN "mismatch"'''
+new = '''ELSE IF FALSE THEN "mismatch"'''
+
+[[mutant]]
+name = "failed-operation-keeps-key"
+change = "a business failure commits the claimed key row, with no Result, instead of rolling it back"
+config = "two-requests-and-purge"
+invariants = ["OnlyExpectedOutcomes"]
+
+[[mutant.edits]]
+old = '''  /\ pend' = NoPend
+  /\ Finish(i, "op-failed")
+  /\ UNCHANGED <<clock, row, purge, execLog, delLog>>'''
+new = '''  /\ pend' = NoPend
+  /\ row' = [on |-> TRUE, p |-> pend.p, exp |-> pend.exp, ex |-> 0]
+  /\ Finish(i, "op-failed")
+  /\ UNCHANGED <<clock, purge, execLog, delLog>>'''
+
+[[mutant]]
+name = "overlapping-purges-without-row-lock"
+change = "two purge runs overlap and deleteMatching drops FOR UPDATE SKIP LOCKED, so both delete the same row"
+config = "overlapping-purges"
+invariants = ["PurgeDeleteFindsRow"]
+
+[[mutant.edits]]
+old = '''       THEN /\ pend' = [h |-> PurgeHolder(k), kind |-> "del", p |-> 0, exp |-> 0, ex |-> 0]'''
+new = '''       THEN /\ pend' = pend'''
