@@ -8,7 +8,7 @@ const pathFromHere = (relative: string): string =>
 
 // vp run e2e を単独で実行しても task e2e と同じ値になるよう、ルートの .env.test（と .env.test.local）から読む。
 // 同じ名前の環境変数があれば、その値を優先する（Vite の loadEnv の仕様）。
-const env = loadEnv("test", pathFromHere("../../../.."), [
+const env = loadEnv("test", pathFromHere("../../../../.."), [
   "E2E_",
   "CI",
   "OIDC_ISSUER_URI",
@@ -49,7 +49,7 @@ export const idpOrigin = new URL(env.OIDC_ISSUER_URI ?? "http://127.0.0.1:8081")
 // backend の server.servlet.session.cookie.name と同じ値にする（ADR-119）。
 export const sessionCookieName = "__Host-APP_SESSION";
 // playwright-report/ と test-results/ の外に置き、CI の artifact に入れない。
-export const authFile = pathFromHere(".auth/user.json");
+export const authFile = pathFromHere("../.auth/user.json");
 
 // Keycloak の資格情報の入力画面で test-user としてログインする。
 export const signInOnKeycloak = async (page: Page): Promise<void> => {

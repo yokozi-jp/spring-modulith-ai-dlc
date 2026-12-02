@@ -1,14 +1,14 @@
 import type { Page } from "@playwright/test";
 
-import { listPayments, readJson } from "./api";
-import type { Product } from "./fixtures";
-import { expect, test, uniqueCode } from "./fixtures";
-import type { OrderCreatePage } from "./order-create-page";
-import type { OrderDetailPage } from "./order-detail-page";
-import type { OrderListPage } from "./order-list-page";
-import type { OrderStatusLabel } from "./order-status";
-import { chargeRequestCount, failChargesFor } from "./payment-gateway";
-import type { ChargeFailure } from "./payment-gateway";
+import type { OrderCreatePage } from "../page-objects/order-create-page";
+import type { OrderDetailPage } from "../page-objects/order-detail-page";
+import type { OrderListPage } from "../page-objects/order-list-page";
+import { listPayments, readJson } from "../support/api";
+import type { Product } from "../support/fixtures";
+import { expect, test, uniqueCode } from "../support/fixtures";
+import type { OrderStatusLabel } from "../support/order-status";
+import { chargeRequestCount, failChargesFor } from "../support/payment-gateway";
+import type { ChargeFailure } from "../support/payment-gateway";
 
 // 注文の作成から確定、Listener の請求、決済の表示までを、実際の backend、DB、イベントの Listener、決済代行の HTTP の Client を通して確かめる。
 // 決済代行の応答は、WireMock の管理 API で注文ごとに実行中に切り替える（ADR-072）。

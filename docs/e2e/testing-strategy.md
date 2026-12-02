@@ -22,18 +22,39 @@ E2E テストは、複数画面にまたがる主要な利用者の流れだけ�
 
 ## 配置と構成
 
-`frontend/apps/web/e2e/` に、ログインや WireMock の初期化を行う `*.setup.ts` とシナリオの `*.spec.ts` を置く。
-`frontend/apps/web/e2e/environment.ts` は、ログイン情報をルートの `.env.test` から読み、`storageState` のパスを決める。
-web の origin（`webOrigin`）と IdP の origin（`idpOrigin`）は、slot が渡す `E2E_WEB_PORT` と `OIDC_ISSUER_URI` から決め、無ければ slot 0 の値を使う。
-Keycloak の画面でログインする手順（`signInOnKeycloak`）も持ち、setup、ログアウトの spec、未認証の spec が共有する。
-`frontend/apps/web/e2e/pages.ts` は、ログアウトのボタンと、注文の画面以外で 2 つ以上の spec が待つ見出しの locator、ログアウト後の画面と認証済みのトップページの確認、未認証で開いたときのログインの入力画面の確認を持つ。
-`telemetry.ts` と `pages.ts` は Playwright の中だけで使うため、相対の import に拡張子を付けない。
-`frontend/apps/web/e2e/payment-gateway.ts` は、決済代行の WireMock の管理 API を呼ぶ補助を持つ。
-注文ごとの失敗のスタブ（`failChargesFor`）と、注文 ID を冪等性キーにした請求の回数（`chargeRequestCount`）である。
-`frontend/apps/web/e2e/fixtures.ts` は、商品を登録する API（`POST /api/v1/products`）で商品を作る `productFactory`、画面で注文を作る `createOrder` と、axe で画面を検査する `makeAxeBuilder` と `expectNoA11yViolations` を持つ（[アクセシビリティの検査](#アクセシビリティの検査)）。
-`frontend/apps/web/e2e/api.ts` は、公開 API の応答の本文を読む `readJson` と、注文の決済記録を読む `listPayments` を持つ。
-`environment.ts`、`each-test.ts`、`fixtures.ts`、`api.ts`、`payment-gateway.ts` と、画面のクラス（`order-create-page.ts`、`order-list-page.ts`、`order-detail-page.ts`）は、Playwright の外から Node が直接 import できるよう、相対の import に拡張子 `.ts` を付ける。
-`task fe-check` が、この 8 つを Node で import できることを確かめる。
+`frontend/apps/web/e2e/` は、役割ごとに 4 つのディレクトリへ分ける。
+`e2e/` の直下にはファイルを置かない（`.auth/` を除く）。
+置き場所と import の向きは `frontend/lint/e2e-layout.test.js` が検査する（`task fe-verify` と CI で流れる）。
+
+- `specs/`：シナリオの `*.spec.ts`。`support/` と `page-objects/` を import できる。
+- `setup/`：ログインや WireMock の初期化を行う `*.setup.ts`。`support/` を import できる。
+- `page-objects/`：画面ごとのクラス `*-page.ts`（[ページオブジェクト](#ページオブジェクト)）。`support/` を import できる。
+- `support/`：複数の spec が使う補助。`support/` と `page-objects/` を import できる。
+
+各ディレクトリの直下にだけファイルを置き、サブディレクトリを作らない。
+`specs/` を feature ごとに分けないのは、E2E が複数の feature にまたがる利用者の流れで書かれ、どの feature の下にも置けないためである。
+`src/` の `features/<feature>/pages/`（画面）と紛らわしいので、画面のクラスのディレクトリは `pages/` ではなく `page-objects/` とする。
+`playwright.config.ts` は、接尾辞（`*.setup.ts`、`*.spec.ts`）で test を選ぶので、`testDir` は `e2e` のままである。
+層をまたぐ import は `../` になるので、`apps/*/e2e/**` では `import/no-relative-parent-imports` を外し、向きは `e2e-layout.test.js` が止める。
+
+`support/` と `page-objects/` のファイルは、Playwright の外から Node が直接 import できるよう、相対の import に拡張子 `.ts` を付ける。
+`specs/` と `setup/` は付けない。`e2e-layout.test.js` がこの区別も検査する。
+
+`support/` のファイルは次を持つ。
+
+- `environment.ts`：ログイン情報をルートの `.env.test` から読み、`storageState` のパス（`e2e/.auth/user.json`）を決める。
+  web の origin（`webOrigin`）と IdP の origin（`idpOrigin`）は、slot が渡す `E2E_WEB_PORT` と `OIDC_ISSUER_URI` から決め、無ければ slot 0 の値を使う。
+  Keycloak の画面でログインする手順（`signInOnKeycloak`）も持ち、setup、ログアウトの spec、未認証の spec が共有する。
+- `shared-screens.ts`：ログアウトのボタンと、注文の画面以外で 2 つ以上の spec が待つ見出しの locator、ログアウト後の画面と認証済みのトップページの確認、未認証で開いたときのログインの入力画面の確認。
+- `telemetry.ts`：`/collect` へ送られたテレメトリの本文を読み、待つ補助。
+- `payment-gateway.ts`：決済代行の WireMock の管理 API を呼ぶ補助。
+  注文ごとの失敗のスタブ（`failChargesFor`）と、注文 ID を冪等性キーにした請求の回数（`chargeRequestCount`）である。
+- `fixtures.ts`：商品を登録する API（`POST /api/v1/products`）で商品を作る `productFactory`、画面で注文を作る `createOrder` と、axe で画面を検査する `makeAxeBuilder` と `expectNoA11yViolations`（[アクセシビリティの検査](#アクセシビリティの検査)）。
+- `each-test.ts`：全テストの前後の処理（[準備と後片付け](#準備と後片付け)）。
+- `api.ts`：公開 API の応答の本文を読む `readJson` と、注文の決済記録を読む `listPayments`。
+- `order-status.ts`：注文の状態の名前（[ページオブジェクト](#ページオブジェクト)）。
+
+`task fe-check` が、`support/` の `environment.ts`、`each-test.ts`、`fixtures.ts`、`api.ts`、`payment-gateway.ts` と、`page-objects/` の 3 つのクラス（`order-create-page.ts`、`order-list-page.ts`、`order-detail-page.ts`）を Node で import できることを確かめる。
 `fixtures.ts` が import する `@axe-core/playwright` も、この import で解決できることを確かめる。
 画面の操作と文言は、[ページオブジェクト](#ページオブジェクト)に従い、画面ごとのクラスに置く。
 決済の欄は、確定した注文に決済記録がない間、確定から 15 秒まで 1 秒ごとに自分で読み直し、その間は処理中を出す。
@@ -146,7 +167,7 @@ Cookie を外した要求は、DB のセッションを消した要求と同じ�
 準備と後片付けの置き場と `prepare` の関数は、[フロントエンドのテスト](../frontend/testing.md#準備と後片付け)の表に従う。
 Playwright では次のとおりである。
 
-- `e2e/each-test.ts` は、`/collect` を 202 で応答する `context` と、開いたすべてのタブの Content Security Policy の違反を集めてテストの終わりに 0 件であることを確かめる `cspMessages`（`auto: true`）を持つ。
+- `support/each-test.ts` は、`/collect` を 202 で応答する `context` と、開いたすべてのタブの Content Security Policy の違反を集めてテストの終わりに 0 件であることを確かめる `cspMessages`（`auto: true`）を持つ。
 - spec は `test` を `fixtures.ts` から受け取る。`fixtures.ts` は `each-test.ts` の `test` を広げ、ページオブジェクトなどの fixture を足す。
 - 後片付けが要る準備は `fixtures.ts` の fixture にする。
 - `playwright/no-hooks` と `playwright/require-hook` が hook とファイルの直下の処理を禁止する。`require-hook` の文言は hook へ移すよう促すが、hook ではなく fixture か `prepare` の関数へ移す。
@@ -186,10 +207,10 @@ spec で `*-page.ts` を値として import すると、lint（`e2e/no-page-obje
   `page.request` や screenshot が要る spec は、`page` fixture を別に受け取る。
 - 複数の画面が使う部品（明細の表、決済の欄など）は、画面のクラスが共有するなら別のクラス（Component Object）に分ける。
   今は、同じ部品を使う画面が 1 つなので分けていない。
-- 状態の名前（`OrderStatus`、`OrderStatusLabel`）は、どの画面のクラスにも属さないので `order-status.ts` に置く。
-- 注文の画面以外の spec（ログイン、ログアウト、トップページ）は、`pages.ts` の関数のままである。
-  画面のクラスを足す spec は `<画面>-page.ts` に置き、`pages.ts` には足さない。
-  `pages.ts` の関数は、その spec を変更するときに画面のクラスへ移す。
+- 状態の名前（`OrderStatus`、`OrderStatusLabel`）は、どの画面のクラスにも属さないので `support/order-status.ts` に置く。
+- 注文の画面以外の spec（ログイン、ログアウト、トップページ）は、`support/shared-screens.ts` の関数のままである。
+  画面のクラスを足す spec は `page-objects/<画面>-page.ts` に置き、`shared-screens.ts` には足さない。
+  `shared-screens.ts` の関数は、その spec を変更するときに画面のクラスへ移す。
 - Screenplay は導入しない。画面のクラスで足りる規模である。
 
 ## 不安定なテスト
@@ -249,7 +270,7 @@ slot 0 の port は次のとおりである。
 `task e2e` の外で起動して残す呼び出し側は、片付けの前に `task e2e-collect-logs LOG=<パス>` で同じ検査をし、自分で片付ける。
 
 E2E には Collector を置かず、テストが `/collect` を `page.route` で応答する（[ADR-068](../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md)）。
-`frontend/apps/web/e2e/logout.spec.ts` は、`/collect` が 503 を返してもログインとログアウトのフォームを送信できることを確かめる。
+`frontend/apps/web/e2e/specs/logout.spec.ts` は、`/collect` が 503 を返してもログインとログアウトのフォームを送信できることを確かめる。
 
 起動済みの環境に対して Playwright だけを実行するときは、`frontend/` で `vp run --filter @frontend/web e2e` を実行する。
 build、コンテナの起動、後片付けは行わない。

@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, test } from "../support/fixtures";
 
 test("テストの ID と CSS と固定時間の待ちを使う", async ({ page }) => {
   await page.goto("/");

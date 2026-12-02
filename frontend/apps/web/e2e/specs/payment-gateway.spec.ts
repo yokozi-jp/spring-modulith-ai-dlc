@@ -1,8 +1,8 @@
 import type { APIRequestContext, APIResponse } from "@playwright/test";
 
-import { paymentGatewayUrl } from "./environment";
-import { expect, test } from "./fixtures";
-import { failChargesFor } from "./payment-gateway";
+import { paymentGatewayUrl } from "../support/environment";
+import { expect, test } from "../support/fixtures";
+import { failChargesFor } from "../support/payment-gateway";
 
 // この spec は、compose-test の WireMock のスタブと、payment-gateway.ts の管理 API の補助だけを検証する。
 // backend を通した経路は検証しない。

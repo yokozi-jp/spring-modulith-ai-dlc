@@ -1,6 +1,6 @@
-import { sessionCookieName, signInOnKeycloak, webOrigin } from "./environment";
-import { expect, test } from "./fixtures";
-import { openExpectingLogin, tenantsHeading } from "./pages";
+import { sessionCookieName, signInOnKeycloak, webOrigin } from "../support/environment";
+import { expect, test } from "../support/fixtures";
+import { openExpectingLogin, tenantsHeading } from "../support/shared-screens";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 

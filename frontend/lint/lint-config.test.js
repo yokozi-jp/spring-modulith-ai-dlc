@@ -689,7 +689,7 @@ describe("fixture に適用したテストの準備と E2E の lint 設定", () 
   });
 
   it("spec で test id、CSS の locator、固定時間の待ちを禁止する", () => {
-    expect(e2eCodes("locator.spec.ts").toSorted()).toStrictEqual([
+    expect(e2eCodes("specs/locator.spec.ts").toSorted()).toStrictEqual([
       "playwright(no-raw-locators)",
       "playwright(no-wait-for-timeout)",
       "test-queries(no-test-id)",
@@ -697,27 +697,27 @@ describe("fixture に適用したテストの準備と E2E の lint 設定", () 
   });
 
   it("ページオブジェクトから expect と fixtures の import を禁止する", () => {
-    expect(e2eCodes("order-page.ts")).toStrictEqual([
+    expect(e2eCodes("page-objects/order-page.ts")).toStrictEqual([
       "eslint(no-restricted-imports)",
       "eslint(no-restricted-imports)",
     ]);
   });
 
   it("spec でページオブジェクトを値として import することを禁止し、型としての import を許可する", () => {
-    expect(e2eCodes("page-import.spec.ts")).toStrictEqual(["e2e(no-page-object-import)"]);
+    expect(e2eCodes("specs/page-import.spec.ts")).toStrictEqual(["e2e(no-page-object-import)"]);
   });
 
   it("spec で @playwright/test の test の import と、その再 export を禁止する", () => {
-    expect(e2eCodes("shared-test.spec.ts")).toStrictEqual(["e2e(use-shared-test)"]);
-    expect(e2eCodes("shared-test-reexport.ts")).toStrictEqual(["e2e(use-shared-test)"]);
+    expect(e2eCodes("specs/shared-test.spec.ts")).toStrictEqual(["e2e(use-shared-test)"]);
+    expect(e2eCodes("support/shared-test-reexport.ts")).toStrictEqual(["e2e(use-shared-test)"]);
   });
 
   it("each-test.ts と fixtures.ts では、@playwright/test の test の import と再 export を許可する", () => {
-    expect(e2eCodes("each-test.ts")).toStrictEqual([]);
-    expect(e2eCodes("fixtures.ts")).toStrictEqual([]);
+    expect(e2eCodes("support/each-test.ts")).toStrictEqual([]);
+    expect(e2eCodes("support/fixtures.ts")).toStrictEqual([]);
   });
 
   it("role と名前で探し web-first assertion で待つ spec を許可する", () => {
-    expect(e2eCodes("ok.spec.ts")).toStrictEqual([]);
+    expect(e2eCodes("specs/ok.spec.ts")).toStrictEqual([]);
   });
 });
