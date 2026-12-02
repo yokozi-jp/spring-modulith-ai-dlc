@@ -9,6 +9,8 @@ import java.time.Duration;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication.Type;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.health.actuate.endpoint.HealthEndpoint;
@@ -48,6 +50,7 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
  */
 @Slf4j
 @Configuration
+@ConditionalOnWebApplication(type = Type.SERVLET)
 @EnableConfigurationProperties(SecurityConfig.SessionLifetimeProperties.class)
 public class SecurityConfig {
 
