@@ -706,14 +706,16 @@ class ClassRoleArchTest {
   }
 
   private static boolean isResultRecord(final JavaClass javaClass) {
-    if (!javaClass.isRecord()) {
-      return false;
-    }
+    return javaClass.isRecord() && outermost(javaClass).getSimpleName().endsWith(RESULT);
+  }
+
+  /** 入れ子のクラスと無名のクラスなら最も外側のクラスを、そうでなければそのクラスを返す。 */
+  /* package */ static JavaClass outermost(final JavaClass javaClass) {
     JavaClass outermost = javaClass;
     while (outermost.getEnclosingClass().isPresent()) {
       outermost = outermost.getEnclosingClass().get();
     }
-    return outermost.getSimpleName().endsWith(RESULT);
+    return outermost;
   }
 
   private static ArchCondition<JavaClass> noNullableRecordComponent() {

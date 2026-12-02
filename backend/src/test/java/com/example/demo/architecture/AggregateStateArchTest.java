@@ -1,6 +1,7 @@
 package com.example.demo.architecture;
 
 import static com.example.demo.architecture.ClassRoleArchTest.conventions;
+import static com.example.demo.architecture.ClassRoleArchTest.outermost;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
@@ -77,10 +78,11 @@ class AggregateStateArchTest {
   }
 
   /**
-   * {@code infrastructure.persistence} の外の、名前が {@code QueryService} で終わらないクラスから、{@code
-   * domain.model} の sealed interface かそれを実装する record の {@code kind()} を呼ぶことを拒む規則を組み立てる。
+   * {@code infrastructure.persistence} の外の、{@code *QueryService} でないクラスから、{@code domain.model} の
+   * sealed interface かそれを実装する record の {@code kind()} を呼ぶことを拒む規則を組み立てる。
    *
-   * <p>メソッド参照も検出する。sealed かどうかはリフレクションで読む。
+   * <p>{@code *QueryService} かどうかは、入れ子のクラスと無名のクラスでは最も外側のクラスの名前で決める。メソッド参照も検出する。sealed
+   * かどうかはリフレクションで読む。
    */
   /* package */ static ArchRule stateKindIsCalledOnlyByRepositoriesAndQueryServicesRule(
       final String basePackage) {
@@ -89,8 +91,11 @@ class AggregateStateArchTest {
     return noClasses()
         .that()
         .resideOutsideOfPackage(basePackage + ".*.infrastructure.persistence..")
-        .and()
-        .haveSimpleNameNotEndingWith("QueryService")
+        .and(
+            DescribedPredicate.describe(
+                "are not declared in a top-level class with simple name ending with 'QueryService'",
+                (JavaClass javaClass) ->
+                    !outermost(javaClass).getSimpleName().endsWith("QueryService")))
         .should()
         .accessTargetWhere(
             DescribedPredicate.describe(
