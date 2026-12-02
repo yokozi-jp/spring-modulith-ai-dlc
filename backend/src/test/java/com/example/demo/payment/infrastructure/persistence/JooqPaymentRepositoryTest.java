@@ -20,6 +20,8 @@ import java.util.UUID;
 import org.jooq.DSLContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /** 決済記録の保存と読み戻しと、同じ注文の 2 件目を保存しないことを検証する。 */
@@ -76,6 +78,26 @@ class JooqPaymentRepositoryTest {
         .as("orderId=%s の拒否の決済記録", declinedOrder.value())
         .hasValueSatisfying(
             found -> assertThat(found.outcome()).isEqualTo(ChargeOutcome.declined(declinedCode)));
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @EnumSource(ChargeOutcome.Kind.class)
+  @DisplayName("各請求の結果の決済記録を保存して読み戻すと、同じ請求の結果になる")
+  void savesAndFindsEveryOutcome(final ChargeOutcome.Kind kind) {
+    final OrderId orderId = new OrderId(UUID.randomUUID());
+    final GatewayPaymentCode code = new GatewayPaymentCode("ch_" + orderId.value());
+    final ChargeOutcome outcome =
+        switch (kind) {
+          case PAID -> new ChargeOutcome.Paid(code);
+          case DECLINED -> new ChargeOutcome.Declined(code);
+          case FAILED -> new ChargeOutcome.Failed();
+        };
+    final PaymentRepository repository = repository();
+    TestCommonColumns.runAs(() -> repository.add(payment(orderId, AMOUNT, outcome)));
+
+    assertThat(repository.findByOrderId(orderId))
+        .as("orderId=%s の %s の決済記録", orderId.value(), kind)
+        .hasValueSatisfying(found -> assertThat(found.outcome()).isEqualTo(outcome));
   }
 
   @Test
