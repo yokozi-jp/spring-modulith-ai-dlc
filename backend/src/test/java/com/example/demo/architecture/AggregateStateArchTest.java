@@ -8,11 +8,9 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 import com.example.demo.DemoApplication;
 import com.tngtech.archunit.base.DescribedPredicate;
-import com.tngtech.archunit.core.domain.AccessTarget;
 import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaFieldAccess;
-import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
@@ -52,7 +50,7 @@ class AggregateStateArchTest {
   /* package */ static final ArchRule stateKindIsCalledOnlyByRepositoriesAndQueryServices =
       stateKindIsCalledOnlyByRepositoriesAndQueryServicesRule(BASE_PACKAGE);
 
-  /** 集約ルートの static の {@code restore} を呼ぶのは、Repository の実装だけにする（ADR-147）。 */
+  /** 集約ルートの {@code restore} を呼ぶのは、Repository の実装だけにする（ADR-147）。 */
   @ArchTest
   /* package */ static final ArchRule aggregateRestoreIsCalledOnlyByRepositories =
       aggregateRestoreIsCalledOnlyByRepositoriesRule(BASE_PACKAGE);
@@ -117,7 +115,7 @@ class AggregateStateArchTest {
 
   /**
    * {@code infrastructure.persistence} の外から、{@code domain.model} の {@code Versioned} を実装する集約ルートの
-   * static の {@code restore} を呼ぶことを拒む規則を組み立てる。メソッド参照も検出する。
+   * {@code restore} を呼ぶことを拒む規則を組み立てる。メソッド参照も検出する。
    */
   /* package */ static ArchRule aggregateRestoreIsCalledOnlyByRepositoriesRule(
       final String basePackage) {
@@ -130,15 +128,10 @@ class AggregateStateArchTest {
         .should()
         .accessTargetWhere(
             DescribedPredicate.describe(
-                "the static restore of an aggregate root in domain.model",
+                "restore of an aggregate root in domain.model",
                 (JavaAccess<?> access) ->
                     "restore".equals(access.getName())
-                        && aggregateRoot.test(access.getTargetOwner())
-                        && access.getTarget() instanceof AccessTarget.CodeUnitAccessTarget target
-                        && target
-                            .resolveMember()
-                            .map(method -> method.getModifiers().contains(JavaModifier.STATIC))
-                            .orElse(false)))
+                        && aggregateRoot.test(access.getTargetOwner())))
         .allowEmptyShould(true)
         .because(
             "restore は組み立てた状態をそのまま受け取るため、Repository の外で呼ぶと、"
