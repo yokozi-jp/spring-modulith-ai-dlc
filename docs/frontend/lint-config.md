@@ -8,10 +8,11 @@ tags: [convention, frontend, lint]
 # フロントエンドのLint設定
 
 Oxlintの設定の正本は[`frontend/vite.config.ts`](../../frontend/vite.config.ts)の`lint`である。
-カテゴリをすべてエラーにし、次の規則だけを無効化または調整する（[ADR-034](../adr/ADR-034-pin-frontend-runtime-and-enforce-oxlint-categories.md)）。
+カテゴリをすべてエラーにし、次の規則だけを無効化または調整する（[ADR-034](../adr/ADR-034-pin-frontend-runtime-and-enforce-oxlint-categories.md)、[ADR-144](../adr/ADR-144-read-frontend-data-through-generated-hooks-and-tighten-lint.md)）。
 ファイルの範囲ごとの制限はoverrideで効かせ、規則のoptionを変えるときは許す範囲のすぐ外側を拒否するfixtureも置く。
 
 `radix`、`no-new-wrappers`、`typescript/consistent-type-definitions`、`import/no-relative-parent-imports`はカテゴリ指定で有効なので、個別に列挙しない。
+nurseryの規則はカテゴリ指定で有効にならないので、使う規則（1回しか回らないloopを報告する`no-unreachable-loop`）だけを個別にerrorにする。
 
 OxlintとOxfmtの設定は、workspaceのルートの`frontend/vite.config.ts`の`lint`と`fmt`だけに置き、`apps/web/vite.config.ts`には置かない（[ADR-092](../adr/ADR-092-split-frontend-into-vite-plus-workspace.md)）。
 packageの側に`lint`がないため、`vp lint`はルートと`apps/web`のどちらで実行してもルートの設定を使う。
@@ -23,11 +24,12 @@ packageの`vite.config.ts`に`lint`か`fmt`があると、`vp lint`をpackageで
 
 ## 例外と調整
 
-理由は[ADR-034](../adr/ADR-034-pin-frontend-runtime-and-enforce-oxlint-categories.md)にある。
+理由は[ADR-034](../adr/ADR-034-pin-frontend-runtime-and-enforce-oxlint-categories.md)と[ADR-144](../adr/ADR-144-read-frontend-data-through-generated-hooks-and-tighten-lint.md)にある。
 
 - **automatic JSX runtimeとReactの書き方**：`react/react-in-jsx-scope`、`react/forbid-component-props`、`react/jsx-max-depth`、`react/jsx-props-no-spreading`をoffにする。
 - **JSXのファイル**：`react/jsx-filename-extension`で`.jsx`と`.tsx`を許可する。
-- **exportの形**：`import/no-default-export`、`import/no-named-export`、`import/prefer-default-export`、`import/exports-last`、`import/group-exports`をoffにする。
+- **exportの形**：`import/no-named-export`、`import/prefer-default-export`、`import/exports-last`、`import/group-exports`をoffにする。
+  `import/no-default-export`はerrorにし、default exportを読む道具のファイル（`**/*.config.ts`と`lint/*.js`）だけでoffにする。
 - **CSSの読込**：`import/no-unassigned-import`で`**/*.css`を許可する。
 - **modernな構文**：`oxc/no-async-await`、`oxc/no-optional-chaining`、`oxc/no-rest-spread-properties`をoffにする。
 - **型の明示**：`typescript/explicit-module-boundary-types`、`typescript/prefer-readonly-parameter-types`、`typescript/promise-function-async`をoffにする。
@@ -44,8 +46,12 @@ packageの`vite.config.ts`に`lint`か`fmt`があると、`vp lint`をpackageで
   HTTPはMSW、globalは`vi.spyOn`か`vi.stubGlobal`で置き換える（[フロントエンドのテストと検証](testing.md#書き方)）。
 - **上限が固定の待ち**：`vitest/no-restricted-vi-methods`に`waitFor`と`waitUntil`も指定し、`vi.waitFor`と`vi.waitUntil`を禁止する。
   代わりに、`findBy`か`waitFor`（Testing Library）、`expect.poll`、`createGate`のいずれかを使う（[フロントエンドのテストと検証](testing.md#書き方)）。
+- **snapshot**：`vitest/no-restricted-matchers`に、`toMatchSnapshot`、`toMatchInlineSnapshot`、`toThrowErrorMatchingSnapshot`、`toThrowErrorMatchingInlineSnapshot`、`toMatchFileSnapshot`と、それぞれに`not.`、`resolves.`、`rejects.`、`resolves.not.`、`rejects.not.`を付けた形を、`expect.soft`の形も含めて指定して禁止する（[フロントエンドのテストと検証](testing.md#書き方)）。
+- **テストのtitle**：`vitest/valid-title`の`mustMatch`で、`it`と`test`のtitleに日本語を求め、`describe`には日本語か空白のない1語を求める。
+  `mustNotMatch`で、「こと」で終わる`it`と`test`のtitleを禁止する（[フロントエンドのテストと検証](testing.md#書き方)）。
 - **Tailwindのclass**：`better-tailwindcss/enforce-canonical-classes`を有効にし、classを正規形にそろえる（`--fix`で直せる）。
   `better-tailwindcss/enforce-shorthand-classes`は有効にしない。
+  `better-tailwindcss/no-restricted-classes`は、`apps/web/**`だけで、`space-x-*`、`space-y-*`、`z-*`、`animate-pulse`を、variant（`md:`）と負の値（`-z-10`）を付けた形も含めて禁止する（[フロントエンドのUIとスタイル](ui-and-style.md#uiの書き方)）。
   jsPluginの`tailwind-classes/no-dynamic-class-name`は、`className`の中で値からclass名を組み立てるテンプレートリテラル（`` `pl-${depth}` ``、`` `${tone}${depth}` ``）を禁じる（[フロントエンドのUIとスタイル](ui-and-style.md#uiの書き方)）。
   objectや配列からclassを選ぶkey（`` tones[`${tone}-strong`] ``）は対象にしない。
   関数の引数に渡すkey（`` tones.get(`${tone}-strong`) ``）は報告するため、classはobjectか配列に並べて選ぶ。
@@ -78,22 +84,26 @@ packageの`vite.config.ts`に`lint`か`fmt`があると、`vp lint`をpackageで
 そのため禁止の一覧をルートの`vite.config.ts`の定数に分け、overrideごとに組み合わせている。
 同じファイルに複数のoverrideが一致すると、後のoverrideのoptionだけが効くので、overrideの並び順を変えるときは組み合わせ結果を確かめる。
 
-| 対象のファイル                              | `no-restricted-imports`                                                                    | `no-restricted-globals`と`no-restricted-properties` |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------- |
-| すべて（top-level）                         | Base UI、テスト用部品、テレメトリSDK                                                       | HTML sink、network                                  |
-| `apps/web/src/api/**`                       | api、Base UI、テスト用部品、テレメトリSDK                                                  | top-levelを引き継ぐ                                 |
-| `apps/web/src/i18n/**`                      | i18n、Base UI、テスト用部品、テレメトリSDK                                                 | top-levelを引き継ぐ                                 |
-| `apps/web/src/components/**`                | component、入口以外の`@frontend/api`、Base UI、テスト用部品、テレメトリSDK                 | top-levelを引き継ぐ                                 |
-| `apps/web/src/lib/**`                       | lib、入口以外の`@frontend/api`、Base UI、テスト用部品、テレメトリSDK                       | top-levelを引き継ぐ                                 |
-| `apps/web/src/lib/telemetry.ts`             | lib、入口以外の`@frontend/api`、Base UI、テスト用部品                                      | top-levelを引き継ぐ                                 |
-| `apps/web/src/features/**`                  | feature、Base UI、テスト用部品、テレメトリSDK                                              | top-levelを引き継ぐ                                 |
-| `apps/web/src/features/*/hooks/**`          | feature、画面とcomponent、Base UI、テスト用部品、テレメトリSDK                             | top-levelを引き継ぐ                                 |
-| `apps/web/src/features/*/*.ts`              | feature、React、React package、画面、component、hook、Base UI、テスト用部品、テレメトリSDK | top-levelを引き継ぐ                                 |
-| `apps/web/src/features/*/{form,queries}.ts` | feature、React、画面、component、hook、Base UI、テスト用部品、テレメトリSDK                | top-levelを引き継ぐ                                 |
-| `packages/ui/**`                            | テスト用部品、テレメトリSDK                                                                | top-levelを引き継ぐ                                 |
-| `packages/api/**`                           | Base UI、テスト用部品、テレメトリSDK                                                       | HTML sinkだけ                                       |
-| テストファイルと`src/testing/**`            | Base UI、テレメトリSDK                                                                     | top-levelを引き継ぐ                                 |
-| 各領域のテストファイル                      | 上の各領域の層の制限（テスト用部品を除く）、Base UI、テレメトリSDK                         | top-levelを引き継ぐ                                 |
+| 対象のファイル                     | `no-restricted-imports`                                                                                                  | `no-restricted-globals`と`no-restricted-properties` |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| すべて（top-level）                | Base UI、テスト用部品、テレメトリSDK                                                                                     | HTML sink、network                                  |
+| `apps/web/src/**`                  | データの読み書き、Base UI、テスト用部品、テレメトリSDK                                                                   | HTML sink、network、cacheの書き換え                 |
+| `apps/web/src/api/**`              | api、Base UI、テスト用部品、テレメトリSDK                                                                                | HTML sink、network                                  |
+| `apps/web/src/i18n/**`             | i18n、データの読み書き、Base UI、テスト用部品、テレメトリSDK                                                             | `apps/web/src/**`を引き継ぐ                         |
+| `apps/web/src/components/**`       | component、入口以外の`@frontend/api`、取得とmutationのHook、Base UI、テスト用部品、テレメトリSDK                         | `apps/web/src/**`を引き継ぐ                         |
+| `apps/web/src/lib/**`              | lib、入口以外の`@frontend/api`、取得とmutationのHook、Base UI、テスト用部品、テレメトリSDK                               | `apps/web/src/**`を引き継ぐ                         |
+| `apps/web/src/lib/telemetry.ts`    | lib、入口以外の`@frontend/api`、取得とmutationのHook、Base UI、テスト用部品                                              | `apps/web/src/**`を引き継ぐ                         |
+| `apps/web/src/features/**`         | feature、データの読み書き、Base UI、テスト用部品、テレメトリSDK                                                          | `apps/web/src/**`を引き継ぐ                         |
+| `apps/web/src/features/*/hooks/**` | feature、データの読み書き、画面とcomponent、Base UI、テスト用部品、テレメトリSDK                                         | `apps/web/src/**`を引き継ぐ                         |
+| `apps/web/src/features/*/*.ts`     | feature、データの読み書き、React、React package、画面、component、hook、Base UI、テスト用部品、テレメトリSDK             | `apps/web/src/**`を引き継ぐ                         |
+| `apps/web/src/features/*/form.ts`  | feature、データの読み書き、React、画面、component、hook、Base UI、テスト用部品、テレメトリSDK                            | `apps/web/src/**`を引き継ぐ                         |
+| `packages/ui/**`                   | テスト用部品、テレメトリSDK                                                                                              | top-levelを引き継ぐ                                 |
+| `packages/api/**`                  | Base UI、テスト用部品、テレメトリSDK                                                                                     | HTML sinkだけ                                       |
+| テストファイルと`src/testing/**`   | Base UI、テレメトリSDK                                                                                                   | 置き場所の行を引き継ぐ                              |
+| 各領域のテストファイル             | 上の各領域の行のうち層（component、api、i18n、lib、feature）と入口以外の`@frontend/api`の制限、Base UI、テレメトリSDK    | 置き場所の行を引き継ぐ                              |
+
+`apps/web/src/**`の`no-restricted-imports`は、後の層ごとのoverrideが置き換えるので、そのまま効くのは`routes/**`と`src`の直下のファイル（`main.tsx`、`router-defaults.ts`）である。
+`no-restricted-properties`のcacheの書き換えは、`src/api/**`の行だけが外す。
 
 各禁止の中身は次のとおりである。
 
@@ -102,6 +112,11 @@ packageの`vite.config.ts`に`lint`か`fmt`があると、`vp lint`をpackageで
   `components`と`lib`が使える入口は、この3つだけである。
 - **component、api、i18n、lib**：共有層の禁止に加えて、同じ段と上の段の層を`@/<層>`と`@/<層>/**`の両方で禁止する。
   段の定義は[フロントエンドアーキテクチャ](architecture.md#依存方向)にあり、`vite.config.ts`の`appLayerTiers`が持つ。
+- **取得とmutationのHook**：`@tanstack/react-query`の`useQuery`、`useMutation`、`useSuspenseQuery`、`useInfiniteQuery`、`useSuspenseInfiniteQuery`、`useQueries`、`useSuspenseQueries`。
+  `components`と`lib`では、入口以外の`@frontend/api`が`@frontend/api/api-fetch`を含むので、この禁止だけを足す。
+- **データの読み書き**：取得とmutationのHookと`@frontend/api/api-fetch`。
+  dataは生成の`use<Operation>Suspense()`と`use<Operation>()`で読み書きする（[フロントエンドのルーティングと状態管理](routing-and-state.md#ルーティング)、[ADR-144](../adr/ADR-144-read-frontend-data-through-generated-hooks-and-tighten-lint.md)）。
+  `useQueryClient`と`queryOptions`は禁止しない。
 - **feature**：`@/routes/**`、`@/routeTree.gen`。
   routeの情報は`getRouteApi`で取る。
 - **画面とcomponent（hook用）**：`@/features/*/pages/**`、`@/features/*/components/**`、`./pages/**`、`./components/**`、`@/components/**`。
@@ -112,7 +127,7 @@ packageの`vite.config.ts`に`lint`か`fmt`があると、`vp lint`をpackageで
 - **React package（module用）**：`@tanstack/react-*`、`@frontend/ui/**`、`lucide-react`。
   Reactに依存するpackageを名前で列挙しているので、新しいpackageを足したら`vite.config.ts`の`reactLibraryImports`にも足す。
 - **画面、component、hook（module用）**：`@/features/*/{pages,components,hooks}/**`と、`./pages/**`、`./components/**`、`./hooks/**`。
-- **`form.ts`と`queries.ts`**：Reactと画面、component、hookは禁止し、`@tanstack/react-form`と`@tanstack/react-query`は許可する。
+- **`form.ts`**：Reactと画面、component、hookは禁止し、`@tanstack/react-form`と、取得とmutationのHookを除く`@tanstack/react-query`は許可する。
   別の役割であり、moduleではない（[feature の module](file-roles/feature-module.md)）。
 - **Base UI**：`@base-ui/**`。
   `@frontend/ui`からimportする。`packages/ui/**`のproduction sourceだけが許す。
@@ -123,32 +138,48 @@ packageの`vite.config.ts`に`lint`か`fmt`があると、`vp lint`をpackageで
 - **HTML sink**：globalの`DOMParser`、`innerHTML`などのHTML系property、`document.write`、`document.writeln`。
 - **network**：globalの`fetch`と`XMLHttpRequest`、`window.fetch`、`globalThis.fetch`。
   `@frontend/api`の生成clientを使う。`packages/api/**`だけが許可される。
+- **cacheの書き換え**：query clientの`setQueryData`、`setQueriesData`、`invalidateQueries`、`removeQueries`、`resetQueries`、`refetchQueries`、`cancelQueries`と、`queryClient.clear`。
+  `clear`は`queryClient`という名前の変数のものだけを見て、別の名前の変数と`context.queryClient.clear()`は検出しない。
+  mutationの後の再取得は`src/api/query-client.ts`の`MutationCache`の`onSettled`が行う（[mutationの後のcache](routing-and-state.md#mutationの後のcache)）。
 
-テストファイルは、テスト用部品の制限だけが外れる。
+テストファイルでは、テスト用部品の制限と、データの読み書きの禁止が外れる。
 `apps/web/src/{api,i18n,components,lib,features}`のテストは、領域ごとの層の制限を受ける。
+`components`と`lib`のテストは、入口以外の`@frontend/api`の制限も受ける。
 `features`のテストは、featureがrouteを参照する制限だけを受ける。
+cacheの書き換えの禁止は外れない。
 `packages/ui`のテストファイルもこのoverrideに当たるため、Base UIのimportは禁止のままである。
 
 `apps/web/e2e/**`では、Playwright TestのAPIにvitest pluginの規則が当たるため、`vitest/consistent-test-filename`と`vitest/prefer-importing-vitest-globals`を外す。
 
-feature間のimportは、これとは別にjsPluginの`feature-boundaries/no-cross-feature-import`が`apps/*/src/features/**`のファイルで禁じる（[フロントエンドアーキテクチャ](architecture.md#境界の検査)）。
+次のjsPluginの規則のうち、範囲を書いていないものはすべてのファイルに効く。
+関数の名前は、関数宣言と名前付きの関数式では自身の名前、変数に代入したアロー関数と関数式では変数の名前とする（`as`と`satisfies`は外して見る）。
+名前が大文字で始まる関数をcomponentとみなす。
+`memo(...)`などの呼び出しに渡した無名の関数は、名前がないので見ない。
+生成の関数は`@frontend/api/endpoints/`からimportした名前で見分けるので、変数に入れてから渡したoptionsと、生成の関数を包んだ自前の関数は検出しない。
 
-linkとbuttonの入れ子は、jsPluginの`ui-composition/no-button-in-link`がすべてのファイルで禁じる（[フロントエンドのUIとスタイル](ui-and-style.md#uiの書き方)）。
-`Link`か`a`の内側の`Button`か`button`と、`Button`の`render`に渡した`Link`か`a`を報告する。
-`render`に関数を渡す場合は、関数が直接返す`Link`か`a`を報告する。
-要素は名前だけで判定するので、別名でimportしたcomponentは検出しない。
-変数に入れてから返す要素と、条件演算子で返す要素も検出しない。
-
-`useEffect`、`useLayoutEffect`、`useInsertionEffect`、`useEffectEvent`は、jsPluginの`react-rules/no-effect`がすべてのファイルで禁じる（[フロントエンドのルーティングと状態管理](routing-and-state.md#effectの禁止)）。
-`react`からの名前付きimportと再export、default importの名前（`React.useEffect`）の参照、分割代入を報告する。
-自前の関数で包んだEffectは検出しない。
-
-featureのcustom Hookの定義（`use`で始まる名前の関数宣言と、その名前の変数に代入したアロー関数と関数式）は、jsPluginの`react-rules/no-hook-definition`が`apps/*/src/features/**`で禁じ、`features/*/hooks/**`とテストファイルだけで外す。
-テストファイルでは、`renderHook`のwrapperなどの補助のHookを書ける。
-変数宣言は初期値が関数のものだけを見る（`as`と`satisfies`は外して見る）。`createFormHook`が返す`useAppForm`は関数ではなく関数を返す呼び出しの結果なので対象外である。
-`features/`の外には効かない。
+- **`feature-boundaries/no-cross-feature-import`**：`apps/*/src/features/**`で、feature間のimportを禁じる（[フロントエンドアーキテクチャ](architecture.md#境界の検査)）。
+- **`ui-composition/no-button-in-link`**：`Link`か`a`の内側の`Button`か`button`と、`Button`の`render`に渡した`Link`か`a`を報告する（[フロントエンドのUIとスタイル](ui-and-style.md#uiの書き方)）。
+  `render`に関数を渡す場合は、関数が直接返す`Link`か`a`を報告する。
+  要素は名前だけで判定するので、別名でimportしたcomponent、変数に入れてから返す要素、条件演算子で返す要素は検出しない。
+- **`react-rules/no-effect`**：`react`の`useEffect`、`useLayoutEffect`、`useInsertionEffect`、`useEffectEvent`の、名前付きimportと再export、default importの名前（`React.useEffect`）の参照、分割代入を報告する（[Effectの禁止](routing-and-state.md#effectの禁止)）。
+  自前の関数で包んだEffectは検出しない。
+- **`react-rules/no-hook-definition`**：`apps/*/src/features/**`で、custom Hookの定義（名前が`use`で始まる関数）を報告し、`features/*/hooks/**`とテストファイルだけで外す。
+  テストファイルでは、`renderHook`のwrapperなどの補助のHookを書ける。
+  `createFormHook`が返す`useAppForm`は関数ではなく関数を返す呼び出しの結果なので対象外である。
+- **`react-rules/hook-returns-object`**：`features/*/hooks/**`だけで、名前が`use`で始まるexportした関数がobject literal以外を返すと報告する（[featureのHook](file-roles/feature-hook.md#必須の記述)）。
+  アロー関数の式の本体は戻り値とみなす。
+- **`component-props/no-props-parameter`**：componentの最初の引数を分割代入せず、型の参照、型のliteral、交差型の注釈を付けた1つの名前で受けると報告する。
+- **`component-props/inline-props-type`**：componentの最初の引数の型に、同じファイルで宣言したinterfaceかtype aliasを使うと報告する（[featureのcomponent](file-roles/feature-component.md#必須の記述)）。
+  importした型（`ErrorComponentProps`）と、`Omit`などの型の関数は許す。
+- **`component-props/boolean-prop-name`**：名前が`Props`で終わる型と、componentの引数の型のliteralで、boolean（`undefined`か`null`との和を含む）のpropが`is`、`has`、`can`、`should`で始まらないと報告する（[componentの命名と設計](component-design.md#命名)）。
+  `packages/ui/**`では外す。
+- **`test-queries/no-test-id`**：JSXの`data-testid`の属性と、名前が`ByTestId`で終わる関数の呼び出しを報告する（[フロントエンドのテストと検証](testing.md#書き方)）。
+- **`generated-api/no-mutation-callbacks-in-options`**：生成の関数に渡した`mutation`のoptionsの`onSuccess`、`onError`、`onSettled`を報告する（[mutationの後のcache](routing-and-state.md#mutationの後のcache)）。
+- **`generated-api/no-handwritten-query-key`**：`apps/*/src/**`で、`queryKey`に配列のliteralを書くと報告し、`src/api/**`だけで外す。
+- **`generated-api/no-query-fn-override`**：`apps/*/src/**`で、生成の関数の引数に`queryFn`を書くと報告し、`src/api/**`だけで外す（[ルーティング](routing-and-state.md#ルーティング)）。
 
 docsのチェックリストの「Oxlint で検査」に挙げた規則がLintの設定で有効かどうかは、`frontend/lint/docs-rule-claims.test.js`が検査する。
+この文書と他の docs が挙げる自作の規則の ID と anchor は、`frontend/lint/docs-rule-ids.test.js`が検査する。
 featureのファイルの置き場所は、Lintではなく`frontend/lint/feature-layout.test.js`が検査する。
 検査は`task fe-verify`とCIで走り、`task fe-check`では走らない。
 次の規則を、パスの一覧に対して確かめる。
@@ -184,7 +215,13 @@ jsPluginやoverrideの挙動を試すときも、一時ディレクトリへ設�
 推論された型が長すぎて書き下せないとき（TanStack Formの`form`など）だけ、理由を付けて`typescript/explicit-function-return-type`を行単位で抑制してよい。
 
 ```tsx
-const OrderRow = ({ order }: OrderRowProps): ReactElement => {
+const OrderRow = ({
+  order,
+  onSelect,
+}: {
+  order: { id: string; code: string };
+  onSelect: (id: string) => void;
+}): ReactElement => {
   const handleSelect = (): void => {
     onSelect(order.id);
   };
@@ -201,14 +238,14 @@ event handlerからPromiseを返す関数を呼ぶときは、handlerの中で`v
 ```tsx
 <Button
   onClick={() => {
-    void queryClient.invalidateQueries({ queryKey: getListOrdersQueryKey() });
+    void refetch();
   }}
 />
 ```
 
 `void`を付けてよいのは、次のPromiseに限る。
 
-- rejectしないPromise（`invalidateQueries`、`refetchQueries`、`refetch`）。
+- rejectしないPromise（生成Hookの`refetch`と、`src/api`の`invalidateQueries`、`refetchQueries`）。
 - 失敗を内部で処理したPromise。
 - `onSubmit`が例外を投げない（`mutate`を使う）場合の`form.handleSubmit()`。
 

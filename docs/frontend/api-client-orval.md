@@ -88,8 +88,8 @@ export default defineConfig({
 ```
 
 `headers`は、契約のヘッダーのパラメータ（必須の`Idempotency-Key`など）を、生成した関数の引数とmutationの変数の`headers`に入れる。
-`override.query.useSuspenseQuery`は、通常のquery optionsと同じquery keyを持つ`get<Operation>SuspenseQueryOptions()`を生成する。
-loaderと`useSuspenseQuery`での使い方は[状態表示の分担](routing-and-state.md#状態表示の分担)にある。
+`override.query.useSuspenseQuery`は、通常のquery optionsと同じquery keyを持つ`get<Operation>SuspenseQueryOptions()`と、それを使う`use<Operation>Suspense()`を生成する。
+loaderの`get<Operation>SuspenseQueryOptions()`とcomponentの`use<Operation>Suspense()`の使い方は[状態表示の分担](routing-and-state.md#状態表示の分担)にある。
 `override.fetch.forceSuccessResponse`は、生成した関数の戻り値の型を成功の応答だけにする。
 `apiFetch`が非2xxを投げるので、失敗の応答の型が戻り値に混ざらない。
 `override.mutator`は、生成したAPI関数が呼ぶFetchを`src/api-fetch.ts`の`apiFetch`に置き換える（[transportとruntime検証](#transportとruntime検証)）。
@@ -144,6 +144,7 @@ pnpmの厳格な解決により、書いていない依存のimportは失敗す�
 Orvalは複数tagがあるoperationを先頭tagへ割り当てるため、一つの所有tagに限定すると生成先が記述順へ依存しない。
 
 生成したendpoint、query key、query options、query Hook、request型、response型を正本として使い、同じ型とFetch関数をfeature内へ手書きしない。
+featureとrouteのcomponentとHookは、dataを生成の`use<Operation>Suspense()`と`use<Operation>()`だけで読み書きし、loaderは生成の`get<Operation>SuspenseQueryOptions()`を使う（[ルーティング](routing-and-state.md#ルーティング)）。
 
 生成物を変更するときは契約の生成元（バックエンドのControllerとDTO）またはOrval設定を変更して再生成し、生成ファイルへ直接修正を加えない。
 
