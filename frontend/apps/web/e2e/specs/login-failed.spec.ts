@@ -1,6 +1,6 @@
-import { webOrigin } from "./environment";
-import { expect, test } from "./fixtures";
-import { loginFailedHeading } from "./pages";
+import { webOrigin } from "../support/environment";
+import { expect, test } from "../support/fixtures";
+import { loginFailedHeading } from "../support/shared-screens";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 

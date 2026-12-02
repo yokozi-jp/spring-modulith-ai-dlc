@@ -1,8 +1,8 @@
 import type { Page } from "@playwright/test";
 
-import { logIn } from "./environment";
-import type { App } from "./fixtures";
-import { expect, test } from "./fixtures";
+import { logIn } from "../support/environment";
+import type { App } from "../support/fixtures";
+import { expect, test } from "../support/fixtures";
 import {
   expectLoggedOutPage,
   homeHeading,
@@ -12,7 +12,7 @@ import {
   notFoundHeading,
   sessionExpiredHeading,
   tenantsHeading,
-} from "./pages";
+} from "../support/shared-screens";
 
 // 画面ごとに、配色の組ごとに axe を流す（ADR-142）。Keycloak のログインの画面はこの repo の画面ではないので含めない。
 // 配色や幅の組を足すときは、variants に 1 行足す。

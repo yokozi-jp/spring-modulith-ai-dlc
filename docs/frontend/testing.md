@@ -34,7 +34,7 @@ routeの描画は`src/testing/render-route.tsx`の`renderRoute`を使い、`main
 | 役割                 | Vitest                                    | Playwright                                                            |
 | -------------------- | ----------------------------------------- | --------------------------------------------------------------------- |
 | 実行の最初に 1 回    | 使わない                                  | `*.setup.ts`（setup project）                                         |
-| 全テストの前後に毎回 | `src/testing/each-test.ts`（setupFiles）  | `e2e/each-test.ts`（`auto: true` の fixture）                         |
+| 全テストの前後に毎回 | `src/testing/each-test.ts`（setupFiles）  | `e2e/support/each-test.ts`（`auto: true` の fixture）                 |
 | 1 つのテストの準備   | テストの最初で呼ぶ `prepare` で始まる関数 | テストの最初で呼ぶ `prepare` で始まる関数か、`fixtures.ts` の fixture |
 
 ファイルの直下で書き換える状態（`let`）を持たない。

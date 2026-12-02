@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 
-import { webOrigin } from "./environment";
-import { expect } from "./fixtures";
+import { webOrigin } from "./environment.ts";
+import { expect } from "./fixtures.ts";
 
 export const logoutButton = (page: Page): Locator =>
   page.getByRole("button", { name: "ログアウト" });

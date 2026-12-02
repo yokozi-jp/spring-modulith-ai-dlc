@@ -1,7 +1,7 @@
 import type { APIResponse } from "@playwright/test";
 
-import { sessionCookieName } from "./environment";
-import { expect, test } from "./fixtures";
+import { sessionCookieName } from "../support/environment";
+import { expect, test } from "../support/fixtures";
 
 // page.request は context の __Host- の Cookie を http://localhost にも送るため、Cookie を持たない request で送る。
 // CsrfFilter は Cookie のない要求でだけ新しい token を発行し（RepositoryDeferredCsrfToken）、

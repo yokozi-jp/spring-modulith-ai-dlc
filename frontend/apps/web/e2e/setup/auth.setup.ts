@@ -8,8 +8,8 @@ import {
   sessionCookieName,
   signInOnKeycloak,
   webOrigin,
-} from "./environment";
-import { expect, test as setup } from "./fixtures";
+} from "../support/environment";
+import { expect, test as setup } from "../support/fixtures";
 
 const sessionCookie = async (context: BrowserContext): Promise<string> => {
   const { value } = await findCookie(context, sessionCookieName);

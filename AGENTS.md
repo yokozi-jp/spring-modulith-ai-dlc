@@ -13,6 +13,8 @@
 
 - docs が、無い検査や改名前の検査の名前を「〜で検査：」に書く：backend は `DocsReferenceTest`、frontend は `frontend/lint/docs-rule-claims.test.js`
 - ファイルを移したのに、docs、スキル、steering が古い `backend/src/` のパスを指す：`DocsReferenceTest`
+- ファイルを移したのに、docs、スキル、検査が古い `e2e/` のパスを指す：`frontend/lint/docs-e2e-paths.test.js`
+- `frontend/apps/web/e2e/` の直下にファイルを置く、役割と違うディレクトリへ置く、逆向きに import する：`frontend/lint/e2e-layout.test.js`
 - 削除した識別子が docs やスキルに残る：`tooling/removed-names/check.sh`（消した名前は `names.txt` に足す）
 - ADR の番号の重複、索引の欠落：`task okf-check` の `adr-lint`
 - スキルを変えたのに `skills-lock.json` の hash が古い：`task skills-check`

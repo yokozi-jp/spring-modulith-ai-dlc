@@ -7,22 +7,22 @@ import {
   sessionCookieName,
   signInAndChooseTenant,
   webOrigin,
-} from "./environment";
-import { expect, test } from "./fixtures";
+} from "../support/environment";
+import { expect, test } from "../support/fixtures";
 import {
   expectAuthenticatedHome,
   expectLoggedOutPage,
   homeHeading,
   logoutButton,
   openExpectingLogin,
-} from "./pages";
+} from "../support/shared-screens";
 import {
   collectTelemetry,
   exerciseSession,
   expectWireLimits,
   sessionId,
   waitForTelemetry,
-} from "./telemetry";
+} from "../support/telemetry";
 
 // 共有の storageState のセッションを終わらせないよう、各テストは専用の context でログインする。
 test.use({ storageState: { cookies: [], origins: [] } });

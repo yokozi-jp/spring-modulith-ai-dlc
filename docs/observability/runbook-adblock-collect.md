@@ -153,7 +153,7 @@ Faro は query を付けないので、query を要求する規則には当た�
 
 - `frontend/apps/web/src/lib/telemetry.ts` の送信先
 - `frontend/apps/web/vite.config.ts` の proxy
-- `frontend/apps/web/e2e/telemetry.ts` の `page.route`
+- `frontend/apps/web/e2e/support/telemetry.ts` の `page.route`
 - `Taskfile.yml` の `otel-collector-check` が faro receiver へ送るパス
 - 本番の CDN か reverse proxy の転送規則
 - docs と ADR-068

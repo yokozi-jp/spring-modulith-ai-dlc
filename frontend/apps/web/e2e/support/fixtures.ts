@@ -3,11 +3,11 @@ import { idempotencyKeyHeaders } from "@frontend/api/idempotency-key";
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+import { OrderCreatePage } from "../page-objects/order-create-page.ts";
+import { OrderDetailPage } from "../page-objects/order-detail-page.ts";
+import { OrderListPage } from "../page-objects/order-list-page.ts";
 import { test as base } from "./each-test.ts";
 import { findCookie } from "./environment.ts";
-import { OrderCreatePage } from "./order-create-page.ts";
-import { OrderDetailPage } from "./order-detail-page.ts";
-import { OrderListPage } from "./order-list-page.ts";
 import type { OrderStatusLabel } from "./order-status.ts";
 
 export interface Product {

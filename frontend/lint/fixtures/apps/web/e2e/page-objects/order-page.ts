@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
-import { test } from "./fixtures";
+import { test } from "../support/fixtures";
 
 export class OrderPage {
   private readonly page: Page;

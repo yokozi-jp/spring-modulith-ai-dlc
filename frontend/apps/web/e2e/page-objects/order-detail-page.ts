@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 
-import type { OrderStatusLabel } from "./order-status";
+import type { OrderStatusLabel } from "../support/order-status.ts";
 
 // 注文の詳細の画面（/orders/<注文 ID>）。画面の操作と要素を持ち、何を確かめるかは spec が持つ。
 export class OrderDetailPage {

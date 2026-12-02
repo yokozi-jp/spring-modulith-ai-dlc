@@ -1,8 +1,8 @@
-import { readJson } from "./api";
-import type { Product } from "./fixtures";
-import { expect, test, uniqueCode } from "./fixtures";
-import type { OrderCreatePage } from "./order-create-page";
-import type { OrderDetailPage } from "./order-detail-page";
+import type { OrderCreatePage } from "../page-objects/order-create-page";
+import type { OrderDetailPage } from "../page-objects/order-detail-page";
+import { readJson } from "../support/api";
+import type { Product } from "../support/fixtures";
+import { expect, test, uniqueCode } from "../support/fixtures";
 
 // 同じ注文を 2 つのタブで開き、楽観的ロックの競合と、画面が示す回復の選択肢ごとの結果を確かめる。
 // タブ A は作成の直後の版（lockNo 1）を表示したまま操作し、タブ B が先に明細を保存する。

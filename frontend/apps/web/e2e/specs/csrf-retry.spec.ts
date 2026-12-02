@@ -1,4 +1,4 @@
-import { expect, test, uniqueCode } from "./fixtures";
+import { expect, test, uniqueCode } from "../support/fixtures";
 
 // apiFetch は CSRF の 403 を受けると、Cookie を読み直して 1 回だけ再送する（packages/api の api-fetch.ts）。
 // ブラウザの Cookie と、403 の Set-Cookie が置く新しい Cookie を実サーバで通して、再送が成功することを確かめる。

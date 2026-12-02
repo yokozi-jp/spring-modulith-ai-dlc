@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { expect } from "./fixtures";
+import { expect } from "./fixtures.ts";
 
 // page.route で集めた /collect の本文（Faro の公開 wire payload）を読む helper。
 

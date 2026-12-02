@@ -1,6 +1,6 @@
-import { chooseSeededTenant, logIn, sessionCookieName, webOrigin } from "./environment";
-import { expect, test } from "./fixtures";
-import { sessionExpiredHeading } from "./pages";
+import { chooseSeededTenant, logIn, sessionCookieName, webOrigin } from "../support/environment";
+import { expect, test } from "../support/fixtures";
+import { sessionExpiredHeading } from "../support/shared-screens";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 

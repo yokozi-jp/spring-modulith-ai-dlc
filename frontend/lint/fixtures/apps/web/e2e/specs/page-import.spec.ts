@@ -1,5 +1,5 @@
-import { expect, test } from "./fixtures";
-import { OrderPage } from "./order-page";
+import { expect, test } from "../support/fixtures";
+import { OrderPage } from "../page-objects/order-page";
 
 test("ページオブジェクトを値として import して作る", async ({ page }) => {
   const orderPage = new OrderPage(page);

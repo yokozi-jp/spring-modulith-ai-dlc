@@ -567,6 +567,8 @@ export default defineConfig({
           // hook は playwright/no-hooks と playwright/require-hook が禁じる。vitest の規則は test.use を知らない。
           "vitest/no-hooks": "off",
           "vitest/require-hook": "off",
+          // e2e/ は specs、setup、page-objects、support に分かれ、層をまたぐ import は ../ になる。向きは lint/e2e-layout.test.js が検査する。
+          "import/no-relative-parent-imports": "off",
           ...playwrightRules,
           // assertion を、画面の確認をまとめた補助（expectLoggedOutPage、openExpectingLogin など）に任せる。
           "playwright/expect-expect": [
@@ -591,7 +593,7 @@ export default defineConfig({
       },
       // spec はページオブジェクトを fixtures.ts の fixture で受け取る。
       {
-        files: ["apps/*/e2e/*.spec.ts"],
+        files: ["apps/*/e2e/specs/*.spec.ts"],
         rules: {
           "e2e/no-page-object-import": "error",
         },
@@ -599,21 +601,21 @@ export default defineConfig({
       // test を @playwright/test から受け取ってよいのは、each-test.ts（全テストの前後の処理）と fixtures.ts（部品）だけである。
       {
         files: ["apps/*/e2e/**"],
-        excludeFiles: ["apps/*/e2e/each-test.ts", "apps/*/e2e/fixtures.ts"],
+        excludeFiles: ["apps/*/e2e/support/each-test.ts", "apps/*/e2e/support/fixtures.ts"],
         rules: {
           "e2e/use-shared-test": "error",
         },
       },
       // setup project はログインと WireMock の初期化をするだけで、確かめることを持たない。
       {
-        files: ["apps/*/e2e/*.setup.ts"],
+        files: ["apps/*/e2e/setup/*.setup.ts"],
         rules: {
           "playwright/expect-expect": "off",
         },
       },
       // option は override ごとに置き換わるので、共通の制限も一緒に渡す。
       {
-        files: ["apps/*/e2e/*-page.ts"],
+        files: ["apps/*/e2e/page-objects/*-page.ts"],
         rules: {
           "no-restricted-imports": [
             "error",
@@ -623,7 +625,15 @@ export default defineConfig({
               ],
               patterns: [
                 ...productionBaseline,
-                { group: ["./fixtures", "./fixtures.ts"], message: pageObjectMessage },
+                // support/ の fixtures.ts や shared-screens.ts は expect を呼ぶので、経由しても spec の外で確かめることになる。型だけの order-status だけを許す。
+                {
+                  group: [
+                    "../support/*",
+                    "!../support/order-status",
+                    "!../support/order-status.ts",
+                  ],
+                  message: pageObjectMessage,
+                },
               ],
             },
           ],
