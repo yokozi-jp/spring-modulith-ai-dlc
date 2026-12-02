@@ -207,6 +207,19 @@ class ApiErrorContractTest {
         .andExpect(content().string(not(Matchers.containsString("secret-value"))));
   }
 
+  @Test
+  @DisplayName("本文の map の key に . があっても、pointer は key をそのまま持つ")
+  void bodyMapKeyKeepsDot() throws Exception {
+    mockMvc
+        .perform(
+            postItems()
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"x\",\"labels\":{\"a.b\":\"\"}}")
+                .with(oidcLogin()))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors[*].pointer").value(Matchers.contains("/labels/a.b")));
+  }
+
   @ParameterizedTest(name = "{0}")
   @MethodSource("methodValidationCases")
   @DisplayName("メソッド検証の誤りは引数を起点にした RFC 6901 の pointer を返す")
@@ -231,6 +244,13 @@ class ApiErrorContractTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"x\",\"items\":[{\"code\":\"too-long\"}]}"),
             List.of("/items/0/code")),
+        Arguments.of(
+            "本文とほかの制約のある引数の、. を含む map の key",
+            post("/api/v1/error-fixture/items-with-limit?limit=1")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"x\",\"labels\":{\"a.b\":\"\"}}"),
+            List.of("/labels/a.b")),
         Arguments.of(
             "リストのクエリパラメータの要素",
             get("/api/v1/error-fixture/names").queryParam("names", "", "ok"),
