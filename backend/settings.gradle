@@ -1,6 +1,7 @@
 /*
- * Gradle Plugin Portal の一時的な取得失敗で CI が落ちるのを防ぐ。
- * Maven Central を先に引き、Central にないプラグインだけ Plugin Portal へ回す。
+ * Gradle Plugin Portal の障害の影響を減らす。
+ * Maven Central にあるプラグインは Central から取り、無いもの（liquibase、pitest、errorprone など）は Portal へ回す。
+ * Portal だけに頼るプラグインは残るため、CI は Gradle cache の復元（ADR-063）と併用する。
  */
 pluginManagement {
     repositories {
