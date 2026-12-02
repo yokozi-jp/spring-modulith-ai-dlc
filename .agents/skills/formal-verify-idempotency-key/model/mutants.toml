@@ -32,7 +32,7 @@ config = "two-requests-and-purge"
 invariants = ["PurgeDeletesOnlyExpired"]
 
 [[mutant.edits]]
-old = '''       THEN /\ pend' = [h |-> PurgeHolder, kind |-> "del", p |-> 0, exp |-> 0, ex |-> 0]'''
+old = '''       THEN /\ pend' = [h |-> PurgeHolder(k), kind |-> "del", p |-> 0, exp |-> 0, ex |-> 0]'''
 new = '''       THEN /\ pend' = pend'''
 
 [[mutant]]
@@ -42,7 +42,7 @@ config = "two-requests-and-purge"
 invariants = ["PurgeDeletesOnlyExpired"]
 
 [[mutant.edits]]
-old = '''  /\ IF row.on /\ row.exp <= purge.now /\ pend.h = NoHolder'''
+old = '''  /\ IF row.on /\ row.exp <= purge[k].now /\ pend.h = NoHolder'''
 new = '''  /\ IF row.on /\ pend.h = NoHolder'''
 
 [[mutant]]
@@ -69,3 +69,13 @@ new = '''  /\ pend' = NoPend
   /\ row' = [on |-> TRUE, p |-> pend.p, exp |-> pend.exp, ex |-> 0]
   /\ Finish(i, "op-failed")
   /\ UNCHANGED <<clock, purge, execLog, delLog>>'''
+
+[[mutant]]
+name = "overlapping-purges-without-row-lock"
+change = "two purge runs overlap and deleteMatching drops FOR UPDATE SKIP LOCKED, so both delete the same row"
+config = "overlapping-purges"
+invariants = ["OverlapDeletesOnce"]
+
+[[mutant.edits]]
+old = '''       THEN /\ pend' = [h |-> PurgeHolder(k), kind |-> "del", p |-> 0, exp |-> 0, ex |-> 0]'''
+new = '''       THEN /\ pend' = pend'''

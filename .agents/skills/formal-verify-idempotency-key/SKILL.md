@@ -25,12 +25,14 @@ tooling/formal-verify/mutants.py .agents/skills/formal-verify-idempotency-key
 | `OnlyExpectedOutcomes`    | 再送は、実行、返し直し、ペイロードの不一致の 400、処理中の 409、業務の失敗のどれかで終わる。claim がロックした行が読むときに無い、または Result を持たない状態にならない。 | 再送が `NoDataFoundException` や `IllegalStateException` の 500 になる。 |
 | `ReplayMatches`           | 返し直すのは、同じペイロードで commit した処理の Result だけである。ペイロードが違う再送は不一致の 400 になる。                              | 別の操作の Result が返り、成功したように見える。                 |
 | `PurgeDeletesOnlyExpired` | 掃除は、現在時刻で期限を過ぎた行だけを消す。                                                                                                 | 有効なキーが消え、再送が新しい操作として二重に実行される。       |
+| `OverlapDeletesOnce`      | 重なった二つの掃除の回が、同じ行を二度消さない。                                                                                             | 消した行の数のメトリクスが実際より多くなる。                     |
 
 ## 設定と期待する結果
 
 | 設定                           | 内容                                                                               | 期待する結果 |
 | ------------------------------ | ---------------------------------------------------------------------------------- | ------------ |
 | `two-requests-and-purge.cfg`   | 二つの要求が、ペイロードのどの組み合わせでも、掃除と、期限をまたいで同時に動く     | pass         |
+| `overlapping-purges.cfg`       | 二つの要求と、ロックなしで重なる二つの掃除の回（`lock-at-most-for` を超えた回の最悪の場合）が、期限をまたいで同時に動く | pass         |
 | `three-requests-and-purge.cfg` | 三つの要求（同じペイロード）が、掃除と、期限をまたいで同時に動く（取り直しの連鎖） | pass         |
 
 ## 切り分けの手がかり
@@ -112,19 +114,23 @@ grep -rn "idempotency.execute(" backend/src/main/java --include=*.java
 | `no-payload-compare`            | `ReplayMatches`           |
 | `purge-without-row-lock`        | `PurgeDeletesOnlyExpired` |
 | `purge-ignores-expiry`          | `PurgeDeletesOnlyExpired` |
+| `overlapping-purges-without-row-lock` | `OverlapDeletesOnce` |
 
 ## 範囲と前提
 
 検査の範囲は次のとおりで、これを超える保証はない。
 
-- キーは一つ（一つの行）、要求は二つか三つ、掃除のジョブは一つ、時刻は 0 から 4、保存期間は 2 である。
+- キーは一つ（一つの行）、要求は二つか三つ、掃除の回は一つか二つ、時刻は 0 から 4、保存期間は 2 である。
   実際の 24 時間は、時刻の刻みを粗くしたもので、順序の網羅には影響しない。
 - 時刻はすべてのインスタンスで共有する一つの時計とする。
   インスタンス間の時計のずれは扱わない。
   掃除のインスタンスの時計が要求のインスタンスより進んでいると、要求の見る有効期間が内側で消える。
   これは保存期間が 24 時間であることに比べて小さいが、検査は保証しない。
-- 掃除のジョブの重なり（ShedLock の `lock-at-most-for` を超えた回）は、掃除を一つとして扱う。
-  `SKIP LOCKED` の DELETE は、ロックした期限切れの行だけを消すため、重なっても二つの掃除は一つの掃除と同じ行を消す。
+- 掃除の回の重なり（ShedLock の `lock-at-most-for` を超えた回）は、ロックを持たない二つの回として扱う。
+  ロックが排他を保つ場合は、重ならない場合に含まれる。
+  ShedLock のロックそのものの排他、期限切れ、解放は `formal-verify-event-resubmission` が同じ provider で検査する。
+  このスキルは、ロックが効かなくても、`SKIP LOCKED` の DELETE が行を二度消さないことを検査する。
+  掃除が行を消す数と `batch-size` の繰り返しは、一つの行のモデルでは扱わない。
 - テナント、利用者、モジュールごとの表、RLS は扱わない。
   キーの組が違えば行が違い、文は組をすべて条件に入れるため、行の間でロックは干渉しない。
   掃除がテナントを一つずつ束縛して回すことと、`batch-size` ごとのトランザクションの分割も扱わない。

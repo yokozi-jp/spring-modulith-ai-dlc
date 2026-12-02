@@ -24,6 +24,10 @@
 (*  - A wait can end with lock_timeout (55P03), which claim turns into     *)
 (*    ConflictException (IDEMPOTENCY_IN_PROGRESS).                         *)
 (*                                                                         *)
+(* A purge run holds no ShedLock lock here. Runs may overlap in any order, *)
+(* the worst case of a run that outlasts lock-at-most-for. The lock itself *)
+(* is checked by formal-verify-event-resubmission.                         *)
+(*                                                                         *)
 (* Time is one clock that every instance shares. Each request reads the    *)
 (* clock once, before claim (Instant.now(clock)), and the purge reads it   *)
 (* once per run, so both can use a time older than the statement's time.   *)
@@ -31,23 +35,23 @@
 (***************************************************************************)
 EXTENDS Naturals, FiniteSets
 
-CONSTANTS Reqs, Payloads, TTL, MaxTime
+CONSTANTS Reqs, Purgers, Payloads, TTL, MaxTime
 
-ASSUME Reqs \subseteq 1..9 /\ TTL \in Nat \ {0} /\ MaxTime \in Nat /\ Payloads # {} /\ 0 \notin Payloads
+ASSUME Reqs \subseteq 1..9 /\ Purgers \subseteq 1..9 /\ TTL \in Nat \ {0} /\ MaxTime \in Nat /\ Payloads # {} /\ 0 \notin Payloads
 
 VARIABLES
   clock,   \* shared wall clock
   row,     \* committed t_idempotency_key row for the key
   pend,    \* uncommitted write or lock on that row: holder, kind, new values
   req,     \* each request: program counter, payload, clock it read, outcome
-  purge,   \* the purge job: program counter, clock it read
+  purge,   \* each purge run: program counter, clock it read
   execLog, \* every committed business operation
   delLog   \* every committed purge DELETE
 
 vars == <<clock, row, pend, req, purge, execLog, delLog>>
 
 NoHolder == 0       \* no open transaction holds the row
-PurgeHolder == 100  \* the purge job; requests are numbered from 1
+PurgeHolder(k) == 100 + k  \* purge run k; requests are numbered from 1
 
 NoRow == [on |-> FALSE, p |-> 0, exp |-> 0, ex |-> 0]
 NoPend == [h |-> NoHolder, kind |-> "none", p |-> 0, exp |-> 0, ex |-> 0]
@@ -61,7 +65,7 @@ Init ==
   /\ pend = NoPend
   /\ req = [i \in Reqs |-> [pc |-> "new", p |-> 0, now |-> 0, at |-> 0,
                             out |-> "none", saw |-> NoRow]]
-  /\ purge = [pc |-> "idle", now |-> 0]
+  /\ purge = [k \in Purgers |-> [pc |-> "idle", now |-> 0]]
   /\ execLog = {}
   /\ delLog = {}
 
@@ -157,27 +161,27 @@ Select(i) ==
   /\ UNCHANGED <<clock, row, purge, execLog, delLog>>
 
 \* Instant.now(clock) in IdempotencyKeyPurge.run.
-PurgeStart ==
-  /\ purge.pc = "idle"
-  /\ purge' = [pc |-> "select", now |-> clock]
+PurgeStart(k) ==
+  /\ purge[k].pc = "idle"
+  /\ purge' = [purge EXCEPT ![k] = [pc |-> "select", now |-> clock]]
   /\ UNCHANGED <<clock, row, pend, req, execLog, delLog>>
 
 \* SELECT ... WHERE expires_at <= now FOR UPDATE SKIP LOCKED.
-PurgeSelect ==
-  /\ purge.pc = "select"
-  /\ IF row.on /\ row.exp <= purge.now /\ pend.h = NoHolder
-       THEN /\ pend' = [h |-> PurgeHolder, kind |-> "del", p |-> 0, exp |-> 0, ex |-> 0]
-            /\ purge' = [purge EXCEPT !.pc = "commit"]
-       ELSE /\ purge' = [purge EXCEPT !.pc = "idle"]
+PurgeSelect(k) ==
+  /\ purge[k].pc = "select"
+  /\ IF row.on /\ row.exp <= purge[k].now /\ pend.h = NoHolder
+       THEN /\ pend' = [h |-> PurgeHolder(k), kind |-> "del", p |-> 0, exp |-> 0, ex |-> 0]
+            /\ purge' = [purge EXCEPT ![k].pc = "commit"]
+       ELSE /\ purge' = [purge EXCEPT ![k].pc = "idle"]
             /\ UNCHANGED pend
   /\ UNCHANGED <<clock, row, req, execLog, delLog>>
 
-PurgeCommit ==
-  /\ purge.pc = "commit"
-  /\ delLog' = IF row.on THEN delLog \cup {[exp |-> row.exp, at |-> clock]} ELSE delLog
+PurgeCommit(k) ==
+  /\ purge[k].pc = "commit"
+  /\ delLog' = delLog \cup {[exp |-> row.exp, at |-> clock, hit |-> row.on]}
   /\ row' = NoRow
-  /\ pend' = IF pend.h = PurgeHolder THEN NoPend ELSE pend
-  /\ purge' = [purge EXCEPT !.pc = "idle"]
+  /\ pend' = IF pend.h = PurgeHolder(k) THEN NoPend ELSE pend
+  /\ purge' = [purge EXCEPT ![k].pc = "idle"]
   /\ UNCHANGED <<clock, req, execLog>>
 
 AllDone == \A i \in Reqs : req[i].pc = "done"
@@ -188,7 +192,7 @@ Next ==
        \/ Start(i) \/ ClaimInsert(i) \/ ClaimRecreate(i) \/ ClaimLock(i)
        \/ ClaimTimeout(i) \/ OperateOk(i) \/ OperateFail(i) \/ Save(i)
        \/ Commit(i) \/ Select(i)
-  \/ PurgeStart \/ PurgeSelect \/ PurgeCommit
+  \/ \E k \in Purgers : PurgeStart(k) \/ PurgeSelect(k) \/ PurgeCommit(k)
   \/ AllDone /\ clock = MaxTime /\ UNCHANGED vars
 
 Spec == Init /\ [][Next]_vars
@@ -229,6 +233,12 @@ ReplayMatches ==
 (***************************************************************************)
 (* The purge deletes only a row that has expired by the real clock.        *)
 (***************************************************************************)
-PurgeDeletesOnlyExpired == \A d \in delLog : d.exp <= d.at
+PurgeDeletesOnlyExpired == \A d \in delLog : d.hit => d.exp <= d.at
+
+(***************************************************************************)
+(* A purge run's DELETE always finds the row it chose. Overlapping runs,   *)
+(* as when a run outlasts lock-at-most-for, never delete one row twice.    *)
+(***************************************************************************)
+OverlapDeletesOnce == \A d \in delLog : d.hit
 
 =========================================================================
