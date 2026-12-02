@@ -527,6 +527,24 @@ tasks:
     cmds:
       - bash tooling/test-weakening/check.sh
 
+  applied-changesets-check:
+    desc: origin/main にある Liquibase の changeset を書き換えていないことを検証
+    silent: true
+    cmds:
+      - bash tooling/applied-changesets/check.sh
+
+  applied-changesets-test:
+    desc: applied-changesets-check の自己検査
+    silent: true
+    cmds:
+      - bash tooling/applied-changesets/test.sh
+
+  pr-review-line-test:
+    desc: Pull Request の本文の Review の行の検査（conventional-commits.yml が実行する）の自己検査
+    silent: true
+    cmds:
+      - bash tooling/pr-review-line/test.sh
+
   test-weakening-test:
     desc: test-weakening の自己検査
     silent: true
@@ -991,6 +1009,7 @@ tasks:
       - ./gradlew spotlessCheck pmdMain pmdTest spotbugsMain spotbugsTest
       # 検査の範囲に backend/src があるが、okf-check は backend/src の変更で起動しない。
       - task: removed-names-check
+      - task: applied-changesets-check
 
   be-openapi-lint:
     desc: OpenAPI 3.1契約をopenapi/openapi.yamlへ生成しSpectralで検査（テストの依存はTestcontainersが起動する）

@@ -35,3 +35,12 @@ jobs:
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: printf '%s\n' "$PR_TITLE" | npx --no-install commitlint
+
+      # /thermos の指摘を直してから Pull Request を作る（docs/agents/rgdd.md のフェーズ 4）。bot と release-please の Pull Request は対象にしない。
+      # 本文は 128 KiB を超えうるため、環境変数でなくイベントのファイルから読む。
+      - name: Validate Review line in Pull Request body
+        if: github.event.pull_request.user.type != 'Bot' && !startsWith(github.head_ref, 'release-please--')
+        run: |
+          bash tooling/pr-review-line/test.sh
+          jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/pr-body.md"
+          bash tooling/pr-review-line/check.sh "$RUNNER_TEMP/pr-body.md"

@@ -258,6 +258,8 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
   警告は標準エラーに出し、終了コードは常に0にする。`TESTS_ACK=1`で抑制し、比較の起点が無ければ理由を出して通す。
   `.skip`、`.only`、理由のない`@Disabled`、coverageの低下は別の検査が止めるので、ここでは扱わない。
   自己検査は`tooling/test-weakening/test.sh`で、`task test-weakening-test`で実行する。`task ci-gate-check`もCIで実行する。
+- **`task applied-changesets-check`**：`origin/main`とのmerge baseにあるLiquibaseのchangesetを、`HEAD`までに書き換え、消し、renameしていれば失敗する（[マイグレーション](../database/migrations.md)）。新しいchangesetの追加は止めない。pre-pushの`applied-changesets`（changesetを変えたとき）、`task be-lint`、Backend CIのLintが実行する。上書きする手段は持たない。自己検査は`task applied-changesets-test`である。
+- **Pull Requestの本文のReviewの行**：CIの`Validate PR title`が`tooling/pr-review-line/check.sh`で、Evidenceの`- **Review:**`の行の形を確かめる（形は[RGDDの開発フロー](../agents/rgdd.md)のフェーズ4）。botとrelease-pleaseのPull Requestは除く。自己検査は`task pr-review-line-test`である。
 
 Knipとjscpdの採用理由は[ADR-035](../adr/ADR-035-adopt-jscpd-and-knip-quality-gates.md)を、jscpdがimport文を比べず、閾値を2.0%にする理由は[ADR-106](../adr/ADR-106-ignore-import-statements-in-jscpd.md)を参照する。
 DASTの検出ではタスクを失敗させず、起動、ログイン、CSRFの前提確認、OpenAPIの取り込みの失敗だけで失敗させる（[ADR-056](../adr/ADR-056-run-authenticated-dast-with-zap-in-ci.md)）。
@@ -286,6 +288,7 @@ betterleaksの誤検知の除外の書き方は[betterleaksの誤検知の除外
 - **pre-commit（`tooling/formal-verify/`の変更）**：`formal-verify-test`を実行する。
 - **pre-commit（`tooling/*/test.sh`、`.kiro/hooks/*.test.sh`、`tooling/scratch-git/`の変更）**：`lint-scratch-git`を実行する。
 - **pre-commit（`tooling/test-weakening/`の変更）**：`test-weakening-test`を実行する。
+- **pre-commit（`tooling/applied-changesets/`、`tooling/pr-review-line/`の変更）**：`applied-changesets-test`、`pr-review-line-test`を実行する。
 - **pre-commit（`backend/src/main/java/`、`backend/src/main/resources/db/`、`tooling/session-sql-lint/`、`tooling/db-clock-lint/`の変更）**：`lint-session-sql`と`lint-db-clock`を実行する。
 - **pre-push（すべて）**：`adr-check`、`test-weakening`、`scan-secrets-all`を実行する。
 - **pre-push（バックエンドのJavaまたはGradle変更）**：`be-lint`相当を実行する。全体のテスト（`task test`）はpre-pushでは実行せず、Backend CIが流す（[ADR-128](../adr/ADR-128-run-backend-tests-in-ci-not-in-pre-push.md)）。

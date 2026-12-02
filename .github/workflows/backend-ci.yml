@@ -18,6 +18,7 @@ on:
       - "mise.lock"
       - ".github/actions/setup-mise/**"
       - "tooling/session-sql-lint/**"
+      - "tooling/applied-changesets/**"
       - "tooling/db-clock-lint/**"
       - ".github/workflows/backend-ci.yml"
   # PR の検査は ci.yml から呼ばれて動く（docs/adr/ADR-087）。
@@ -66,6 +67,7 @@ jobs:
             'mise.lock' \
             '.github/actions/setup-mise/**' \
             'tooling/session-sql-lint/**' \
+            'tooling/applied-changesets/**' \
             'tooling/db-clock-lint/**' \
             '.github/workflows/backend-ci.yml'
 
@@ -120,6 +122,12 @@ jobs:
       # DB の時計を読む SQL と、日時から暦日や境界を作る SQL を検出する。
       - name: Check DB clock SQL
         run: task lint-db-clock
+
+      # 適用した changeset の書き換え、削除、rename を止める（docs/database/migrations.md）。
+      - name: Check applied changesets
+        run: |
+          task applied-changesets-test
+          task applied-changesets-check
 
       # 削除した識別子が backend/src に残っていないかを検査する。okf-validate は backend/src の変更で起動しない。
       - name: Check removed names
