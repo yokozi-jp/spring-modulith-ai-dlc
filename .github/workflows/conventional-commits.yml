@@ -35,3 +35,13 @@ jobs:
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: printf '%s\n' "$PR_TITLE" | npx --no-install commitlint
+
+      # /thermos の指摘を直してから Pull Request を作る（AGENTS.md の Git）。bot の Pull Request は対象にしない。
+      - name: Validate Review line in Pull Request body
+        if: github.event.pull_request.user.type != 'Bot'
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          bash tooling/pr-review-line/test.sh
+          printf '%s\n' "$PR_BODY" > "$RUNNER_TEMP/pr-body.md"
+          bash tooling/pr-review-line/check.sh "$RUNNER_TEMP/pr-body.md"
