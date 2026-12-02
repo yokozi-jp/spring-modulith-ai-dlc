@@ -12,7 +12,7 @@ const root = execFileSync("git", ["rev-parse", "--show-toplevel"], {
   encoding: "utf8",
 }).trim();
 const web = join(root, "frontend/apps/web");
-// up が取った slot のポートと Compose project を環境変数へ入れる。e2e/environment.ts と docker compose がそれを読む。
+// up が取った slot のポートと Compose project を環境変数へ入れる。e2e/support/environment.ts と docker compose がそれを読む。
 const slotFile = join(root, "build/verify/stack/slot.env");
 if (!existsSync(slotFile)) {
   console.error("build/verify/stack/slot.env がありません。stack.sh up を実行してください。");
@@ -22,21 +22,21 @@ for (const [, key, value] of readFileSync(slotFile, "utf8").matchAll(/^export ([
 const require = createRequire(join(web, "package.json"));
 const { chromium, expect, request } = require("@playwright/test");
 const e2e = (file) => import(pathToFileURL(join(web, "e2e", file)).href);
-// 資格情報と決済代行の URL は .env.test から e2e/environment.ts が読み、なければ止まる。
-const { chooseSeededTenant, idpOrigin, signInOnKeycloak, webOrigin } = await e2e("environment.ts");
-const { chargeRequestCount, failChargesFor } = await e2e("payment-gateway.ts");
-const { listPayments, readJson } = await e2e("api.ts");
-const { uniqueCode } = await e2e("fixtures.ts");
-const { OrderCreatePage } = await e2e("order-create-page.ts");
-const { OrderListPage } = await e2e("order-list-page.ts");
-const { OrderDetailPage } = await e2e("order-detail-page.ts");
+// 資格情報と決済代行の URL は .env.test から e2e/support/environment.ts が読み、なければ止まる。
+const { chooseSeededTenant, idpOrigin, signInOnKeycloak, webOrigin } = await e2e("support/environment.ts");
+const { chargeRequestCount, failChargesFor } = await e2e("support/payment-gateway.ts");
+const { listPayments, readJson } = await e2e("support/api.ts");
+const { uniqueCode } = await e2e("support/fixtures.ts");
+const { OrderCreatePage } = await e2e("page-objects/order-create-page.ts");
+const { OrderListPage } = await e2e("page-objects/order-list-page.ts");
+const { OrderDetailPage } = await e2e("page-objects/order-detail-page.ts");
 const helpers = { listPayments, readJson, uniqueCode, ...(await import("./seeded.mjs")) };
 /**
- * 画面ごとのページオブジェクト（e2e/order-*-page.ts）。page ごとに作る。
+ * 画面ごとのページオブジェクト（e2e/page-objects/order-*-page.ts）。page ごとに作る。
  * @param {import("@playwright/test").Page} target
- * @returns {{ create: import("../../../../frontend/apps/web/e2e/order-create-page.ts").OrderCreatePage,
- *   list: import("../../../../frontend/apps/web/e2e/order-list-page.ts").OrderListPage,
- *   detail: import("../../../../frontend/apps/web/e2e/order-detail-page.ts").OrderDetailPage }}
+ * @returns {{ create: import("../../../../frontend/apps/web/e2e/page-objects/order-create-page.ts").OrderCreatePage,
+ *   list: import("../../../../frontend/apps/web/e2e/page-objects/order-list-page.ts").OrderListPage,
+ *   detail: import("../../../../frontend/apps/web/e2e/page-objects/order-detail-page.ts").OrderDetailPage }}
  */
 const screensOf = (target) => ({
   create: new OrderCreatePage(target),
@@ -88,7 +88,7 @@ if (sql("select count(*) from ordering.t_order where customer_order_code like 'S
 
 const browser = await chromium.launch();
 const context = await browser.newContext({ baseURL, locale: "ja-JP", viewport: { width: 1280, height: 900 } });
-// compose-test には Collector がないので、E2E と同じく /collect を 202 で返す（e2e/each-test.ts）。
+// compose-test には Collector がないので、E2E と同じく /collect を 202 で返す（e2e/support/each-test.ts）。
 await context.route("**/collect", (route) => route.fulfill({ status: 202 }));
 await context.tracing.start({ screenshots: true, snapshots: true });
 context.on("page", (page) => watch(page));

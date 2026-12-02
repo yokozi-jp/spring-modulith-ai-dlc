@@ -246,7 +246,7 @@ const generatedFiles = ["apps/*/src/routeTree.gen.ts", "packages/api/src/generat
 const lintFixtures = ["lint/fixtures/**"];
 
 export default defineConfig({
-  test: { testTimeout: lintTestTimeoutMs },
+  test: { testTimeout: lintTestTimeoutMs, exclude: ["**/node_modules/**", "**/fixtures/**"] },
   fmt: { ignorePatterns: [...generatedFiles, ...lintFixtures], sortImports: true },
   lint: {
     ignorePatterns: [...generatedFiles, ...lintFixtures],
@@ -392,6 +392,7 @@ export default defineConfig({
         files: ["apps/web/**"],
         rules: {
           ...tailwindRules(webStyleEntryPoint),
+          "ui-composition/no-raw-element": "error",
           "better-tailwindcss/no-restricted-classes": [
             "error",
             { entryPoint: webStyleEntryPoint, restrict: restrictedAppClasses },
@@ -521,6 +522,8 @@ export default defineConfig({
           "react/only-export-components": "off",
           // shadcn が生成する部品の props（showCloseButton、inset）の名前を、取り込んだまま保つ。
           "component-props/boolean-prop-name": "off",
+          // shadcn の部品は、Table と TableRow のように、1 つの file に組みの部品を並べる。
+          "react/no-multi-comp": "off",
         },
       },
       // fetch と XMLHttpRequest を使える唯一の package（ADR-092）。
@@ -567,6 +570,8 @@ export default defineConfig({
           // hook は playwright/no-hooks と playwright/require-hook が禁じる。vitest の規則は test.use を知らない。
           "vitest/no-hooks": "off",
           "vitest/require-hook": "off",
+          // e2e/ は specs、setup、page-objects、support に分かれ、層をまたぐ import は ../ になる。向きは lint/e2e-layout.test.js が検査する。
+          "import/no-relative-parent-imports": "off",
           ...playwrightRules,
           // assertion を、画面の確認をまとめた補助（expectLoggedOutPage、openExpectingLogin など）に任せる。
           "playwright/expect-expect": [
@@ -591,7 +596,7 @@ export default defineConfig({
       },
       // spec はページオブジェクトを fixtures.ts の fixture で受け取る。
       {
-        files: ["apps/*/e2e/*.spec.ts"],
+        files: ["apps/*/e2e/specs/*.spec.ts"],
         rules: {
           "e2e/no-page-object-import": "error",
         },
@@ -599,21 +604,21 @@ export default defineConfig({
       // test を @playwright/test から受け取ってよいのは、each-test.ts（全テストの前後の処理）と fixtures.ts（部品）だけである。
       {
         files: ["apps/*/e2e/**"],
-        excludeFiles: ["apps/*/e2e/each-test.ts", "apps/*/e2e/fixtures.ts"],
+        excludeFiles: ["apps/*/e2e/support/each-test.ts", "apps/*/e2e/support/fixtures.ts"],
         rules: {
           "e2e/use-shared-test": "error",
         },
       },
       // setup project はログインと WireMock の初期化をするだけで、確かめることを持たない。
       {
-        files: ["apps/*/e2e/*.setup.ts"],
+        files: ["apps/*/e2e/setup/*.setup.ts"],
         rules: {
           "playwright/expect-expect": "off",
         },
       },
       // option は override ごとに置き換わるので、共通の制限も一緒に渡す。
       {
-        files: ["apps/*/e2e/*-page.ts"],
+        files: ["apps/*/e2e/page-objects/*-page.ts"],
         rules: {
           "no-restricted-imports": [
             "error",
@@ -623,7 +628,15 @@ export default defineConfig({
               ],
               patterns: [
                 ...productionBaseline,
-                { group: ["./fixtures", "./fixtures.ts"], message: pageObjectMessage },
+                // support/ の fixtures.ts や shared-screens.ts は expect を呼ぶので、経由しても spec の外で確かめることになる。型だけの order-status だけを許す。
+                {
+                  group: [
+                    "../support/*",
+                    "!../support/order-status",
+                    "!../support/order-status.ts",
+                  ],
+                  message: pageObjectMessage,
+                },
               ],
             },
           ],
@@ -654,7 +667,30 @@ export default defineConfig({
       // shadcn の部品を別 package の @frontend/ui から import するため、components.json の alias に加えて import 元でも部品と認識させる（ADR-092）。
       shadcn: { componentImports: ["^@frontend/ui(/|$)"] },
       // JSX の名前から要素への写像。docs/frontend/lint-config.md の「jsx-a11y を部品へ効かせる」を参照。
-      "jsx-a11y": { components: { Link: "a", Button: "button" } },
+      "jsx-a11y": {
+        components: {
+          Link: "a",
+          Button: "button",
+          Badge: "span",
+          Card: "div",
+          CardContent: "div",
+          Field: "div",
+          FieldError: "div",
+          FieldLabel: "label",
+          FieldLegend: "legend",
+          FieldSet: "fieldset",
+          Input: "input",
+          Label: "label",
+          NativeSelect: "select",
+          NativeSelectOption: "option",
+          Table: "table",
+          TableBody: "tbody",
+          TableCell: "td",
+          TableHead: "th",
+          TableHeader: "thead",
+          TableRow: "tr",
+        },
+      },
     },
     options: {
       denyWarnings: true,

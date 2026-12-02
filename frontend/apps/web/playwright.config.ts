@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-import { authFile, isCI, webOrigin } from "./e2e/environment";
+import { authFile, isCI, webOrigin } from "./e2e/support/environment";
 
 export default defineConfig({
   testDir: "e2e",

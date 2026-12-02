@@ -7,7 +7,7 @@ export const noPageObjectImport = {
   meta: {
     messages: {
       pageObjectImport:
-        "Do not import a page object as a value in a spec. Receive it as a fixture from ./fixtures, and import its class only as a type (docs/e2e/testing-strategy.md#ページオブジェクト).",
+        "Do not import a page object as a value in a spec. Receive it as a fixture from ../support/fixtures, and import its class only as a type (docs/e2e/testing-strategy.md#ページオブジェクト).",
     },
     schema: [],
   },
@@ -30,7 +30,7 @@ export const useSharedTest = {
   meta: {
     messages: {
       sharedTest:
-        "Import test from ./fixtures, not from @playwright/test. Put fixtures in fixtures.ts and per-test setup and teardown in each-test.ts (docs/e2e/testing-strategy.md#準備と後片付け).",
+        "Import test from ../support/fixtures, not from @playwright/test. Put fixtures in fixtures.ts and per-test setup and teardown in each-test.ts (docs/e2e/testing-strategy.md#準備と後片付け).",
     },
     schema: [],
   },

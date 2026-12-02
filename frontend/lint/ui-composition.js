@@ -72,9 +72,57 @@ export const noButtonInLink = {
   },
 };
 
+// shadcn の部品がある素の要素。部品を使うと、見た目と aria-invalid の扱いがアプリ全体で揃う。
+// 足りない要素の部品は、packages/ui へ `vp exec shadcn add` で足してから、この表に載せる。
+// 表の部品が packages/ui から export され、jsx-a11y.components が同じ要素へ対応づけていることは、lint/workspace-layout.test.js が確かめる。
+export const rawElementReplacements = new Map([
+  ["input", { component: "Input", module: "input" }],
+  ["select", { component: "NativeSelect", module: "native-select" }],
+  ["option", { component: "NativeSelectOption", module: "native-select" }],
+  ["label", { component: "Label", module: "label" }],
+  ["fieldset", { component: "FieldSet", module: "field" }],
+  ["legend", { component: "FieldLegend", module: "field" }],
+  ["table", { component: "Table", module: "table" }],
+  ["thead", { component: "TableHeader", module: "table" }],
+  ["tbody", { component: "TableBody", module: "table" }],
+  ["tr", { component: "TableRow", module: "table" }],
+  ["th", { component: "TableHead", module: "table" }],
+  ["td", { component: "TableCell", module: "table" }],
+]);
+
+// type="hidden" と type={"hidden"} のどちらも、見えない input として部品の見た目が要らない。
+const isHiddenInput = (node) =>
+  node.attributes.some(
+    (attribute) =>
+      attribute.type === "JSXAttribute" &&
+      attribute.name.name === "type" &&
+      (attribute.value?.value ?? attribute.value?.expression?.value) === "hidden",
+  ) === true;
+
+export const noRawElement = {
+  meta: {
+    messages: {
+      raw: "Use {{component}} from @frontend/ui/{{module}} instead of a raw <{{element}}>. If the component does not exist yet, add it to packages/ui with `vp exec shadcn add`.",
+    },
+    schema: [],
+  },
+  create(context) {
+    return {
+      JSXOpeningElement(node) {
+        const element = elementName(node);
+        const replacement = rawElementReplacements.get(element);
+        if (replacement === undefined || isHiddenInput(node)) {
+          return;
+        }
+        context.report({ node, messageId: "raw", data: { element, ...replacement } });
+      },
+    };
+  },
+};
+
 const uiComposition = {
   meta: { name: "ui-composition" },
-  rules: { "no-button-in-link": noButtonInLink },
+  rules: { "no-button-in-link": noButtonInLink, "no-raw-element": noRawElement },
 };
 
 export default uiComposition;

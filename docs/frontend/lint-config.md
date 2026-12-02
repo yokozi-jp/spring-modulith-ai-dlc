@@ -63,11 +63,11 @@ packageの`vite.config.ts`に`lint`か`fmt`があると、`vp lint`をpackageで
   `reportUnusedDisableDirectives`は、使われていないコメントを止める別の検査である。
 - **`lint/**`**：`import/no-nodejs-modules`、`new-cap`、`typescript/no-unsafe-assignment`、`typescript/no-unsafe-call`、`typescript/no-unsafe-member-access`をoffにし、Nodeのglobalを許した`no-undef`を有効にする。
   `lint/**`のJSDocの型の注釈は消さない。
-- **`packages/ui/**`**：`shadcn/no-restyle`、`shadcn/no-arbitrary-values`、`shadcn/require-static-classes`、`react/only-export-components`をoffにする。
+- **`packages/ui/**`**：`shadcn/no-restyle`、`shadcn/no-arbitrary-values`、`shadcn/require-static-classes`、`react/only-export-components`、`react/no-multi-comp`をoffにする（`Table`と`TableRow`のように、1つのfileに組みの部品を並べるため）。
   Base UIをimportできるのはこのpackageだけで、`apps/**`では禁止する。
 - **shadcnの部品の認識**：`@shadcn/lint`は、アプリの`components.json`の`aliases.ui`（`@frontend/ui`）と、ルートの`settings.shadcn.componentImports`（`^@frontend/ui(/|$)`）の両方で、`@frontend/ui`からimportした部品を認識する。
   認識した部品の`className`に、部品が持つ見た目のclass（`p-4`など）を渡すと`shadcn/no-restyle`が報告し、`mt-2`のような配置のclassは許す。
-- **`jsx-a11y`を部品へ効かせる**：`settings["jsx-a11y"].components`で`Link`を`a`、`Button`を`button`に対応づけ、中身が空の`Link`と`Button`を`anchor-has-content`と`control-has-associated-label`が報告するようにする。
+- **`jsx-a11y`を部品へ効かせる**：`settings["jsx-a11y"].components`で`Link`を`a`、`Button`を`button`、`Input`を`input`のように、`packages/ui`の部品を包む素の要素へ対応づけ、中身が空の`Link`と`Button`を`anchor-has-content`と`control-has-associated-label`が報告するようにする。
   `jsx-a11y/anchor-is-valid`は`specialLink: ["to"]`にして、`<Link to>`を有効なリンクとして扱う（この規則だけで、ほかの規則は`href`を見る）。`<a href="#">`は引き続き報告する。
   `<Link to onClick>`は`no-static-element-interactions`などが報告する。
   `packages/ui`の部品が`components`に載っているかは、`frontend/lint/workspace-layout.test.js`が確かめる。
@@ -152,9 +152,10 @@ cacheの書き換えの禁止は外れない。
 
 `apps/web/e2e/**`では、Playwright TestのAPIにvitest pluginの規則が当たるため、`vitest/consistent-test-filename`と`vitest/prefer-importing-vitest-globals`を外す。
 同じ範囲に`eslint-plugin-playwright`の全規則をerrorで当てる（[Lintとテストのリファレンス](../tooling/lint-and-test.md#フロントエンド)）。
-`apps/*/e2e/*-page.ts`（ページオブジェクト）は、`@playwright/test`の`expect`と`./fixtures`のimportを禁じる。
-`apps/*/e2e/*.spec.ts`では、jsPluginの`e2e/no-page-object-import`が、`*-page.ts`の値としてのimportを禁じる。
-`apps/*/e2e/**`では、`each-test.ts`と`fixtures.ts`を除き、jsPluginの`e2e/use-shared-test`が`@playwright/test`の`test`のimportと再exportを禁じる。
+`apps/*/e2e/page-objects/*-page.ts`（ページオブジェクト）は、`@playwright/test`の`expect`と、`support/order-status`以外の`../support/*`のimportを禁じる。
+`apps/*/e2e/specs/*.spec.ts`では、jsPluginの`e2e/no-page-object-import`が、`*-page.ts`の値としてのimportを禁じる。
+`apps/*/e2e/**`では、`support/each-test.ts`と`support/fixtures.ts`を除き、jsPluginの`e2e/use-shared-test`が`@playwright/test`の`test`のimportと再exportを禁じる。
+`apps/*/e2e/**`では`import/no-relative-parent-imports`を外す。層をまたぐimportは`../`になり、向きと配置は`frontend/lint/e2e-layout.test.js`が検査する。
 これらの理由は[E2Eテストの方針と書き方](../e2e/testing-strategy.md)にある。
 
 `vitest/no-hooks`と`vitest/require-hook`は、テストのファイルと`src/testing/`の補助でerrorにし、`each-test.ts`だけ外す。
@@ -170,6 +171,11 @@ cacheの書き換えの禁止は外れない。
 - **`ui-composition/no-button-in-link`**：`Link`か`a`の内側の`Button`か`button`と、`Button`の`render`に渡した`Link`か`a`を報告する（[フロントエンドのUIとスタイル](ui-and-style.md#uiの書き方)）。
   `render`に関数を渡す場合は、関数が直接返す`Link`か`a`を報告する。
   要素は名前だけで判定するので、別名でimportしたcomponent、変数に入れてから返す要素、条件演算子で返す要素は検出しない。
+- **`ui-composition/no-raw-element`**：`apps/web/**`で、shadcnの部品がある素の要素（`input`、`select`、`option`、`label`、`fieldset`、`legend`、`table`、`thead`、`tbody`、`tr`、`th`、`td`）を報告する。
+  `type="hidden"`の`input`は許す。`textarea`などの部品は`packages/ui`に無いので表に無く、報告しない。
+  素の要素の部品が`packages/ui`に無いときは、`vp exec shadcn add`で足してから、`lint/ui-composition.js`の表に載せる（[フロントエンドのUIとスタイル](ui-and-style.md#uiの書き方)）。
+  `react/forbid-elements`は、`jsx-a11y.components`の対応づけを通して`Input`も`input`として報告するため使えない（`Input`などの部品を報告しないことは、fixtureの`raw-elements.tsx`が確かめる）。
+  表の部品が`packages/ui`からexportされ、`jsx-a11y.components`が同じ要素へ対応づけていることは、`frontend/lint/workspace-layout.test.js`が確かめる。
 - **`react-rules/no-effect`**：`react`の`useEffect`、`useLayoutEffect`、`useInsertionEffect`、`useEffectEvent`の、名前付きimportと再export、default importの名前（`React.useEffect`）の参照、分割代入を報告する（[Effectの禁止](routing-and-state.md#effectの禁止)）。
   自前の関数で包んだEffectは検出しない。
 - **`react-rules/no-hook-definition`**：`apps/*/src/features/**`で、custom Hookの定義（名前が`use`で始まる関数）を報告し、`features/*/hooks/**`とテストファイルだけで外す。

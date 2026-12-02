@@ -1,5 +1,7 @@
 import type { TenantMemberResponse } from "@frontend/api/models";
 import { Button } from "@frontend/ui/button";
+import { NativeSelect, NativeSelectOption } from "@frontend/ui/native-select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@frontend/ui/table";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -24,27 +26,22 @@ export const MembersTable = ({
   const { t } = useTranslation();
 
   return (
-    <table className="w-full text-left text-sm">
-      <thead>
-        <tr className="border-b">
-          <th scope="col" className="py-2">
-            {t("tenancy.members.userId")}
-          </th>
-          <th scope="col" className="py-2">
-            {t("tenancy.members.roleColumn")}
-          </th>
-          <th scope="col" className="py-2">
-            {t("tenancy.members.actionColumn")}
-          </th>
-        </tr>
-      </thead>
-      <tbody>
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead scope="col">{t("tenancy.members.userId")}</TableHead>
+          <TableHead scope="col">{t("tenancy.members.roleColumn")}</TableHead>
+          <TableHead scope="col">{t("tenancy.members.actionColumn")}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {items.map(({ userId, role }) => (
-          <tr key={userId} className="border-b">
-            <td className="py-2 font-mono">{userId}</td>
-            <td className="py-2">
-              <select
-                className="rounded-md border bg-background px-2 py-1"
+          <TableRow key={userId}>
+            <TableCell>
+              <code>{userId}</code>
+            </TableCell>
+            <TableCell>
+              <NativeSelect
                 aria-label={t("tenancy.members.roleOf", { userId })}
                 value={role}
                 disabled={isPending}
@@ -53,13 +50,13 @@ export const MembersTable = ({
                 }}
               >
                 {roles.map((value) => (
-                  <option key={value} value={value}>
+                  <NativeSelectOption key={value} value={value}>
                     {t(roleLabels[value])}
-                  </option>
+                  </NativeSelectOption>
                 ))}
-              </select>
-            </td>
-            <td className="py-2">
+              </NativeSelect>
+            </TableCell>
+            <TableCell>
               <Button
                 type="button"
                 variant="destructive"
@@ -71,10 +68,10 @@ export const MembersTable = ({
               >
                 {t("tenancy.members.remove", { userId })}
               </Button>
-            </td>
-          </tr>
+            </TableCell>
+          </TableRow>
         ))}
-      </tbody>
-    </table>
+      </TableBody>
+    </Table>
   );
 };
