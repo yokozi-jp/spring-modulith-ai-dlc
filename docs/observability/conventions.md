@@ -226,6 +226,8 @@ JSON でない本文を送られるたびに、送り手が書いた文字を含
 ## 検証
 
 - **`task otel-collector-check`**：許可していない属性を含む OTLP のログを Collector に流し、出口に残らないことと、許可した属性が残ることを確かめる。
+  `config.yaml` と `frontend.yaml` の `memory_limiter` と exporter が同じ定義であること、各ファイルが単独で `otelcol validate` を通ることも確かめる。
+  `config.yaml` だけで起動した Collector はブラウザの受け口を開かず、`frontend.yaml` だけで起動した Collector は OTLP の受け口を開かないことも確かめる。
   Faro の fixture もフロントエンドの pipeline に流し、同じ session ID の例外、View、LCP、INP、CLS だけが残ることを確かめる。
   URL token、UUID の session ID、利用者情報、DOM 情報、追加の measurement 値が出口に残らないことも確かめる。
   同一オリジンの `/assets/<名前>.js` の stack frame が path と行と列だけで残り、query か fragment を持つ URL と別の path が置き換わることも確かめる。
@@ -254,7 +256,7 @@ JSON でない本文を送られるたびに、送り手が書いた文字を含
 
 - アプリケーションは OTLP を Fargate タスクのサイドカーの OpenTelemetry Collector（contrib）へ送る。Collector はログを CloudWatch Logs、トレースを X-Ray、メトリクスを CloudWatch へ送る。
 - 本番のサイドカーの Collector は `docker/otel-collector/config.yaml` に、gateway は `docker/otel-collector/frontend.yaml` に、exporter と拡張と各 pipeline の exporters だけを定める上書きファイルを重ねる。processors は上書きしない。
-  サイドカーは `frontend.yaml` を読まないので、faro receiver と `webhook_event` receiver を起動しない（[ADR-068](../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md)）。
+  gateway を作った後、サイドカーは `frontend.yaml` を読まないので、faro receiver と `webhook_event` receiver を起動しない（[ADR-068](../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md)）。
 - アプリケーションのロググループ、標準出力のロググループ、`aws/spans` ロググループに CloudWatch Logs のデータ保護ポリシーを設定し、個人データと秘密情報を検知して表示時にマスクする。日本の氏名と電話番号は custom data identifier で補う。
 - 標準出力は WARN 以上だけを別のロググループへ送り、起動時と Collector の障害時の調査に使う。
 

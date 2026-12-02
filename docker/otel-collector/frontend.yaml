@@ -166,7 +166,7 @@ exporters:
 
 service:
   pipelines:
-    # バックエンドの allowlist と混ぜないため、フロントエンドの pipeline を分ける。
+    # faro の本文は logfmt で、検証と加工が webhook_event の本文と違うので、logs/frontend_csp と pipeline を分ける。
     logs/frontend:
       receivers: [faro]
       processors: [memory_limiter, transform/frontend_validate, filter/frontend_logs, transform/frontend_logs]

@@ -32,9 +32,6 @@ ADOT が含む attributes processor は指定した属性を消せるが、指�
 CloudWatch agent は transform processor を含み AWS のサポート対象だが、送信先が AWS に限られ、ローカルの LGTM へは送れない。
 upstream の OpenTelemetry Collector（contrib）は transform processor と `sigv4auth` 拡張を含み、AWS も CloudWatch へ送る構成を案内している。
 
-ブラウザの受け口（faro receiver と `webhook_event` receiver）を共通の設定に置くと、本番のサイドカーも使わない receiver を起動する。
-そのため、設定を共通の `config.yaml` とブラウザの受け口の `frontend.yaml` に分ける（[ADR-068](ADR-068-collect-browser-telemetry-with-faro-via-collector.md)）。
-
 標準出力と OTLP の両方を保存すると、同じログが二重に残り、PII が混入したときに両方から削除する必要がある。
 一方、OTel の SDK が起動する前の失敗や Collector の障害は、OTLP の経路には残らない。
 
