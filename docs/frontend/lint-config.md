@@ -150,6 +150,14 @@ cacheの書き換えの禁止は外れない。
 `packages/ui`のテストファイルもこのoverrideに当たるため、Base UIのimportは禁止のままである。
 
 `apps/web/e2e/**`では、Playwright TestのAPIにvitest pluginの規則が当たるため、`vitest/consistent-test-filename`と`vitest/prefer-importing-vitest-globals`を外す。
+同じ範囲に`eslint-plugin-playwright`の全規則をerrorで当てる（[Lintとテストのリファレンス](../tooling/lint-and-test.md#フロントエンド)）。
+`apps/*/e2e/*-page.ts`（ページオブジェクト）は、`@playwright/test`の`expect`と`./fixtures`のimportを禁じる。
+`apps/*/e2e/*.spec.ts`では、jsPluginの`e2e/no-page-object-import`が、`*-page.ts`の値としてのimportを禁じる。
+`apps/*/e2e/**`では、`each-test.ts`と`fixtures.ts`を除き、jsPluginの`e2e/use-shared-test`が`@playwright/test`の`test`のimportと再exportを禁じる。
+これらの理由は[E2Eテストの方針と書き方](../e2e/testing-strategy.md)にある。
+
+`vitest/no-hooks`と`vitest/require-hook`は、テストのファイルと`src/testing/`の補助でerrorにし、`each-test.ts`だけ外す。
+`apps/*/e2e/**`ではPlaywrightの`test.use`を知らないためこの2つを外し、`playwright/no-hooks`と`playwright/require-hook`が代わりに当たる（[フロントエンドのテスト](testing.md#準備と後片付け)）。
 
 次のjsPluginの規則のうち、範囲を書いていないものはすべてのファイルに効く。
 関数の名前は、関数宣言と名前付きの関数式では自身の名前、変数に代入したアロー関数と関数式では変数の名前とする（`as`と`satisfies`は外して見る）。

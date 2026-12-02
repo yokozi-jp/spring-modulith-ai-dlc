@@ -88,7 +88,7 @@ if (sql("select count(*) from ordering.t_order where customer_order_code like 'S
 
 const browser = await chromium.launch();
 const context = await browser.newContext({ baseURL, locale: "ja-JP", viewport: { width: 1280, height: 900 } });
-// compose-test には Collector がないので、E2E と同じく /collect を 202 で返す（e2e/fixtures.ts）。
+// compose-test には Collector がないので、E2E と同じく /collect を 202 で返す（e2e/each-test.ts）。
 await context.route("**/collect", (route) => route.fulfill({ status: 202 }));
 await context.tracing.start({ screenshots: true, snapshots: true });
 context.on("page", (page) => watch(page));

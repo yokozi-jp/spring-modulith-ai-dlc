@@ -4,7 +4,7 @@ import { defineConfig } from "vite-plus";
 export default defineConfig({
   test: {
     // MSW の server と後片付けを全テストで共有する。
-    setupFiles: ["./src/testing/setup.ts"],
+    setupFiles: ["./src/testing/each-test.ts"],
     coverage: {
       provider: "v8",
       include: ["src/**/*.ts"],

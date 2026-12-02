@@ -109,7 +109,12 @@ PITのHTMLとXMLのレポートは、変異対象がある場合に`backend/buil
 
 `eslint-plugin-testing-library`はOxlintの`jsPlugins`で読み込み、`apps/*/src`のテストと`src/testing/`に`await-async-queries`、`await-async-utils`、`no-container`、`no-manual-cleanup`、`no-node-access`、`no-unnecessary-act`、`no-wait-for-multiple-assertions`、`no-wait-for-side-effects`、`prefer-find-by`、`prefer-screen-queries`、`prefer-user-event`をerrorで適用する。
 Oxlintで読めることを確かめて入れた。依存を1つ足すだけで外せるので、ADRは起こさない。
-Vitestは`globals`を渡さず、Testing Libraryの自動cleanupが効かない。そのため`src/testing/setup.ts`の`cleanup()`が唯一の後片付けで、このファイルだけ`no-manual-cleanup`を`off`にする。
+Vitestは`globals`を渡さず、Testing Libraryの自動cleanupが効かない。そのため`src/testing/each-test.ts`の`cleanup()`が唯一の後片付けで、このファイルだけ`no-manual-cleanup`を`off`にする。
+
+`eslint-plugin-playwright`も`jsPlugins`で読み込み、`apps/*/e2e/**`に全規則をerrorで適用する。
+Oxlintのcategoryを全部errorにしているのと同じく、版を上げて増えた規則もerrorで入る（[ADR-034](../adr/ADR-034-pin-frontend-runtime-and-enforce-oxlint-categories.md)）。
+外す規則と理由は、`frontend/vite.config.ts`の`apps/*/e2e/**`のoverrideのコメントにある。
+`eslint-plugin-testing-library`と同じ理由で、ADRは起こさない。
 
 フロントエンドのLintの例外と調整、ファイルの範囲ごとの制限、Lintを通る書き方は[フロントエンドのLint設定](../frontend/lint-config.md)にある。
 

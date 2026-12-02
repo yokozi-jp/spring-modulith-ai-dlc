@@ -91,10 +91,10 @@ frontend/apps/web/src/
 │   ├── telemetry-sanitize.ts
 │   └── telemetry-sanitize.test.ts
 └── testing/
+    ├── each-test.ts
     ├── msw.ts
     ├── query-client.ts
-    ├── render-route.tsx
-    └── setup.ts
+    └── render-route.tsx
 ```
 
 ``` text
@@ -110,8 +110,8 @@ frontend/packages/api/
     ├── csrf.test.ts
     ├── generated/models/
     └── testing/
-        ├── msw.ts
-        └── setup.ts
+        ├── each-test.ts
+        └── msw.ts
 ```
 
 ``` text

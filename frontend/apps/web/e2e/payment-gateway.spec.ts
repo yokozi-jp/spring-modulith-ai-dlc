@@ -32,7 +32,7 @@ test.describe("決済代行の WireMock のスタブと管理 API の補助（ba
     const response = await charge(request, orderId);
 
     expect(response.status(), `orderId=${orderId} の請求`).toBe(201);
-    expect(await response.json()).toEqual({ chargeId: `ch_${orderId}`, status: "SUCCEEDED" });
+    expect(await response.json()).toStrictEqual({ chargeId: `ch_${orderId}`, status: "SUCCEEDED" });
   });
 
   test("管理 API で足した 5xx は、その注文の請求だけを失敗させ、取り除くと成功に戻る", async ({
@@ -61,7 +61,10 @@ test.describe("決済代行の WireMock のスタブと管理 API の補助（ba
       const response = await charge(request, declined);
 
       expect(response.status(), `orderId=${declined} の請求`).toBe(201);
-      expect(await response.json()).toEqual({ chargeId: `ch_${declined}`, status: "DECLINED" });
+      expect(await response.json()).toStrictEqual({
+        chargeId: `ch_${declined}`,
+        status: "DECLINED",
+      });
       expect(await chargeStatus(request, other), `orderId=${other} の請求`).toBe(201);
     } finally {
       await restore();

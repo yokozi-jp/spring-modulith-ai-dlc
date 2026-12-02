@@ -5,6 +5,7 @@ test("認証済みのトップページで見出しを確かめ、カウント�
   await page.goto("/");
 
   await expect(page).toHaveTitle("デモアプリケーション");
+  // oxlint-disable-next-line playwright/no-raw-locators -- html の lang は role で取れないため、規約の例外として locator で取る。
   await expect(page.locator("html")).toHaveAttribute("lang", "ja");
   await expect(page.getByRole("banner")).toBeVisible();
   await expect(homeHeading(page)).toBeVisible();

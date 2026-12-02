@@ -4,6 +4,9 @@ import { expect } from "./fixtures";
 
 // page.route で集めた /collect の本文（Faro の公開 wire payload）を読む helper。
 
+// Faro が送信をまとめて /collect へ送るまでを待つ上限。
+const telemetryTimeoutMs = 15_000;
+
 export const waitForTelemetry = async (
   payloads: string[],
   value: string,
@@ -11,7 +14,7 @@ export const waitForTelemetry = async (
 ): Promise<void> => {
   await expect
     .poll(() => payloads.slice(startIndex).some((payload) => payload.includes(value)), {
-      timeout: 15_000,
+      timeout: telemetryTimeoutMs,
     })
     .toBe(true);
 };

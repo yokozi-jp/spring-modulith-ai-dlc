@@ -2,16 +2,12 @@
 
 import { getListOrdersMockHandler } from "@frontend/api/mocks/ordering/ordering.msw";
 import { screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { server } from "@/testing/msw";
 import { renderRoute } from "@/testing/render-route";
 
 describe("ホームの画面", () => {
-  beforeEach(() => {
-    globalThis.sessionStorage.clear();
-  });
-
   it("アプリシェルの中にホームの画面を出す", async () => {
     await renderRoute("/", { locale: "en" });
 

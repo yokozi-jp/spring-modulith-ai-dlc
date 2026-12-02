@@ -22,8 +22,8 @@ API を使う component test は、HTTP の境界を MSW で置き換え、Orval
 - `apps/web/src/testing/orders.ts`：注文の画面のテストが共有する固定の値、応答、handler を足す関数
 - `apps/web/src/testing/tenancy.ts`：テナントの画面のテストが共有する固定の値と、テナントを選ぶ前の 403 の応答
 
-server の起動、handler の初期化、停止は `setup.ts` が行う（[テストの道具](testing-helper.md)）。
-`setup.ts` の `afterEach` が `server.resetHandlers()` を呼ぶので、テストが `server.use()` で足した handler はそのテストの中だけで効く。
+server の起動、handler の初期化、停止は `each-test.ts` が行う（[テストの道具](testing-helper.md)）。
+`each-test.ts` の `afterEach` が `server.resetHandlers()` を呼ぶので、テストが `server.use()` で足した handler はそのテストの中だけで効く。
 
 Orval が生成する MSW handler（`packages/api/src/generated/mocks/<tag>/<tag>.msw.ts`）は、この役割のファイルではなく生成物である。
 生成の設定は `frontend/packages/api/orval.config.ts` の `mock` にあり、OpenAPI の example を既定の値にし（`useExamples: true`）、任意の項目にも値を入れる（`override.mock.required: true`）。
@@ -78,7 +78,7 @@ import { setupServer } from "msw/node";
 import { tradingTenant } from "./tenancy";
 
 /**
- * 全テストが共有する MSW の server。起動と後片付けは setup.ts が行い、handler はテストごとに server.use() で足す。
+ * 全テストが共有する MSW の server。起動と後片付けは each-test.ts が行い、handler はテストごとに server.use() で足す。
  * 業務の画面はテナントを選んだ後に出すため、選んだテナントの API だけは既定で応える。
  */
 export const server = setupServer(getFindCurrentTenantMockHandler(tradingTenant));
@@ -171,7 +171,7 @@ fixture に渡す値の形が契約と合わないと、生成 handler の引数
 
 ## 作成時のチェックリスト
 
-- [ ] server は package ごとに `src/testing/msw.ts` の一つにし、起動と後片付けを `setup.ts` に任せる。［自分で点検］
+- [ ] server は package ごとに `src/testing/msw.ts` の一つにし、起動と後片付けを `each-test.ts` に任せる。［自分で点検］
 - [ ] 2 つ以上のテストファイルが使う fixture と handler を `testing/<feature>.ts` に置き、ファイル名を feature の名前にする。［自分で点検］
 - [ ] ファイル名を kebab-case にする。［Oxlint で検査：unicorn/filename-case］
 - [ ] 応答の値は `@frontend/api/models` の生成型で型を付ける。［自分で点検］

@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+
 import { logIn } from "./environment";
 import type { App } from "./fixtures";
 import { expect, test } from "./fixtures";
@@ -116,6 +118,13 @@ const screens: { name: string; open: (app: App) => Promise<void> }[] = [
   },
 ];
 
+// 専用の context でログインしてからログアウトし、ログアウト後の画面に着くまで待つ。
+const prepareLoggedOut = async (page: Page): Promise<void> => {
+  await logIn(page);
+  await logoutButton(page).click();
+  await expectLoggedOutPage(page);
+};
+
 for (const variant of variants) {
   test.describe(variant.name, () => {
     test.use(variant.use);
@@ -132,13 +141,9 @@ for (const variant of variants) {
       // 共有の storageState のセッションを終わらせないよう、専用の context でログインする。
       test.use({ storageState: { cookies: [], origins: [] } });
 
-      test.beforeEach(async ({ page }) => {
-        await logIn(page);
-        await logoutButton(page).click();
-        await expectLoggedOutPage(page);
-      });
+      test("ログアウト後の画面に axe の違反がない", async ({ page, expectNoA11yViolations }) => {
+        await prepareLoggedOut(page);
 
-      test("ログアウト後の画面に axe の違反がない", async ({ expectNoA11yViolations }) => {
         await expectNoA11yViolations("ログアウト後の画面");
       });
 
@@ -146,6 +151,7 @@ for (const variant of variants) {
         page,
         expectNoA11yViolations,
       }) => {
+        await prepareLoggedOut(page);
         await page.goto("/no-such-page");
         await expect(notFoundHeading(page)).toBeVisible();
 

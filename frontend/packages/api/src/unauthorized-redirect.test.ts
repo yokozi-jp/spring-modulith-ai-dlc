@@ -1,17 +1,29 @@
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
+import type { Mock } from "vite-plus/test";
+
+import type { ApiProblemError } from "./api-error";
 
 const loginPath = "/oauth2/authorization/web";
-const assign = vi.fn<(url: string) => void>();
 
 // fallback の memory の値はモジュールの変数なので、テストごとに読み直した module から作る。
-const loadRedirect = async (): Promise<{
+const prepareRedirect = async (): Promise<{
   ApiProblemError: typeof ApiProblemError;
   redirect: { onSuccess: () => void; onError: (error: unknown) => void };
+  assign: Mock<(url: string) => void>;
 }> => {
+  const assign = vi.fn<(url: string) => void>();
+  vi.stubGlobal("location", { assign, href: "http://localhost/", origin: "http://localhost" });
+  const items = new Map<string, string>();
+  vi.stubGlobal("sessionStorage", {
+    // oxlint-disable-next-line unicorn/no-null -- Storage.getItem の仕様どおり、値がなければ null を返す。
+    getItem: (key: string) => items.get(key) ?? null,
+    setItem: (key: string, value: string) => items.set(key, value),
+    removeItem: (key: string) => items.delete(key),
+  });
   vi.resetModules();
-  const { ApiProblemError } = await import("./api-error");
+  const { ApiProblemError: problemError } = await import("./api-error");
   const { createUnauthorizedRedirect } = await import("./unauthorized-redirect");
-  return { ApiProblemError, redirect: createUnauthorizedRedirect() };
+  return { ApiProblemError: problemError, redirect: createUnauthorizedRedirect(), assign };
 };
 
 const failStorage = (): never => {
@@ -27,20 +39,8 @@ const stubThrowingSessionStorage = (): void => {
 };
 
 describe("createUnauthorizedRedirect", () => {
-  beforeEach(() => {
-    assign.mockReset();
-    vi.stubGlobal("location", { assign, href: "http://localhost/", origin: "http://localhost" });
-    const items = new Map<string, string>();
-    vi.stubGlobal("sessionStorage", {
-      // oxlint-disable-next-line unicorn/no-null -- Storage.getItem の仕様どおり、値がなければ null を返す。
-      getItem: (key: string) => items.get(key) ?? null,
-      setItem: (key: string, value: string) => items.set(key, value),
-      removeItem: (key: string) => items.delete(key),
-    });
-  });
-
   it("401 でログインへ 1 回だけ遷移する", async () => {
-    const { ApiProblemError, redirect } = await loadRedirect();
+    const { ApiProblemError, redirect, assign } = await prepareRedirect();
     const error = new ApiProblemError(401, undefined);
 
     redirect.onError(error);
@@ -50,7 +50,7 @@ describe("createUnauthorizedRedirect", () => {
   });
 
   it("遷移の前に、いまの path、query、hash を戻り先として保存する", async () => {
-    const { ApiProblemError, redirect } = await loadRedirect();
+    const { ApiProblemError, redirect, assign } = await prepareRedirect();
     vi.stubGlobal("location", {
       assign,
       href: "http://localhost/orders/new?a=1#x",
@@ -67,7 +67,7 @@ describe("createUnauthorizedRedirect", () => {
   });
 
   it("30 秒以内の 2 回目の 401 は、保存した戻り先を書き換えない", async () => {
-    const { ApiProblemError, redirect } = await loadRedirect();
+    const { ApiProblemError, redirect, assign } = await prepareRedirect();
     const error = new ApiProblemError(401, undefined);
     vi.stubGlobal("location", {
       assign,
@@ -92,7 +92,7 @@ describe("createUnauthorizedRedirect", () => {
   });
 
   it("30 秒を過ぎた 401 では再び遷移する", async () => {
-    const { ApiProblemError, redirect } = await loadRedirect();
+    const { ApiProblemError, redirect, assign } = await prepareRedirect();
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2025-01-01T00:00:00Z"));
     const error = new ApiProblemError(401, undefined);
@@ -107,7 +107,7 @@ describe("createUnauthorizedRedirect", () => {
   });
 
   it("401 以外と ApiProblemError 以外では遷移しない", async () => {
-    const { ApiProblemError, redirect } = await loadRedirect();
+    const { ApiProblemError, redirect, assign } = await prepareRedirect();
 
     redirect.onError(new ApiProblemError(403, undefined));
     redirect.onError(new TypeError("Failed to fetch"));
@@ -117,7 +117,7 @@ describe("createUnauthorizedRedirect", () => {
   });
 
   it("sessionStorage が例外を投げても遷移を 1 回に抑える", async () => {
-    const { ApiProblemError, redirect } = await loadRedirect();
+    const { ApiProblemError, redirect, assign } = await prepareRedirect();
     stubThrowingSessionStorage();
     const error = new ApiProblemError(401, undefined);
 
@@ -128,7 +128,7 @@ describe("createUnauthorizedRedirect", () => {
   });
 
   it("数値でない保存値は遷移していないとして扱う", async () => {
-    const { ApiProblemError, redirect } = await loadRedirect();
+    const { ApiProblemError, redirect, assign } = await prepareRedirect();
     globalThis.sessionStorage.setItem("api.loginRedirectedAt", "not-a-number");
 
     redirect.onError(new ApiProblemError(401, undefined));
@@ -138,7 +138,7 @@ describe("createUnauthorizedRedirect", () => {
 
   describe("同じ文書で API が成功した後", () => {
     it("401 は、ログインではなく有効期限切れの画面へ移り、戻り先を保存する", async () => {
-      const { ApiProblemError, redirect } = await loadRedirect();
+      const { ApiProblemError, redirect, assign } = await prepareRedirect();
       vi.stubGlobal("location", {
         assign,
         origin: "http://localhost",
@@ -156,7 +156,7 @@ describe("createUnauthorizedRedirect", () => {
     });
 
     it("401 は、30 秒以内にログインへ遷移していても有効期限切れの画面へ移る", async () => {
-      const { ApiProblemError, redirect } = await loadRedirect();
+      const { ApiProblemError, redirect, assign } = await prepareRedirect();
       const error = new ApiProblemError(401, undefined);
       redirect.onError(error);
       redirect.onSuccess();
@@ -167,7 +167,7 @@ describe("createUnauthorizedRedirect", () => {
     });
 
     it("有効期限切れの画面への遷移は、ログインへの遷移の時刻を記録しない", async () => {
-      const { ApiProblemError, redirect } = await loadRedirect();
+      const { ApiProblemError, redirect, assign } = await prepareRedirect();
       redirect.onSuccess();
 
       redirect.onError(new ApiProblemError(401, undefined));
@@ -177,7 +177,7 @@ describe("createUnauthorizedRedirect", () => {
     });
 
     it("sessionStorage が例外を投げても、有効期限切れの画面へ移る", async () => {
-      const { ApiProblemError, redirect } = await loadRedirect();
+      const { ApiProblemError, redirect, assign } = await prepareRedirect();
       stubThrowingSessionStorage();
       redirect.onSuccess();
 

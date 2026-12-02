@@ -40,17 +40,29 @@ const packageFiles = {
   ],
 };
 
+// fixture を置くディレクトリ。アプリだけ、Playwright の e2e/ にも fixture を持つ。
+const fixtureDirectories = [
+  ...Object.keys(packageFiles).map((packageDirectory) => `${packageDirectory}/src`),
+  `${appDirectory}/e2e`,
+];
+
+/** @param {string} directory */
+const copyFixtures = (directory) => {
+  for (const fixtureDirectory of fixtureDirectories) {
+    cpSync(
+      path.join(frontendRoot, "lint/fixtures", fixtureDirectory),
+      path.join(directory, fixtureDirectory),
+      { recursive: true },
+    );
+  }
+};
+
 /** @param {string} directory */
 const copyProjectConfig = (directory) => {
   for (const file of ["vite.config.ts", "package.json", "tsconfig.base.json"]) {
     cpSync(path.join(frontendRoot, file), path.join(directory, file));
   }
   for (const [packageDirectory, files] of Object.entries(packageFiles)) {
-    cpSync(
-      path.join(frontendRoot, "lint/fixtures", packageDirectory, "src"),
-      path.join(directory, packageDirectory, "src"),
-      { recursive: true },
-    );
     for (const file of files) {
       cpSync(
         path.join(frontendRoot, configSource[packageDirectory] ?? packageDirectory, file),
@@ -125,10 +137,7 @@ const runLint = (directory, cwd, targets) => {
  * @param {string[]} [targets] 一時ディレクトリからの相対パス。省略すると全 package の fixture を lint する
  * @returns {Diagnostic[]}
  */
-export const lintFixtureProject = (
-  cwd,
-  targets = Object.keys(packageFiles).map((packageDirectory) => `${packageDirectory}/src`),
-) => {
+export const lintFixtureProject = (cwd, targets = fixtureDirectories) => {
   const temporary = mkdtempSync(path.join(tmpdir(), "frontend-lint-config-"));
   // アプリの設定は、リポジトリ直下に見立てた 3 つ上の .env を読む。frontend/ の 1 つ上を空の一時ディレクトリにして、/tmp の .env を読ませない。
   const directory = path.join(temporary, "frontend");
@@ -136,6 +145,7 @@ export const lintFixtureProject = (
 
   try {
     copyProjectConfig(directory);
+    copyFixtures(directory);
     linkDependencies(directory);
     return runLint(directory, cwd, targets);
   } finally {
