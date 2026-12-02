@@ -85,6 +85,21 @@ jobs:
       - url: http://localhost:4173/logged-out
       - url: http://localhost:4173/api/missing
 
+  # SPA が JavaScript から呼ぶ業務の API は spider が見つけられないため、コミット済みの契約から全 operation を送る。
+  - type: openapi
+    parameters:
+      apiFile: /zap/plans/openapi.yaml
+      context: spring-modulith-dast
+      user: test-admin
+      targetUrl: http://localhost:4173
+    tests:
+      - name: OpenAPI の operation を取り込んだ
+        type: stats
+        statistic: openapi.urls.added
+        operator: ">"
+        value: 0
+        onFail: error
+
   - type: spider
     parameters:
       context: spring-modulith-dast

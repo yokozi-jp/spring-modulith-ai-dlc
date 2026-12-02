@@ -1720,7 +1720,7 @@ tasks:
         vars: { DAST_PLAN: active }
 
   # DAST の本体（ADR-056）。依存、backend、vp preview、ZAP を起動し、失敗したときも片付ける。
-  # 検出では失敗させず、起動、ログイン、CSRF の前提確認の失敗だけで失敗させる。
+  # 検出では失敗させず、起動、ログイン、CSRF の前提確認、OpenAPI の取り込みの失敗だけで失敗させる。
   # vp は PATH 上にある前提（CI は frontend/node_modules/.bin を PATH に足す）。
   dast-run:
     internal: true
@@ -1761,6 +1761,8 @@ tasks:
           # plan が Keycloak の origin を直に書くため、slot の Keycloak のポートへ置き換えた写しを ZAP に渡す。
           cp -r docker/zap "$report_dir/plans"
           sed -i "s/:8081/:$TEST_KEYCLOAK_PORT/g" "$report_dir"/plans/*.yaml
+          # plan の openapi job が取り込む契約を、読み取り専用で mount する plans に置く。sed の置き換えの対象にしない。
+          cp openapi/openapi.yaml "$report_dir/plans/openapi.yaml"
           {{.DOCKER}} build --tag spring-modulith-backend:dast backend
           (cd frontend && vp exec {{.FE_WEB}} vp build)
           compose up -d --wait
