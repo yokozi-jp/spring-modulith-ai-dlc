@@ -1,4 +1,8 @@
-import { retryIdempotentMutation, retryUnlessClientError } from "@frontend/api/api-error";
+import {
+  ApiProblemError,
+  retryIdempotentMutation,
+  retryUnlessClientError,
+} from "@frontend/api/api-error";
 import { createUnauthorizedRedirect } from "@frontend/api/unauthorized-redirect";
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 
@@ -6,7 +10,17 @@ import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 export const createQueryClient = (): QueryClient => {
   const redirect = createUnauthorizedRedirect();
   const queryClient: QueryClient = new QueryClient({
-    queryCache: new QueryCache(redirect),
+    queryCache: new QueryCache({
+      ...redirect,
+      onError: (error, query) => {
+        redirect.onError(error);
+        // useSuspenseQuery の throwOnError は data が無いときだけ投げるので、403 の再取得では取得済みの data を消して投げさせる。
+        // suspense でない Hook の補足の欄も data を失い、その欄の error の表示になる（docs/frontend/routing-and-state.md#状態表示の分担）。
+        if (error instanceof ApiProblemError && error.status === 403) {
+          query.setState({ data: undefined, dataUpdatedAt: 0 });
+        }
+      },
+    }),
     mutationCache: new MutationCache({
       ...redirect,
       // ponytail: 成功でも失敗（409 を含む）でも、描画中の関係のない query まで全部取り直す。

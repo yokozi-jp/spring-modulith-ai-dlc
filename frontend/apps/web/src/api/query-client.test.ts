@@ -239,3 +239,20 @@ describe("createQueryClient", () => {
     expect(keys).toHaveLength(1);
   });
 });
+
+describe("createQueryClient の query の再取得の失敗", () => {
+  it.each([
+    ["403 なら、取得済みの data を消す", 403, undefined],
+    ["403 以外の失敗なら、取得済みの data を残す", 500, { cached: true }],
+  ] as const)("query の再取得の %s", async (_name, status, data) => {
+    server.use(http.get(itemsUrl, problem(status, "about:blank")));
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData([itemsUrl], { cached: true });
+
+    await expect(
+      queryClient.query({ queryKey: [itemsUrl], queryFn: () => apiFetch(itemsUrl, {}) }),
+    ).rejects.toMatchObject({ status });
+
+    expect(queryClient.getQueryData([itemsUrl])).toStrictEqual(data);
+  });
+});
