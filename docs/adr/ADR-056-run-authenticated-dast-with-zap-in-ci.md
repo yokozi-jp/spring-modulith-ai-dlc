@@ -88,6 +88,8 @@ active scan が同じ位置に入れる攻撃の入力は変数名と一致し�
 同じ script は、更新系の要求のキーが無いか形式の正しいキーのときに、要求ごとに新しい `Idempotency-Key` を付ける。
 active scan は同じキーのまま本文を変えて再送し、backend はそれを内容の違う再送として 400 で止めるためである。
 形式の正しくないキーはそのまま送り、キーの検証への攻撃を残す。
+script が保存する ID は変数名ごとに 1 件である。
+更新系の要求がその対象を消すと、一覧を再取得するまで消えた ID を送り、404 や 422 になる。
 
 `__Host-XSRF-TOKEN` Cookie の値を `X-XSRF-TOKEN` Header に写す httpsender script（`carry-host-cookies.js`）を作り、リポジトリで管理する。
 スキャンの前に、認証した状態の `GET /api/missing` と `POST /api/missing` がどちらも 404 になることを確かめる。

@@ -12,6 +12,7 @@ var SAFE_METHODS = ["GET", "HEAD", "TRACE", "OPTIONS"];
 var QUOTED_UUID = /^"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"$/;
 // 変数名ごとの、実在の ID を取る一覧の API と、一覧の行から ID を選ぶ方法。
 // userId は MEMBER だけを選び、test-admin と唯一の ADMIN を所属の削除と変更の対象にしない。
+// ponytail: 保存する ID は変数名ごとに 1 件で、更新系の要求がその対象を消すと、一覧を再取得するまで消えた ID を送る（404 や 422 になる）。
 var ID_SOURCES = {
   orderId: { list: "/api/v1/orders", pick: function (item) { return item.orderId; } },
   productId: { list: "/api/v1/products", pick: function (item) { return item.productId; } },
