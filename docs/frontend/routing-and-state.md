@@ -109,6 +109,7 @@ layout routeにcomponentを持たせるなら、そのcomponentで `<Outlet />` 
 errorの表示はcatalogの文言を使い、`error.message` を画面に出さない。
 `isTenantNotSelected` でない403は、`RouteError` が権限がないことを伝える画面とトップへのリンクを出し、再試行は出さない。
 再試行しても結果が変わらず、4xxは自動の再試行もしないためである。
+取得済みのdataがある再取得の403は、`useSuspenseQuery` が投げないので、`src/api/query-client.ts` の `QueryCache` の `onError` がdataを消して `RouteError` に届け、403以外の失敗ではdataを残す。
 必要な役割は文言に書かない。役割の構成が変わっても文言を直さずに済むようにするためである。
 
 再試行は、`useQueryErrorResetBoundary` の `reset()` でqueryのerrorを戻してから `router.invalidate()` を呼ぶ。
