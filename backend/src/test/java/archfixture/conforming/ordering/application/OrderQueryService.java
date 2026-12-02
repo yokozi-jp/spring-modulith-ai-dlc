@@ -39,17 +39,16 @@ class OrderQueryService implements OrderQueries {
   @Override
   @Transactional(readOnly = true)
   public List<OrderSummary> search(final OrderSearchCriteria criteria) {
+    final Summaries summaries = new Summaries();
     return orderRepository.findByCustomer(new CustomerId(criteria.customerId())).stream()
-        .map(Summaries::of)
+        .map(summaries::summaryOf)
         .toList();
   }
 
   /** 注文を一覧の行にする。入れ子のクラスからの kind() も、QueryService からの呼び出しとして通ることを確かめる。 */
   private static final class Summaries {
 
-    private Summaries() {}
-
-    /* package */ static OrderSummary of(final Order order) {
+    /* package */ OrderSummary summaryOf(final Order order) {
       return new OrderSummary(order.id().value().toString(), order.state().kind().name());
     }
   }

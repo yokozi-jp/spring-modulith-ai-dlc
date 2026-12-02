@@ -1,7 +1,5 @@
 package com.example.demo.architecture;
 
-import static com.example.demo.architecture.ClassRoleArchTest.conventions;
-import static com.example.demo.architecture.ClassRoleArchTest.outermost;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
@@ -38,6 +36,9 @@ class AggregateStateArchTest {
 
   /** プロダクションコードの基底パッケージ。 */
   private static final String BASE_PACKAGE = DemoApplication.class.getPackageName();
+
+  /** 機能モジュールの {@code domain.model} とその下のパッケージの、基底パッケージからのパターン。 */
+  private static final String DOMAIN_MODEL = ".*.domain.model..";
 
   /** 集約の規約のパス。 */
   private static final String AGGREGATE_DOC = "docs/backend/class-roles/aggregate.md";
@@ -77,7 +78,7 @@ class AggregateStateArchTest {
   /* package */ static ArchRule domainModelHasNoStateEnumsRule(final String basePackage) {
     return noClasses()
         .that()
-        .resideInAPackage(basePackage + ".*.domain.model..")
+        .resideInAPackage(basePackage + DOMAIN_MODEL)
         .and()
         .areEnums()
         .should()
@@ -90,7 +91,7 @@ class AggregateStateArchTest {
                 + "状態を比べるガードは、状態を足しても足し忘れがコンパイルを通るため。"
                 + "直し方：状態を sealed interface と、その中に入れ子にした record で持ち、"
                 + "データのない状態も空の record にする。状態の種類は sealed interface の中の enum Kind にする。"
-                + conventions(TYPE_MODELING_DOC, ADR_147));
+                + ClassRoleArchTest.conventions(TYPE_MODELING_DOC, ADR_147));
   }
 
   /**
@@ -102,8 +103,7 @@ class AggregateStateArchTest {
    */
   /* package */ static ArchRule stateKindIsCalledOnlyByRepositoriesAndQueryServicesRule(
       final String basePackage) {
-    final DescribedPredicate<JavaClass> domainModel =
-        resideInAPackage(basePackage + ".*.domain.model..");
+    final DescribedPredicate<JavaClass> domainModel = resideInAPackage(basePackage + DOMAIN_MODEL);
     return noClasses()
         .that()
         .resideOutsideOfPackage(basePackage + ".*.infrastructure.persistence..")
@@ -111,7 +111,9 @@ class AggregateStateArchTest {
             DescribedPredicate.describe(
                 "are not declared in a top-level class with simple name ending with 'QueryService'",
                 (JavaClass javaClass) ->
-                    !outermost(javaClass).getSimpleName().endsWith("QueryService")))
+                    !ClassRoleArchTest.outermost(javaClass)
+                        .getSimpleName()
+                        .endsWith("QueryService")))
         .should()
         .accessTargetWhere(
             DescribedPredicate.describe(
@@ -128,7 +130,7 @@ class AggregateStateArchTest {
                 + "直し方：状態による判定と遷移は、集約ルートのメソッドの中の default のない状態の switch に書き、"
                 + "呼び出し側はそのメソッドを呼ぶ。kind() は、状態を列や API の文字列にする"
                 + " Repository の実装と QueryService だけが呼ぶ。"
-                + conventions(TYPE_MODELING_DOC, ADR_147));
+                + ClassRoleArchTest.conventions(TYPE_MODELING_DOC, ADR_147));
   }
 
   /**
@@ -138,7 +140,7 @@ class AggregateStateArchTest {
   /* package */ static ArchRule aggregateRestoreIsCalledOnlyByRepositoriesRule(
       final String basePackage) {
     final DescribedPredicate<JavaClass> aggregateRoot =
-        resideInAPackage(basePackage + ".*.domain.model..")
+        resideInAPackage(basePackage + DOMAIN_MODEL)
             .and(assignableTo(basePackage + ".shared.concurrency.Versioned"));
     return noClasses()
         .that()
@@ -156,7 +158,7 @@ class AggregateStateArchTest {
                 + "遷移のメソッドの状態の switch を通らずに、任意の状態の集約を作れるため。"
                 + "直し方：新しい集約は業務の動詞の static メソッド（Order.draft）で作り、"
                 + "状態は集約ルートの遷移のメソッドで変え、保存済みの集約は Repository から読む。"
-                + conventions(AGGREGATE_DOC, TYPE_MODELING_DOC, ADR_147));
+                + ClassRoleArchTest.conventions(AGGREGATE_DOC, TYPE_MODELING_DOC, ADR_147));
   }
 
   /**
@@ -170,7 +172,7 @@ class AggregateStateArchTest {
   /* package */ static ArchRule stateRecordsDeclareNoMethodsRule(final String basePackage) {
     return classes()
         .that()
-        .resideInAPackage(basePackage + ".*.domain.model..")
+        .resideInAPackage(basePackage + DOMAIN_MODEL)
         .and(
             DescribedPredicate.describe(
                 "are records implementing a sealed interface",
@@ -183,7 +185,7 @@ class AggregateStateArchTest {
                 + "どの状態で操作できるかを、操作のメソッドの状態の switch で読めなくなるため。"
                 + "直し方：判定は集約ルートのメソッドの中の状態の switch に、"
                 + "状態の種類への対応は sealed interface の default メソッド kind() の switch 式に移す。"
-                + conventions(AGGREGATE_DOC, TYPE_MODELING_DOC, ADR_147));
+                + ClassRoleArchTest.conventions(AGGREGATE_DOC, TYPE_MODELING_DOC, ADR_147));
   }
 
   /** component のアクセサとコンパイラが作るメソッドのほかに、メソッドを宣言しない条件を作る。 */
