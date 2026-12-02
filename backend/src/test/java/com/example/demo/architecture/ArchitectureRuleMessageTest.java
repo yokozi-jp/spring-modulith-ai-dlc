@@ -5,23 +5,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.tngtech.archunit.core.domain.JavaMember;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
-import java.io.IOException;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
-import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.parsers.ParserConfigurationException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.w3c.dom.Element;
-import org.w3c.dom.NodeList;
-import org.xml.sax.SAXException;
 
 /**
  * ArchUnit の各規則の because と PMD のカスタム規則の message が、理由、直し方、規約の文書のパスを持つことを確かめる。
@@ -37,10 +30,6 @@ class ArchitectureRuleMessageTest {
 
   /** 規約の文書のパスを解決するリポジトリのルート。Gradle はテストを backend で実行する。 */
   private static final Path REPOSITORY_ROOT = Path.of("..");
-
-  /** カスタム規則の message を確かめる PMD の ruleset。 */
-  private static final List<String> PMD_RULESETS =
-      List.of("backend/config/pmd/ruleset.xml", "backend/config/pmd/test-ruleset.xml");
 
   /** 失敗したときに読む文書。 */
   private static final String GUIDE = "（docs/backend/architecture-tests.md）";
@@ -95,7 +84,7 @@ class ArchitectureRuleMessageTest {
   private static Stream<Arguments> ruleMessages() {
     return Stream.concat(
         archRuleBecauses(),
-        PMD_RULESETS.stream().flatMap(ArchitectureRuleMessageTest::pmdMessages));
+        PmdCustomRules.RULESETS.stream().flatMap(ArchitectureRuleMessageTest::pmdMessages));
   }
 
   /** このパッケージで {@link ArchTest} を付けた {@link ArchRule} のフィールドを、名前と最後の because の組で返す。 */
@@ -106,34 +95,11 @@ class ArchitectureRuleMessageTest {
                 field.owner() + "." + field.name(), ArchTestFields.lastBecause(field.rule())));
   }
 
-  /**
-   * PMD の ruleset から、{@code name} を持つカスタム規則を名前と message の組で返す。{@code ref} だけの規則は PMD の標準の規則なので除く。
-   * message のないカスタム規則は空文字にして、形の検査で失敗させる。
-   */
+  /** PMD の ruleset のカスタム規則を、ruleset のファイル名を付けた名前と message の組で返す。message のない規則は形の検査で失敗させる。 */
   private static Stream<Arguments> pmdMessages(final String path) {
     final Path file = REPOSITORY_ROOT.resolve(path);
-    final List<Arguments> rules = new ArrayList<>();
-    try {
-      final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-      factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-      final NodeList elements =
-          factory.newDocumentBuilder().parse(file.toFile()).getElementsByTagName("rule");
-      for (int i = 0; i < elements.getLength(); i++) {
-        final Element rule = (Element) elements.item(i);
-        if (rule.hasAttribute("name")) {
-          rules.add(
-              Arguments.of(
-                  file.getFileName() + "." + rule.getAttribute("name"),
-                  rule.getAttribute("message")));
-        }
-      }
-    } catch (ParserConfigurationException | SAXException | IOException exception) {
-      throw new IllegalStateException("PMD のカスタム規則を読めない: " + path, exception);
-    }
-    if (rules.isEmpty()) {
-      throw new IllegalStateException("PMD のカスタム規則を読めない: " + path);
-    }
-    return rules.stream();
+    return PmdCustomRules.rules(file).stream()
+        .map(rule -> Arguments.of(file.getFileName() + "." + rule.name(), rule.message()));
   }
 
   /** because か message が形に合うことを確かめてから、理由、直し方、規約の組を返す。 */

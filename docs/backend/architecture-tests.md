@@ -353,7 +353,7 @@ Class <archfixture.violating.ordering.application.ShipOrderCommandHandler> is me
 
 ## docsが指す検査とファイル
 
-`DocsReferenceTest`は、docsのチェックリストの「ArchUnit で検査」「テストで検査」「Error Prone で検査」の後ろに書いた`<クラス>.<規則>`、`<クラス>.<メソッド>`、`<検査>`の名前が、backendのテストのクラスのフィールドかメソッド、または`backend/build.gradle`にあることを確かめる。
+`DocsReferenceTest`は、docsのチェックリストの「ArchUnit で検査」「テストで検査」「Error Prone で検査」「PMD で検査」の後ろに書いた`<クラス>.<規則>`、`<クラス>.<メソッド>`、`<検査>`、`<規則名>`の名前が、backendのテストのクラスのフィールドかメソッド、`backend/build.gradle`、または`ruleset.xml`と`test-ruleset.xml`のカスタム規則にあることを確かめる。
 読点で続けた名前のうちクラスを省いたものは、前の名前のクラスを引き継ぐ。名前の後ろの括弧と空白からの説明は読まない。
 同じテストは、docs、`.agents`、`.kiro`、`AGENTS.md`のMarkdownが示す`backend/src/`のファイルがあることも確かめる。
 規則やテストの名前を変えるか、ファイルを移したら、指すdocsも同じ変更で直す。
