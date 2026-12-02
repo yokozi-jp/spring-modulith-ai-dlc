@@ -7,6 +7,8 @@ import com.example.demo.product.domain.model.Product;
 import com.example.demo.product.domain.model.ProductId;
 import com.example.demo.product.domain.model.ProductRepository;
 import com.example.demo.product.domain.model.SalesState;
+import com.example.demo.product.domain.model.SalesState.Discontinued;
+import com.example.demo.product.domain.model.SalesState.OnSale;
 import com.example.demo.shared.persistence.AggregateTable;
 import com.example.demo.shared.persistence.TableWriter;
 import java.math.BigDecimal;
@@ -75,8 +77,16 @@ class JooqProductRepository implements ProductRepository {
             M_PRODUCT.PRODUCT_NAME,
             M_PRODUCT.UNIT_PRICE_JPY,
             M_PRODUCT.SALES_STATUS_TYP.convertFrom(
-                code -> SalesState.of(SalesState.Kind.valueOf(code))),
+                code -> salesState(SalesState.Kind.valueOf(code))),
             M_PRODUCT.LOCK_NO)
         .from(M_PRODUCT);
+  }
+
+  /** 販売の状態の列の種類から、販売の状態を作る。 */
+  private static SalesState salesState(final SalesState.Kind kind) {
+    return switch (kind) {
+      case ON_SALE -> new OnSale();
+      case DISCONTINUED -> new Discontinued();
+    };
   }
 }
