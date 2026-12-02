@@ -70,7 +70,10 @@ for (const [name, url] of Object.entries(lists)) {
   const res = await fetch(url);
   const text = await res.text();
   const stamp = text.match(/^! (?:Version|Last modified): .*$/m)?.[0];
-  if (!res.ok || !stamp) fail(`${name} を読めませんでした（${res.status}）`);
+  if (!res.ok || !stamp) {
+    fail(`${name} を読めませんでした（${res.status}）`);
+    continue;
+  }
   console.log(`${name}: ${stamp}`);
   texts.push(text);
 }
