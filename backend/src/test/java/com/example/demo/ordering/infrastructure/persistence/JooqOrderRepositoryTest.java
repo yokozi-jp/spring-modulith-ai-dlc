@@ -11,6 +11,7 @@ import com.example.demo.ordering.domain.model.Order;
 import com.example.demo.ordering.domain.model.OrderLine;
 import com.example.demo.ordering.domain.model.OrderRepository;
 import com.example.demo.ordering.domain.model.OrderState;
+import com.example.demo.ordering.domain.model.OrderTransitions;
 import com.example.demo.ordering.domain.model.OrderedItem;
 import com.example.demo.ordering.domain.model.ProductId;
 import com.example.demo.ordering.domain.model.ProductOffer;
@@ -26,7 +27,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Consumer;
 import org.assertj.core.groups.Tuple;
 import org.jooq.DSLContext;
 import org.jooq.Record4;
@@ -172,23 +172,18 @@ class JooqOrderRepositoryTest {
     final Order order = draft(UniqueCodes.next("C"), item(PEN, 1));
     TestCommonColumns.runAs(() -> repository(ADDED_AT).add(order));
     final Order saved = find(order);
-    final Consumer<Order> reach =
-        switch (kind) {
-          case DRAFT -> unchanged -> {};
-          case CONFIRMED -> Order::confirm;
-          case CANCELLED -> Order::cancel;
-        };
-    reach.accept(saved);
+    OrderTransitions.reach(saved, kind);
     TestCommonColumns.runAs(() -> repository(UPDATED_AT).update(saved));
 
-    assertThat(saved.state().kind()).as("orderId=%s の遷移した状態", order.id().value()).isEqualTo(kind);
     assertThat(find(order).state())
         .as("orderId=%s の読み戻した状態", order.id().value())
         .isEqualTo(saved.state());
+    // ほかのテストの注文も同じ DB にあり、状態が値を持つと record が等しくならないため、record の型で比べる。
     assertThat(repository(ADDED_AT).findByStateKind(kind))
         .as("%s の注文の検索", kind)
         .anySatisfy(found -> assertThat(found.id()).isEqualTo(order.id()))
-        .allSatisfy(found -> assertThat(found.state()).isEqualTo(saved.state()));
+        .allSatisfy(
+            found -> assertThat(found.state()).isExactlyInstanceOf(saved.state().getClass()));
   }
 
   private OrderRepository repository(final Instant at) {

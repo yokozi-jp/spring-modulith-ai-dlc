@@ -191,10 +191,14 @@ public final class Order implements Versioned {
     return lockNo;
   }
 
-  /** 下書きでない注文の操作を拒む例外を作る。 */
+  /** 下書きでない注文の操作を拒む例外を作る。状態は record の単純名で書き、状態の record が持つ値をログに出さない。 */
   private BusinessRuleViolationException notDraft() {
     return new BusinessRuleViolationException(
-        OrderFailure.NOT_DRAFT, "order is not draft: orderId=" + id.value() + ", status=" + state);
+        OrderFailure.NOT_DRAFT,
+        "order is not draft: orderId="
+            + id.value()
+            + ", status="
+            + state.getClass().getSimpleName());
   }
 
   /** 画面が指定した明細を、商品の単価で 1 から番号を振った明細にする。 */
