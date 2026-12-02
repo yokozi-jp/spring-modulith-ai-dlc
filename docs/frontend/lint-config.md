@@ -151,7 +151,7 @@ cacheの書き換えの禁止は外れない。
 
 `apps/web/e2e/**`では、Playwright TestのAPIにvitest pluginの規則が当たるため、`vitest/consistent-test-filename`と`vitest/prefer-importing-vitest-globals`を外す。
 同じ範囲に`eslint-plugin-playwright`の全規則をerrorで当てる（[Lintとテストのリファレンス](../tooling/lint-and-test.md#フロントエンド)）。
-`apps/*/e2e/page-objects/*-page.ts`（ページオブジェクト）は、`@playwright/test`の`expect`と`../support/fixtures`のimportを禁じる。
+`apps/*/e2e/page-objects/*-page.ts`（ページオブジェクト）は、`@playwright/test`の`expect`と、`support/order-status`以外の`../support/*`のimportを禁じる。
 `apps/*/e2e/specs/*.spec.ts`では、jsPluginの`e2e/no-page-object-import`が、`*-page.ts`の値としてのimportを禁じる。
 `apps/*/e2e/**`では、`support/each-test.ts`と`support/fixtures.ts`を除き、jsPluginの`e2e/use-shared-test`が`@playwright/test`の`test`のimportと再exportを禁じる。
 `apps/*/e2e/**`では`import/no-relative-parent-imports`を外す。層をまたぐimportは`../`になり、向きと配置は`frontend/lint/e2e-layout.test.js`が検査する。

@@ -23,22 +23,24 @@ E2E テストは、複数画面にまたがる主要な利用者の流れだけ�
 ## 配置と構成
 
 `frontend/apps/web/e2e/` は、役割ごとに 4 つのディレクトリへ分ける。
-`e2e/` の直下にはファイルを置かない（`.auth/` を除く）。
-置き場所と import の向きは `frontend/lint/e2e-layout.test.js` が検査する（`task fe-verify` と CI で流れる）。
+ファイルは各ディレクトリの直下に置き、`e2e/` の直下とディレクトリの下にサブディレクトリを作らない（認証の保存先 `.auth/` は除く）。
 
 - `specs/`：シナリオの `*.spec.ts`。`support/` と `page-objects/` を import できる。
 - `setup/`：ログインや WireMock の初期化を行う `*.setup.ts`。`support/` を import できる。
-- `page-objects/`：画面ごとのクラス `*-page.ts`（[ページオブジェクト](#ページオブジェクト)）。`support/` を import できる。
+- `page-objects/`：画面ごとのクラス `*-page.ts`（[ページオブジェクト](#ページオブジェクト)）。`support/` の `order-status.ts` だけを import できる。
 - `support/`：複数の spec が使う補助。`support/` と `page-objects/` を import できる。
 
-各ディレクトリの直下にだけファイルを置き、サブディレクトリを作らない。
+置き場所と import の向きは `frontend/lint/e2e-layout.test.js` が検査し、`task fe-verify` と CI で流れる。
+ページオブジェクトが import できる `support/` のファイルは、lint の `no-restricted-imports` が `order-status.ts` に絞る（[フロントエンドのLint設定](../frontend/lint-config.md#ファイルの範囲ごとの制限)）。
+層をまたぐ import は `../` になるので、`apps/*/e2e/**` では `import/no-relative-parent-imports` を外している。
+`playwright.config.ts` は接尾辞（`*.setup.ts`、`*.spec.ts`）で test を選ぶので、`testDir` は `e2e` のままである。
+
 `specs/` を feature ごとに分けないのは、E2E が複数の feature にまたがる利用者の流れで書かれ、どの feature の下にも置けないためである。
-`src/` の `features/<feature>/pages/`（画面）と紛らわしいので、画面のクラスのディレクトリは `pages/` ではなく `page-objects/` とする。
-`playwright.config.ts` は、接尾辞（`*.setup.ts`、`*.spec.ts`）で test を選ぶので、`testDir` は `e2e` のままである。
-層をまたぐ import は `../` になるので、`apps/*/e2e/**` では `import/no-relative-parent-imports` を外し、向きは `e2e-layout.test.js` が止める。
+画面のクラスのディレクトリを `pages/` にしないのは、`src/features/<feature>/pages/`（画面）と紛らわしいためである。
 
 `support/` と `page-objects/` のファイルは、Playwright の外から Node が直接 import できるよう、相対の import に拡張子 `.ts` を付ける。
-`specs/` と `setup/` は付けない。`e2e-layout.test.js` がこの区別も検査する。
+`task fe-check` が、この 2 つのディレクトリの全ファイルを Node で import できることを確かめる。
+`fixtures.ts` が import する `@axe-core/playwright` も、この import で解決できることを確かめる。
 
 `support/` のファイルは次を持つ。
 
@@ -54,8 +56,6 @@ E2E テストは、複数画面にまたがる主要な利用者の流れだけ�
 - `api.ts`：公開 API の応答の本文を読む `readJson` と、注文の決済記録を読む `listPayments`。
 - `order-status.ts`：注文の状態の名前（[ページオブジェクト](#ページオブジェクト)）。
 
-`task fe-check` が、`support/` の `environment.ts`、`each-test.ts`、`fixtures.ts`、`api.ts`、`payment-gateway.ts` と、`page-objects/` の 3 つのクラス（`order-create-page.ts`、`order-list-page.ts`、`order-detail-page.ts`）を Node で import できることを確かめる。
-`fixtures.ts` が import する `@axe-core/playwright` も、この import で解決できることを確かめる。
 画面の操作と文言は、[ページオブジェクト](#ページオブジェクト)に従い、画面ごとのクラスに置く。
 決済の欄は、確定した注文に決済記録がない間、確定から 15 秒まで 1 秒ごとに自分で読み直し、その間は処理中を出す。
 期間が過ぎても記録がなければ再投入待ちを出し、読み直しのボタンを出す。
@@ -200,13 +200,13 @@ spec で `*-page.ts` を値として import すると、lint（`e2e/no-page-obje
 - アサーションは spec に置く。
   クラスは「何を操作するか」を持ち、「何を確かめるか」は持たない。
   `expect` を呼ばないので、クラスは `fixtures.ts` を import しない。
-  `*-page.ts` から `@playwright/test` の `expect` と `./fixtures` を import すると、lint が失敗にする。
+  `*-page.ts` から `@playwright/test` の `expect` と、`support/order-status.ts` 以外の `support/` を import すると、lint が失敗にする（`expect` を呼ぶ `fixtures.ts` や `shared-screens.ts` を経由して確かめないため）。
 - 別のタブで同じ画面を開くときは、クラスのメソッド（`OrderDetailPage.openInNewTab`）が同じクラスの新しいインスタンスを返す。
   spec が `new` で作らない。
 - クラスは `Page` だけを受け取り、`Page` を公開しない。
   `page.request` や screenshot が要る spec は、`page` fixture を別に受け取る。
 - 複数の画面が使う部品（明細の表、決済の欄など）は、画面のクラスが共有するなら別のクラス（Component Object）に分ける。
-  今は、同じ部品を使う画面が 1 つなので分けていない。
+  今は、同じ部品を使う画面が 1 つなので分けていない。分けるときは、`page-objects/` の接尾辞と import の規則（`e2e-layout.test.js`）も一緒に見直す。
 - 状態の名前（`OrderStatus`、`OrderStatusLabel`）は、どの画面のクラスにも属さないので `support/order-status.ts` に置く。
 - 注文の画面以外の spec（ログイン、ログアウト、トップページ）は、`support/shared-screens.ts` の関数のままである。
   画面のクラスを足す spec は `page-objects/<画面>-page.ts` に置き、`shared-screens.ts` には足さない。

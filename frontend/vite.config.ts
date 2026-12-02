@@ -623,8 +623,13 @@ export default defineConfig({
               ],
               patterns: [
                 ...productionBaseline,
+                // support/ の fixtures.ts や shared-screens.ts は expect を呼ぶので、経由しても spec の外で確かめることになる。型だけの order-status だけを許す。
                 {
-                  group: ["../support/fixtures", "../support/fixtures.ts"],
+                  group: [
+                    "../support/*",
+                    "!../support/order-status",
+                    "!../support/order-status.ts",
+                  ],
                   message: pageObjectMessage,
                 },
               ],

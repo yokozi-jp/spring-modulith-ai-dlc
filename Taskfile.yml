@@ -647,12 +647,12 @@ tasks:
       # e2e の補助は、Playwright の外から Node が直接 import する（検証スキルの drive.mjs）。相対の import に拡張子がないと、ここでしか壊れない。
       - |
         E2E_USERNAME=check E2E_PASSWORD=check PAYMENT_GATEWAY_BASE_URL=http://127.0.0.1:1 \
-          node --input-type=module -e 'for (const file of ["support/environment", "support/each-test", "support/fixtures", "support/api", "support/payment-gateway", "page-objects/order-create-page", "page-objects/order-list-page", "page-objects/order-detail-page"]) await import(`./apps/web/e2e/${file}.ts`)'
+          node --input-type=module -e 'import { readdirSync } from "node:fs"; for (const dir of ["support", "page-objects"]) for (const file of readdirSync(`./apps/web/e2e/${dir}`)) await import(`./apps/web/e2e/${dir}/${file}`)'
 
   fe-knip:
     desc: フロントエンドの未参照ファイル、未使用export、未使用依存をKnipで検査
     dir: frontend
-    # Knip は playwright.config.ts を読み込み、その先の e2e/environment.ts が .env.test を必須にする。
+    # Knip は playwright.config.ts を読み込み、その先の e2e/support/environment.ts が .env.test を必須にする。
     deps: [_ensure-test-env]
     cmds:
       - vp run knip

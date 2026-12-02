@@ -6,16 +6,27 @@ import { describe, expect, it } from "vite-plus/test";
 
 const e2eRoot = fileURLToPath(new URL("../apps/web/e2e", import.meta.url));
 
-// 各ディレクトリが置くファイルと、import してよいディレクトリ（docs/e2e/testing-strategy.md#配置と構成）。
-// support と page-objects は Playwright の外から Node が直接 import するため、相対の import に .ts を付ける。
-/** @type {Record<string, { file: RegExp, imports: string[], extension: boolean }>} */
-const layers = {
-  specs: { file: /\.spec\.ts$/u, imports: ["support", "page-objects"], extension: false },
-  setup: { file: /\.setup\.ts$/u, imports: ["support"], extension: false },
-  "page-objects": { file: /-page\.ts$/u, imports: ["support"], extension: true },
-  support: { file: /\.ts$/u, imports: ["support", "page-objects"], extension: true },
+// 各ディレクトリが import してよいディレクトリ（docs/e2e/testing-strategy.md#配置と構成）。
+// ../ の import を禁じる import/no-relative-parent-imports は e2e/ で外しているので、向きはここで止める。
+/** @type {Record<string, string[]>} */
+const allowedImports = {
+  specs: ["support", "page-objects"],
+  setup: ["support"],
+  "page-objects": ["support"],
+  support: ["support", "page-objects"],
 };
-const layerNames = Object.keys(layers);
+const layerNames = Object.keys(allowedImports);
+// ファイル名で置き場所が決まるもの。ここに当たらない .ts は support/ に置く。
+// 置き場所を取り違えると、playwright.config.ts の testMatch や lint の対象から外れる。
+/** @type {Array<[string, RegExp]>} */
+const suffixes = [
+  ["specs", /\.spec\.ts$/u],
+  ["setup", /\.setup\.ts$/u],
+  ["page-objects", /-page\.ts$/u],
+];
+
+/** @param {string} name */
+const ownerOf = (name) => suffixes.find(([, suffix]) => suffix.test(name))?.[0] ?? "support";
 
 /** @param {string} root */
 const filesUnder = (root) =>
@@ -25,40 +36,30 @@ const filesUnder = (root) =>
     // 認証の保存先。コミットしない（frontend/.gitignore）。
     .filter((file) => !file.startsWith(".auth/"));
 
-/** @param {string} file e2e/ からの相対パス */
-const parse = (file) => {
-  const [directory, ...rest] = file.split("/");
-  return { directory, depth: rest.length, layer: layers[directory] };
-};
+/** @typedef {{ directory: string, depth: number, name: string }} Entry */
 
-// ファイル名で役割が決まるものは、置き場所を取り違えると playwright.config.ts の testMatch や lint の対象から外れる。
-/** @type {Array<{ applies: (file: string, entry: ReturnType<typeof parse>) => boolean, message: (file: string) => string }>} */
+/** @type {Array<{ applies: (entry: Entry) => boolean, message: (entry: Entry) => string }>} */
 const placementRules = [
   {
-    applies: (_file, { depth }) => depth === 0,
-    message: () =>
-      "e2e/ の直下にファイルを置かない。specs/、setup/、page-objects/、support/ のどれかへ置く",
+    applies: ({ depth }) => depth === 0,
+    message: () => `e2e/ の直下にファイルを置かない。${layerNames.join("、")} のどれかへ置く`,
   },
   {
-    applies: (_file, { depth, layer }) => depth > 0 && layer === undefined,
+    applies: ({ directory, depth }) => depth > 0 && !layerNames.includes(directory),
     message: () => `e2e/ の直下のディレクトリは ${layerNames.join("、")} だけにする`,
   },
   {
-    applies: (_file, { depth, layer }) => depth > 1 && layer !== undefined,
-    message: () => "specs/、setup/、page-objects/、support/ の下にサブディレクトリを作らない",
+    applies: ({ directory, depth }) => depth > 1 && layerNames.includes(directory),
+    message: () => "ディレクトリの下にサブディレクトリを作らない",
   },
   {
-    applies: (file, { depth, directory }) =>
-      depth === 1 && layers[directory] !== undefined && !layers[directory].file.test(file),
-    message: (file) =>
-      `${file.split("/")[0]}/ に置けるのは ${layers[file.split("/")[0]].file} に当たるファイルだけ`,
+    applies: ({ name }) => !name.endsWith(".ts"),
+    message: () => "E2E のファイルは .ts にする",
   },
   {
-    applies: (file, { directory }) =>
-      (file.endsWith(".spec.ts") && directory !== "specs") ||
-      (file.endsWith(".setup.ts") && directory !== "setup") ||
-      (file.endsWith("-page.ts") && directory !== "page-objects"),
-    message: () => "*.spec.ts は specs/、*.setup.ts は setup/、*-page.ts は page-objects/ に置く",
+    applies: ({ directory, depth, name }) =>
+      depth === 1 && layerNames.includes(directory) && ownerOf(name) !== directory,
+    message: ({ name }) => `${name} は ${ownerOf(name)}/ に置く`,
   },
 ];
 
@@ -67,40 +68,32 @@ const placementRules = [
  * @returns {string[]}
  */
 const placementViolations = (file) => {
-  const entry = parse(file);
-  return placementRules
-    .filter(({ applies }) => applies(file, entry))
-    .map(({ message }) => `${file}: ${message(file)}`);
+  const [directory, ...rest] = file.split("/");
+  const entry = { directory, depth: rest.length, name: file.split("/").at(-1) ?? file };
+  const broken = placementRules.find(({ applies }) => applies(entry));
+  return broken ? [`${file}: ${broken.message(entry)}`] : [];
 };
 
-/**
- * @param {string} file e2e/ からの相対パス
- * @param {string} specifier
- * @returns {string | undefined}
- */
-const importViolation = (file, specifier) => {
-  const { directory, layer } = parse(file);
-  const [target] = path.posix.join(path.posix.dirname(file), specifier).split("/");
-  if (!layer.imports.includes(target)) {
-    return `${directory}/ から ${target}/ を import しない（import してよいのは ${layer.imports.join("、")}）`;
-  }
-  return specifier.endsWith(".ts") === layer.extension
-    ? undefined
-    : `${directory}/ の相対の import は拡張子 .ts を${layer.extension ? "付ける" : "付けない"}`;
-};
+// from "..." に加え、import "..." と import("...") も読む。
+const relativeImport = /(?:\bfrom\s*|\bimport\s*\(?\s*)"(?<specifier>\.[^"]*)"/gu;
 
 /**
  * @param {string} file e2e/ からの相対パス
  * @param {string} source
  * @returns {string[]}
  */
-const importViolations = (file, source) =>
-  parse(file).layer === undefined
-    ? []
-    : [...source.matchAll(/\bfrom\s+"(?<specifier>\.[^"]*)"/gu)].flatMap(({ groups }) => {
-        const violation = importViolation(file, groups.specifier);
-        return violation === undefined ? [] : [`${file}: ${violation}: ${groups.specifier}`];
-      });
+const importViolations = (file, source) => {
+  const [directory] = file.split("/");
+  const allowed = allowedImports[directory] ?? layerNames;
+  return [...source.matchAll(relativeImport)].flatMap(({ groups }) => {
+    const [target] = path.posix.join(path.posix.dirname(file), groups.specifier).split("/");
+    return allowed.includes(target)
+      ? []
+      : [
+          `${file}: ${directory}/ から ${target}/ を import しない（import してよいのは ${allowed.join("、")}）: ${groups.specifier}`,
+        ];
+  });
+};
 
 describe("E2E のファイルの配置", () => {
   const files = filesUnder(e2eRoot);
@@ -137,8 +130,9 @@ describe("E2E のファイルの配置", () => {
     "support/order-list-page.ts",
     "page-objects/order-status.ts",
     "page-objects/home.spec.ts",
+    "support/notes.md",
   ])("%s を拒否する", (file) => {
-    expect(placementViolations(file)).not.toStrictEqual([]);
+    expect(placementViolations(file)).toHaveLength(1);
   });
 
   it.each([
@@ -155,13 +149,13 @@ describe("E2E のファイルの配置", () => {
 
   it.each([
     ["specs/a.spec.ts", 'import { x } from "./b.spec";'],
-    ["specs/a.spec.ts", 'import { x } from "../support/fixtures.ts";'],
+    ["specs/a.spec.ts", 'import { x } from "../../src/main";'],
+    ["specs/a.spec.ts", 'import "../../src/main";'],
+    ["specs/a.spec.ts", 'const m = await import("../../src/main");'],
     ["setup/a.setup.ts", 'import { P } from "../page-objects/order-list-page";'],
     ["page-objects/a-page.ts", 'import { x } from "./b-page.ts";'],
-    ["page-objects/a-page.ts", 'import { x } from "../support/fixtures";'],
     ["support/fixtures.ts", 'import { x } from "../specs/a.spec.ts";'],
-    ["support/fixtures.ts", 'import { x } from "./environment";'],
   ])("%s の %s を拒否する", (file, source) => {
-    expect(importViolations(file, source)).not.toStrictEqual([]);
+    expect(importViolations(file, source)).toHaveLength(1);
   });
 });
