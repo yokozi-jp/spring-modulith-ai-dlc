@@ -74,6 +74,7 @@ git diff --stat "$(sed -n 's/^同期コミット：`\([0-9a-f]*\)`.*/\1/p' "$ski
   backend/src/main/resources/db/changelog/changesets/019-rebuild-order-tables-for-tenants.yaml \
   backend/src/main/resources/db/changelog/changesets/016-create-tenant-and-membership-tables.yaml \
   backend/src/main/resources/db/changelog/changesets/021-add-tenancy-foreign-keys.yaml \
+  backend/src/main/resources/db/changelog/changesets/035-create-history-tables.yaml \
   backend/src/main/resources/application.yaml \
   docs/database/postgresql-concurrency-control.md
 ```
@@ -84,21 +85,21 @@ git diff --stat "$(sed -n 's/^同期コミット：`\([0-9a-f]*\)`.*/\1/p' "$ski
 `ModuleRoles` は、どのトランザクションがテナントを要するか（その拒否の対象）だけが関わる。
 両方とも、範囲と前提の `ModuleRoleTransactionManager` の項目に結びつく。
 `TableWriter.update` の新しい呼び出し元（`JooqOrderRepository` と `JooqTenantRepository` 以外の Repository）ができたら、その保存の順序が同じかを確かめる。
-`m_membership` に所属を足す処理ができたら、同じトランザクションで `m_tenant.lock_no` を進めるかを確かめる。
-進めないと、読んだ後に足された行を `update` が消す（`JooqTenantRepository.update` のコメント）。
 違うなら、その経路をモデルに足す。
+`m_membership` に所属を足す処理ができたら、同じトランザクションで `m_tenant.lock_no` を進めるかを確かめる（理由は `JooqTenantRepository.update` のコメント）。
+`Tenant.java` とテナントのハンドラは、`ensureLockNo`、`lockNo`、`LAST_ADMIN` の判定、`update` を呼ぶ順序だけが関わる。
 
 ```bash
 grep -rn "tableWriter.update(" backend/src/main/java --include=*.java
 ```
 
 changeset は `includeAll` で読み込まれるため、新しい changeset は上の差分に出ない。
-同期コミット以降に足した changeset が `t_order`、`t_order_line`、`m_tenant`、`m_membership` を変えていないかを、次のコマンドで確かめる。
+同期コミット以降に足した changeset が `t_order`、`t_order_line`、`m_membership`、`h_membership` を変えていないかを、次のコマンドで確かめる。
 出たら、その changeset の索引、外部キー、ポリシーが保存の順序の前提を変えないかを読む。
 
 ```bash
 git diff --name-only --diff-filter=A "$(sed -n 's/^同期コミット：`\([0-9a-f]*\)`.*/\1/p' .agents/skills/formal-verify-aggregate-write/SKILL.md)" -- \
-  backend/src/main/resources/db/changelog/changesets | xargs -r grep -lE "t_order|m_tenant|m_membership"
+  backend/src/main/resources/db/changelog/changesets | xargs -r grep -lE "t_order|m_membership|h_membership"
 ```
 
 ## 対応表
@@ -109,10 +110,10 @@ git diff --name-only --diff-filter=A "$(sed -n 's/^同期コミット：`\([0-9a
 | アクション          | コード                                                                                                                                                                                      |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ScreenRead`        | 画面が注文を読んで `lock_no` を持つ（前の要求）。それを `expectedLockNo` として送り返す                                                                                                     |
-| `Find`              | CommandHandler の `JooqOrderRepository.findById`（multiset の一つの SELECT）と `Order.ensureLockNo`                                                                                         |
+| `Find`              | CommandHandler の `JooqOrderRepository.findById` か `JooqTenantRepository.findById`（multiset の一つの SELECT）と、`Order.ensureLockNo` か `Tenant.ensureLockNo`                                                                                         |
 | `UpdateRoot`        | `TableWriter.update`（`lock_no = expected` の `UPDATE ... RETURNING`。0 件なら `requireOneRow` が `ConflictException`）                                                                     |
 | `ReadSaved`         | `ChildWriter.replace` の保存済みの `line_no` の SELECT と、それに続く文の順序の決定（保存後にない行の DELETE、残る行ごとの UPDATE、新しい行の複数行の INSERT）                              |
-| `ChildOp`           | `ChildWriter` の DELETE（`DELETE ... RETURNING`。保存済みの `line_no` のうち集約にない行。返った行は同じトランザクションで履歴の表へ複数行の INSERT で写す）、UPDATE（0 件は `IllegalStateException`）、複数行の INSERT（`uk_t_order_line` の違反は `ConflictException`（`UNIQUE`）） |
+| `ChildOp`           | `ChildWriter` の DELETE（`DELETE ... RETURNING`。保存済みの `line_no` のうち集約にない行。返った行は同じトランザクションで履歴の表へ複数行の INSERT で写す）、UPDATE（0 件は `IllegalStateException`）、複数行の INSERT（`uk_t_order_line` の違反は `ConflictException`（`UNIQUE`））。テナントは `uk_m_membership` と `h_membership` |
 | `OpsDone`、`Commit` | `@Transactional` のコミット                                                                                                                                                                 |
 | `LockTimeout`       | `lock_timeout`（55P03）。`TableWriter` と `ChildWriter` のすべての文は `ConflictException`（`LOCK`）の 409                                                                                  |
 | `Deadlock`          | PostgreSQL のデッドロックの検出（40P01）。どこも変換しない                                                                                                                                  |
@@ -137,7 +138,7 @@ git diff --name-only --diff-filter=A "$(sed -n 's/^同期コミット：`\([0-9a
   テナントを束縛していない業務のトランザクションは、この一文の前に `IllegalStateException` で失敗し、呼び出し側は `CannotCreateTransactionException`（原因が `IllegalStateException`）を受ける。
   業務の SQL は一つも実行されない。
   リクエストはテナントを選ぶ前の業務の API を 403 にするため、保存の経路にはこの拒否が来ず、`OnlyConflictErrors` の対象にならない。
-- テナントは一つとし、行のセキュリティ（RLS）のポリシーは扱わない。
+- 保存の間の RLS のテナントは一つとし、行のセキュリティ（RLS）のポリシーは扱わない。
   ポリシーは各文に `tenant_public_id` の条件を足すだけで、一つの保存の間テナントは変わらないため、ロックを待つ行と再評価（EvalPlanQual）の結果を変えない。
 - `fk_t_order_line`（`tenant_public_id`, `order_id`。019 で足した）を扱わない。
   子の INSERT は親の行を `FOR KEY SHARE` で確かめる。
@@ -145,7 +146,17 @@ git diff --name-only --diff-filter=A "$(sed -n 's/^同期コミット：`\([0-9a
   その要求はルートの UPDATE で親の行のロックをすでに持ち、ルートを書く別の要求はそのロックを先に待つため、検査が待ちを増やさない。
   子の行をルートより先に書く順序にしたら、この前提は成り立たない（上の「切り分けの手がかり」の注記と同じ）。
 
-- 履歴の表（`h_order_line`）への INSERT を扱わない。
+- `fk_m_membership`（`user_id` から `m_user`。021）を扱わない。
+  `m_membership` の子の INSERT は `m_user` の行を `FOR KEY SHARE` で確かめる。
+  `m_user` の行はルートのロックの外にあるが、利用者の行を削除するか主キーを変える処理は今のコードになく、衝突しない。
+  そうした処理を足したら、この前提は成り立たない。
+- `JooqTenantRepository.update` が、保存の前に `m_user` から `user_id` を読む（`internalUserIds`）読み取りを扱わない。
+  `m_user` の行は変わらないため、結果は同じである。
+  所属する利用者の行がなければ `IllegalStateException` で、競合ではなく 500 になる。
+- テナントの子の鍵は `user_id`（`uk_m_membership` は `user_id` と `tenant_id`）で、モデルの `line_no` と鍵の種類だけが違う。
+  子の `UNIQUE` が到達しないのは、同じ理由（ルートの行ロック）による。
+
+- 履歴の表（`h_order_line`、`h_membership`）への INSERT を扱わない。
   履歴の表は一意制約も外部キーも持たず、親の行のロックを待たない。
   INSERT は DELETE と同じトランザクションにあり、失敗すると DELETE も戻るため、保存の成否と、ほかの要求から見える状態は変わらない。
 
@@ -157,7 +168,7 @@ git diff --name-only --diff-filter=A "$(sed -n 's/^同期コミット：`\([0-9a
 
 同期コミット：`8041354b5357fd1b4f431266e1cbeaa3495066df`（main）
 
-前の同期コミット（`f5ef3cf0937c45060d56e15451b18f71b414eef8`）から、「変更がこの検証に関わるか」のファイルに差分はない。
+前の同期コミット（`f5ef3cf0937c45060d56e15451b18f71b414eef8`）から、「変更がこの検証に関わるか」の旧い一覧と、足したテナントのファイルと changeset のどちらにも差分はない。
 テナントの保存（`JooqTenantRepository.update`）を範囲に足した。
 `TableWriter.update`（ルートの `lock_no` の UPDATE の後に `ChildWriter` が子を入れ替える）の順序が、`JooqOrderRepository.update` と同じであることを読んで確かめた。モデルと設定は変えていない。
 読んだのはこのリポジトリのコードで、PostgreSQL の振る舞いはモデルの冒頭の注記に並べた前提である。
