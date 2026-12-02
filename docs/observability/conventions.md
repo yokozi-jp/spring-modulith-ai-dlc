@@ -177,6 +177,7 @@ route template の allowlist は `/`、`/logged-out`、`/login-failed`、`/membe
 route params の `$` は、Collector の環境変数の展開と正規表現の終端を避けるため、allowlist に `[$$]` と書く。
 `task fe-route-tree-check` と `task otel-collector-check` は、この allowlist が `routeTree.gen.ts` の `fullPaths` と一致しなければ失敗する。
 route を追加するときは、Collector の allowlist とこの文書を同じ変更で更新する。
+フロントエンドのテレメトリの値、送信先、端末に保存する識別子を変えるときは、[法務の確認の資料](browser-telemetry-legal-review.md)も同じ変更で直す。
 allowlist は環境変数にしない。
 Collector は環境変数の既定値に `$` を書けず、本番で上書きして広げられる値にもしないためである。
 session ID は `^[a-km-zA-HJ-NP-Z0-9]{10}$` に一致する匿名の Faro ID だけを許可し、UUID の `__Host-APP_SESSION` を拒否する。
