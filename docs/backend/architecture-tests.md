@@ -182,6 +182,14 @@ jOOQの生成物の`com.example.demo.jooq`はOPENのモジュールであり、`
 - `queryServicesImplementModuleQueries`：`*QueryService`は`application`に置いて自モジュールのルートの`*Queries`を実装し、すべてのpublicメソッドに`@Transactional(readOnly = true)`を付ける。
 - `queryResultStatusIsNotReadByOtherModules`：モジュールルートのrecordの`status()`と、名前が`Status`で終わるメソッドを、そのモジュールの外から呼ばず、メソッド参照もしない。
   ログに注文の状態を出す`payment.application.ChargeOrderCommandHandler`だけを、完全修飾型名で除く（[ADR-075](../adr/ADR-075-return-state-meaning-in-query-results.md)）。
+- `domainModelHasNoStateEnums`：`domain.model`に、名前が`Status`か`State`で終わるenumを置かない（[ADR-147](../adr/ADR-147-hold-aggregate-state-in-sealed-records.md)）。
+  入れ子のenumも対象にする。状態の種類の`Kind`、`Role`、`OrderFailure`のように、名前がどちらでも終わらないenumは対象にしない。
+  名前で判定するため、名前がどちらでも終わらないenumで状態を持っても検出しない。
+- `stateKindIsReadOnlyByRepositoriesAndQueryServices`：`infrastructure.persistence`の外の、名前が`QueryService`で終わらないクラスは、`domain.model`のsealed interfaceと、それを実装するrecordの`kind()`を呼ばず、メソッド参照もしない（ADR-147）。
+  sealedかどうかは、呼び出し先のクラスを`reflect()`で読んで判定する。
+  名前で判定するため、`kind`でない名前のメソッドで状態の種類を返すと検出しない。
+- `aggregateRestoreIsCalledOnlyByRepositories`：`infrastructure.persistence`の外のクラスは、`domain.model`の`shared.concurrency.Versioned`を実装する集約ルートのstaticの`restore`を呼ばず、メソッド参照もしない（ADR-147）。
+  ArchUnitは本番のクラスだけを解析するので、テストが`restore`で集約を作ることは対象の外である。
 - `mappingLibrariesAreNotUsed`：MapStruct、ModelMapper、Dozerのパッケージと、jOOQの`DefaultRecordMapper`、`DefaultRecordUnmapper`に依存しない。
 - `jooqReflectionMappingIsNotUsed`：名前のリフレクションで列と項目を対応づけるjOOQのメソッドを呼ばない。
   読み取りは、`into`、`intoMap`、`intoGroups`、`fetchMap`、`fetchGroups`と名前が`Into`で終わるメソッドのうち、`Class`を受け取るもの（`into(Class)`、`fetchInto(Class)`、`fetchMap(Field, Class)`など）を検出する。
@@ -228,6 +236,12 @@ jOOQの生成物の`com.example.demo.jooq`はOPENのモジュールであり、`
 
 `queryResultStatusIsNotReadByOtherModules`は、違反フィクスチャの`inventory.application.OrderStatusGuard`が`ordering`の`OrderSummary`の`status()`を呼ぶことと、`paymentStatus`をメソッド参照することを検出する。
 規約どおりのフィクスチャでは、`ordering`の`OrderController`が自モジュールの`OrderSummary::status`を読み、除外する`payment.application.ChargeOrderCommandHandler`が他モジュールの`OrderSummary::status`を読んでも、規則が通ることを確かめる。
+
+`domainModelHasNoStateEnums`は、違反フィクスチャの`DeliveryStatus`と、入れ子の`DeliveryStatus.LabelState`を1行ずつ検出する。
+`stateKindIsReadOnlyByRepositoriesAndQueryServices`は、違反フィクスチャの`DispatchOrderCommandHandler`が`ShipmentState`の`kind()`を、sealed interfaceの呼び出し、recordの呼び出し、メソッド参照で使うことを1行ずつ検出する。
+`aggregateRestoreIsCalledOnlyByRepositories`は、違反フィクスチャの`ImportOrderCommandHandler`が`Order.restore`を呼ぶことと、メソッド参照することを1行ずつ検出する。
+規約どおりのフィクスチャの`ordering`の`Order`は、状態をsealed interfaceの`OrderState`で持つ。
+`JooqOrderRepository`が`kind()`で状態を列の値にし、列の値から`Kind`のswitchで状態のrecordを作って`Order.restore`に渡し、`OrderQueryService`が`kind()`で状態の名前を返しても、3つの規則が通ることを確かめる。
 
 `jooqReflectionMappingIsNotUsed`は、違反フィクスチャの`ReflectiveOrderReader`で禁止するメソッドごとに一行を持ち、それぞれの呼び出しを検出することを確かめる。
 

@@ -164,5 +164,12 @@ PMD の `NonExhaustiveSwitch` が、一部の enum 定数だけを書いた `def
 sealed 型を実装した enum の修飾した定数だけで振り分ける switch の `default` は、PMD の判定にかからず止まらない。
 PMD の `NoNullableFieldInDomainModel` が、`domain.model` のフィールドと record の component の `@Nullable` を止める。
 ローカル変数、引数、戻り値、型引数の `@Nullable` は止めない。
-sealed の使い方とキャストの禁止は、機械では検査していない。
+ArchUnit の `ClassRoleArchTest` が、集約の状態の表し方（[ADR-147](../adr/ADR-147-hold-aggregate-state-in-sealed-records.md)）のうち次を止める。
+
+- `domainModelHasNoStateEnums`：`domain.model` の、名前が `Status` か `State` で終わる enum。
+- `stateKindIsReadOnlyByRepositoriesAndQueryServices`：Repository の実装と `*QueryService` の外からの、状態の `kind()` の呼び出し。
+- `aggregateRestoreIsCalledOnlyByRepositories`：Repository の実装の外からの、集約ルートの `restore` の呼び出し。
+
+どの規則も名前で判定し、対象と検出しない書き方は[バックエンドのアーキテクチャテスト](architecture-tests.md)に示す。
+これら以外の sealed の使い方とキャストの禁止は、機械では検査していない。
 レビューで確かめる。

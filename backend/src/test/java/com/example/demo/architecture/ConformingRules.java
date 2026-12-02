@@ -199,6 +199,15 @@ final class ConformingRules {
         entry(
             "queryResultStatusIsNotReadByOtherModules",
             ClassRoleArchTest.queryResultStatusIsNotReadByOtherModulesRule(basePackage)),
+        entry(
+            "domainModelHasNoStateEnums",
+            ClassRoleArchTest.domainModelHasNoStateEnumsRule(basePackage)),
+        entry(
+            "stateKindIsReadOnlyByRepositoriesAndQueryServices",
+            ClassRoleArchTest.stateKindIsReadOnlyByRepositoriesAndQueryServicesRule(basePackage)),
+        entry(
+            "aggregateRestoreIsCalledOnlyByRepositories",
+            ClassRoleArchTest.aggregateRestoreIsCalledOnlyByRepositoriesRule(basePackage)),
         entry("mappingLibrariesAreNotUsed", ClassRoleArchTest.mappingLibrariesAreNotUsed),
         entry("jooqReflectionMappingIsNotUsed", ClassRoleArchTest.jooqReflectionMappingIsNotUsed),
         entry(

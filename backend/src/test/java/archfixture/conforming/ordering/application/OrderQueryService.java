@@ -39,7 +39,7 @@ class OrderQueryService implements OrderQueries {
   @Transactional(readOnly = true)
   public List<OrderSummary> search(final OrderSearchCriteria criteria) {
     return orderRepository.findByCustomer(new CustomerId(criteria.customerId())).stream()
-        .map(order -> new OrderSummary(order.id().value().toString(), order.status().name()))
+        .map(order -> new OrderSummary(order.id().value().toString(), order.state().kind().name()))
         .toList();
   }
 }
