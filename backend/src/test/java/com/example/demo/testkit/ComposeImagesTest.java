@@ -7,8 +7,6 @@ import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
-import java.util.Set;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,27 +17,28 @@ import org.yaml.snakeyaml.Yaml;
  *
  * <p>compose-test のイメージは Gradle のテストと E2E の正本である（ADR-085）。開発用が別の版へ進むと、手元で動くものと CI
  * で確かめるものが食い違う。Dependabot は digest と major を別の Pull Request にするため、片方だけ更新されうる。
+ *
+ * <p>YAML は {@link InfrastructureContainers} に頼らず、ここで読む。あちらは PMD の TooManyMethods の上限に達している。
  */
 class ComposeImagesTest {
 
   /** 開発用の compose。作業ディレクトリは {@code backend}。 */
   private static final Path DEV_COMPOSE = Path.of("../docker/compose.yml");
 
-  /** compose-test の compose。 */
+  /** compose-test の compose。イメージの正本。 */
   private static final Path TEST_COMPOSE = Path.of("../docker/compose-test.yml");
 
   @Test
   @DisplayName("両方の compose にある service は、同じイメージを使う")
   void sharedServicesUseSameImage() throws IOException {
     final Map<String, String> dev = images(DEV_COMPOSE);
-    final Map<String, String> test = images(TEST_COMPOSE);
-    final Set<String> shared =
-        dev.keySet().stream().filter(test::containsKey).collect(Collectors.toSet());
+    final Map<String, String> sharedTest =
+        images(TEST_COMPOSE).entrySet().stream()
+            .filter(e -> dev.containsKey(e.getKey()))
+            .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
 
-    assertThat(shared).as("両方にある service").contains("postgres", "keycloak", "wiremock");
-    assertThat(shared.stream().collect(Collectors.toMap(Function.identity(), dev::get)))
-        .as("開発用のイメージ")
-        .isEqualTo(shared.stream().collect(Collectors.toMap(Function.identity(), test::get)));
+    assertThat(sharedTest).as("両方にある service").containsKeys("postgres", "keycloak", "wiremock");
+    assertThat(dev).as("開発用のイメージ").containsAllEntriesOf(sharedTest);
   }
 
   /** {@code build} を持たず {@code image} だけを持つ service の、名前とイメージ。 */

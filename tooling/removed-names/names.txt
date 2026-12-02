@@ -34,3 +34,4 @@ PaymentStatus	^docs/adr/ADR-147-
 ensureDraft	^docs/adr/ADR-147-
 ensureStatus	-
 stateKindIsReadOnlyByRepositoriesAndQueryServices	-
+compose-up-backend	-

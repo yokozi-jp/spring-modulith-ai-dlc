@@ -1271,7 +1271,7 @@ tasks:
   compose-down:
     desc: Composeサービスをnamed volumeを保持して停止
     cmds:
-      - '{{.DOCKER}} compose --env-file "{{.COMPOSE_ENV_FILE}}" -f "{{.COMPOSE_FILE}}" down'
+      - '{{.DOCKER}} compose --env-file "{{.COMPOSE_ENV_FILE}}" -f "{{.COMPOSE_FILE}}" down --remove-orphans'
 
   compose-ps:
     desc: Composeサービスの状態を表示

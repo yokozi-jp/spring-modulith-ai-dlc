@@ -9,6 +9,7 @@ on:
       - "docs/database/table-retention-and-personal-data.md"
       - "openapi/**"
       - ".spectral.yaml"
+      - "docker/compose.yml"
       - "docker/compose-test.yml"
       - "docker/initdb/**"
       - "docker/wiremock/**"
@@ -60,6 +61,7 @@ jobs:
             'docker/initdb/**' \
             'docker/wiremock/**' \
             '.spectral.yaml' \
+            'docker/compose.yml' \
             'docker/compose-test.yml' \
             '.env.test.example' \
             'Taskfile.yml' \
