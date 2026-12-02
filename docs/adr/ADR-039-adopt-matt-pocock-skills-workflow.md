@@ -110,5 +110,5 @@ Matt Pocock のスキルを、RGDD のフェーズ2と、pstack にない用途�
 - [ADR-037: AI-DLC フレームワークの利用をやめる](ADR-037-remove-aidlc-framework.md)
 - [ADR-038: steering をナビゲーションに限定し、規約の正文を docs/ に置く](ADR-038-route-steering-to-docs-knowledge.md)
 - [Matt Pocock skills](https://github.com/mattpocock/skills/tree/5863806dd4e15c63174bee4e7515a4256792ecfa)
-- [ADR-082: retro を導入し、タスクがひと段落したら必ず実行する](ADR-082-adopt-retro-and-run-it-at-task-boundaries.md)（`retro` と `writing-for-agents` を導入する）
+- [ADR-082: retro を導入し、タスクの振り返りは correct で行う](ADR-082-adopt-retro-and-run-it-at-task-boundaries.md)（`retro` と `writing-for-agents` を導入する）
 - [ADR-084: pstack と thermos を導入し、RGDD の5つのフェーズで開発する](ADR-084-adopt-rgdd-with-pstack-and-thermos.md)（開発の流れと、外す Matt Pocock のスキル）

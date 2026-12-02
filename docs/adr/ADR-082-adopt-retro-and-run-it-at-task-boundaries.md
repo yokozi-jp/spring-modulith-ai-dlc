@@ -1,11 +1,11 @@
 ---
 type: ADR
-title: 'ADR-082: retro を導入し、タスクがひと段落したら必ず実行する'
-description: Matt Pocock の retro とその依存の writing-for-agents を固定リビジョンから導入し、タスクの区切りで retro を実行して環境の改善候補を得る決定。
+title: 'ADR-082: retro を導入し、タスクの振り返りは correct で行う'
+description: Matt Pocock の retro とその依存の writing-for-agents を固定リビジョンから導入し、タスクの振り返りは retro ではなく pstack の correct を Pull Request の作成後に実行する決定。
 tags: [adr, workflow, agent-skills, matt-pocock, continuous-improvement]
 ---
 
-# ADR-082: retro を導入し、タスクがひと段落したら必ず実行する
+# ADR-082: retro を導入し、タスクの振り返りは correct で行う
 
 ## Status
 
@@ -37,15 +37,22 @@ Proposed の間に、[ADR-084](ADR-084-adopt-rgdd-with-pstack-and-thermos.md) �
   条件は RGDD のフェーズに合わせ、`/implement` の完了の代わりに `/thermos` の指摘を直し終えたときを含める。
 - 導入手順を一か所だけ書く文書を、[スキルの取得元と更新](../agents/skill-sources.md)にした。
 
+利用者は、振り返りを `/retro` から pstack の `/correct` へ替え、開発の順序を、実装、`/thermos`、`/thermos` の指摘の修正、Pull Request の作成、`/correct` にすることを求めた。
+`/retro` は改善候補を提示するだけで、還元は利用者の選択を待つ。
+`/correct` は、繰り返した誤りの種類を探し、高い層から直し、新しい検査が過去の実際の誤りで失敗することまで確かめる。
+このため、Decision の実行の契機を `/correct` に書き直した。
+`retro` の導入は残し、利用者が呼び出す手段として使える。
+
 ## Decision
 
 `retro` と、その依存である `writing-for-agents` を、ADR-039 と同じ固定コミットから導入する。
 取得は `skills` CLI 1.7.0 で行い、実体を `.agents/skills/`、Kiro の検出用リンクを `.kiro/skills/`、内容ハッシュを `skills-lock.json` に置き、上流のファイルは変更しない。
 
-タスクがひと段落したら、対象のセッションを消去する前に `/retro` を実行する。
-ひと段落の条件は、常に読み込まれる `AGENTS.md` の「学びの還元」に置き、エージェントが自ら実行する根拠にする。
-手順と上流の記述の読み替えは、RGDD の開発フローの「振り返り」を正文とする。
-`/retro` は改善候補を提示するだけで、利用者が選んだ候補だけを ADR-071 の層の優先順位に従って還元する。
+タスクの振り返りは、Pull Request を作成したあと、対象のセッションを消去する前に `/correct` で行う。
+`/retro` は自動では実行せず、利用者が必要なときに呼び出す。
+実行の条件は、常に読み込まれる `AGENTS.md` の「学びの還元」に置き、エージェントが自ら実行する根拠にする。
+手順と読み替えは、RGDD の開発フローの「振り返り」を正文とする。
+還元は ADR-071 の層の優先順位に従う。
 
 スキルの整合（lock、実体、Kiro 用リンク、内容ハッシュ、取得元ごとの固定コミット）は `task skills-check` で検査し、Lefthook の pre-commit と CI の `skills-check.yml` で実行する。
 導入手順は「スキルの取得元と更新」に一か所だけ書く。
