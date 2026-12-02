@@ -4,7 +4,7 @@
     {
       "name": "block-main-worktree-git",
       "trigger": "PreToolUse",
-      "description": "Blocks a git subcommand that changes the checkout or working tree (checkout, switch, reset, rebase, merge, pull, stash, cherry-pick, revert, restore, clean, am) when it would run in the main worktree, which several sessions share, and points to `git worktree add` (docs/tooling/dev-workflow.md). Fail-open.",
+      "description": "Blocks a command that switches the branch or changes the working tree in this repository's main worktree, which several sessions share, and points to `git worktree add` (docs/agents/kiro-hooks.md). Fail-open.",
       "matcher": "execute_bash|executeBash|shell|bash",
       "action": {
         "type": "command",
