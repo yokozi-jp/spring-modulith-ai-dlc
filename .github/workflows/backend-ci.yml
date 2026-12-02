@@ -121,6 +121,12 @@ jobs:
       - name: Check DB clock SQL
         run: task lint-db-clock
 
+      # 適用した changeset の書き換え、削除、rename を止める（docs/database/migrations.md）。
+      - name: Check applied changesets
+        run: |
+          task lint-applied-changesets-test
+          task lint-applied-changesets
+
       # 削除した識別子が backend/src に残っていないかを検査する。okf-validate は backend/src の変更で起動しない。
       - name: Check removed names
         run: bash tooling/removed-names/check.sh

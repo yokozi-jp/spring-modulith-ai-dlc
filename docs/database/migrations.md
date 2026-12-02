@@ -76,7 +76,7 @@ LiquibaseはPostgreSQLの`COMMENT ON TABLE`と`COMMENT ON COLUMN`を出します
           remarks: 注文日時
 ```
 
-適用したchangesetは書き換えないため、すでにある表と列には、`setTableRemarks`と`setColumnRemarks`のchangesetを足します。
+適用したchangesetは書き換えないため（`task lint-applied-changesets`が書き換え、削除、renameを止める）、すでにある表と列には、`setTableRemarks`と`setColumnRemarks`のchangesetを足します。
 この2つには自動のrollbackがないため、`rollback`に空の`remarks`を書きます。
 PostgreSQLは空の文字列のコメントを、コメントの削除として扱います。
 
