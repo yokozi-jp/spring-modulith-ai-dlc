@@ -43,10 +43,10 @@ OpenTelemetry の Java agent と `opentelemetry-spring-boot-starter` は使わ�
 
 送信の span の URL からクエリと fragment を、2 か所で落とす。
 
-1. **発生源。** `QueryFreeClientRequestObservationConvention` が `DefaultClientRequestObservationConvention` を継いで Bean になり、`http.url` と `uri` の値から `?` と `#` 以降を落とす。Boot の `RestClient.Builder` から作る client が使う。
+1. **発生源。** `QueryFreeClientRequestObservationConvention` が `DefaultClientRequestObservationConvention` を継いで Bean になり、`http.url` と `uri` の値から `?` と `#` 以降と、`://` の直後の userinfo（`user:password@`）を落とす。Boot の `RestClient.Builder` から作る client が使う。
 2. **Collector。** `traces` pipeline に `transform/trace_attributes` を置き、span の属性 `http.url`、`url.full`、`http.target`、`uri` の `?` と `#` 以降を落とし、`url.query` を消す。span の event と status の説明は加工しない。
 
-発生源が主で、Collector は保険である。
+発生源が主で、Collector は保険である。userinfo を落とすのは発生源だけで、Collector は落とさない。Collector の `replace_pattern` は RE2 で、発生源の正規表現の先読みを使えず、現在の送信は Boot の `RestClient.Builder` だけだからである。
 span の属性に allowlist をかけない判断（ADR-015）は変えない。
 
 span の例外の詳細は、ADR-015 の例外の扱い（発生源で禁じず、保存先の保護と表示時のマスクで扱う）を当てる。

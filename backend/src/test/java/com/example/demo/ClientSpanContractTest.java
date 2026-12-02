@@ -16,7 +16,6 @@ import io.opentelemetry.api.trace.StatusCode;
 import io.opentelemetry.sdk.trace.data.SpanData;
 import java.util.List;
 import java.util.UUID;
-import org.hamcrest.Matchers;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,7 +30,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
 /**
- * Boot の {@link RestClient.Builder} から作った client の送信の span と tag に、クエリと fragment、ヘッダー、body
+ * Boot の {@link RestClient.Builder} から作った client の送信の span と tag に、クエリ、fragment、userinfo、ヘッダー、body
  * の秘密が入らないことを検証する（ADR-140）。
  *
  * <p>Spring の既定は {@code http.url} と {@code uri} にクエリを入れるので、{@code
@@ -62,18 +61,23 @@ class ClientSpanContractTest {
   /** 指標。 */
   @Autowired private MeterRegistry meterRegistry;
 
-  /** 秘密をクエリ、fragment、ヘッダー、body に入れて、401 を返す送信先を呼ぶ。 */
+  /** 秘密を userinfo、クエリ、fragment に入れた送信先の URL。 */
+  private static String target(final String secret) {
+    return URL.replace("://", "://user:" + secret + "@") + "?api_key=" + secret + "#" + secret;
+  }
+
+  /** 秘密を userinfo、クエリ、fragment、ヘッダー、body に入れて、401 を返す送信先を呼ぶ。 */
   private void callWithSecret(final String secret) {
     final MockRestServiceServer server = MockRestServiceServer.bindTo(restClientBuilder).build();
     server
-        .expect(requestTo(Matchers.startsWith(URL)))
+        .expect(requestTo(target(secret)))
         .andExpect(method(HttpMethod.POST))
         .andRespond(withUnauthorizedRequest());
     try {
       restClientBuilder
           .build()
           .post()
-          .uri(URL + "?api_key=" + secret + "#" + secret)
+          .uri(target(secret))
           .header(HttpHeaders.AUTHORIZATION, "Bearer " + secret)
           .header(HttpHeaders.COOKIE, "SESSION=" + secret)
           .contentType(MediaType.APPLICATION_JSON)
@@ -108,7 +112,7 @@ class ClientSpanContractTest {
   }
 
   @Test
-  @DisplayName("送信の span の http.url と uri は、クエリと fragment を持たない")
+  @DisplayName("送信の span の http.url と uri は、クエリ、fragment、userinfo を持たない")
   void clientSpanUrlHasNoQueryOrFragment() {
     final String secret = "S3CRET" + UUID.randomUUID();
     final int before = clientSpans().size();
