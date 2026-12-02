@@ -117,7 +117,7 @@ clone したら、[スキルの取得元と更新](docs/agents/skill-sources.md)
 ├── docker/           # Docker 関連ファイル
 │   ├── initdb/           # PostgreSQL 初期化スクリプト（スキーマ作成）
 │   ├── keycloak/         # Keycloak realm 定義（起動時インポート）
-│   ├── otel-collector/   # OpenTelemetry Collector の設定（ローカルと本番で共有）と検査データ
+│   ├── otel-collector/   # OpenTelemetry Collector の設定（共通と frontend の 2 ファイル、ローカルと本番で共有）と検査データ
 │   ├── compose.yml       # 開発用スタック
 │   └── compose-test.yml  # テスト用の隔離スタック
 ├── docs/             # ドキュメント（iwe / OKF のナレッジグラフ）
@@ -285,7 +285,7 @@ Docker Compose の操作（サービスの起動、停止、状態確認、Keycl
 
 ### 可観測性
 
-- `docker/otel-collector/config.yaml` を変更したときは `task otel-collector-check` を実行します。
+- `docker/otel-collector/config.yaml` か `frontend.yaml` を変更したときは `task otel-collector-check` を実行します。
   このタスクは許可していない属性を含むOTLPのログとFaroのpayload（例外、View、LCP、INP、CLS）をCollectorに流し、匿名session IDで相関できる許可済みの値だけが残ることを確かめます。
   URL token、UUIDのsession ID、利用者情報、DOM情報が残らないことも検査します。
   CSP違反の報告（Reporting APIの形式）も流し、文書のURL、query、fragmentが残らず、CSP以外の報告の型が捨てられることを確かめます。

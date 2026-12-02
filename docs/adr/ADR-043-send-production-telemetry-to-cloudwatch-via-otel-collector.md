@@ -32,6 +32,9 @@ ADOT が含む attributes processor は指定した属性を消せるが、指�
 CloudWatch agent は transform processor を含み AWS のサポート対象だが、送信先が AWS に限られ、ローカルの LGTM へは送れない。
 upstream の OpenTelemetry Collector（contrib）は transform processor と `sigv4auth` 拡張を含み、AWS も CloudWatch へ送る構成を案内している。
 
+ブラウザの受け口（faro receiver と `webhook_event` receiver）を共通の設定に置くと、本番のサイドカーも使わない receiver を起動する。
+そのため、設定を共通の `config.yaml` とブラウザの受け口の `frontend.yaml` に分ける（[ADR-068](ADR-068-collect-browser-telemetry-with-faro-via-collector.md)）。
+
 標準出力と OTLP の両方を保存すると、同じログが二重に残り、PII が混入したときに両方から削除する必要がある。
 一方、OTel の SDK が起動する前の失敗や Collector の障害は、OTLP の経路には残らない。
 
@@ -40,7 +43,7 @@ upstream の OpenTelemetry Collector（contrib）は transform processor と `si
 本番の可観測性データは CloudWatch だけに保存する。
 
 - 各 Fargate タスクに、upstream の OpenTelemetry Collector（`otel/opentelemetry-collector-contrib`）をサイドカーとして置く。アプリケーションは今の OTLP exporter のまま、送信先を `http://localhost:4318` にする。Fargate のタスク内のコンテナはネットワークを共有するため、Collector は既定の `localhost` で待ち受ける。
-- Collector の設定は、ローカルと共有する `docker/otel-collector/config.yaml` に本番用の上書きファイルを重ねる。上書きファイルは exporter、拡張、各 pipeline の exporters だけを定め、processors は変えない。
+- サイドカーの設定は、ローカルと共有する `docker/otel-collector/config.yaml`（バックエンドの OTLP を受ける共通の設定）に本番用の上書きファイルを重ねる。上書きファイルは exporter、拡張、各 pipeline の exporters だけを定め、processors は変えない。ブラウザの受け口は別の `frontend.yaml` に分け、サイドカーは読まない（ADR-068）。
 - Collector は `sigv4auth` 拡張で、タスクロールの資格情報を使って SigV4 署名する。ログは CloudWatch Logs（`https://logs.<region>.amazonaws.com/v1/logs`、`x-aws-log-group` と `x-aws-log-stream` のヘッダー付き）、トレースは X-Ray（`https://xray.<region>.amazonaws.com/v1/traces`）、メトリクスは CloudWatch（`https://monitoring.<region>.amazonaws.com/v1/metrics`）へ送る。トレースの送信には Transaction Search を有効にする。
 - アプリケーションのロググループと span を保存する `aws/spans` ロググループに CloudWatch Logs のデータ保護ポリシーを設定し、例外メッセージに混ざった個人データや秘密情報の検知と表示時のマスクに使う。日本向けの識別子はないため、必要な値は custom data identifier で補う。
 - 標準出力は WARN 以上だけを `awslogs` ドライバーで別のロググループへ送り、起動時と Collector の障害時の調査に使う。このロググループにも同じデータ保護ポリシーと保持期間を設定する。

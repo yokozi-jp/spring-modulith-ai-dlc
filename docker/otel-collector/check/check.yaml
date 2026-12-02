@@ -1,5 +1,5 @@
 # task otel-collector-check 用の上書き設定。
-# config.yaml の processors はそのまま使い、出口だけをファイルに差し替える。
+# config.yaml と frontend.yaml を重ねた processors はそのまま使い、出口だけをファイルに差し替える。
 
 exporters:
   # バックエンドとフロントエンドで出口を分け、それぞれ別の jq で検査する。

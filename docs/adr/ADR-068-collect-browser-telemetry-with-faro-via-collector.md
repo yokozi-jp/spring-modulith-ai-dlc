@@ -63,6 +63,12 @@ MDN は Reporting API の `report-to` を推奨し、新しい方針は report-o
   インラインのスクリプトを足して壊したときに役立つが、開発環境のブラウザのコンソールにも同じ違反が出るので、開発時に見つけられる。
   残すには、`documentURL` と `sourceFile` の origin を比べる OTTL の 6 文と、その検査の fixture が要る。
 
+ブラウザの受け口を、バックエンドの設定と同じファイルに置くと、本番のサイドカーも使わない faro receiver と `webhook_event` receiver を起動する。
+公式の「使う component だけを置く」（Configuration best practices）にも合わない。
+そこで、バックエンドの OTLP を受ける共通の設定（`config.yaml`）と、ブラウザの受け口の設定（`frontend.yaml`）に分ける。
+ブラウザのトレースを外した（#421）ので、gateway に tail sampling は要らず、分けるのは設定のファイルだけで足りる。
+Collector の置き方は、バックエンドを各タスクのサイドカー、ブラウザを受信専用の Collector（gateway）で受ける形のままにする。
+
 過去に Grafana Faro を採る ADR 案を ADR-009 の番号で起票したことがある。
 その案は、次の点で現在の構成と合わないので、この ADR で置き換える。
 
@@ -255,11 +261,13 @@ Faro を更新するたびに、lockfile で `ua-parser-js` の版を確かめ�
 ### Neutral
 
 - バックエンドの名前が `demo` から `demo-api` に変わるので、既存の Grafana の検索を直す必要がある。
-- `docker/otel-collector/config.yaml` は本番と共有する（ADR-043）ので、本番のサイドカーの Collector も faro receiver を起動する。
-  gateway を作るまでは、サイドカーの faro receiver は `localhost` で待ち受け、ブラウザから届かないので何も受けない。
-  `webhook_event` receiver も同じく `localhost` で起動し、何も受けない。
-- 本番の上書きファイルは `logs/frontend`、`logs/frontend_csp` の exporters も定めなければならず、定めなければ `otlp_http/lgtm` のままになる。
-- gateway を作るときに、faro receiver、`webhook_event` receiver、`logs/frontend`、`logs/frontend_csp` を共有の設定から gateway の設定へ移す。
+- Collector の設定は、共通の `docker/otel-collector/config.yaml`（サイドカー）と、ブラウザの受け口の `docker/otel-collector/frontend.yaml`（gateway）の 2 ファイルに分ける。
+  各ファイルは、receiver、processor、exporter、pipeline をそろえ、単独で起動できる。
+  本番のサイドカーは `config.yaml` だけを読み、faro receiver と `webhook_event` receiver を起動しない。gateway は `frontend.yaml` だけを読む。
+- ローカルは Collector を 1 つのコンテナにし、2 ファイルを重ねて読む。伏せ字と検証の処理は本番と同じファイルなので動きは同じで、ずれるのは 2 か所の間のネットワークと、gateway の手前の流量の制限だけである。
+- exporter（`otlp_http/lgtm`）と `memory_limiter` は、両方のファイルに同じ名前と同じ値で書く。2 つのファイルで同じリストを定義しない（重ねると、リストは後のファイルの値で置き換わる）。
+- 本番の上書きファイルは、サイドカーと gateway のそれぞれに、exporter と各 pipeline の exporters を定める。定めなければ `otlp_http/lgtm` のままになる。
+- `task otel-collector-check` が、各ファイルを単独で `otelcol validate` し、共通の設定だけの Collector がブラウザの受け口を開かないことを確かめる。
 - CSP の報告の `service.version` は、Compose が `version.txt` から渡す環境変数を Collector が付ける。
   この版は報告を送った bundle の版ではなく、Collector が起動したときに配信していた版を指す。
   Collector は報告から bundle の版を知れないので、配信の直後は古い bundle の違反が新しい版として記録されうる。
