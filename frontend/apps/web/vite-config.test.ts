@@ -214,7 +214,8 @@ describe("Vite の設定", { timeout: 60_000 }, () => {
           config.preview.headers,
         ]) {
           expect(headers).not.toHaveProperty("Reporting-Endpoints");
-          expect(String(headers?.["Content-Security-Policy"])).not.toContain("report-to");
+          expect(headers?.["Content-Security-Policy"]).toMatch(/connect-src 'self'/u);
+          expect(headers?.["Content-Security-Policy"]).not.toContain("report-to");
         }
       } finally {
         await server.close();
@@ -293,6 +294,10 @@ describe("Vite の設定", { timeout: 60_000 }, () => {
     // ZAP の 10055-6 の除外は CSP の完全一致なので、CSP を変えたら evidence も直す（ADR-030）。
     it("ZAP の alert filter の evidence は、配信する CSP と一致する", async () => {
       // DAST の preview は --mode test で .env.test を読み、テレメトリを有効にする。
+      // .env.test の既定がこの前提から外れると、DAST の CSP が evidence と食い違い、除外が黙って効かなくなる。
+      expect(readFileSync(new URL("../../../.env.test.example", import.meta.url), "utf8")).toMatch(
+        /^FRONTEND_OTEL_ENABLED=true$/mu,
+      );
       enableTelemetry();
       vi.stubEnv("OIDC_ISSUER_URI", "http://127.0.0.1:8081/realms/spring-modulith");
       const config = await resolveConfig({}, "build", "production");

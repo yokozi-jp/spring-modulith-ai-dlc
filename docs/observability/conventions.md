@@ -136,12 +136,14 @@ Collector は文書の URL と `sourceFile` を残さず、`blockedURL` を orig
 CSP に `'report-sample'` を足さない。
 足すと、報告の `sample` に違反した DOM の文字列が入る。
 
-ブラウザの例外と画面の計測と CSP 違反の報告を送るかは `FRONTEND_OTEL_ENABLED` で決め、既定は無効にする。
-無効のときは、SDK を bundle に入れず、配信点が CSP の `report-to` と `Reporting-Endpoints` を付けない（[ADR-068](../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md)）。
+ブラウザの例外、画面の計測、CSP 違反の報告を送るかは `FRONTEND_OTEL_ENABLED` で決め、既定は無効にする。
+有効のときだけ、ビルドが SDK を bundle に入れ、配信点が CSP の `report-to` と `Reporting-Endpoints` を付ける。
+SDK はビルドの値に、header は配信点の環境の値に従うので、二つを同じ値にする（[ADR-068](../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md)）。
 環境ごとの値は次のとおり。
 
 - 開発（`.env`）：既定は `false`。ローカルで例外を送って確かめるときだけ `true` にし、`task compose-up` と `task fe-dev` の再起動で有効にする（README の手順）。
 - E2E（`.env.test`）：`true`。`task e2e` が Faro を有効にしてビルドし、`/collect` は `page.route` で止める。
+- DAST（`.env.test`）：`true`。bundle は無効のままビルドし、`--mode test` の preview が `report-to` を付ける。ZAP の除外は、この CSP と完全一致で比べる。
 - CI の本番ビルド検査（`task fe-test-build`）：`false` を強制し、無効のビルドに SDK と OpenTelemetry JS が入らないことを grep で確かめる。
 - 本番と STG：faro receiver を公開する gateway を作るまで無効にする（親 Issue #149）。gateway が整うまで有効にしても受け口がないため届かない。
 

@@ -161,9 +161,7 @@ Faro の CSP の計装には切り替えない。
 Issue #153 の検証で、Chromium が送る `application/reports+json` の本文が、そのまま 1 件のログの本文として `webhook_event` に届き、OTTL の `ParseJSON` で解析できることを確かめたためである。
 Faro の CSP の計装は無効のままにし、二重に送らない。
 
-- 報告は `FRONTEND_OTEL_ENABLED` に従う。
-  `true` のときだけ、配信点が CSP の最後の `report-to csp-endpoint` と `Reporting-Endpoints` を付ける。
-  `false` のときは二つの header を付けず、ブラウザは報告を送らない。
+- 報告は `FRONTEND_OTEL_ENABLED` に従い、`true` のときだけ配信点が CSP の `report-to` と `Reporting-Endpoints` を付ける（[可観測性データの規約](../observability/conventions.md#発生源で渡さない値)）。
 
 - endpoint の名前は `csp-endpoint` にし、`default` にしない。
   Reporting API は deprecation、intervention、crash の報告を `default` の endpoint にだけ送るので、CSP 以外の報告はブラウザから送られない。
@@ -271,6 +269,7 @@ Faro を更新するたびに、lockfile で `ua-parser-js` の版を確かめ�
 - `/collect` は、広告ブロッカーの filter list に遮断されうる。
   遮断されると、ブラウザのテレメトリが届かない。
   遮断されるかは [手順](../observability/runbook-adblock-collect.md) で確かめる。
+- `FRONTEND_OTEL_ENABLED=false` の環境では、CSP 違反の報告も届かないので、XSS の試みと CSP の設定の誤りに気づけない。
 - HTTP のローカル開発では CSP の報告が届かない。
 - 報告は Reporting API を実装した Chromium 系のブラウザからだけ届く。
   Firefox と Safari は `report-to` を無視するので、これらのブラウザの違反は届かない。
@@ -384,7 +383,7 @@ Faro を更新するたびに、lockfile で `ua-parser-js` の版を確かめ�
 - **Pros**：ブラウザから見た所要時間と、画面の操作からバックエンドまでの 1 本の trace を見られる。
 - **Cons**：Context に書いた 3 つの理由（標準が実験的、バックエンドの sampling が効かない、残る情報が少ない）。
 
-### 選択肢16: CSP 違反の報告を常に送る（#863 の前）
+### 選択肢16: CSP 違反の報告を常に送る
 
 - **Description**：`FRONTEND_OTEL_ENABLED` と関係なく、配信点が常に `report-to` と `Reporting-Endpoints` を付ける。
 - **Pros**：Faro を使わない転用先も、XSS の試みと CSP の設定の誤りに気づける。

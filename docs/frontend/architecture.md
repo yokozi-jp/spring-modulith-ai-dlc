@@ -143,7 +143,6 @@ SDKはビルド時の定数で有効にしたときだけ動的importで読み�
 
 CSP違反の報告はFaroと `lib/telemetry.ts` を通さない。
 ブラウザが `Reporting-Endpoints` とCSPの `report-to` に従って `/csp-report` へ直接送るので、アプリのコードは何もしない。
-二つのheaderは、ブラウザのテレメトリを有効にしたときだけ配信点が付ける（[ビルドと配信](build-and-delivery.md)）。
 
 `router-defaults.ts` はrouterの既定値（pending、error、not foundのcomponentとpreloadの設定）を一つのobjectにまとめ、`main.tsx` とrouteのテストが同じ値でrouterを作る。
 

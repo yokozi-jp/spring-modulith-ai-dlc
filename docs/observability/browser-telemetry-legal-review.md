@@ -15,8 +15,7 @@ tags: [reference, observability, frontend, privacy, legal]
 
 ## 前提
 
-- ブラウザのテレメトリは既定で無効である（[ADR-068](../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md)）。
-  無効のときは、SDK のコードが bundle に入らず、配信点が CSP の `report-to` と `Reporting-Endpoints` を付けないので、`/collect` と `/csp-report` のどちらにも送らない（[ビルドと配信](../frontend/build-and-delivery.md)）。
+- ブラウザのテレメトリ（`/collect` と `/csp-report`）は既定で無効で、有効にした環境でだけ送る（[可観測性データの規約](conventions.md#発生源で渡さない値)）。
 - 転用先が埋める項目は「[転用先が埋める項目](#転用先が埋める項目)」にある。
 - 値を足すか変えたら、この資料を同じ変更で直し、確認をやり直すかを法務に問う。
 
@@ -171,7 +170,8 @@ EDPB の [Guidelines 2/2023](https://www.edpb.europa.eu/our-work-tools/our-docum
    今の実装はビルドの定数だけで有効と無効を決め、同意を見ない。
 5. CSP 違反の報告は、ブラウザ自身が送り、端末に識別子を保存しない。
    これも同じ判断の対象か。
-   対象なら、SDK と同じく同意の前に `report-to` を付けない形が要るか（今は `FRONTEND_OTEL_ENABLED` だけで切り替える）。
+   対象なら、SDK と同じく、同意の前は `report-to` を付けない形が要るか。
+   今は `FRONTEND_OTEL_ENABLED` だけで切り替え、同意を見ない。
 
 ### 日本の電気通信事業法の外部送信規律
 

@@ -298,7 +298,7 @@ Docker Compose の操作（サービスの起動、停止、状態確認、Keycl
   3. Grafana の Explore で Tempo を選び、`{resource.service.name="demo-api"}` を検索して trace を開きます（Tempo の使い方は[ローカルでトレースを見る](docs/observability/runbook-local-traces.md)）。
   4. SQL を発行する `/api/**` を呼ぶと、同じ trace に `jooq.query` の span（名前は `READ` など）が入ります（[ADR-070](docs/adr/ADR-070-record-sql-spans-with-jooq-execute-listener.md)）。
      main には SQL を発行する `/api/**` がまだありません。
-- CSP違反の報告は、Collectorの`webhook_event` receiverが受け、Grafanaで`{service_name="demo-web"} | telemetry_signal="csp-violation"`を検索して見ます。
+- CSP違反の報告は、`FRONTEND_OTEL_ENABLED=true`のときだけブラウザが送り、Collectorの`webhook_event` receiverが受け、Grafanaで`{service_name="demo-web"} | telemetry_signal="csp-violation"`を検索して見ます。
   ChromiumはHTTPの`localhost`では報告を送らないので、`vp dev`と`vp preview`で開いた画面からは届きません（[ADR-068](docs/adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md)）。
 - CIも同じタスクを、Collectorの設定、Composeファイル、Taskfileの変更時に実行します。
 
