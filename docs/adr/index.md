@@ -145,3 +145,4 @@
 - [ADR-143: 重複する実行を省いて GitHub Actions の実行時間を減らす](ADR-143-cut-github-actions-minutes-by-skipping-redundant-runs.md)（Proposed, 2026-12-01）
 - [ADR-144: フロントエンドの data を生成 Hook だけで読み書きし、書き方の規則を Oxlint で止める](ADR-144-read-frontend-data-through-generated-hooks-and-tighten-lint.md)（Proposed, 2026-12-01）
 - [ADR-145: パッケージを役割で分け、機能横断の設定を platform モジュールに集める](ADR-145-split-packages-by-role-and-add-platform-module.md)（Proposed, 2026-12-01）
+- [ADR-147: 集約の状態を sealed interface の record で持ち、遷移を集約ルートの switch 式に書く](ADR-147-hold-aggregate-state-in-sealed-records.md)（Proposed, 2026-12-02）
