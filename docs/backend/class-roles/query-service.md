@@ -37,7 +37,8 @@ jOOQ で画面ごとの射影を読まず、[Repository](repository.md) が返�
 - public メソッドすべてに `@Transactional(readOnly = true)` を付け、クラスには付けない。
 - 依存は `<Aggregate>Repository` だけにし、package-private のコンストラクタで受け取る。
 - 引数の標準型を値オブジェクトに変換して Repository を呼ぶ（`new CustomerId(criteria.customerId())`）。
-- 集約は、状態を `OrderStatus.name()`、金額を `Money.amount()` のような標準型の値にして、ルートの record に変換する。
+- 集約は、状態を `order.state().kind().name()`、金額を `Money.amount()` のような標準型の値にして、ルートの record に変換する。
+  状態の意味の項目は、集約ルートの `is<意味>()` の値（`order.isConfirmed()`）を写し、`kind()` で分岐して作らない（[集約](aggregate.md)）。
 - クラス、フィールド、コンストラクタに Javadoc を書く。
   `@Override` のメソッドの説明は `<Feature>Queries` の Javadoc に書く。
 - `application` のパッケージの `package-info.java` は Command と共有する。
@@ -150,7 +151,7 @@ class OrderQueryService implements OrderQueries {
   private static OrderSummary toSummary(final Order order) {
     return new OrderSummary(
         order.id().value().toString(),
-        order.status().name(),
+        order.state().kind().name(),
         order.total().amount(),
         order.placedAt(),
         order.lockNo());
@@ -170,7 +171,8 @@ class OrderQueryService implements OrderQueries {
     return new OrderDetails(
         order.id().value().toString(),
         order.customerId().value(),
-        order.status().name(),
+        order.state().kind().name(),
+        order.isConfirmed(),
         lines,
         order.subtotal().amount(),
         order.discount().amount(),

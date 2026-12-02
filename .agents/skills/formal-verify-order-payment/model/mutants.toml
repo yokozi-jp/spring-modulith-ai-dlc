@@ -41,7 +41,7 @@ new = '''
 
 [[mutant]]
 name = "cancel-confirmed-order"
-change = "Order.cancel drops ensureDraft()"
+change = "Order.cancel accepts every state, not only Draft, in its state switch"
 config = "contract"
 invariants = ["ChargedOnlyIfConfirmed"]
 

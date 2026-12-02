@@ -29,3 +29,7 @@ SESSION_COOKIE_SECURE	^docs/adr/ADR-(008|119)-
 redirectToLoginOnUnauthorized	-
 eventPublicationLockProvider	-
 eventPublicationLockingTaskExecutor	-
+SalesStatus	^docs/adr/ADR-147-
+PaymentStatus	^docs/adr/ADR-147-
+ensureDraft	^docs/adr/ADR-147-
+ensureStatus	-

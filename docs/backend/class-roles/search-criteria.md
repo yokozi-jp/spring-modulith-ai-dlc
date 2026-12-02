@@ -88,7 +88,7 @@ public List<OrderSummary> search(final OrderSearchCriteria criteria) {
           order ->
               new OrderSummary(
                   order.id().value().toString(),
-                  order.status().name(),
+                  order.state().kind().name(),
                   order.total().amount(),
                   order.placedAt(),
                   order.lockNo()))

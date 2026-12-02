@@ -66,6 +66,7 @@ rollback させたい失敗は、例外にする。
   集約と Domain Service が投げる理由は `<module>.domain.model` に置く。
   Presentation だけが投げる理由は `<module>.presentation.web` に置く（Presentation は Domain に依存できない）。
 - enum の名前は `<対象>Failure`（`OrderFailure`、`TenantFailure`、`TenantSelectionFailure`）にし、定数は理由を表す名前にする（`NOT_DRAFT`、`PRODUCT_NOT_FOUND`）。
+  集約の状態が操作を許さない理由は、拒む条件を表す名前にする（取消できない状態なら `NOT_CANCELLABLE`、[集約](aggregate.md)）。
 - enum は `com.example.demo.<module>` の下に置き、type と `title` のキーを書かない。
   `platform.error` の `ProblemTypes` が、type `/problems/<module>/<定数の kebab-case>` と `title` のキー `problem.title.<module>/<定数の kebab-case>` を作る。
   `<module>` は enum のパッケージから決まる。
@@ -141,11 +142,19 @@ public enum OrderFailure implements FailureReason {
 ```
 
 ```java
-private void ensureDraft() {
-  if (status != OrderStatus.DRAFT) {
-    throw new BusinessRuleViolationException(
-        OrderFailure.NOT_DRAFT, "order is not draft: orderId=" + id.value() + ", status=" + status);
-  }
+/** 下書きの注文を確定する。 */
+public void confirm() {
+  state =
+      switch (state) {
+        case Draft _ -> new Confirmed();
+        case Confirmed _, Cancelled _ -> throw notDraft();
+      };
+}
+
+/** 下書きでない注文の操作を拒む例外を作る。 */
+private BusinessRuleViolationException notDraft() {
+  return new BusinessRuleViolationException(
+      OrderFailure.NOT_DRAFT, "order is not draft: orderId=" + id.value() + ", status=" + state);
 }
 ```
 

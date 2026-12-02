@@ -9,7 +9,7 @@ tags: [convention, backend, class-role]
 
 値オブジェクトは、識別子を持たず、値と不変条件を表す型であり、`domain.model` に `public record` として置く。
 不変条件はコンパクトコンストラクタで検査し、満たさない値には `IllegalArgumentException` を投げる。
-固定の値の集合は enum にする。
+固定の値の集合は enum にし、集約の状態は enum にせず[集約](aggregate.md)の sealed interface で表す。
 役割の決定理由は [ADR-050](../../adr/ADR-050-define-backend-class-roles-and-naming.md) に示す。
 
 ## 定義
@@ -31,7 +31,8 @@ tags: [convention, backend, class-role]
   識別子は対象の名前に `Id` を付け（`OrderId`、`CustomerId`、`PaymentId`）、そのほかは `Money`、`Quantity`、`ProductCode` のようにする。
 - 単一の値を持つ record の component は、金額の `Money` だけを `amount` にし、それ以外はすべて `value` にする。
   例は `OrderId(UUID value)`、`ProductCode(String value)`、`Quantity(int value)`、`Money(BigDecimal amount)` である。
-- 固定の値の集合は enum にする（`OrderStatus`、`MembershipRank`）。
+- 固定の値の集合は enum にする（`MembershipRank`）。
+  集約の状態の種類は、状態の sealed interface の中の `Kind` にする（[集約](aggregate.md)）。
 
 ## 必須の記述
 
@@ -39,9 +40,6 @@ tags: [convention, backend, class-role]
 - 不変条件は、コンパクトコンストラクタで検査する。
   満たさない値には `IllegalArgumentException` を投げ、メッセージは英語で、値の名前と値を含める。
 - 演算は新しい値オブジェクトを返すメソッドにする（`plus`、`minus`、`times`）。
-- 他モジュールが[参照の結果](query-result.md)の意味の項目で分岐に使う状態の意味（確定か、販売中か）は、enum の各定数のコンストラクタの引数で決め、`isConfirmed()`、`isOnSale()` のような public メソッドで返す。
-  定数を足すときに引数を書かないと、コンパイルが失敗する。
-  理由は [ADR-075](../../adr/ADR-075-return-state-meaning-in-query-results.md) に示す。
 - 識別子を採番する `newId()` のような static メソッドは作らない。
   主キーの次の値は Repository の `nextId()` から得る（[Repository](repository.md)）。
 - record、enum、enum の定数、コンパクトコンストラクタ、public メソッドに Javadoc を書く。
@@ -72,7 +70,7 @@ public record OrderId(UUID value) {}
 
 `UUID` の型が値の形を表すため、`OrderId` には検査する不変条件がない。
 
-典型的な例は、演算を持つ `Money` と、範囲を検査する `Quantity` と、enum の `OrderStatus` である。
+典型的な例は、演算を持つ `Money` と、範囲を検査する `Quantity` と、enum の `MembershipRank` である。
 
 ```java
 /** 0 以上の金額。 */
@@ -119,44 +117,19 @@ public record Quantity(int value) {
 ```
 
 ```java
-/** 注文の状態。 */
-public enum OrderStatus {
-  /** 受付。 */
-  PLACED,
-  /** 確定。 */
-  CONFIRMED,
-  /** 支払い済み。 */
-  PAID,
-  /** 出荷。 */
-  SHIPPED,
-  /** 取消。 */
-  CANCELLED
+/** 会員のランク。 */
+public enum MembershipRank {
+  /** 一般。 */
+  REGULAR,
+  /** シルバー。 */
+  SILVER,
+  /** ゴールド。 */
+  GOLD
 }
 ```
 
-他モジュールが分岐に使う状態の意味を持つ enum は、商品の `SalesStatus` のように定数ごとに引数で意味を決める。
-
-```java
-/** 商品の販売の状態。定数を足すときは、販売中かをコンストラクタの引数で決める。 */
-public enum SalesStatus {
-  /** 販売中。 */
-  ON_SALE(true),
-  /** 販売終了。 */
-  DISCONTINUED(false);
-
-  /** 販売中の状態か。 */
-  private final boolean onSale;
-
-  SalesStatus(final boolean onSale) {
-    this.onSale = onSale;
-  }
-
-  /** 販売中の状態なら true を返す。 */
-  public boolean isOnSale() {
-    return onSale;
-  }
-}
-```
+集約の状態（注文の受付や確定、商品の販売中や販売終了）は、この形の enum にしない。
+状態の sealed interface と record、状態の意味を返す `isConfirmed()` や `isOnSale()` の書き方は[集約](aggregate.md)に示す。
 
 ## 対応するテスト
 
@@ -204,17 +177,15 @@ PIT は既定の `FRECORD` の filter で record のコンパクトコンスト�
 - 値オブジェクトを class にして setter を付け、作った後で値を変える。
 - 値オブジェクトを Command、Result、モジュールルートの record に持たせる。
 - 固定の値の集合を `String` の定数で表す。
-- 他モジュールが分岐に使う状態の意味を、enum の外で定数と比べて求める（`order.status() == OrderStatus.CONFIRMED`）。
-  定数を足しても、意味の決め忘れをコンパイルで検出できない。
 
 ## 作成時のチェックリスト
 
 - [ ] `domain.model` に置き、許可した型だけに依存する（一覧は [ArchUnit の規則](../architecture-tests.md)）。［ArchUnit で検査：PackageByFeatureOnionArchitectureTest.domainModelDependsOnlyOnAllowedTypes］
 - [ ] `domain.service`、`application`、モジュールルートの型に依存しない。［ArchUnit で検査：PackageByFeatureOnionArchitectureTest.dependenciesPointInward］
 - [ ] `public record` にし、固定の値の集合は `public enum` にする。［自分で点検］
+- [ ] 集約の状態を enum にしない。`domain.model` に、名前が `Status` か `State` で終わる enum を置かない。［ArchUnit で検査：ClassRoleArchTest.domainModelHasNoStateEnums］
 - [ ] 不変条件をコンパクトコンストラクタで検査し、`IllegalArgumentException` を投げる。［ArchUnit で検査：PackageByFeatureOnionArchitectureTest.valueObjectsDoNotThrowBusinessRuleViolation］
 - [ ] 演算は新しい値オブジェクトを返す。［自分で点検］
-- [ ] 他モジュールが分岐に使う状態の意味は、enum の定数ごとにコンストラクタの引数で決める。［自分で点検］
 - [ ] 識別子の名前は対象の名前に `Id` を付け、単一の値の component は `Money` だけを `amount`、それ以外を `value` にする。［自分で点検］
 - [ ] 利用者の入力の誤りは Request の形式の検証で 400 にし、値オブジェクトの `IllegalArgumentException` に頼らない。［自分で点検］
 - [ ] Javadoc を書く。［自分で点検］

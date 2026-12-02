@@ -105,7 +105,7 @@ git diff --name-only --diff-filter=A "$(sed -n 's/^同期コミット：`\([0-9a
 | アクション        | コード                                                                                                                                                                                             |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `CmdRead`         | `ConfirmOrderCommandHandler.handle`、`CancelOrderCommandHandler.handle` の `findById` と `Order.ensureLockNo`                                                                                       |
-| `CmdWrite`        | `Order.confirm` / `Order.cancel`（`ensureDraft`）、`JooqOrderRepository.update` → `TableWriter.update`、確定なら `OrderConfirmed` の発行と出版の行の INSERT（同じトランザクション） |
+| `CmdWrite`        | `Order.confirm` / `Order.cancel`（状態の switch が `Draft` だけを許す）、`JooqOrderRepository.update` → `TableWriter.update`、確定なら `OrderConfirmed` の発行と出版の行の INSERT（同じトランザクション） |
 | `DStart`          | Spring Modulith 2.2.0 の `CompletionRegisteringMethodInterceptor` → `markProcessing`（`status != 'PROCESSING'` の UPDATE）                                                                          |
 | `DReadPayment`    | `ChargeOrderCommandHandler.handle` の `paymentRepository.findByOrderId`（ロックのない SELECT）。後の配信で決済代行を呼ばないための先読みで、重複の判定ではない（判定は `DInsert`）                  |
 | `DReadOrder`      | `ChargeOrderCommandHandler.handle` の `orderQueries.findDetails` と `details.confirmed()`                                                                                                          |

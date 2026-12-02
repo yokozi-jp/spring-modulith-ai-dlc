@@ -98,7 +98,7 @@ CmdRead(c) ==
   /\ UNCHANGED <<orderStatus, orderLock, pub, payments, gateway, dpc, dres,
                  launched, rpc>>
 
-\* Order.confirm / Order.cancel (ensureDraft on the state read), then
+\* Order.confirm / Order.cancel (the state switch accepts only Draft), then
 \* JooqOrderRepository.update -> TableWriter.update
 \* (UPDATE ... WHERE lock_no = <read lock_no>). Confirm also publishes
 \* OrderConfirmed, which Spring Modulith stores in event_publication inside

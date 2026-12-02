@@ -52,7 +52,7 @@ Response は Domain の型を持たない。
 ## 依存してよい型、してはいけない型
 
 - **依存してよい型**：`java..` の標準型、`org.jspecify..`、自モジュールのルートの参照の結果、同じ `presentation.web` の Response、自分にネストした record、`io.swagger.v3.oas.annotations.media.Schema`（`example` だけに使う）。
-- **依存してはいけない型**：Domain の型（`Order`、`Money`、`OrderStatus`）、`application` の Command と Result、Infrastructure の型、jOOQ の生成型、Jackson のアノテーション、他モジュールの型。
+- **依存してはいけない型**：Domain の型（`Order`、`Money`、`OrderState`）、`application` の Command と Result、Infrastructure の型、jOOQ の生成型、Jackson のアノテーション、他モジュールの型。
 
 ## 最小の例と典型的な例
 

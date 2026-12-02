@@ -45,6 +45,8 @@ CommandHandler は他モジュールから呼ばれない。
 - 集約が見つからないときは、`.orElseThrow(() -> new NotFoundException("order not found: orderId=" + command.orderId()))` で `shared.failure` の `NotFoundException` を投げる。
   `NotFoundException` は Command が対象にする集約（HTTP API では要求のパスで指定したもの）に使い、Command が参照する別の集約や別モジュールの値が見つからないときは `BusinessRuleViolationException` を投げる（[HTTPステータスコードの選択](../../web-api/status-codes.md)）。
 - 新しい集約は Repository の `add` で、状態を変えた既存の集約は `update` で、`handle` の中で保存する。
+- 同じ集約の状態を変えるメソッドは、一回だけ呼ぶ。
+  複数の遷移を組み合わせる操作は、集約ルートのメソッドにする（[集約](aggregate.md)）。
 - Command が `VersionedCommand` のときは、`findById` の直後、状態を変える操作より前に `order.ensureLockNo(command.expectedLockNo())` を呼ぶ。
   CommandHandler は集約を DB から読み直すため、`ensureLockNo` は画面から受け取った値と読んだ値を比べる。
   Repository の `update` は、読んだ値と更新の時点の行の値を UPDATE の条件で比べる（[jOOQ の Repository](jooq-repository.md)）。
@@ -293,8 +295,10 @@ class CancelOrderCommandHandlerTest {
   依存とトランザクション境界がユースケースごとに分かれず、クラスが大きくなる。
 - `CreateOrder`、`UpdateOrder`、`DeleteOrder` のような CRUD の名前にする。
   受付、確定、取消のような業務の操作がコードから読めない。
-- 状態遷移の判定（`if (order.status() == OrderStatus.SHIPPED)`）を CommandHandler に書く。
+- 状態遷移の判定（`if (order.state() instanceof OrderState.Shipped)`）を CommandHandler に書く。
   集約が状態を守れず、同じ判定が CommandHandler ごとに重複する。
+- 同じ集約の状態を変えるメソッドを続けて呼ぶ（`order.markPaid(); order.ship(trackingNumber);`）。
+  組み合わせの手順が集約の外に出て、ユースケースごとに重複する。
 - 別の CommandHandler を呼び、ユースケースを入れ子にする。
   一つのユースケースを一つのトランザクションで進めるという定義が崩れ、ユースケースが別のユースケースを呼んで連鎖する。
 - クラスに `@Transactional` を付ける、または private メソッドに付ける。
@@ -322,6 +326,7 @@ class CancelOrderCommandHandlerTest {
 - [ ] Presentation と Infrastructure に依存しない。［ArchUnit で検査：PackageByFeatureOnionArchitectureTest.dependenciesPointInward］
 - [ ] jOOQ の API と生成型を使わない。［ArchUnit で検査：PackageByFeatureOnionArchitectureTest.databaseTechnologyApisAreOnlyUsedByPersistenceAdapters］
 - [ ] Command の値を `handle` の中で値オブジェクトに変換し、業務規則を集約と Domain Service に任せる。［自分で点検］
+- [ ] 同じ集約の状態を変えるメソッドを一回だけ呼ぶ。［自分で点検］
 - [ ] 新しい集約を `add` で、既存の集約を `update` で保存し、イベントを保存の後に `ApplicationEventPublisher` で発行する。［自分で点検］
 - [ ] `ApplicationEventPublisher`（`ApplicationContext` を含む）の `publishEvent` を呼ぶのは `application` の CommandHandler だけにする。［ArchUnit で検査：ClassRoleArchTest.eventPublisherIsUsedOnlyByCommandHandlers］
 - [ ] Command が `VersionedCommand` のときは、`handle` か、`handle` が呼ぶ private メソッドの中で直接、集約の `ensureLockNo(ExpectedLockNo)` を呼ぶ。［ArchUnit で検査：TableWriterArchTest.commandHandlersEnsureScreenLockNo］
