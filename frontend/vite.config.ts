@@ -306,6 +306,8 @@ export default defineConfig({
       // settings の jsx-a11y.components で Link を a に対応づけた組。
       "jsx-a11y/anchor-is-valid": ["error", { specialLink: ["to"] }],
       "no-undefined": "off",
+      // 手元ではルートの node_modules の @types に届いて通り、CI では TS2688 で落ちる。Node の型は vite-plus/client から入る。
+      "typescript/triple-slash-reference": ["error", { types: "never" }],
       "typescript/explicit-function-return-type": ["error", { allowExpressions: true }],
       "typescript/explicit-module-boundary-types": "off",
       "typescript/prefer-readonly-parameter-types": "off",
