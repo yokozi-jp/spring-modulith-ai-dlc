@@ -162,6 +162,7 @@ exporter と `memory_limiter` は、両方のファイルに同じ名前と同�
 - **バックエンドのメトリクス**：加工しない。計装を追加して禁止値が入る属性が見つかった場合は、transform で消す。
 
 ログに属性を追加するときは、Collector の `keep_keys` とこの文書の許可する値を同じ変更で直す。
+フロントエンドのテレメトリの値、送信先、端末に保存する識別子を変えるときは、[法務の確認の資料](browser-telemetry-legal-review.md)も同じ変更で直す。
 現在の `keep_keys` は、使っている `exception.type`、`exception.message`、`exception.stacktrace`、`http.response.status_code`、`conflict.kind`、`problem.type`、`error.type`、`tenant.id`、`user.id`、`event_publication.id`、`event_publication.event_type`、`event_publication.listener_id`、`event_publication.completion_attempts`、`event_publication.resubmitted.count`、`event_publication.over_limit.count`、`event_publication.completed.count`、`event_publication.incomplete.count`、`event_publication.remaining.count` だけを持つ。
 
 フロントエンドのログは、バックエンドと別の pipeline（`logs/frontend`）で絞る。
@@ -177,7 +178,6 @@ route template の allowlist は `/`、`/logged-out`、`/login-failed`、`/membe
 route params の `$` は、Collector の環境変数の展開と正規表現の終端を避けるため、allowlist に `[$$]` と書く。
 `task fe-route-tree-check` と `task otel-collector-check` は、この allowlist が `routeTree.gen.ts` の `fullPaths` と一致しなければ失敗する。
 route を追加するときは、Collector の allowlist とこの文書を同じ変更で更新する。
-フロントエンドのテレメトリの値、送信先、端末に保存する識別子を変えるときは、[法務の確認の資料](browser-telemetry-legal-review.md)も同じ変更で直す。
 allowlist は環境変数にしない。
 Collector は環境変数の既定値に `$` を書けず、本番で上書きして広げられる値にもしないためである。
 session ID は `^[a-km-zA-HJ-NP-Z0-9]{10}$` に一致する匿名の Faro ID だけを許可し、UUID の `__Host-APP_SESSION` を拒否する。
