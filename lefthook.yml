@@ -341,6 +341,7 @@ pre-push:
         (echo "origin/main との merge-base を取れないため、全ファイルを pre-push の検査の対象にします。" >&2 && git ls-files)
       glob:
         - "frontend/**"
+        - "tooling/frontend-sourcemap-check/**"
       run: |
         echo "{files}" >/dev/null
         task fe-test-build FE_TEST_ARGS="--reporter=dot --coverage.reporter=none"

@@ -688,6 +688,16 @@ tasks:
           echo "無効のビルドの bundle に Faro の SDK か OpenTelemetry JS が入っているか、apps/web/dist/assets を検査できませんでした（grep の終了コード $status）。" >&2
           exit 1
         fi
+      - task: fe-sourcemap-check
+
+  fe-sourcemap-check:
+    desc: 本番ビルドの配信物に source map が残らず、別の場所の source map で stack frame を元の位置へ戻せるか検査（先に fe-test-build の build が要る）
+    silent: true
+    cmds:
+      # 検査の自己検査。source map を配信物へ戻したときなどに失敗しなければ、この検査が効いていない。
+      - bash tooling/frontend-sourcemap-check/test.sh
+      # 引数の文字列は frontend/apps/web/src/main.tsx の throw の文言。変えたら、ここも変える。
+      - node tooling/frontend-sourcemap-check/check.mjs frontend/apps/web/dist build/frontend-sourcemaps "#root element not found"
 
   fe-verify:
     desc: フロントエンドの静的解析、未使用コード検査、テスト、ビルドを実行

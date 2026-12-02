@@ -9,6 +9,7 @@ on:
       - "openapi/**"
       - "Taskfile.yml"
       - "tooling/e2e-seed-lint/**"
+      - "tooling/frontend-sourcemap-check/**"
       - "mise.toml"
       - "mise.lock"
       - ".github/actions/setup-mise/**"
@@ -48,6 +49,7 @@ jobs:
             'openapi/**' \
             'Taskfile.yml' \
             'tooling/e2e-seed-lint/**' \
+            'tooling/frontend-sourcemap-check/**' \
             'mise.toml' \
             'mise.lock' \
             '.github/actions/setup-mise/**' \

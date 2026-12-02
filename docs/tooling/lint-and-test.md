@@ -101,6 +101,11 @@ PITのHTMLとXMLのレポートは、変異対象がある場合に`backend/buil
   テストのtimeoutは`apps/web/vite.config.ts`の`testTimeout`で30秒にする。
 - **`task fe-test-build`**：`fe-coverage`と、`FRONTEND_OTEL_ENABLED=false`を強制した本番ビルドを実行する。
   ビルドの後に`apps/web/dist/assets`を`faro|grafana|opentelemetry|web.?vitals`でgrepし、bundleにFaro、OpenTelemetry JS、Web Vitalsのコードが入っていれば失敗する（[ADR-068](../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md)）。
+  続けて`fe-sourcemap-check`を実行する。
+- **`task fe-sourcemap-check`**：本番ビルドの`apps/web/dist`に`.map`か`sourceMappingURL`があれば失敗する。
+  `build/frontend-sourcemaps/`に各JavaScriptのmapがないときと、`main.tsx`のthrowの文字列の位置（1始まりの行と列）がmapで元のソースのその行へ戻らないときも失敗する（[ビルドと配信](../frontend/build-and-delivery.md#minifyとsource-map)）。
+  検査の本体は`tooling/frontend-sourcemap-check/check.mjs`で、検出の前に`tooling/frontend-sourcemap-check/test.sh`が、mapを配信物へ戻すなどの壊した状態のfixtureで終了コードと出力を確かめる。
+  先に`fe-test-build`のbuildが要るので、単独では`FRONTEND_OTEL_ENABLED=false vp run --filter @frontend/web build`の後に実行する。
 - **`task fe-verify`**：`fe-check`、`fe-knip`、`fe-test-build`（テレメトリを無効にした本番ビルドとgrepを含む）を実行する。
   テストのうち`frontend/apps/web/vite-config.test.ts`は、ZAPの10055-6の除外の`evidence`（`docker/zap/passive.yaml`と`active.yaml`）が配信するCSPと一致することも検査する。
 - **`task fe-route-tree-check`**：ビルドで`routeTree.gen.ts`を再生成し、コミット済みの内容と差分があれば失敗する。

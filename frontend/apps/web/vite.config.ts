@@ -1,11 +1,13 @@
 // oxlint-disable-next-line import/no-nodejs-modules -- service.version の正本の version.txt を、ビルド時に一度だけ読む。
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+// oxlint-disable-next-line import/no-nodejs-modules -- 配信物の外へ出す source map の置き場の path を作る。
+import path from "node:path";
 
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defaultExclude, defineConfig, loadEnv } from "vite-plus";
-import type { ProxyOptions } from "vite-plus";
+import type { Plugin, ProxyOptions } from "vite-plus";
 
 const contentSecurityPolicy =
   "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self'; style-src-elem 'self' 'unsafe-inline'; style-src-attr 'none'; img-src 'self' data:; font-src 'self'; connect-src 'self'; report-to csp-endpoint";
@@ -15,6 +17,27 @@ const developmentCspNonce = crypto.randomUUID().replaceAll("-", "");
 
 // リポジトリ直下。ルートの .env と version.txt の置き場所で、実行する場所によらず同じ場所を指す。
 const repositoryRoot = `${import.meta.dirname}/../../..`;
+
+// 本番のビルドが source map を出す先。配信物（dist）の外で、.gitignore の /build/ に入る。保存先は AWS の基盤ができてから決める（#185）。
+const sourcemapDirectory = path.resolve(repositoryRoot, "build/frontend-sourcemaps");
+
+// hidden で生成した source map を配信物から取り除き、sourcemapDirectory へ移す。
+// 配信物には .map も sourceMappingURL も残らない。例外の stack frame の /assets/<名前>.js:行:列 は、この map で元の位置へ戻す（ADR-068、build-and-delivery.md）。
+const moveSourcemapsOutOfBundle = (): Plugin => ({
+  name: "move-sourcemaps-out-of-bundle",
+  apply: "build",
+  generateBundle(_options, bundle) {
+    rmSync(sourcemapDirectory, { recursive: true, force: true });
+    for (const [fileName, output] of Object.entries(bundle)) {
+      if (output.type === "asset" && fileName.endsWith(".map")) {
+        const destination = path.resolve(sourcemapDirectory, fileName);
+        mkdirSync(path.dirname(destination), { recursive: true });
+        writeFileSync(destination, output.source);
+        Reflect.deleteProperty(bundle, fileName);
+      }
+    }
+  },
+});
 
 // 生成物。カバレッジから除外する。整形と静的解析の除外はルートの vite.config.ts に書く。
 const generatedFiles = ["src/routeTree.gen.ts"];
@@ -119,8 +142,11 @@ export default defineConfig(({ mode }) => {
       tanstackRouter({ target: "react" }),
       react({ compiler: process.env.FRONTEND_REACT_COMPILER !== "false" }),
       tailwindcss(),
+      ...(mode === "production" ? [moveSourcemapsOutOfBundle()] : []),
     ],
     define: telemetryDefine(mode),
+    // 本番と検証環境の build は、source map を公開しない（build-and-delivery.md）。test mode の build は source map を作らない。
+    build: { sourcemap: mode === "production" ? "hidden" : false },
     // エイリアスの正本は tsconfig.json の paths とする。
     resolve: { tsconfigPaths: true },
     test: {
