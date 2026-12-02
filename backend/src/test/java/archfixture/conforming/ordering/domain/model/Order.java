@@ -63,7 +63,7 @@ public final class Order implements Versioned {
           case Placed _ -> new Cancelled();
           case Cancelled _ ->
               throw new BusinessRuleViolationException(
-                  OrderFailure.NOT_PLACED, "order is not placed: orderId=" + id.value());
+                  OrderFailure.NOT_CANCELLABLE, "order is not cancellable: orderId=" + id.value());
         };
   }
 
