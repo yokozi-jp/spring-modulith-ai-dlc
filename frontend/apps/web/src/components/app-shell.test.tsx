@@ -80,34 +80,36 @@ describe("アプリシェルのログアウトのフォーム", () => {
     expect(unpause).not.toHaveBeenCalled();
   });
 
-  it("bfcache から戻った画面では、もう一度ログアウトできる", async () => {
-    const user = userEvent.setup();
-    const nativeSubmit = vi.spyOn(HTMLFormElement.prototype, "submit").mockImplementation(noop);
+  it.each([
+    { persisted: true, reloads: 1 },
+    { persisted: false, reloads: 0 },
+  ])(
+    "ログアウトを始めた画面で pageshow の persisted が $persisted なら、文書を $reloads 回読み直す",
+    async ({ persisted, reloads }) => {
+      const user = userEvent.setup();
+      const nativeSubmit = vi.spyOn(HTMLFormElement.prototype, "submit").mockImplementation(noop);
+      replaceTelemetryForTesting({ api: { pushError: vi.fn<Sink["api"]["pushError"]>() } });
+      await renderLogoutForm();
+
+      await user.click(screen.getByRole("button", { name: "Log out" }));
+      await expect.poll(() => nativeSubmit).toHaveBeenCalledOnce();
+      const reload = vi.fn<() => void>();
+      vi.stubGlobal("location", { reload });
+      globalThis.dispatchEvent(new PageTransitionEvent("pageshow", { persisted }));
+
+      expect(reload).toHaveBeenCalledTimes(reloads);
+    },
+  );
+
+  it("ログアウトを始めていない画面が bfcache から戻っても、文書を読み直さない", async () => {
     replaceTelemetryForTesting({ api: { pushError: vi.fn<Sink["api"]["pushError"]>() } });
     await renderLogoutForm();
-    const button = screen.getByRole("button", { name: "Log out" });
+    const reload = vi.fn<() => void>();
+    vi.stubGlobal("location", { reload });
 
-    await user.click(button);
-    await expect.poll(() => nativeSubmit).toHaveBeenCalledOnce();
     globalThis.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
-    await user.click(button);
 
-    await expect.poll(() => nativeSubmit).toHaveBeenCalledTimes(2);
-  });
-
-  it("bfcache から戻ったのでない表示では、ログアウトを押し直しても 2 回目を送信しない", async () => {
-    const user = userEvent.setup();
-    const nativeSubmit = vi.spyOn(HTMLFormElement.prototype, "submit").mockImplementation(noop);
-    replaceTelemetryForTesting({ api: { pushError: vi.fn<Sink["api"]["pushError"]>() } });
-    await renderLogoutForm();
-    const button = screen.getByRole("button", { name: "Log out" });
-
-    await user.click(button);
-    await expect.poll(() => nativeSubmit).toHaveBeenCalledOnce();
-    globalThis.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: false }));
-    await user.click(button);
-
-    expect(nativeSubmit).toHaveBeenCalledOnce();
+    expect(reload).not.toHaveBeenCalled();
   });
 
   it("テレメトリの session ID を切り替える間に別のタブのログインで __Host-XSRF-TOKEN が入れ替わっても、入れ替わった後の token をマスクして hidden の欄で /logout へ POST する", async () => {
