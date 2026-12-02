@@ -5,6 +5,8 @@ import archfixture.conforming.ordering.OrderSearchCriteria;
 import archfixture.conforming.ordering.OrderSummary;
 import archfixture.conforming.ordering.application.PlaceOrderCommandHandler;
 import archfixture.conforming.ordering.application.PlaceOrderResult;
+import archfixture.conforming.ordering.presentation.web.request.PlaceOrderRequest;
+import archfixture.conforming.ordering.presentation.web.response.OrderDetailsResponse;
 import archfixture.conforming.shared.failure.NotFoundException;
 import archfixture.conforming.shared.idempotency.IdempotencyKey;
 import io.swagger.v3.oas.annotations.Operation;

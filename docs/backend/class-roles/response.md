@@ -7,7 +7,7 @@ tags: [convention, backend, class-role]
 
 # クラスの役割：Response
 
-`<QueryResult>Response` は、参照の結果を HTTP の応答の JSON にする record であり、`presentation.web` に置く。
+`<QueryResult>Response` は、参照の結果を HTTP の応答の JSON にする record であり、`presentation.web.response` に置く。
 ルートの参照の結果から static の `from(...)` で作り、一覧は `items` に配列を持つ record で包む。
 ルートの record を JSON としてそのまま返さない。
 役割の決定理由は [ADR-050](../../adr/ADR-050-define-backend-class-roles-and-naming.md) に示す。
@@ -23,7 +23,7 @@ Response は Domain の型を持たない。
 
 ## 置き場所と命名
 
-- `com.example.demo.<feature>.presentation.web` に置く。
+- `com.example.demo.<feature>.presentation.web.response` に置く。
 - 名前は参照の結果の名前に `Response` を付ける（`OrderDetails` から `OrderDetailsResponse`、`OrderSummary` から `OrderSummaryResponse`）。
 - 一覧は、1行の Response の名前の `Response` の前に `List` を入れ、`items` の component で包む（`OrderSummaryListResponse`）。
 - 繰り返す項目は、ネストした record `Line` にする（`OrderDetailsResponse.Line`）。
@@ -96,7 +96,7 @@ public record OrderSummaryResponse(
 ```
 
 ```java
-// com.example.demo.ordering.presentation.web.OrderSummaryListResponse（宣言だけ）
+// com.example.demo.ordering.presentation.web.response.OrderSummaryListResponse（宣言だけ）
 /**
  * 注文の一覧を items で包んで返す API の本文。
  *
@@ -114,7 +114,7 @@ public record OrderSummaryListResponse(List<OrderSummaryResponse> items) {
 典型的な例は、明細をネストした record で持つ `OrderDetailsResponse` である。
 
 ```java
-// com.example.demo.ordering.presentation.web.OrderDetailsResponse（宣言だけ）
+// com.example.demo.ordering.presentation.web.response.OrderDetailsResponse（宣言だけ）
 /**
  * 注文の詳細を返す API の本文。
  *
@@ -229,7 +229,7 @@ class OrderSummaryListResponseTest {
 
 ## 作成時のチェックリスト
 
-- [ ] `presentation.web` の record にする。［ArchUnit で検査：ClassRoleArchTest.requestsAndResponsesArePresentationWebRecords］
+- [ ] `presentation.web.response` の record にする。［ArchUnit で検査：ClassRoleArchTest.requestsAndResponsesArePresentationWebRecords］
 - [ ] Domain の型に依存しない。［ArchUnit で検査：PackageByFeatureOnionArchitectureTest.presentationDoesNotDependOnDomain］
 - [ ] 名前を参照の結果の名前に `Response` を付けた形にし、一覧は `items` を持つ `<1行の名前>ListResponse` で包む。［自分で点検］
 - [ ] 1行と詳細は static の `from` でルートの record から作る。［自分で点検］

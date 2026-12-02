@@ -59,7 +59,31 @@ export const noEffect = {
   },
 };
 
-// Hook の定義は、use で始まる名前の関数宣言と、その名前の変数に代入した arrow function と関数式を見る。
+const assertionTypes = new Set(["TSAsExpression", "TSSatisfiesExpression"]);
+
+/**
+ * 関数の名前と、その Identifier を返す。関数宣言と名前付きの関数式は自身の名前を、変数に代入した関数は変数の名前を返す。
+ * 変数への代入は、as と satisfies を外して見る。名前がなければ undefined を返す。
+ */
+export const functionNameOf = (node) => {
+  let { id } = node;
+  if (id?.type !== "Identifier") {
+    let { parent } = node;
+    while (assertionTypes.has(String(parent?.type))) {
+      ({ parent } = parent);
+    }
+    id = parent?.type === "VariableDeclarator" ? parent.id : undefined;
+  }
+  return id?.type === "Identifier" ? { id, name: String(id.name) } : undefined;
+};
+
+const functionTypes = ["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"];
+
+/** 関数宣言、関数式、アロー関数のすべてに同じ処理を当てる visitor を返す。 */
+export const functionVisitor = (check) =>
+  Object.fromEntries(functionTypes.map((type) => [type, check]));
+
+// Hook の定義は、functionNameOf の名前が use で始まる関数を見る。
 const hookName = /^use[A-Z]/u;
 
 export const noHookDefinition = {
@@ -70,23 +94,60 @@ export const noHookDefinition = {
     schema: [],
   },
   create(context) {
-    const report = (id) => {
-      const name = id?.type === "Identifier" ? id.name : undefined;
-      if (typeof name === "string" && hookName.test(name)) {
-        context.report({ node: id, messageId: "hook" });
+    return functionVisitor((node) => {
+      const found = functionNameOf(node);
+      if (found !== undefined && hookName.test(found.name)) {
+        context.report({ node: found.id, messageId: "hook" });
+      }
+    });
+  },
+};
+
+/** export した use で始まる名前の関数なら、その名前を返す。 */
+const exportedHookName = (node) => {
+  const found = functionNameOf(node);
+  // 関数宣言は自身を、変数に代入した関数は変数宣言を、export が包む。
+  const declaration = node.type === "FunctionDeclaration" ? node : found?.id.parent.parent;
+  return found !== undefined &&
+    hookName.test(found.name) &&
+    declaration?.parent?.type === "ExportNamedDeclaration"
+    ? found.name
+    : undefined;
+};
+
+export const hookReturnsObject = {
+  meta: {
+    messages: {
+      object:
+        "Return an object literal from {{name}}: return { order, handleConfirm } (docs/frontend/file-roles/feature-hook.md). Do not return a generated hook result or a tuple.",
+    },
+    schema: [],
+  },
+  create(context) {
+    const check = (owner, value, node) => {
+      const name = exportedHookName(owner);
+      if (name !== undefined && value.type !== "ObjectExpression") {
+        context.report({ node, messageId: "object", data: { name } });
       }
     };
     return {
-      FunctionDeclaration(node) {
-        report(node.id);
-      },
-      VariableDeclarator(node) {
-        let { init } = node;
-        while (init?.type === "TSAsExpression" || init?.type === "TSSatisfiesExpression") {
-          init = init.expression;
+      ReturnStatement(node) {
+        let owner = node.parent;
+        while (
+          owner !== undefined &&
+          owner !== null &&
+          !functionTypes.includes(String(owner.type))
+        ) {
+          owner = owner.parent;
         }
-        if (init?.type === "ArrowFunctionExpression" || init?.type === "FunctionExpression") {
-          report(node.id);
+        if (owner !== undefined && owner !== null && node.argument !== null) {
+          check(owner, node.argument, node);
+        }
+      },
+      // 式を本体にしたアロー関数は、その式を返す。
+      ArrowFunctionExpression(node) {
+        if (node.body.type !== "BlockStatement") {
+          check(node, node.body, node.body);
         }
       },
     };
@@ -95,7 +156,11 @@ export const noHookDefinition = {
 
 const reactRules = {
   meta: { name: "react-rules" },
-  rules: { "no-effect": noEffect, "no-hook-definition": noHookDefinition },
+  rules: {
+    "no-effect": noEffect,
+    "no-hook-definition": noHookDefinition,
+    "hook-returns-object": hookReturnsObject,
+  },
 };
 
 export default reactRules;

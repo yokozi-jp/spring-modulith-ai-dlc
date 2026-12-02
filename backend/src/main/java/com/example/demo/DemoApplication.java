@@ -9,8 +9,8 @@ import org.springframework.modulith.Modulithic;
 
 /** Spring Boot アプリケーションのエントリポイント。 */
 @SpringBootApplication
-// 共通処理の shared モジュールを、モジュール単位の統合テストでも常に起動する（ADR-048）。
-@Modulithic(sharedModules = "shared")
+// 共通処理の shared（ADR-048）と横断の設定の platform（ADR-145）を、モジュール単位の統合テストでも常に起動する。
+@Modulithic(sharedModules = {"shared", "platform"})
 public class DemoApplication {
 
   /** 現在時刻を取得するための、UTC固定でマイクロ秒単位に切り捨てたClockを提供する。 */

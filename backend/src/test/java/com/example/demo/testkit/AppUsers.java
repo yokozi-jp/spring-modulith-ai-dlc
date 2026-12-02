@@ -2,7 +2,7 @@ package com.example.demo.testkit;
 
 import com.example.demo.shared.security.AppUserPrincipal;
 import com.example.demo.tenancy.TestTenancy;
-import com.example.demo.tenancy.presentation.web.TenantMembershipAuthority;
+import com.example.demo.tenancy.presentation.security.TenantMembershipAuthority;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
 import java.io.Serial;

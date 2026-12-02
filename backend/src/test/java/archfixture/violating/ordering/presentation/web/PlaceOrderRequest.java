@@ -1,6 +1,9 @@
 package archfixture.violating.ordering.presentation.web;
 
-/** 違反：requestsAndResponsesArePresentationWebRecords（Request を record ではなく class にする）。 */
+/**
+ * 違反：requestsAndResponsesArePresentationWebRecords（Request を record ではなく class
+ * にし、presentation.web.request ではなく presentation.web に置く）。
+ */
 public class PlaceOrderRequest {
 
   /** 注文する顧客の ID。 */

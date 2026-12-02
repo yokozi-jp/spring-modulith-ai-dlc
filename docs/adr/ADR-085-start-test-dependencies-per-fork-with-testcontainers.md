@@ -40,6 +40,8 @@ Pull Request のレビューで Decision を書き直した。
 
 [ADR-111](ADR-111-store-sessions-in-postgresql-until-user-growth-needs-redis.md) で Redis を外したため、Proposed の間に起動するものから Redis を除いた。
 
+[ADR-145](ADR-145-split-packages-by-role-and-add-platform-module.md) で `OpenApiContractTest` を `platform.web` へ移したため、契約の再生成のコマンドのクラス名を書き直した。
+
 ## Decision
 
 バックエンドのテストの依存を、テストの JVM ごとに起動し、Gradle の fork を並列にする。
@@ -54,7 +56,7 @@ Pull Request のレビューで Decision を書き直した。
 - **スキーマタグの宣言の検証。** テストは `migrateDatabase` を通らないため、`verifyDatabaseMigrations` が `validateCurrentSchemaTag` も実行する。
 - **並列度。** `maxParallelForks` は既定でコア数の半分にし、`-PtestForks=<n>` で変える。
 - **カバレッジの検証。** `jacocoTestCoverageVerification` を `test` の `finalizedBy` から外し、`check` にぶら下げる。`task be-test` は `test jacocoTestCoverageVerification` を実行する。
-- **契約の単体の再生成。** `exportOpenApi` を消し、`test --tests com.example.demo.OpenApiContractTest -PopenapiExport=true` で再生成する。[ADR-064](ADR-064-write-openapi-contract-from-test-task-in-ci.md) が `exportOpenApi` を残した理由（`finalizedBy` で一部のテストが失敗すること）がなくなったためである。
+- **契約の単体の再生成。** `exportOpenApi` を消し、`test --tests com.example.demo.platform.web.OpenApiContractTest -PopenapiExport=true` で再生成する。[ADR-064](ADR-064-write-openapi-contract-from-test-task-in-ci.md) が `exportOpenApi` を残した理由（`finalizedBy` で一部のテストが失敗すること）がなくなったためである。
 - **compose-test に残すもの。** `be-verify-migrations` の rollback の検証、`task e2e`、バックエンドのスモークは、これまでどおり compose-test を使う。
   `task test` は、起動の前に前の回の compose-test を片付け、rollback の検証の後、テストの前に止める。テストが `.env.test` の接続先へ黙ってつながらないようにするためである。
 - **Taskfile の簡素化。** `task test-dev` と `task mutation-test` は `be-test-dev` と `be-mutation-test` の別名にし、`task api-gen` とともに compose を起動しない。使われていない `test-deps-up` と `test-deps-down` を消す。

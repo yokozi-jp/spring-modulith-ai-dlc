@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-/** 違反：httpErrorsAreMappedOnlyInErrorPresentationWeb（機能モジュールが例外を Problem Details へ変える）。 */
+/** 違反：httpErrorsAreMappedOnlyInPlatformError（機能モジュールが例外を Problem Details へ変える）。 */
 @RestControllerAdvice
 class OrderErrorAdvice {
 

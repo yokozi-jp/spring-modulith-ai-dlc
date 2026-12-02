@@ -27,7 +27,7 @@ Domain の型を Application の外へ出さず、HTTP API の形と Domain を�
 
 ## 置き場所と命名
 
-- `com.example.demo.<feature>.presentation.web` に置く。
+- `com.example.demo.<feature>.presentation.web` に置く。Request と Response はサブパッケージの `request` と `response` に置き、このパッケージには Controller だけを置く。
 - 名前は集約の名前に `Controller` を付ける（`OrderController`）。
 - `@RequestMapping` のパスは `/api/v{version}/` に集約の複数形を付け（`/api/v{version}/orders`）、`version` に API のバージョンを書く（`version = "1"`）。
   `ApiVersionArchTest` が検査する（[APIの互換性と廃止](../../web-api/versioning.md)）。
@@ -250,7 +250,7 @@ class OrderControllerTest {
 - [ ] `presentation.web` に置き、名前を `Controller` で終える。［ArchUnit で検査：PackageByFeatureOnionArchitectureTest.controllersResideInPresentationWeb］
 - [ ] Domain の型と Repository に依存しない。［ArchUnit で検査：PackageByFeatureOnionArchitectureTest.presentationDoesNotDependOnDomain］
 - [ ] Infrastructure に依存しない。［ArchUnit で検査：PackageByFeatureOnionArchitectureTest.dependenciesPointInward］
-- [ ] `ResponseStatusException`、`ProblemDetail`、`ErrorResponse`、`@ExceptionHandler`、`@ResponseStatus`（成功の応答も含む）、`HttpStatus.CONFLICT`、`HttpStatus.UNPROCESSABLE_CONTENT` を使わず、エラー応答のステータスと本文を Controller で決めない。［ArchUnit で検査：PackageByFeatureOnionArchitectureTest.httpErrorsAreMappedOnlyInErrorPresentationWeb］
+- [ ] `ResponseStatusException`、`ProblemDetail`、`ErrorResponse`、`@ExceptionHandler`、`@ResponseStatus`（成功の応答も含む）、`HttpStatus.CONFLICT`、`HttpStatus.UNPROCESSABLE_CONTENT` を使わず、エラー応答のステータスと本文を Controller で決めない。［ArchUnit で検査：PackageByFeatureOnionArchitectureTest.httpErrorsAreMappedOnlyInPlatformError］
 - [ ] `@Transactional` を付けない。［ArchUnit で検査：PackageByFeatureOnionArchitectureTest.transactionalMethodsArePublicApplicationMethods］
 - [ ] ハンドラメソッドに `@Operation(operationId = "...")` を付け、名前を api-style.md の「operationId」の形にする。［Spectral で検査：operation-id-naming（形だけ。語彙は自分で点検）］
 - [ ] クラスに `@Tag(name, description)` を付け、tag を業務機能の kebab-case にし、`-controller` で終えない。［Spectral で検査：tag-name-format、tag-description、operation-singular-tag］

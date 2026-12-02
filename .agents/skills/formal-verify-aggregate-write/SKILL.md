@@ -60,7 +60,7 @@ git diff --stat "$(sed -n 's/^同期コミット：`\([0-9a-f]*\)`.*/\1/p' "$ski
   backend/src/main/java/com/example/demo/ordering/application/ChangeOrderLinesCommandHandler.java \
   backend/src/main/java/com/example/demo/ordering/application/ConfirmOrderCommandHandler.java \
   backend/src/main/java/com/example/demo/ordering/application/CancelOrderCommandHandler.java \
-  backend/src/main/java/com/example/demo/error/presentation/web/ApiExceptionHandler.java \
+  backend/src/main/java/com/example/demo/platform/error/ApiExceptionHandler.java \
   backend/src/main/java/com/example/demo/shared/persistence/ModuleRoleTransactionManager.java \
   backend/src/main/java/com/example/demo/shared/persistence/ModuleRoles.java \
   backend/src/main/resources/db/changelog/changesets/004-create-order-tables.yaml \

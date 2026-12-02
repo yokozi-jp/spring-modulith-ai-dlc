@@ -28,7 +28,7 @@ routeの描画は`src/testing/render-route.tsx`の`renderRoute`を使い、`main
 
 ## 準備と後片付け
 
-テストのファイルに hook（`beforeEach`、`afterEach`、`beforeAll`、`afterAll`）を書かない（[ADR-145](../adr/ADR-145-ban-test-hooks-and-share-setup-in-each-test-file.md)）。
+テストのファイルに hook（`beforeEach`、`afterEach`、`beforeAll`、`afterAll`）を書かない（[ADR-146](../adr/ADR-146-ban-test-hooks-and-share-setup-in-each-test-file.md)）。
 準備と後片付けは、役割ごとに次の場所に置く。Vitest と Playwright で同じ表である。
 
 | 役割                 | Vitest                                    | Playwright                                                            |
@@ -55,7 +55,9 @@ componentの内部state、Hookの呼出回数、CSS classだけを主要な期�
 ## 書き方
 
 - **実行環境の指定**：jsdomを使うテストは、ファイルの先頭に`/* @vitest-environment jsdom */`を書く。
-- **クエリ**：role、label、placeholder、text、display valueの順に選び、`data-testid`は他のクエリで取れない場合だけ使い、`container.querySelector`は使わない。
+- **クエリ**：role、label、placeholder、text、display valueの順に選び、`container.querySelector`は使わない。
+  `data-testid`の属性と`*ByTestId`のクエリは使わない。
+  Oxlintの`test-queries/no-test-id`が禁止する（[フロントエンドのLint設定](lint-config.md#ファイルの範囲ごとの制限)）。
 - **focusとdisabled**：focusは`toHaveFocus()`、無効は`toBeDisabled()`で検査し、`document.activeElement`を直接比べない。
   matcherは`@testing-library/jest-dom`が`each-test.ts`で登録する。
 - **user-event**：renderの前に`userEvent.setup()`を呼び、返ったinstanceで操作する。
@@ -68,13 +70,17 @@ componentの内部state、Hookの呼出回数、CSS classだけを主要な期�
   止める側で`promise`を待ち、テストから`release`を呼ぶ。
 - **待つ上限**：`findBy`、`waitFor`、`expect.poll`の呼出に`timeout`を書かない。
   上限は`apps/web/vite.config.ts`の`asyncWaitTimeoutMs`が一括して決める。
-- **`expect.poll`で扱えないmatcher**：`toThrow`とsnapshotは、対象のPromiseを直接awaitして検証する（例：`await expect(p).rejects.toThrow()`）。
+- **`expect.poll`で扱えないmatcher**：`toThrow`は、対象のPromiseを直接awaitして検証する（例：`await expect(p).rejects.toThrow()`）。
+- **snapshot**：snapshotのmatcherを使わず、利用者に見える値を、`toStrictEqual`、`toHaveTextContent`、`toHaveAccessibleName`で確かめる。
+  Oxlintの`vitest/no-restricted-matchers`が禁止し、対象のmatcherは[フロントエンドのLint設定](lint-config.md#例外と調整)にある。
 - **Testing Libraryの`waitFor`のcallback**：assertionを一つだけ置き、clickなどの副作用を置かない。
 - **差し替えてよい境界**：HTTPはMSW、globalは`vi.spyOn`か`vi.stubGlobal`、時刻はfake timerで置き換え、`vi.mock`と`vi.doMock`でmoduleを差し替えない。
   `vi.mock`と`vi.doMock`はOxlintの`vitest/no-restricted-vi-methods`が禁止する。
 - **テスト名**：利用者から見える振る舞いを日本語で書き、関数名やstate名を書かない。
   `it`、`test`、`describe`のtitleに日本語を1文字は含めることを、Oxlintの`vitest/valid-title`の`mustMatch`が検査する。
   `describe`だけは、コードの名前をそのまま指す、空白を含まない1語のtitle（`resolveLocale`など）を許す。
+  titleは「〜する」「〜を返す」のように振る舞いを言い切る形で書き、「〜こと」で終えない。
+  `it`と`test`のtitleが「こと」で終わると、Oxlintの`vitest/valid-title`の`mustNotMatch`が報告する。
 - **Testing Libraryの規則**：`apps/*/src`の`*.test.ts(x)`と`src/testing/`は、`eslint-plugin-testing-library`の規則をerrorで適用する（理由は[Lintとテストのリファレンス](../tooling/lint-and-test.md#フロントエンド)）。
   `container`や`closest`によるNodeの探索、`render`の戻り値の`container`、`waitFor`の中の副作用や複数のassertionを禁止する。
 - **jsdomの補い（stub）**：jsdomに無いAPIを補うstubは、`scrollTo`の1種だけである（`src/testing/render-route.tsx`と`src/router-defaults.test.tsx`）。

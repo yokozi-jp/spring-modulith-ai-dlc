@@ -90,7 +90,7 @@ git diff --stat "$(sed -n 's/^同期コミット：`\([0-9a-f]*\)`.*/\1/p' "$ski
   backend/src/main/java/com/example/demo/shared/tenancy/TenantContext.java \
   backend/src/main/java/com/example/demo/shared/tenancy/TenantListenerAspect.java \
   backend/src/main/java/com/example/demo/shared/persistence/ModuleRoleTransactionManager.java \
-  backend/src/main/java/com/example/demo/tenancy/presentation/web/TenantSelectionFilter.java \
+  backend/src/main/java/com/example/demo/tenancy/presentation/security/TenantSelectionFilter.java \
   backend/src/main/resources/logback-spring.xml \
   backend/src/main/resources/application.yaml
 ```

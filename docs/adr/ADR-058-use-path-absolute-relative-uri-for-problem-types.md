@@ -103,5 +103,5 @@ SPA とバックエンドは同一オリジンで公開する（[ADR-014](ADR-01
 - [ADR-013](ADR-013-standardize-http-api-contracts.md)
 - [ADR-014](ADR-014-use-same-origin-spa-security-boundary.md)
 - [ADR-016](ADR-016-localize-api-and-spa-messages.md)
-- `backend/src/main/java/com/example/demo/error/presentation/web/ApiProblemDetails.java`
-- `backend/src/main/java/com/example/demo/OpenApiConfig.java`
+- `backend/src/main/java/com/example/demo/platform/error/ApiProblemDetails.java`
+- `backend/src/main/java/com/example/demo/platform/web/OpenApiConfig.java`

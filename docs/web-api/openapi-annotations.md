@@ -72,7 +72,7 @@ FQNやcustom resolverで衝突を回避せず、Javaの型名自体を一意に�
 - 404、409、422は、起きるoperationにだけ`@ApiResponse(responseCode, ref = "#/components/responses/<Name>Problem")`で書く。
   `<Name>`は`NotFound`、`Conflict`、`UnprocessableContent`のいずれかである。
 - `springdoc.override-with-generic-response`は`false`であり、`ApiExceptionHandler`の応答は自動では付かない。
-- `ProblemDetail`の`type`の`x-extensible-enum`は、`error.presentation.web`の`ProblemDetailsConfig`が付ける。
+- `ProblemDetail`の`type`の`x-extensible-enum`は、`platform.error`の`ProblemDetailsConfig`が付ける。
   422の理由の値は、`FailureReason`を実装するenumから集まるため、operationごとに書かない（[ADR-127](../adr/ADR-127-derive-problem-types-from-failure-reasons.md)）。
 
 ステータスコードの選び方は[HTTPステータスコードの選択](status-codes.md)に従う。
@@ -88,7 +88,7 @@ FQNやcustom resolverで衝突を回避せず、Javaの型名自体を一意に�
 - **204**：`ResponseEntity<Void>`を返し、`@ApiResponse(responseCode = "204")`を書く。
 
 この形では`200`が残らない。
-成功の応答にも`@ResponseStatus`を付けない（ArchUnitの`httpErrorsAreMappedOnlyInErrorPresentationWeb`が拒否する）。
+成功の応答にも`@ResponseStatus`を付けない（ArchUnitの`httpErrorsAreMappedOnlyInPlatformError`が拒否する）。
 `@ApiResponse`を書かないハンドラには、springdocが200を付ける。
 
 ## 例

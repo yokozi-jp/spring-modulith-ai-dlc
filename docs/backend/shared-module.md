@@ -46,7 +46,7 @@ tags: [architecture, backend, spring-modulith, shared-module]
   キーの表は、起動のときに jOOQ のカタログからモジュールごとに引き、呼び出し中の CommandHandler の `*_pgm_cd` のモジュールで選ぶ。
   期限を過ぎたキーの行を消す定期のジョブ `IdempotencyKeyPurge` も `shared.persistence` に置き、行の削除は `IdempotencyKeyWriter` が行う。
   ジョブは、RLS で分けるモジュールの表を `tenancy.m_tenant` のテナントを 1 つずつ束縛して消し、どのモジュールの表もそのモジュールのロールのトランザクションで消す（[DB接続情報とロール分離](../database/connections.md#モジュールのロール)）。
-  ヘッダーから `IdempotencyKey` の引数を作る resolver は、HTTP の型を使うため、ベースパッケージ直下の `IdempotencyKeyConfig` に置く。
+  ヘッダーから `IdempotencyKey` の引数を作る resolver は、HTTP の型を使うため、`platform.web` の `IdempotencyKeyConfig` に置く。
 - 業務の概念を置かない。
   ルートのパッケージには `package-info.java` だけを置く。
 - 使う場所を限る `shared` のパッケージは、次の 4 つだけである。

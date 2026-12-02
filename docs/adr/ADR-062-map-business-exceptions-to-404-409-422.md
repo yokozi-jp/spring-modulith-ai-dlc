@@ -46,6 +46,8 @@ ADR は Proposed のままであるため、新しい ADR を起こさず、こ�
 この ADR は Proposed のままであるため、同じ版で Decision を書き直す。
 `type` と `title` のキーの形は [ADR-127](ADR-127-derive-problem-types-from-failure-reasons.md) が決める。
 
+[ADR-145](ADR-145-split-packages-by-role-and-add-platform-module.md) は `error` モジュールを `platform.error` へ移した。そこで、パッケージと ArchUnit の規則の名前を書き直した。
+
 ## Decision
 
 - 業務上の失敗は、次の 3 つの型だけで表す。
@@ -77,7 +79,7 @@ ADR は Proposed のままであるため、新しい ADR を起こさず、こ�
   404 は、対象がない場合と存在を隠す場合で本文を同じにするため、理由を分けず `about:blank` のままにする。
   422 と 409 の `type` と `title` のキーの形は ADR-127 が決める。
   `about:blank` のまま返る 422 と 409 は、`ApiExceptionHandler` が理由を知らない Spring の例外と、`/error` に転送された応答である。
-  後の ArchUnit の規則 `httpErrorsAreMappedOnlyInErrorPresentationWeb` が止めるのは、`error.presentation.web` の外で、Spring の Problem Details と HTTP の例外の型と注釈に依存する書き方と、`HttpStatus.CONFLICT` と `HttpStatus.UNPROCESSABLE_CONTENT` を読む書き方である。
+  後の ArchUnit の規則 `httpErrorsAreMappedOnlyInPlatformError` が止めるのは、`platform.error` の外で、Spring の Problem Details と HTTP の例外の型と注釈に依存する書き方と、`HttpStatus.CONFLICT` と `HttpStatus.UNPROCESSABLE_CONTENT` を読む書き方である。
   整数で書いた status（`sendError(422)`、`ResponseEntity.status(409)`）は止めない。
 - ログは、404 と 422 を INFO の `API business failure`、409 を INFO の `API conflict` で、`http.response.status_code`、応答の type の `problem.type`（ADR-127）、例外を付けて記録する。
   409 には、競合の種類（`version`、`lock`、`unique`）を属性 `conflict.kind` で足す。
@@ -101,7 +103,7 @@ ADR は Proposed のままであるため、新しい ADR を起こさず、こ�
 - ArchUnit に 3 つの規則を足す。
   `noSuchElementExceptionIsNotThrown` は、`NoSuchElementException` の生成と引数なしの `Optional.orElseThrow()` を禁じる。
   `httpTypesAreNotUsedByInnerLayers` は、`shared` と各モジュールの `domain`、`application`、`infrastructure.persistence` から Spring Web、Spring の HTTP、Servlet の型への依存を禁じる。
-  `httpErrorsAreMappedOnlyInErrorPresentationWeb` は、`error.presentation.web` の外で `ProblemDetail`、`ErrorResponse`（入れ子の型を含む）、`ErrorResponseException`、`ResponseStatusException`、`@ExceptionHandler`、`@ControllerAdvice`、`@RestControllerAdvice`、`@ResponseStatus` に依存することと、`HttpStatus.CONFLICT` と `HttpStatus.UNPROCESSABLE_CONTENT` を読むことを禁じる。
+  `httpErrorsAreMappedOnlyInPlatformError` は、`platform.error` の外で `ProblemDetail`、`ErrorResponse`（入れ子の型を含む）、`ErrorResponseException`、`ResponseStatusException`、`@ExceptionHandler`、`@ControllerAdvice`、`@RestControllerAdvice`、`@ResponseStatus` に依存することと、`HttpStatus.CONFLICT` と `HttpStatus.UNPROCESSABLE_CONTENT` を読むことを禁じる。
   成功の応答の `@ResponseStatus` も禁じ、成功の status は `ResponseEntity` で返す。
 - 例外と値を、失敗の前に書いた行とイベントの出版を commit してよいかで使い分ける。
   要求を断り、トランザクションで書いたものを取り消す失敗は、3 つの型の例外で投げる。
@@ -121,7 +123,7 @@ ADR は Proposed のままであるため、新しい ADR を起こさず、こ�
 - 機能モジュールは型を投げるだけで、404、409、422 のステータス、本文、ログが決まる。
 - 画面は 422 と 409 の理由を `type` で区別でき、理由を示す `title` を見出しに出せる。
 - 理由を渡さない `BusinessRuleViolationException` は、コンストラクタがないためコンパイルが通らない。
-- `error.presentation.web` の外で Problem Details と HTTP の例外を作る書き方と、409 と 422 の `HttpStatus` の定数を読む書き方は、ArchUnit が止める。
+- `platform.error` の外で Problem Details と HTTP の例外を作る書き方と、409 と 422 の `HttpStatus` の定数を読む書き方は、ArchUnit が止める。
 - Controller に try と catch が要らない。
 - `shared.persistence` から Spring Web への依存が消え、`shared` が HTTP に依存しないことを ArchUnit で検査する。
 - 一意制約の違反が、500 ではなく 409 になる。

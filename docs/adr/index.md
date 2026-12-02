@@ -3,7 +3,7 @@
 - [ADR の運用ルール](conventions.md)
 - [ADR テンプレート](adr-template.md)
 - [ADR-001: Spring Modulith によるモジュラーモノリス](ADR-001-adopt-spring-modulith-modular-monolith.md)（Accepted, 2026-09-11）
-- [ADR-002: package by feature とオニオンアーキテクチャ](ADR-002-package-by-feature-onion-architecture.md)（Accepted, Amended by ADR-050, Amended by ADR-115, 2026-09-11）
+- [ADR-002: package by feature とオニオンアーキテクチャ](ADR-002-package-by-feature-onion-architecture.md)（Accepted, Amended by ADR-050, Amended by ADR-115, Amended by ADR-145, 2026-09-11）
 - [ADR-003: データアクセスに jOOQ を採用](ADR-003-adopt-jooq-for-data-access.md)（Accepted, 2026-09-11）
 - [ADR-004: jOOQ 生成コードを Git 管理する](ADR-004-commit-jooq-generated-code.md)（Accepted, 2026-09-11）
 - [ADR-005: Liquibase をアプリケーション起動から分離する](ADR-005-decouple-liquibase-from-app-startup.md)（Accepted, 2026-09-11）
@@ -143,4 +143,6 @@
 - [ADR-141: リスナーの同時実行数に上限を置かず、DB の接続の pool を唯一の制限にし、再投入の 1 回の件数を pool の半分以下に絞る](ADR-141-limit-listener-concurrency-by-connection-pool-only.md)（Proposed, 2026-11-26）
 - [ADR-142: アクセシビリティの違反を Playwright の E2E で axe に検査させる](ADR-142-check-accessibility-with-axe-in-playwright-e2e.md)（Proposed, 2026-11-26）
 - [ADR-143: 重複する実行を省いて GitHub Actions の実行時間を減らす](ADR-143-cut-github-actions-minutes-by-skipping-redundant-runs.md)（Proposed, 2026-12-01）
-- [ADR-145: テストに hook を書かず、全テストの前後の処理を each-test.ts に、1 つのテストの準備を prepare の関数に置く](ADR-145-ban-test-hooks-and-share-setup-in-each-test-file.md)（Proposed, 2026-12-01）
+- [ADR-144: フロントエンドの data を生成 Hook だけで読み書きし、書き方の規則を Oxlint で止める](ADR-144-read-frontend-data-through-generated-hooks-and-tighten-lint.md)（Proposed, 2026-12-01）
+- [ADR-145: パッケージを役割で分け、機能横断の設定を platform モジュールに集める](ADR-145-split-packages-by-role-and-add-platform-module.md)（Proposed, 2026-12-01）
+- [ADR-146: テストに hook を書かず、全テストの前後の処理を each-test.ts に、1 つのテストの準備を prepare の関数に置く](ADR-146-ban-test-hooks-and-share-setup-in-each-test-file.md)（Proposed, 2026-12-01）

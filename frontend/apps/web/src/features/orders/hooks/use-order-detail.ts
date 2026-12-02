@@ -1,6 +1,5 @@
-import { getFindOrderByIdSuspenseQueryOptions } from "@frontend/api/endpoints/ordering/ordering";
-import { getListProductsSuspenseQueryOptions } from "@frontend/api/endpoints/product/product";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useFindOrderByIdSuspense } from "@frontend/api/endpoints/ordering/ordering";
+import { useListProductsSuspense } from "@frontend/api/endpoints/product/product";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -13,8 +12,8 @@ import { useOrderStatusActions } from "./use-order-status-actions";
 // oxlint-disable-next-line typescript/explicit-function-return-type -- TanStack Form の form は 12 個の型引数を持ち、書き下せない。
 export const useOrderDetail = (orderId: string) => {
   const { t } = useTranslation();
-  const { data: order } = useSuspenseQuery(getFindOrderByIdSuspenseQueryOptions(orderId));
-  const { data: products } = useSuspenseQuery(getListProductsSuspenseQueryOptions());
+  const { data: order } = useFindOrderByIdSuspense(orderId);
+  const { data: products } = useListProductsSuspense();
   const [notice, setNotice] = useState<Notice>();
   const editor = useOrderLinesEditor(orderId, order.data, setNotice);
   const actions = useOrderStatusActions(orderId, order.data.lockNo, setNotice);

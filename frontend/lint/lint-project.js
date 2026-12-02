@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { lintProcessTimeoutMs } from "./timeouts.js";
+import { lintProcessTimeoutMs, lintWorkerTimeoutMs } from "./timeouts.js";
 
 /** @typedef {{ filename: string, code: string, message: string, help?: string }} Diagnostic */
 
@@ -105,7 +105,11 @@ const runLint = (directory, cwd, targets) => {
       encoding: "utf8",
       // 複製先に version.txt はない。シェルで有効にしていても、アプリの設定には無効を読ませる。
       // better-tailwindcss は class の照会を worker に任せ、30 秒で打ち切る。負荷が高いと、打ち切られた規則は診断を出さずに通る。
-      env: { ...process.env, FRONTEND_OTEL_ENABLED: "false", SYNCKIT_TIMEOUT: "60000" },
+      env: {
+        ...process.env,
+        FRONTEND_OTEL_ENABLED: "false",
+        SYNCKIT_TIMEOUT: String(lintWorkerTimeoutMs),
+      },
       timeout: lintProcessTimeoutMs,
     },
   );

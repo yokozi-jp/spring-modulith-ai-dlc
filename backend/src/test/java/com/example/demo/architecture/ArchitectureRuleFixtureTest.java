@@ -293,7 +293,7 @@ class ArchitectureRuleFixtureTest {
 
   private static Stream<FixtureRow> eachRuleDetectsItsViolatingFixture() {
     return Stream.of(
-            ClassRoleFixtureRows.rows(),
+            ArchRuleFixtureRows.rows(),
             tableWriterRows(),
             PROXY_ROWS.stream(),
             PUBLIC_ID_ROWS.stream(),

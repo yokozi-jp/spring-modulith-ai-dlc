@@ -2,6 +2,9 @@ package com.example.demo.tenancy.presentation.web;
 
 import com.example.demo.shared.security.AppUserPrincipal;
 import com.example.demo.tenancy.TenancyQueries;
+import com.example.demo.tenancy.presentation.security.TenancyPaths;
+import com.example.demo.tenancy.presentation.web.response.MembershipListResponse;
+import com.example.demo.tenancy.presentation.web.response.MembershipResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -11,16 +14,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** ログインした利用者の所属の HTTP API。 */
 @RestController
-@RequestMapping(path = MembershipController.PATH, version = "1")
+@RequestMapping(path = TenancyPaths.MEMBERSHIPS, version = "1")
 @Tag(name = "tenancy", description = "テナントと所属の API")
 class MembershipController {
-
-  /**
-   * 所属の一覧のパス。テナントを選ぶ前にも呼べる。
-   *
-   * <p>mapping と {@code requestMatchers} に渡すパスのテンプレートで、URL ではない。
-   */
-  /* package */ static final String PATH = "/api/v{version}/memberships";
 
   /** 利用者の所属の参照。 */
   private final TenancyQueries tenancyQueries;

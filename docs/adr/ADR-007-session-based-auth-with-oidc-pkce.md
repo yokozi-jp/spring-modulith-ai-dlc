@@ -70,6 +70,6 @@ SPA が保持する stateless な JWT は、失効、ローテーション、保
 
 ## References
 
-- `backend/src/main/java/com/example/demo/SecurityConfig.java`
+- `backend/src/main/java/com/example/demo/platform/security/SecurityConfig.java`
 - `backend/src/main/resources/application.yaml`（`spring.security.oauth2.client`、`server.servlet.session`）
 - `docker/keycloak/realm.json`

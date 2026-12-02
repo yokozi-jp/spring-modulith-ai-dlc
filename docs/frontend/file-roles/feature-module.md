@@ -22,7 +22,7 @@ React の state を使わない処理を component や Hook に書くと、業�
 - **`features/orders/server-errors.ts`**：入力検証の 400 の `errors` を、入力欄の名前ごとの誤りに振り分ける関数。
 
 feature の直下の `.ts` でも、入力 schema の `schemas.ts` は [feature の入力 schema](feature-schema.md)、TanStack Form の `form.ts` は [feature の form の組み立て](feature-form.md)の役割である。
-query options を合成する `queries.ts` も module ではなく、`@tanstack/react-query` を使える。
+query の合成は、手書きの query options を置く `queries.ts` を作らず、[feature の Hook](feature-hook.md) で生成 Hook を組み合わせる（[ルーティング](../routing-and-state.md#ルーティング)）。
 複数の feature が使う関数は feature の module にせず、`src/lib/` に置く（[共有コード](../architecture.md#共有コード)）。
 
 ## 置き場所と命名
@@ -147,7 +147,8 @@ export const linesConflictOutcome = (
 
 ## 対応するテスト
 
-feature の module は、Node 環境の unit test で確かめる（[観点ごとのテスト](../test-strategy.md#観点ごとのテスト)）。
+feature の module は、隣に置いた Node 環境の unit test で確かめる。
+隣に `.test.ts` を置かないときの扱いは[観点ごとのテスト](../test-strategy.md#観点ごとのテスト)にある。
 jsdom の指定（`/* @vitest-environment jsdom */`）を書かず、`t` は catalog だけを読んだ `@/testing/catalog-i18n` から使う。
 期待する文言は catalog の日本語で書く。
 
@@ -216,4 +217,4 @@ describe("注文の入力の失敗の通知", () => {
 - [ ] 他の feature を import しない。［Oxlint で検査：feature-boundaries/no-cross-feature-import］
 - [ ] route、テスト用の部品、テレメトリの SDK を import しない。［Oxlint で検査：no-restricted-imports］
 - [ ] `../` で親の directory から import しない。［Oxlint で検査：import/no-relative-parent-imports］
-- [ ] Node 環境の unit test を隣に置き、`t` を `@/testing/catalog-i18n` から使う。［自分で点検］
+- [ ] Node 環境の unit test を隣に置き、`t` を `@/testing/catalog-i18n` から使う。［配置の検査：frontend/lint/feature-layout.test.js（隣の `.test.ts` があることだけ。`t` の使い方は自分で点検）］

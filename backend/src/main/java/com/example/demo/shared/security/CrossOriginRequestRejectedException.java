@@ -6,7 +6,7 @@ import org.springframework.security.access.AccessDeniedException;
 /**
  * 別のオリジンから来た更新系の要求を、CSRF のトークンを確かめる前に拒否したことを表す（ADR-136）。
  *
- * <p>{@code error} の {@code ApiExceptionHandler} が、CSRF のトークンの失敗と区別できる専用の type の 403 にする。
+ * <p>{@code platform.error} の {@code ApiExceptionHandler} が、CSRF のトークンの失敗と区別できる専用の type の 403 にする。
  */
 public final class CrossOriginRequestRejectedException extends AccessDeniedException {
 

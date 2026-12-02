@@ -6,7 +6,7 @@ import org.springframework.security.access.AccessDeniedException;
 /**
  * テナントを選ぶ前の利用者が、テナントの決まっている必要がある API を呼んだことを表す。
  *
- * <p>{@code error} の {@code ApiExceptionHandler} が、権限不足の 403 と区別できる専用の type の 403 にする。
+ * <p>{@code platform.error} の {@code ApiExceptionHandler} が、権限不足の 403 と区別できる専用の type の 403 にする。
  */
 public final class TenantNotSelectedException extends AccessDeniedException {
 

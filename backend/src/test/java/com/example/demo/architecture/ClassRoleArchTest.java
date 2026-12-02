@@ -1,6 +1,7 @@
 package com.example.demo.architecture;
 
 import static com.example.demo.architecture.PackageByFeatureOnionArchitectureTest.EXTERNAL_SYSTEM_INTERFACE;
+import static com.example.demo.architecture.PackageRolesArchTest.ADR_145;
 import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
@@ -26,6 +27,7 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
+import com.tngtech.archunit.lang.CompositeArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import java.util.Arrays;
@@ -399,7 +401,10 @@ class ClassRoleArchTest {
                   + "直し方：interface の実装をやめ、呼び出し側は CommandHandler か Listener の具象クラスを受け取る。"
                   + conventions(COMMAND_HANDLER_DOC, LISTENER_DOC, ADR_050));
 
-  /** Request と Response は {@code presentation.web} の record にする。 */
+  /**
+   * Request は {@code presentation.web.request}、Response は {@code presentation.web.response} の
+   * record にする。
+   */
   @ArchTest
   /* package */ static final ArchRule requestsAndResponsesArePresentationWebRecords =
       requestsAndResponsesArePresentationWebRecordsRule(BASE_PACKAGE);
@@ -553,7 +558,7 @@ class ClassRoleArchTest {
     final String tenantContext = basePackage + ".shared.tenancy.TenantContext";
     final Set<String> allowedCallers =
         Set.of(
-            basePackage + ".tenancy.presentation.web.TenantSelectionFilter",
+            basePackage + ".tenancy.presentation.security.TenantSelectionFilter",
             basePackage + ".shared.tenancy.TenantListenerAspect",
             basePackage + ".shared.persistence.IdempotencyKeyPurge");
     return noClasses()
@@ -726,25 +731,39 @@ class ClassRoleArchTest {
     };
   }
 
-  /** {@code *Request} と {@code *Response} を {@code presentation.web} の record に限る規則を組み立てる。 */
+  /**
+   * {@code *Request} を {@code presentation.web.request} の record に、{@code *Response} を {@code
+   * presentation.web.response} の record に限る規則を組み立てる。
+   */
   /* package */ static ArchRule requestsAndResponsesArePresentationWebRecordsRule(
       final String basePackage) {
-    return classes()
-        .that(
-            resideInAPackage(basePackage + ".*..")
-                .and(simpleNameEndingWith("Request").or(simpleNameEndingWith("Response"))))
-        .should()
-        .beRecords()
-        .andShould()
-        .resideInAPackage("..presentation.web..")
-        .allowEmptyShould(true)
+    return CompositeArchRule.of(
+            presentationWebRecordsRule(basePackage, "Request", ".*.presentation.web.request"))
+        .and(presentationWebRecordsRule(basePackage, "Response", ".*.presentation.web.response"))
         .because(
             "リクエストボディと応答は HTTP の利用者との契約であり、ユースケースの入力や参照の結果とは別に変わるため。"
-                + "直し方：<UseCase>Request と <QueryResult>Response を <モジュール>.presentation.web の record にする。"
+                + "直し方：<UseCase>Request を <モジュール>.presentation.web.request の record に、"
+                + "<QueryResult>Response を <モジュール>.presentation.web.response の record にする。"
                 + conventions(
                     "docs/backend/class-roles/request.md",
                     "docs/backend/class-roles/response.md",
-                    ADR_050));
+                    ADR_050,
+                    ADR_145));
+  }
+
+  /** 名前が {@code suffix} で終わる型を、{@code pattern}（基底パッケージより後ろ）の record に限る規則を組み立てる。 */
+  private static ArchRule presentationWebRecordsRule(
+      final String basePackage, final String suffix, final String pattern) {
+    return classes()
+        .that()
+        .resideInAPackage(basePackage + ".*..")
+        .and()
+        .haveSimpleNameEndingWith(suffix)
+        .should()
+        .beRecords()
+        .andShould()
+        .resideInAPackage(basePackage + pattern)
+        .allowEmptyShould(true);
   }
 
   /**

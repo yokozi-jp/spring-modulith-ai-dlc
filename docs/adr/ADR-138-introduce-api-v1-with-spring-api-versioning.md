@@ -128,6 +128,6 @@ Spring Framework 7 は API のバージョニングを持つ。
 - [APIの互換性と廃止](../web-api/versioning.md)
 - [Spring Framework 7.0: API Versioning](https://docs.spring.io/spring-framework/reference/7.0/web/webmvc-versioning.html)
 - [Spring Framework 7.0: Configuring API Versioning](https://docs.spring.io/spring-framework/reference/7.0/web/webmvc/mvc-config/api-version.html)
-- `backend/src/main/java/com/example/demo/WebApiVersionConfig.java`
+- `backend/src/main/java/com/example/demo/platform/web/WebApiVersionConfig.java`
 - `backend/src/test/java/com/example/demo/architecture/ApiVersionArchTest.java`
 - `backend/src/test/java/com/example/demo/ApiVersionContractTest.java`
