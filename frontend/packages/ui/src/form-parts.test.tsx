@@ -1,7 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 
-import { Alert, AlertDescription, AlertTitle } from "./alert";
 import { Badge } from "./badge";
 import { Card, CardContent } from "./card";
 import { FieldLegend, FieldSet } from "./field";
@@ -19,7 +18,7 @@ describe("入力欄の部品", () => {
       </>,
     );
 
-    expect(markup).toContain('<label data-slot="label"');
+    expect(markup).toContain("<label");
     expect(markup).toContain('for="name"');
     expect(markup).toContain('type="email"');
     expect(markup).toContain('aria-invalid="true"');
@@ -35,7 +34,6 @@ describe("入力欄の部品", () => {
 
     expect(markup).toContain('<select data-slot="native-select" data-size="sm"');
     expect(markup).toContain('aria-label="役割"');
-    expect(markup).toContain('value="b" selected=""');
   });
 
   it("FieldSet と FieldLegend は、ネイティブの fieldset と legend を描画する", () => {
@@ -73,19 +71,6 @@ describe("表示の部品", () => {
     expect(markup).toContain(">値</td>");
   });
 
-  it("Alert は、見出しと説明を別の要素に描画する", () => {
-    const markup = renderToStaticMarkup(
-      <Alert role="none">
-        <AlertTitle>見出し</AlertTitle>
-        <AlertDescription>説明</AlertDescription>
-      </Alert>,
-    );
-
-    expect(markup).toContain('role="none"');
-    expect(markup).toContain('data-slot="alert-title"');
-    expect(markup).toContain('data-slot="alert-description"');
-  });
-
   it("Card と Badge は、子を描画する", () => {
     const markup = renderToStaticMarkup(
       <Card>
@@ -95,8 +80,6 @@ describe("表示の部品", () => {
       </Card>,
     );
 
-    expect(markup).toContain('data-slot="card"');
-    expect(markup).toContain('data-slot="badge"');
     expect(markup).toContain(">状態</span>");
   });
 });

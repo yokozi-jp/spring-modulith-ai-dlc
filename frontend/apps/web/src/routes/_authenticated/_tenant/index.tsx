@@ -7,6 +7,25 @@ import { useState } from "react";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
+const linkCards = [
+  {
+    heading: "documentationHeading",
+    lead: "documentationLead",
+    links: [
+      { href: "https://vite.dev/", label: "exploreVite" },
+      { href: "https://www.typescriptlang.org", label: "learnTypeScript" },
+    ],
+  },
+  {
+    heading: "communityHeading",
+    lead: "communityLead",
+    links: [
+      { href: "https://github.com/vitejs/vite", label: "github" },
+      { href: "https://chat.vite.dev/", label: "discord" },
+    ],
+  },
+] as const;
+
 const HomePage = (): ReactElement => {
   const [count, setCount] = useState(0);
   const { t } = useTranslation();
@@ -35,63 +54,28 @@ const HomePage = (): ReactElement => {
         </section>
 
         <div className="grid gap-6 md:grid-cols-2">
-          <Card>
-            <CardContent>
-              <h2 className="text-xl font-semibold">{t("documentationHeading")}</h2>
-              <p className="mt-2 text-sm/6 text-muted-foreground">{t("documentationLead")}</p>
-              <ul className="mt-6 flex flex-col gap-3">
-                <li>
-                  <a
-                    className="font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-                    href="https://vite.dev/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {t("exploreVite")}
-                  </a>
-                </li>
-                <li>
-                  <a
-                    className="font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-                    href="https://www.typescriptlang.org"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {t("learnTypeScript")}
-                  </a>
-                </li>
-              </ul>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent>
-              <h2 className="text-xl font-semibold">{t("communityHeading")}</h2>
-              <p className="mt-2 text-sm/6 text-muted-foreground">{t("communityLead")}</p>
-              <ul className="mt-6 flex flex-col gap-3">
-                <li>
-                  <a
-                    className="font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-                    href="https://github.com/vitejs/vite"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {t("github")}
-                  </a>
-                </li>
-                <li>
-                  <a
-                    className="font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-                    href="https://chat.vite.dev/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {t("discord")}
-                  </a>
-                </li>
-              </ul>
-            </CardContent>
-          </Card>
+          {linkCards.map((card) => (
+            <Card key={card.heading}>
+              <CardContent>
+                <h2 className="text-xl font-semibold">{t(card.heading)}</h2>
+                <p className="mt-2 text-sm/6 text-muted-foreground">{t(card.lead)}</p>
+                <ul className="mt-6 flex flex-col gap-3">
+                  {card.links.map((link) => (
+                    <li key={link.href}>
+                      <a
+                        className="font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+                        href={link.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {t(link.label)}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          ))}
         </div>
       </div>
     </div>

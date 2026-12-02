@@ -246,7 +246,7 @@ const generatedFiles = ["apps/*/src/routeTree.gen.ts", "packages/api/src/generat
 const lintFixtures = ["lint/fixtures/**"];
 
 export default defineConfig({
-  test: { testTimeout: lintTestTimeoutMs },
+  test: { testTimeout: lintTestTimeoutMs, exclude: ["**/node_modules/**", "**/fixtures/**"] },
   fmt: { ignorePatterns: [...generatedFiles, ...lintFixtures], sortImports: true },
   lint: {
     ignorePatterns: [...generatedFiles, ...lintFixtures],
@@ -661,9 +661,6 @@ export default defineConfig({
         components: {
           Link: "a",
           Button: "button",
-          Alert: "div",
-          AlertDescription: "div",
-          AlertTitle: "div",
           Badge: "span",
           Card: "div",
           CardContent: "div",

@@ -18,11 +18,17 @@ export const OrderLinesTable = ({
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>{t("orders.fields.lineNumber")}</TableHead>
-          <TableHead>{t("orders.fields.product")}</TableHead>
-          <TableHead className="text-right">{t("orders.fields.quantity")}</TableHead>
-          <TableHead className="text-right">{t("orders.fields.unitPrice")}</TableHead>
-          <TableHead className="text-right">{t("orders.fields.amount")}</TableHead>
+          <TableHead scope="col">{t("orders.fields.lineNumber")}</TableHead>
+          <TableHead scope="col">{t("orders.fields.product")}</TableHead>
+          <TableHead scope="col" className="text-right">
+            {t("orders.fields.quantity")}
+          </TableHead>
+          <TableHead scope="col" className="text-right">
+            {t("orders.fields.unitPrice")}
+          </TableHead>
+          <TableHead scope="col" className="text-right">
+            {t("orders.fields.amount")}
+          </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>

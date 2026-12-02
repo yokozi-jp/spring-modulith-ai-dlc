@@ -27,12 +27,6 @@ const defaultProps: OrderLinesFieldsProps = {
   onFieldChange: () => {},
 };
 
-const invalid = (
-  text: string | undefined,
-  id: string,
-): { "aria-invalid"?: boolean; "aria-describedby"?: string } =>
-  text === undefined ? {} : { "aria-invalid": true, "aria-describedby": id };
-
 /** 作成と明細の変更が共有する明細の入力欄。送信時の検証とサーバーの 400 の両方を欄の直下に出す。 */
 export const OrderLinesFields = withFieldGroup({
   defaultValues,
@@ -76,26 +70,30 @@ export const OrderLinesFields = withFieldGroup({
                         const error = message(productName, field.state.meta.errors);
                         return (
                           <LabeledField id={id} label={t("orders.fields.product")} error={error}>
-                            <NativeSelect
-                              id={id}
-                              required
-                              value={field.state.value}
-                              onBlur={field.handleBlur}
-                              onChange={(event) => {
-                                field.handleChange(event.target.value);
-                                onFieldChange(productName);
-                              }}
-                              {...invalid(error, `${id}-error`)}
-                            >
-                              <NativeSelectOption value="">
-                                {t("orders.form.selectProduct")}
-                              </NativeSelectOption>
-                              {productOptions(t, products, line.productId).map((option) => (
-                                <NativeSelectOption key={option.productId} value={option.productId}>
-                                  {option.label}
+                            {(control) => (
+                              <NativeSelect
+                                {...control}
+                                required
+                                value={field.state.value}
+                                onBlur={field.handleBlur}
+                                onChange={(event) => {
+                                  field.handleChange(event.target.value);
+                                  onFieldChange(productName);
+                                }}
+                              >
+                                <NativeSelectOption value="">
+                                  {t("orders.form.selectProduct")}
                                 </NativeSelectOption>
-                              ))}
-                            </NativeSelect>
+                                {productOptions(t, products, line.productId).map((option) => (
+                                  <NativeSelectOption
+                                    key={option.productId}
+                                    value={option.productId}
+                                  >
+                                    {option.label}
+                                  </NativeSelectOption>
+                                ))}
+                              </NativeSelect>
+                            )}
                           </LabeledField>
                         );
                       }}
@@ -106,22 +104,23 @@ export const OrderLinesFields = withFieldGroup({
                         const error = message(quantityName, field.state.meta.errors);
                         return (
                           <LabeledField id={id} label={t("orders.fields.quantity")} error={error}>
-                            <Input
-                              id={id}
-                              type="number"
-                              inputMode="numeric"
-                              required
-                              min={quantityMin}
-                              max={quantityMax}
-                              step={1}
-                              value={field.state.value}
-                              onBlur={field.handleBlur}
-                              onChange={(event) => {
-                                field.handleChange(event.target.value);
-                                onFieldChange(quantityName);
-                              }}
-                              {...invalid(error, `${id}-error`)}
-                            />
+                            {(control) => (
+                              <Input
+                                {...control}
+                                type="number"
+                                inputMode="numeric"
+                                required
+                                min={quantityMin}
+                                max={quantityMax}
+                                step={1}
+                                value={field.state.value}
+                                onBlur={field.handleBlur}
+                                onChange={(event) => {
+                                  field.handleChange(event.target.value);
+                                  onFieldChange(quantityName);
+                                }}
+                              />
+                            )}
                           </LabeledField>
                         );
                       }}

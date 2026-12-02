@@ -168,12 +168,13 @@ cacheの書き換えの禁止は外れない。
 
 - **`feature-boundaries/no-cross-feature-import`**：`apps/*/src/features/**`で、feature間のimportを禁じる（[フロントエンドアーキテクチャ](architecture.md#境界の検査)）。
 - **`ui-composition/no-button-in-link`**：`Link`か`a`の内側の`Button`か`button`と、`Button`の`render`に渡した`Link`か`a`を報告する（[フロントエンドのUIとスタイル](ui-and-style.md#uiの書き方)）。
-- **`ui-composition/no-raw-element`**：`apps/web/**`で、shadcnの部品がある素の要素（`input`、`select`、`option`、`label`、`fieldset`、`legend`、`table`、`thead`、`tbody`、`tr`、`th`、`td`）を報告する。
-  `type="hidden"`の`input`は許す。
-  素の要素の部品が`packages/ui`に無いときは、`vp exec shadcn add`で足してから、`lint/ui-composition.js`の表に載せる（[フロントエンドのUIとスタイル](ui-and-style.md#uiの書き方)）。
-  `react/forbid-elements`は、`jsx-a11y.components`の対応づけを通して`Input`も`input`として報告するため使えない。
   `render`に関数を渡す場合は、関数が直接返す`Link`か`a`を報告する。
   要素は名前だけで判定するので、別名でimportしたcomponent、変数に入れてから返す要素、条件演算子で返す要素は検出しない。
+- **`ui-composition/no-raw-element`**：`apps/web/**`で、shadcnの部品がある素の要素（`input`、`select`、`option`、`label`、`fieldset`、`legend`、`table`、`thead`、`tbody`、`tr`、`th`、`td`）を報告する。
+  `type="hidden"`の`input`は許す。`textarea`などの部品は`packages/ui`に無いので表に無く、報告しない。
+  素の要素の部品が`packages/ui`に無いときは、`vp exec shadcn add`で足してから、`lint/ui-composition.js`の表に載せる（[フロントエンドのUIとスタイル](ui-and-style.md#uiの書き方)）。
+  `react/forbid-elements`は、`jsx-a11y.components`の対応づけを通して`Input`も`input`として報告するため使えない（`Input`などの部品を報告しないことは、fixtureの`raw-elements.tsx`が確かめる）。
+  表の部品が`packages/ui`からexportされ、`jsx-a11y.components`が同じ要素へ対応づけていることは、`frontend/lint/workspace-layout.test.js`が確かめる。
 - **`react-rules/no-effect`**：`react`の`useEffect`、`useLayoutEffect`、`useInsertionEffect`、`useEffectEvent`の、名前付きimportと再export、default importの名前（`React.useEffect`）の参照、分割代入を報告する（[Effectの禁止](routing-and-state.md#effectの禁止)）。
   自前の関数で包んだEffectは検出しない。
 - **`react-rules/no-hook-definition`**：`apps/*/src/features/**`で、custom Hookの定義（名前が`use`で始まる関数）を報告し、`features/*/hooks/**`とテストファイルだけで外す。

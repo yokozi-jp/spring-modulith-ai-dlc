@@ -29,9 +29,9 @@ export const MembersTable = ({
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>{t("tenancy.members.userId")}</TableHead>
-          <TableHead>{t("tenancy.members.roleColumn")}</TableHead>
-          <TableHead>{t("tenancy.members.actionColumn")}</TableHead>
+          <TableHead scope="col">{t("tenancy.members.userId")}</TableHead>
+          <TableHead scope="col">{t("tenancy.members.roleColumn")}</TableHead>
+          <TableHead scope="col">{t("tenancy.members.actionColumn")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>

@@ -31,22 +31,21 @@ export const CustomerOrderCodeField = withFieldGroup({
           const error = firstErrorMessage(field.state.meta.errors) ?? serverError;
           return (
             <LabeledField id={id} label={t("orders.fields.customerOrderCode")} error={error}>
-              <Input
-                id={id}
-                className="max-w-sm"
-                required
-                maxLength={customerOrderCodeMax}
-                autoComplete="off"
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(event) => {
-                  field.handleChange(event.target.value);
-                  onFieldChange("customerOrderCode");
-                }}
-                {...(error === undefined
-                  ? {}
-                  : { "aria-invalid": true, "aria-describedby": `${id}-error` })}
-              />
+              {(control) => (
+                <Input
+                  {...control}
+                  className="max-w-sm"
+                  required
+                  maxLength={customerOrderCodeMax}
+                  autoComplete="off"
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={(event) => {
+                    field.handleChange(event.target.value);
+                    onFieldChange("customerOrderCode");
+                  }}
+                />
+              )}
             </LabeledField>
           );
         }}

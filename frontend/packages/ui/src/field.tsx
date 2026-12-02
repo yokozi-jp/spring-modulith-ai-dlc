@@ -2,7 +2,14 @@ import { cn } from "@frontend/ui/lib/utils";
 import type { ComponentProps, ReactElement } from "react";
 
 const FieldSet = ({ className, ...props }: ComponentProps<"fieldset">): ReactElement => (
-  <fieldset data-slot="field-set" className={cn("flex flex-col gap-4", className)} {...props} />
+  <fieldset
+    data-slot="field-set"
+    className={cn(
+      "flex flex-col gap-4 has-[>[data-slot=checkbox-group]]:gap-3 has-[>[data-slot=radio-group]]:gap-3",
+      className,
+    )}
+    {...props}
+  />
 );
 
 const FieldLegend = ({

@@ -14,10 +14,12 @@ export const OrdersTable = ({ items }: { items: OrderSummaryResponse[] }): React
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>{t("orders.fields.customerOrderCode")}</TableHead>
-          <TableHead>{t("orders.fields.status")}</TableHead>
-          <TableHead className="text-right">{t("orders.fields.totalAmount")}</TableHead>
-          <TableHead>{t("orders.list.detailColumn")}</TableHead>
+          <TableHead scope="col">{t("orders.fields.customerOrderCode")}</TableHead>
+          <TableHead scope="col">{t("orders.fields.status")}</TableHead>
+          <TableHead scope="col" className="text-right">
+            {t("orders.fields.totalAmount")}
+          </TableHead>
+          <TableHead scope="col">{t("orders.list.detailColumn")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
