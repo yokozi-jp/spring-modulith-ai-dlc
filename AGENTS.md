@@ -18,6 +18,7 @@
 - スキルを変えたのに `skills-lock.json` の hash が古い：`task skills-check`
 - 検査が、確かめる対象に届く前に通る（書き出しなし、受け口の起動前）：検査ごとに `tooling/<検査>/test.sh` が壊した入力で落ちることを確かめる（`tooling/openapi-drift/test.sh`、`tooling/otel-collector-check/test.sh`）
 - 集約を保存する Repository を足したのに、`formal-verify-aggregate-write` の「関わるか」の一覧へ足さない：`AggregateWriteSkillTest`
+- frontend で `/// <reference types="node" />` を書き、手元ではルートの `node_modules` で通り CI で TS2688 になる：oxlint の `typescript/triple-slash-reference`
 
 ## テスト
 

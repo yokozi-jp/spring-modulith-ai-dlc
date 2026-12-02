@@ -587,6 +587,10 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
       });
     });
 
+    it("/// <reference types> を禁止する", () => {
+      expect(countIn("lib/types-reference.ts", "typescript(triple-slash-reference)")).toBe(1);
+    });
+
     describe("export の形", () => {
       it("default export を禁止する", () => {
         expect(countIn("lib/default-export.ts", "import(no-default-export)")).toBe(1);

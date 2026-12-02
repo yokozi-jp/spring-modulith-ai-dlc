@@ -35,6 +35,7 @@ packageの`vite.config.ts`に`lint`か`fmt`があると、`vp lint`をpackageで
 - **型の明示**：`typescript/explicit-module-boundary-types`、`typescript/prefer-readonly-parameter-types`、`typescript/promise-function-async`をoffにする。
 - **`void`**：`no-void`を`allowAsStatement: true`にする（後述）。
 - **`undefined`**：`no-undefined`をoffにし、`x === undefined`で比較する。
+- **型の参照**：`typescript/triple-slash-reference`を`types: "never"`にし、`/// <reference types>`を禁止する。`@types/node`はフロントエンドの直接の依存になく、Nodeの型は`tsconfig.base.json`の`vite-plus/client`から入る。手元ではルートの`node_modules/@types`に届いて通り、CIでは`TS2688`で落ちる。
 - **一律のstyle規則**：`capitalized-comments`、`max-lines-per-function`、`no-magic-numbers`、`no-ternary`、`one-var`、`sort-imports`、`sort-keys`をoffにする。
 - **関数の書き方**：`func-style`を`"expression"`にし、`react/function-component-definition`をアロー関数にし、`typescript/explicit-function-return-type`を`allowExpressions: true`で有効にする（後述）。
 - **短い識別子**：`id-length`で`t`だけを例外にする。
