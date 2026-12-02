@@ -27,6 +27,8 @@ linkの文言は遷移先を表し、操作要素は十分なtarget sizeを確�
 - `packages/ui/src` のファイル名は、shadcn CLIが生成する名前（`button.tsx`）に従う。
   この名前もkebab-caseである。
 - propsはcamelCaseにし、eventを受けるpropsは `on` で始める（`onSubmit`）。
+- booleanのpropsは `is`、`has`、`can`、`should` で始める（`isPending`、`hasError`）。
+  Oxlintの `component-props/boolean-prop-name` が検査する（範囲は[フロントエンドのLint設定](lint-config.md#ファイルの範囲ごとの制限)）。
 - ディレクトリ名と、独自に定義するCSS class名はkebab-caseにする。
 - 他の開発者に通じない略語と曖昧な語を使わない。
 

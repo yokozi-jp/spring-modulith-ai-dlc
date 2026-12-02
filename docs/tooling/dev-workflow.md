@@ -178,6 +178,7 @@ task api-gen
 ```
 
 契約と生成物の確認、コミット、CIの検査は[APIを変更する](../web-api/runbook-api-change.md)を参照する。
+エージェントが`presentation`の下のJavaファイルを書き込むと、Kiroのフック`api-gen-reminder`が`task api-gen`を促す（[Kiroのフック](../agents/kiro-hooks.md#api-gen-reminder)）。
 
 ## ローカル環境を初めて起動するとき
 

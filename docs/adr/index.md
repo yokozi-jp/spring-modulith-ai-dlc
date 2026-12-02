@@ -143,3 +143,4 @@
 - [ADR-141: リスナーの同時実行数に上限を置かず、DB の接続の pool を唯一の制限にし、再投入の 1 回の件数を pool の半分以下に絞る](ADR-141-limit-listener-concurrency-by-connection-pool-only.md)（Proposed, 2026-11-26）
 - [ADR-142: アクセシビリティの違反を Playwright の E2E で axe に検査させる](ADR-142-check-accessibility-with-axe-in-playwright-e2e.md)（Proposed, 2026-11-26）
 - [ADR-143: 重複する実行を省いて GitHub Actions の実行時間を減らす](ADR-143-cut-github-actions-minutes-by-skipping-redundant-runs.md)（Proposed, 2026-12-01）
+- [ADR-144: フロントエンドの data を生成 Hook だけで読み書きし、書き方の規則を Oxlint で止める](ADR-144-read-frontend-data-through-generated-hooks-and-tighten-lint.md)（Proposed, 2026-12-01）
