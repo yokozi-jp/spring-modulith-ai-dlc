@@ -9,7 +9,6 @@ import com.example.demo.payment.domain.model.Money;
 import com.example.demo.payment.domain.model.OrderId;
 import com.example.demo.payment.domain.model.Payment;
 import com.example.demo.payment.domain.model.PaymentRepository;
-import com.example.demo.payment.domain.model.PaymentStatus;
 import com.example.demo.shared.concurrency.ConflictException;
 import com.example.demo.shared.persistence.CommonColumns;
 import com.example.demo.shared.persistence.TableWriter;
@@ -51,8 +50,8 @@ class JooqPaymentRepositoryTest {
     assertThat(found.id()).isEqualTo(payment.id());
     assertThat(found.orderId()).isEqualTo(orderId);
     assertThat(found.amount().amount()).isEqualByComparingTo(new BigDecimal(AMOUNT));
-    assertThat(found.status()).isEqualTo(PaymentStatus.PAID);
-    assertThat(found.gatewayPaymentCode()).isEqualTo(payment.gatewayPaymentCode());
+    assertThat(found.outcome())
+        .isEqualTo(ChargeOutcome.paid(new GatewayPaymentCode("test-" + orderId.value())));
     assertThat(found.recordedAt()).isEqualTo(RECORDED_AT);
     assertThat(found.lockNo()).isEqualTo(1L);
     assertThat(repository().findByOrderId(new OrderId(UUID.randomUUID()))).isEmpty();
@@ -72,16 +71,11 @@ class JooqPaymentRepositoryTest {
 
     assertThat(repository.findByOrderId(failedOrder))
         .as("orderId=%s の契約の不備の決済記録", failedOrder.value())
-        .hasValueSatisfying(found -> {
-          assertThat(found.status()).isEqualTo(PaymentStatus.FAILED);
-          assertThat(found.gatewayPaymentCode()).isNull();
-        });
+        .hasValueSatisfying(found -> assertThat(found.outcome()).isEqualTo(ChargeOutcome.failed()));
     assertThat(repository.findByOrderId(declinedOrder))
         .as("orderId=%s の拒否の決済記録", declinedOrder.value())
-        .hasValueSatisfying(found -> {
-          assertThat(found.status()).isEqualTo(PaymentStatus.DECLINED);
-          assertThat(found.gatewayPaymentCode()).isEqualTo(declinedCode);
-        });
+        .hasValueSatisfying(
+            found -> assertThat(found.outcome()).isEqualTo(ChargeOutcome.declined(declinedCode)));
   }
 
   @Test

@@ -6,7 +6,7 @@ databaseChangeLog:
         - dbms:
             type: postgresql
       changes:
-        # 請求の結果（PaymentStatus の PAID、DECLINED、FAILED）。決済代行の拒否と契約の不備も記録する（ADR-072）。
+        # 請求の結果（ChargeOutcome.Kind の PAID、DECLINED、FAILED）。決済代行の拒否と契約の不備も記録する（ADR-072）。
         - addColumn:
             tableName: t_payment
             schemaName: payment

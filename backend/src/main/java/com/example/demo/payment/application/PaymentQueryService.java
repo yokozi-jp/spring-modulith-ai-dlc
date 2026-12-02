@@ -3,12 +3,16 @@ package com.example.demo.payment.application;
 import com.example.demo.payment.PaymentQueries;
 import com.example.demo.payment.PaymentSearchCriteria;
 import com.example.demo.payment.PaymentSummary;
+import com.example.demo.payment.domain.model.ChargeOutcome.Declined;
+import com.example.demo.payment.domain.model.ChargeOutcome.Failed;
+import com.example.demo.payment.domain.model.ChargeOutcome.Paid;
 import com.example.demo.payment.domain.model.GatewayPaymentCode;
 import com.example.demo.payment.domain.model.OrderId;
 import com.example.demo.payment.domain.model.Payment;
 import com.example.demo.payment.domain.model.PaymentRepository;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,13 +39,18 @@ class PaymentQueryService implements PaymentQueries {
   }
 
   private static PaymentSummary toSummary(final Payment payment) {
-    final GatewayPaymentCode code = payment.gatewayPaymentCode();
+    final @Nullable String gatewayPaymentCode =
+        switch (payment.outcome()) {
+          case Paid(GatewayPaymentCode code) -> code.value();
+          case Declined(GatewayPaymentCode code) -> code.value();
+          case Failed() -> null;
+        };
     return new PaymentSummary(
         payment.id().value().toString(),
         payment.orderId().value().toString(),
         payment.amount().amount(),
-        payment.status().name(),
-        code == null ? null : code.value(),
+        payment.outcome().kind().name(),
+        gatewayPaymentCode,
         payment.recordedAt());
   }
 }
