@@ -24,6 +24,7 @@ backend/src/test/java/com/example/demo/architecture/
 ├── DatabaseConventionsArchTest.java
 ├── DateTimeConventionsArchTest.java
 ├── DirectWriteFixtureTest.java
+├── DocsReferenceTest.java
 ├── GeneralCodingRulesArchTest.java
 ├── IdempotencyArchTest.java
 ├── JooqCommonColumnsArchTest.java
@@ -335,6 +336,15 @@ Class <archfixture.violating.ordering.application.ShipOrderCommandHandler> is me
 `@ArchTest`のメソッドと`ArchTests`のフィールドはbecauseを読めないため、このテストが拒否する。
 新しい規則にこの形のbecauseかmessageがないと、`task test`が失敗する。
 理由がdocsにもADRにもない規則は、先に理由をdocsかADRに書いてから追加する。
+
+## docsが指す検査とファイル
+
+`DocsReferenceTest`は、docsの「［ArchUnit で検査：<クラス>.<規則>］」「［テストで検査：<クラス>.<メソッド>］」「［Error Prone で検査：<検査>］」の名前が、backendのテストのクラスのフィールドかメソッド、または`backend/build.gradle`にあることを確かめる。
+読点で続けた名前のうちクラスを省いたものは、前の名前のクラスを引き継ぐ。名前の後ろの括弧と空白からの説明は読まない。
+同じテストは、docs、`.agents`、`.kiro`、`AGENTS.md`のMarkdownが示す`backend/src/`のファイルがあることも確かめる。
+規則やテストの名前を変えるか、ファイルを移したら、指すdocsも同じ変更で直す。
+Markdownは`test`のタスクの入力なので、docsだけを変えてもローカルの`task be-test`はやり直す。
+docsだけを変えるPull RequestではBackend CIが動かないため、その変更で入った誤りは、次にbackendを変えるPull Requestで見つかる。
 
 ## 共通実装とプロキシ
 
