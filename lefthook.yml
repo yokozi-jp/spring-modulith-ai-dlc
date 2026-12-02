@@ -240,7 +240,7 @@ pre-commit:
         task test-weakening-test
       fail_text: "test-weakening の自己検査に失敗しました。task test-weakening-test で再実行してください。"
 
-    # 検査か自己検査にステージ済み変更があるとき、自己検査する（task applied-changesets-test、task pr-review-line-test）。
+    # 検査か自己検査にステージ済み変更があるとき、自己検査する（task applied-changesets-test）。
     - name: applied-changesets-test
       glob:
         - "tooling/applied-changesets/**"
@@ -248,14 +248,6 @@ pre-commit:
         echo "{staged_files}" >/dev/null
         task applied-changesets-test
       fail_text: "applied-changesets の自己検査に失敗しました。task applied-changesets-test で再実行してください。"
-
-    - name: pr-review-line-test
-      glob:
-        - "tooling/pr-review-line/**"
-      run: |
-        echo "{staged_files}" >/dev/null
-        task pr-review-line-test
-      fail_text: "pr-review-line の自己検査に失敗しました。task pr-review-line-test で再実行してください。"
 
     # Taskfile、フック、ワークフロー、tooling の fixture の変更で、タスク名と Taskfile を検証する（task lint-taskfile）。
     - name: lint-taskfile

@@ -539,12 +539,6 @@ tasks:
     cmds:
       - bash tooling/applied-changesets/test.sh
 
-  pr-review-line-test:
-    desc: Pull Request の本文の Review の行の検査（conventional-commits.yml が実行する）の自己検査
-    silent: true
-    cmds:
-      - bash tooling/pr-review-line/test.sh
-
   test-weakening-test:
     desc: test-weakening の自己検査
     silent: true

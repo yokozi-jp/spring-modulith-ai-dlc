@@ -71,7 +71,6 @@ pstack のプレイブックには、このリポジトリの規約と食い違�
 対象から `.kiro/.kiro-plugins-installed` に載るファイルを外し、重点を置くファイルを伝える。
 
 指摘への対応と、実行しなかった理由（例：docs の誤字だけ）は、Pull Request の Evidence の Review に書く。
-形は「`/thermos <レビューした commit の SHA>: <指摘と対応>`」か「`skip: <理由>`」で、CI の `Validate PR title` が `tooling/pr-review-line/check.sh` で検査する（bot と release-please の Pull Request は除く）。
 
 ```text
 /thermos <ブランチ> と main の差分をレビューして。
