@@ -1,1 +1,13 @@
+/*
+ * Gradle Plugin Portal の障害の影響を減らす。
+ * Maven Central にあるプラグインは Central から取り、無いもの（liquibase、pitest、errorprone など）は Portal へ回す。
+ * Portal だけに頼るプラグインは残るため、CI は Gradle cache の復元（ADR-063）と併用する。
+ */
+pluginManagement {
+    repositories {
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
 rootProject.name = 'demo'

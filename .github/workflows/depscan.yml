@@ -32,6 +32,18 @@ jobs:
         with:
           tools: task java
 
+      # cache なしだと Plugin Portal からプラグインを取得し、解決に失敗して落ちることがある。
+      # Backend CI の test ジョブの cache を読み取り専用で復元し、保存はしない（ADR-063）。
+      - name: Restore Gradle cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-test-${{ hashFiles('backend/**/*.gradle*', 'backend/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-test-
+
       - name: Run dep-scan
         run: task scan-depscan-backend
 
