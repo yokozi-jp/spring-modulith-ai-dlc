@@ -110,8 +110,8 @@ IdP が書く `error_description` はログへ渡さない。
 内部 ID と氏名などの表示値を同じ event へ載せない。
 MDC が付ける `user.id` と `tenant.id` はこの規則の対象外とするが、要求とリスナーの中の event に付くので、ログを書く処理は利用者とテナントの表示値（利用者の氏名、テナントの名前）を event へ載せない。
 HTTP の URL パスは span に入るため、API のパスに個人データと秘密情報を置かない。
-送信の HTTP の span の `http.url` と、`http.client.requests` の tag の `uri` からは、`QueryFreeClientRequestObservationConvention` がクエリと fragment を落とす。
-Boot の `RestClient.Builder` を通らない client の span の URL の属性は、Collector が落とす（[ADR-140](../adr/ADR-140-drop-query-from-outbound-http-spans-at-source-and-collector.md)）。
+送信の HTTP の span の `http.url` と、`http.client.requests` の tag の `uri` からは、`QueryFreeClientRequestObservationConvention` がクエリ、fragment、userinfo（`user:password@`）を落とす。
+Boot の `RestClient.Builder` を通らない client の span の URL の属性からは、Collector がクエリと fragment を落とす。userinfo は落とさない（[ADR-140](../adr/ADR-140-drop-query-from-outbound-http-spans-at-source-and-collector.md)）。
 ブラウザの例外は画面の route template を `view.name` に持つため、画面の path にも個人データと秘密情報を置かず、識別子は内部 ID にする（[フロントエンドのURL設計](../frontend/url-design.md)）。
 DTO やエンティティを logger へ渡さず、許可した値だけを個別の属性として渡す。
 
@@ -251,7 +251,7 @@ JSON でない本文を送られるたびに、送り手が書いた文字を含
   `value` が無い exception と空の exception、`blockedURL` が無い報告と空の報告は、guard の欠落を捕まえる fixture である。
 - **`ObservabilityContractTest`**：key-value と例外が LogRecord の属性になることと、ログとトレースの resource が同じ `service.instance.id` を持つことを確かめる。
   MDC の `tenant.id` と `user.id` がコンソールの JSON の入れ子の項目と LogRecord の属性に出ることと、テナントを選んだ要求の中のログと受信の span がその 2 つを持つことも確かめる。同じ要求の trace が `security filterchain` の span を持たず、認可の span を持つことも確かめる（`http.server.request.duration` の tag が持たないことは[指標の名前と属性](metrics.md#検証)で確かめる）。
-- **`ClientSpanContractTest`**：Boot の `RestClient.Builder` から作った client で、クエリ、fragment、`Authorization`、`Cookie`、request body に秘密を入れて呼び、4xx の例外を含む終えた span のどこにも秘密がないこと、`http.url` と `uri` がクエリなしで残ること、`http.client.requests` の `uri` の tag がクエリを持たないことを確かめる。`QueryFreeClientRequestObservationConvention` を外すと落ちる。
+- **`ClientSpanContractTest`**：Boot の `RestClient.Builder` から作った client で、クエリ、fragment、userinfo、`Authorization`、`Cookie`、request body に秘密を入れて呼び、4xx の例外を含む終えた span のどこにも秘密がないこと、`http.url` と `uri` がクエリなしで残ること、`http.client.requests` の `uri` の tag がクエリを持たないことを確かめる。`QueryFreeClientRequestObservationConvention` を外すと落ちる。
 - **`OrderConfirmedListenerTest`**：リスナーの中のログが、イベントのテナントの `tenant.id` を持ち、発行したスレッドの MDC の `user.id` を持たないことを確かめる。
 - **`TenantContextTest`**：MDC の `tenant.id` が、入れ子の束縛から戻ると外側のテナントに戻り、束縛を出ると消えることを確かめる。
 

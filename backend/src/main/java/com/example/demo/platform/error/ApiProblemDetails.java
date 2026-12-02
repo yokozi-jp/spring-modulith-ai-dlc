@@ -185,7 +185,7 @@ final class ApiProblemDetails {
         source.getFieldErrors().stream()
             .map(error ->
                 new ValidationError(
-                    JsonPointers.fromPropertyPath(origin, error.getField()),
+                    JsonPointers.fromFieldError(origin, error),
                     messageSource.getMessage(error, locale))),
         source.getGlobalErrors().stream()
             .map(error -> new ValidationError(origin, messageSource.getMessage(error, locale))));
