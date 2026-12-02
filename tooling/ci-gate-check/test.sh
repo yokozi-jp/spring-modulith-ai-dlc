@@ -82,7 +82,7 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
 jobs:
   e2e:
-    if: github.event.pull_request.draft != true && !startsWith(github.head_ref, 'release-please--')
+    if: github.event.pull_request.draft != true && !startsWith(github.head_ref, 'release-please--') && !startsWith(github.head_ref, 'renovate/kiro-cli-')
     runs-on: ubuntu-latest
     steps:
       - run: "true"

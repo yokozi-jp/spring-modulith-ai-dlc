@@ -54,7 +54,8 @@ jobs:
   passive:
     name: Run ZAP passive scan 🕷️
     needs: changes
-    if: github.event_name == 'pull_request' && needs.changes.outputs.run == 'true'
+    # Kiro CLI の版を上げる Renovate の PR は、mise.toml を変えるが ZAP の対象を変えない。
+    if: github.event_name == 'pull_request' && needs.changes.outputs.run == 'true' && !startsWith(github.head_ref, 'renovate/kiro-cli-')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

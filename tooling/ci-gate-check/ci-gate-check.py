@@ -18,10 +18,10 @@ USES_LOCAL = re.compile(r"^\./\.github/workflows/([^/@]+\.ya?ml)$")
 SETUP_MISE = "./.github/actions/setup-mise"
 # setup-mise が入れる道具の版と入れ方を決めるファイル。setup-mise を使う workflow は、これらの変更でも走らせる。
 TOOLCHAIN = {"mise.toml", "mise.lock", ".github/actions/setup-mise/**"}
-# Draft と release-please の PR で動かさず、Ready for review で動かす workflow。全 job にこの if を付ける（docs/adr/ADR-143）。
+# Draft、release-please の PR、Kiro CLI の版を上げる Renovate の PR で動かさず、Ready for review で動かす workflow。全 job にこの if を付ける（docs/adr/ADR-143）。
 # push、schedule、workflow_dispatch では draft が null なので、!= true は真になり動く。
 DRAFT_SKIP = {"e2e.yml", "mutation-test.yml", "codeql.yml"}
-DRAFT_SKIP_IF = "github.event.pull_request.draft != true && !startsWith(github.head_ref, 'release-please--')"
+DRAFT_SKIP_IF = "github.event.pull_request.draft != true && !startsWith(github.head_ref, 'release-please--') && !startsWith(github.head_ref, 'renovate/kiro-cli-')"
 # mise.lock を通さずに道具を入れる action。
 BANNED_USES = ("go-task/setup-task@", "actions/setup-go@", "actions/setup-java@")
 

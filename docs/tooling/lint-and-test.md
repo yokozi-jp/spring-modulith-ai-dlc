@@ -339,6 +339,6 @@ pre-pushの「変更」は、`origin/main`とのmerge-baseからの差分で判�
   Backend CIのtestと同じGradle cacheをread-onlyで復元する。
   必須チェックにしない（[ブランチ保護](../repository/branch-protection.md)）。
 
-`e2e.yml`、`codeql.yml`、`mutation-test.yml`のPRの実行は、Draftと`release-please--`で始まるブランチのPRでは動かず、Ready for reviewにした時点で動く。`tooling/ci-gate-check`が、3つの全jobの`if`と`types`の`ready_for_review`を検査する（[ADR-143](../adr/ADR-143-cut-github-actions-minutes-by-skipping-redundant-runs.md)）。
+`e2e.yml`、`codeql.yml`、`mutation-test.yml`のPRの実行は、Draftと、`release-please--`か`renovate/kiro-cli-`で始まるブランチのPRでは動かず、Ready for reviewにした時点で動く。`tooling/ci-gate-check`が、3つの全jobの`if`と`types`の`ready_for_review`を検査する（[ADR-143](../adr/ADR-143-cut-github-actions-minutes-by-skipping-redundant-runs.md)）。
 
 各ワークフローの実装は[`.github/workflows/`](../../.github/workflows/)を正とする。
