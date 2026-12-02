@@ -37,7 +37,7 @@ jobs:
   mutation:
     name: Mutation Testing ☕
     # Draft の間と release-please の PR では動かさず、Ready for review にした時点で動かす。Draft に戻すと、実行中の run は後の push の run が取り消す（ADR-143）。
-    if: github.event.pull_request.draft != true && !startsWith(github.head_ref, 'release-please--')
+    if: github.event.pull_request.draft != true && !startsWith(github.head_ref, 'release-please--') && !startsWith(github.head_ref, 'renovate/kiro-cli-')
     runs-on: ubuntu-latest
     # PR は差分のクラスとそのパッケージのテストに絞るため 60 分、全体の実行は 240 分を上限にする。全体の実行は変異の数に比例して伸び、週 1 回なので 1 回の取り消しが基準値の 1 週間の欠けになる。
     timeout-minutes: ${{ github.event_name == 'pull_request' && 60 || 240 }}

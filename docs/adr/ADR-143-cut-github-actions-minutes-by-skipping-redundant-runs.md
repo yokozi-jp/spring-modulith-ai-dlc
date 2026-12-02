@@ -43,7 +43,7 @@ main への push の mutation test は [ADR-076](ADR-076-run-mutation-tests-per-
 
 ## Decision
 
-- E2E、CodeQL、PR の mutation test は、Draft の PR と、ブランチ名が `release-please--` で始まる PR で動かさない。
+- E2E、CodeQL、PR の mutation test は、Draft の PR と、ブランチ名が `release-please--` か `renovate/kiro-cli-` で始まる PR で動かさない。Kiro CLI の版は `mise.toml` にあるが、この3つの対象を変えない。
   `pull_request` の `types` に `ready_for_review` を足し、Ready for review にした時点で動かす。
   `converted_to_draft` も足し、Draft に戻したときは、動かさない run が実行中の run を取り消す。
   必須の `CI gate` は Draft でも動かす。
