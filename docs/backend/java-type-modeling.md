@@ -162,5 +162,7 @@ PMD の `NonExhaustiveSwitch` が、一部の enum 定数だけを書いた `def
 この規則は switch 対象の型が sealed かを読めないため、`Object` を型パターンで振り分ける switch の `default` も止める。
 規約の外の形なので、理由を書いて `@SuppressWarnings("PMD.NoDefaultInPatternOrEnumSwitch")` で抑える。
 sealed 型を実装した enum の修飾した定数だけで振り分ける switch の `default` は、PMD の判定にかからず止まらない。
+PMD の `NoNullableFieldInDomainModel` が、`domain.model` のフィールドと record の component の `@Nullable` を止める。
+ローカル変数、引数、戻り値、型引数の `@Nullable` は止めない。
 sealed の使い方とキャストの禁止は、機械では検査していない。
 レビューで確かめる。

@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<test-data
+    xmlns="http://pmd.sourceforge.net/rule-tests"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://pmd.sourceforge.net/rule-tests http://pmd.sourceforge.net/rule-tests_1_1_0.xsd">
+
+    <test-code>
+        <description>domain.model のフィールドの @Nullable を報告する</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>6</expected-linenumbers>
+        <code><![CDATA[
+package com.example.demo.payment.domain.model;
+
+import org.jspecify.annotations.Nullable;
+
+public final class Payment {
+  private final @Nullable String gatewayPaymentCode;
+
+  public Payment(final @Nullable String gatewayPaymentCode) {
+    this.gatewayPaymentCode = gatewayPaymentCode;
+  }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>domain.model の record の component の @Nullable を報告する</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>5</expected-linenumbers>
+        <code><![CDATA[
+package com.example.demo.ordering.domain.model;
+
+import org.jspecify.annotations.Nullable;
+
+public record Shipment(String carrier, @Nullable String trackingCode) {}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>domain.model のローカル変数、引数、戻り値の @Nullable は報告しない</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+package com.example.demo.ordering.domain.model;
+
+import java.util.Map;
+import org.jspecify.annotations.Nullable;
+
+public final class OrderLines {
+  private final Map<String, Integer> quantities;
+
+  public OrderLines(final Map<String, Integer> quantities) {
+    this.quantities = Map.copyOf(quantities);
+  }
+
+  public @Nullable Integer quantityOf(final @Nullable String productCode) {
+    final @Nullable Integer quantity = quantities.get(productCode);
+    return quantity;
+  }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>domain.model のフィールドの型引数の @Nullable は、フィールドが null を取らないので報告しない</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+package com.example.demo.ordering.domain.model;
+
+import java.util.List;
+import org.jspecify.annotations.Nullable;
+
+public final class OrderNotes {
+  private final List<@Nullable String> notes;
+
+  public OrderNotes(final List<@Nullable String> notes) {
+    this.notes = notes;
+  }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>domain.model の外のフィールドの @Nullable は報告しない</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+package com.example.demo.ordering.application;
+
+import org.jspecify.annotations.Nullable;
+
+public record CancelOrderResult(String orderId, @Nullable String reason) {
+  private static @Nullable String lastReason;
+}
+        ]]></code>
+    </test-code>
+</test-data>
