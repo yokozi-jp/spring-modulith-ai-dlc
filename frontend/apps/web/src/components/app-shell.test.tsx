@@ -1,5 +1,6 @@
 /* @vitest-environment jsdom */
 
+import { maskedCsrfToken } from "@frontend/api/csrf";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -109,22 +110,34 @@ describe("アプリシェルのログアウトのフォーム", () => {
     expect(nativeSubmit).toHaveBeenCalledOnce();
   });
 
-  it("__Host-XSRF-TOKEN から作った CSRF の token を hidden の欄に入れ、/logout へ POST する", async () => {
-    vi.spyOn(document, "cookie", "get").mockReturnValue(
-      `XSRF-TOKEN=old; __Host-XSRF-TOKEN=${cookieValue}`,
-    );
-
+  it("テレメトリの session ID を切り替える間に別のタブのログインで __Host-XSRF-TOKEN が入れ替わっても、入れ替わった後の token をマスクして hidden の欄で /logout へ POST する", async () => {
+    const user = userEvent.setup();
+    let cookie = "__Host-XSRF-TOKEN=token-from-first-login";
+    vi.spyOn(document, "cookie", "get").mockImplementation(() => `XSRF-TOKEN=old; ${cookie}`);
+    // 乱数を 0 に固定し、マスクの形を知らずに maskedCsrfToken の出力と比べる（形は csrf.test.ts で確かめる）。
+    vi.spyOn(crypto, "getRandomValues").mockImplementation((array) => array);
+    const nativeSubmit = vi.spyOn(HTMLFormElement.prototype, "submit").mockImplementation(noop);
+    replaceTelemetryForTesting({
+      api: {
+        pushError: vi.fn<Sink["api"]["pushError"]>(),
+        setSession: () => {
+          cookie = `__Host-XSRF-TOKEN=${cookieValue}`;
+        },
+      },
+    });
     const form = await renderLogoutForm();
 
-    expect(form.getAttribute("method")).toBe("post");
-    expect(form.getAttribute("action")).toBe("/logout");
-    const field = form.elements.namedItem("_csrf");
-    if (!(field instanceof HTMLInputElement) || field.type !== "hidden") {
-      throw new TypeError("hidden _csrf input not found");
-    }
-    // マスクした値は乱数と XOR の結果を並べるので、元の token の 2 倍の長さになる（戻せることは csrf.test.ts で確かめる）。
-    expect(atob(field.value.replaceAll("-", "+").replaceAll("_", "/"))).toHaveLength(
-      cookieValue.length * 2,
-    );
+    await user.click(screen.getByRole("button", { name: "Log out" }));
+
+    await expect.poll(() => nativeSubmit).toHaveBeenCalledOnce();
+    expect({
+      method: form.getAttribute("method"),
+      action: form.getAttribute("action"),
+      csrf: form.elements.namedItem("_csrf"),
+    }).toMatchObject({
+      method: "post",
+      action: "/logout",
+      csrf: { type: "hidden", value: maskedCsrfToken() },
+    });
   });
 });

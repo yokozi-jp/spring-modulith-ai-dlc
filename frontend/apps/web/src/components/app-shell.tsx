@@ -13,6 +13,11 @@ const submitAfterSessionReset = async (form: HTMLFormElement): Promise<void> => 
   } catch {
     // テレメトリの失敗で logout を止めない。
   }
+  // __Host-XSRF-TOKEN は全タブで共有し、別のタブのログインでも入れ替わるため、送信の直前に Cookie を読む。
+  const field = form.elements.namedItem("_csrf");
+  if (field instanceof HTMLInputElement) {
+    field.value = maskedCsrfToken();
+  }
   HTMLFormElement.prototype.submit.call(form);
 };
 
@@ -46,8 +51,8 @@ export const AppShell = (): ReactElement => {
       <header className="flex items-center justify-between border-b px-6 py-3 sm:px-10">
         <p className="font-semibold">{t("title")}</p>
         <form ref={watchPageShow} method="post" action="/logout" onSubmit={submitLogout}>
-          {/* render 時に Cookie を読む。token はログインとログアウトの全画面遷移でしか入れ替わらないため。 */}
-          <input type="hidden" name="_csrf" value={maskedCsrfToken()} />
+          {/* 値は submitAfterSessionReset が送信の直前に入れる。 */}
+          <input type="hidden" name="_csrf" />
           <Button type="submit" variant="outline" size="sm">
             {t("logout")}
           </Button>

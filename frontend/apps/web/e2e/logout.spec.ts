@@ -211,9 +211,11 @@ test("_csrf にマスクしない Cookie の値を入れて送るとログアウ
   // __Host- の条件（ADR-066）。sameSite は Playwright が属性のない Cookie も "Lax" で埋めるため、下の Set-Cookie の文字列で確かめる。
   expect(csrfCookie).toMatchObject({ secure: true, path: "/", httpOnly: false });
   const token = csrfCookie.value;
-  await csrfInput(page).evaluate((input: HTMLInputElement, value) => {
-    input.value = value;
-  }, token);
+  // AppShell は送信の直前に _csrf を入れ直すので、hidden の欄ではなく送る本文を書き換える。
+  await page.route(
+    (url) => url.pathname === "/logout",
+    (route) => route.continue({ postData: new URLSearchParams({ _csrf: token }).toString() }),
+  );
 
   // token を送らなかったのではなく、マスクしない値を送って拒否されたことを確かめる。
   expect(await expectLogoutRejected(page)).toBe(token);
