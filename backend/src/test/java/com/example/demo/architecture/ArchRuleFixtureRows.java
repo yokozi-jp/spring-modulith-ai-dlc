@@ -470,6 +470,10 @@ final class ArchRuleFixtureRows {
                 VIOLATING),
             DISPATCH_ORDER + ".kinds("),
         row(
+            "stateRecordsDeclareNoMethods",
+            AggregateStateArchTest.stateRecordsDeclareNoMethodsRule(VIOLATING),
+            "ordering.domain.model.ParcelState$InTransit.isTracked()"),
+        row(
             "aggregateRestoreIsCalledOnlyByRepositories",
             AggregateStateArchTest.aggregateRestoreIsCalledOnlyByRepositoriesRule(VIOLATING),
             "ordering.application.ImportOrderCommandHandler.reset("),

@@ -207,6 +207,9 @@ final class ConformingRules {
             AggregateStateArchTest.stateKindIsCalledOnlyByRepositoriesAndQueryServicesRule(
                 basePackage)),
         entry(
+            "stateRecordsDeclareNoMethods",
+            AggregateStateArchTest.stateRecordsDeclareNoMethodsRule(basePackage)),
+        entry(
             "aggregateRestoreIsCalledOnlyByRepositories",
             AggregateStateArchTest.aggregateRestoreIsCalledOnlyByRepositoriesRule(basePackage)),
         entry("mappingLibrariesAreNotUsed", ClassRoleArchTest.mappingLibrariesAreNotUsed),

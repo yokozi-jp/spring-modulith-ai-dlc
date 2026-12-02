@@ -4,6 +4,7 @@ import static com.example.demo.architecture.ClassRoleArchTest.conventions;
 import static com.example.demo.architecture.ClassRoleArchTest.outermost;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 import com.example.demo.DemoApplication;
@@ -11,10 +12,18 @@ import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaFieldAccess;
+import com.tngtech.archunit.core.domain.JavaMethod;
+import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
+import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
+import com.tngtech.archunit.lang.ConditionEvents;
+import com.tngtech.archunit.lang.SimpleConditionEvent;
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 集約の状態を sealed interface の record で持つ形（ADR-147）を、プロダクションコードへ強制する。
@@ -40,6 +49,10 @@ class AggregateStateArchTest {
   private static final String ADR_147 =
       "docs/adr/ADR-147-hold-aggregate-state-in-sealed-records.md";
 
+  /** record のコンパイラが作る、component のアクセサのほかのメソッド。 */
+  private static final Set<String> GENERATED_RECORD_METHODS =
+      Set.of("toString()", "hashCode()", "equals(java.lang.Object)");
+
   /** {@code domain.model} に、名前が {@code Status} か {@code State} で終わる enum を置かない（ADR-147）。 */
   @ArchTest
   /* package */ static final ArchRule domainModelHasNoStateEnums =
@@ -54,6 +67,11 @@ class AggregateStateArchTest {
   @ArchTest
   /* package */ static final ArchRule aggregateRestoreIsCalledOnlyByRepositories =
       aggregateRestoreIsCalledOnlyByRepositoriesRule(BASE_PACKAGE);
+
+  /** {@code domain.model} の、sealed interface を実装する record は、メソッドを持たない（ADR-147）。 */
+  @ArchTest
+  /* package */ static final ArchRule stateRecordsDeclareNoMethods =
+      stateRecordsDeclareNoMethodsRule(BASE_PACKAGE);
 
   /** {@code domain.model} の、名前が {@code Status} か {@code State} で終わる enum を拒む規則を組み立てる。 */
   /* package */ static ArchRule domainModelHasNoStateEnumsRule(final String basePackage) {
@@ -139,6 +157,63 @@ class AggregateStateArchTest {
                 + "直し方：新しい集約は業務の動詞の static メソッド（Order.draft）で作り、"
                 + "状態は集約ルートの遷移のメソッドで変え、保存済みの集約は Repository から読む。"
                 + conventions(AGGREGATE_DOC, TYPE_MODELING_DOC, ADR_147));
+  }
+
+  /**
+   * {@code domain.model} の、sealed interface を実装する record が、component
+   * のアクセサとコンパイラが作るメソッドのほかにメソッドを宣言することを拒む規則を組み立てる。
+   *
+   * <p>コンストラクタは対象にしない。
+   */
+  // ponytail: バイトコードではコンパイラが作るメソッドと手で書いた同じシグネチャのメソッドを区別できないため、
+  // 手で書いたアクセサ、toString、equals、hashCode は検出しない。区別するには、ソースを読む PMD の規則にする。
+  /* package */ static ArchRule stateRecordsDeclareNoMethodsRule(final String basePackage) {
+    return classes()
+        .that()
+        .resideInAPackage(basePackage + ".*.domain.model..")
+        .and(
+            DescribedPredicate.describe(
+                "are records implementing a sealed interface",
+                (JavaClass javaClass) ->
+                    javaClass.isRecord() && isSealedStateOrItsRecord(javaClass.reflect())))
+        .should(declareOnlyRecordMethods())
+        .allowEmptyShould(true)
+        .because(
+            "状態の record がメソッドを持つと、状態による判定や種類への対応が record ごとに散り、"
+                + "どの状態で操作できるかを、操作のメソッドの状態の switch で読めなくなるため。"
+                + "直し方：判定は集約ルートのメソッドの中の状態の switch に、"
+                + "状態の種類への対応は sealed interface の default メソッド kind() の switch 式に移す。"
+                + conventions(AGGREGATE_DOC, TYPE_MODELING_DOC, ADR_147));
+  }
+
+  /** component のアクセサとコンパイラが作るメソッドのほかに、メソッドを宣言しない条件を作る。 */
+  private static ArchCondition<JavaClass> declareOnlyRecordMethods() {
+    return new ArchCondition<>(
+        "declare no methods besides the component accessors and the methods the compiler generates") {
+      @Override
+      public void check(final JavaClass item, final ConditionEvents events) {
+        final Set<String> allowed = new HashSet<>(GENERATED_RECORD_METHODS);
+        Arrays.stream(item.reflect().getRecordComponents())
+            .map(component -> component.getName() + "()")
+            .forEach(allowed::add);
+        item.getMethods().stream()
+            .filter(method -> !method.getModifiers().contains(JavaModifier.SYNTHETIC))
+            .filter(method -> !method.getModifiers().contains(JavaModifier.BRIDGE))
+            .filter(method -> !allowed.contains(signature(method)))
+            .map(method ->
+                SimpleConditionEvent.violated(
+                    method, method.getFullName() + " is declared by a state record"))
+            .forEach(events::add);
+      }
+    };
+  }
+
+  /** メソッドの名前と引数の型の完全修飾名を、{@code equals(java.lang.Object)} の形で返す。 */
+  private static String signature(final JavaMethod method) {
+    return method.getName()
+        + method.getRawParameterTypes().stream()
+            .map(JavaClass::getName)
+            .collect(Collectors.joining(",", "(", ")"));
   }
 
   /** 型が sealed interface か、sealed interface を実装する型かを返す。 */
