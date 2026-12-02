@@ -47,6 +47,10 @@ DAST の環境は空の DB のままだったため、ログインが失敗し�
 SPA は業務 API を JavaScript から呼ぶので、HTML のリンクをたどる spider はその URL を見つけられない。
 そこで、コミット済みの OpenAPI 契約を取り込む形に Decision を書き直した。
 
+取り込んだ operation は、パスとクエリの変数に変数名を入れ、有効な `Idempotency-Key` を付けずに送られた。
+ローカルの active scan では、backend が記録した例外の 739 件のうち 554 件が入力の検証の 400 で、業務の規則の違反（422）まで届いたのは 24 件だけだった（[#854](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/854)）。
+そこで、実在の ID と要求ごとの `Idempotency-Key` を script で付ける形に Decision を書き直した。
+
 開発者は dev 環境（5173、8080、18080）を動かしたまま検査したい。
 CI の既存ジョブ（`hadolint.yml` の backend イメージの検査）は、`docker/compose-test.yml` と `.env.test` で依存と backend を起動しており、この手順は流用できる。
 
@@ -77,9 +81,13 @@ ZAP の Firefox に `network.proxy.testing_localhost_is_secure_when_hijacked` �
 取り込んだ URL が 0 件なら業務 API がスキャンの対象に入らないので、`openapi.urls.added` の統計の test で plan を失敗させる。
 この test が確かめるのは取り込みが動いたことだけで、一部の operation の取り込み漏れは止めない。
 passive の plan も、取り込んだ POST、PUT、DELETE を送る。DB は使い捨てで、決済代行は WireMock なので、書き込みが起きても外へ影響しない。
-ZAP はパスの変数に変数名（`/api/v1/orders/orderId` など）を入れ、更新系の要求に有効な `Idempotency-Key` を付けない。
-そのため、ID を取る operation と更新系の operation の多くは、入力の検証の 400 で止まり、業務の処理まで届かない。
-実在の ID と `Idempotency-Key` を渡すことは [#854](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/854) で扱う。
+取り込んだ operation に実在の ID を入れるため、`openapi` job の前の `requestor` job で注文、商品、所属の一覧を取得し、httpsender script（`valid-inputs.js`）が応答から実在の ID を保存する。
+script は、パスのセグメントかクエリの値が変数名（`/api/v1/orders/orderId` の `orderId` など）と完全に一致するときだけ、保存した ID に置き換える。
+active scan が同じ位置に入れる攻撃の入力は変数名と一致しないので、置き換えない。
+所属の ID には MEMBER の利用者だけを選び、`test-admin` と唯一の ADMIN を所属の削除と変更の対象にしない。
+同じ script は、更新系の要求のキーが無いか形式の正しいキーのときに、要求ごとに新しい `Idempotency-Key` を付ける。
+active scan は同じキーのまま本文を変えて再送し、backend はそれを内容の違う再送として 400 で止めるためである。
+形式の正しくないキーはそのまま送り、キーの検証への攻撃を残す。
 
 `__Host-XSRF-TOKEN` Cookie の値を `X-XSRF-TOKEN` Header に写す httpsender script（`carry-host-cookies.js`）を作り、リポジトリで管理する。
 スキャンの前に、認証した状態の `GET /api/missing` と `POST /api/missing` がどちらも 404 になることを確かめる。
