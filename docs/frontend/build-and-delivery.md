@@ -27,7 +27,8 @@ tags: [convention, frontend, build, delivery, cache, future-arch-guidelines]
 - SPAのHTMLに`Cross-Origin-Opener-Policy: same-origin`を付ける（[ADR-132](../adr/ADR-132-add-corp-and-coop-to-delivered-security-headers.md)）。
 - CSPの`form-action`にIdPのoriginを加える。
   ログアウトのフォーム送信がIdPへredirectされ、ブラウザがredirect先にもform-actionを適用するためである。
-- CSPの最後に `report-to csp-endpoint` を置き、`Reporting-Endpoints: csp-endpoint="/csp-report"` を付ける（[ADR-068](../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md)）。
+- ブラウザのテレメトリを有効にする環境でだけ、CSPの最後に `report-to csp-endpoint` を置き、`Reporting-Endpoints: csp-endpoint="/csp-report"` を付ける（[可観測性データの規約](../observability/conventions.md#発生源で渡さない値)）。
+  Viteの開発サーバーとpreviewは、起動したmodeの `FRONTEND_OTEL_ENABLED` で二つのheaderを切り替える。
 - 配信点は `/csp-report` のPOSTを報告の受け口へ振り分ける。
   振り分けがなくても報告の送信が失敗するだけで、画面には影響しない。
 - 配信点は `/csp-report` と `/collect` を転送するときに、`Cookie`、`Authorization`、`Proxy-Authorization` のheaderを消す。

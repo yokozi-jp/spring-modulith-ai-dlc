@@ -73,6 +73,11 @@ Collector の置き方は、バックエンドを各タスクのサイドカー�
 しかし、ePrivacy 指令と外部送信規律が適用されるかは、運営者の事業と対象の利用者で決まり、このリポジトリにはどちらもない（#184）。
 そこで、このリポジトリは確認に使う資料を持ち、確認そのものは転用先が受ける形に改めた。
 
+CSP 違反の報告は、当初 `FRONTEND_OTEL_ENABLED` と関係なく配信点が `report-to` を付けていた。
+報告には画面の URL、`referrer`、`user_agent` が入るので、受け口ができた時点で、転用先が有効にしていなくても利用者のデータが届き始める（#863）。
+EU の ePrivacy 指令でこの報告が同意の対象になるかを直接扱った一次資料はなく、転用先の判断を経ずに送る理由はない。
+そこで、報告も同じ切り替えに従わせる。
+
 過去に Grafana Faro を採る ADR 案を ADR-009 の番号で起票したことがある。
 その案は、次の点で現在の構成と合わないので、この ADR で置き換える。
 
@@ -139,6 +144,7 @@ query か fragment を持つ URL は、ファイル名が一致しても token �
 - Cookie を Collector へ送らない（`credentials: "omit"`）。
 
 有効にするかはビルド時の定数（ルートの `.env` の `FRONTEND_OTEL_ENABLED`）で決め、既定は無効にする。
+同じ値で CSP 違反の報告も切り替える（「CSP 違反の報告」）。
 無効のビルドでは `import()` の分岐ごと消え、bundle に SDK のコードが入らない。
 
 ### 名前と resource 属性
@@ -154,6 +160,8 @@ W3C の Reporting API（`Reporting-Endpoints` と CSP の `report-to`）で、�
 Faro の CSP の計装には切り替えない。
 Issue #153 の検証で、Chromium が送る `application/reports+json` の本文が、そのまま 1 件のログの本文として `webhook_event` に届き、OTTL の `ParseJSON` で解析できることを確かめたためである。
 Faro の CSP の計装は無効のままにし、二重に送らない。
+
+- 報告は `FRONTEND_OTEL_ENABLED` に従い、`true` のときだけ配信点が CSP の `report-to` と `Reporting-Endpoints` を付ける（[可観測性データの規約](../observability/conventions.md#発生源で渡さない値)）。
 
 - endpoint の名前は `csp-endpoint` にし、`default` にしない。
   Reporting API は deprecation、intervention、crash の報告を `default` の endpoint にだけ送るので、CSP 以外の報告はブラウザから送られない。
@@ -236,7 +244,7 @@ Faro を更新するたびに、lockfile で `ua-parser-js` の版を確かめ�
 - ブラウザの例外を、バックエンドと同じ Grafana で `service.name=demo-web` として見られる。
 - 出口が Collector の一つのままなので、本番の保存先は exporter の上書きで選び直せる。
 - 例外、View、LCP、INP、CLS を匿名 session ID で相関でき、URL token と利用者情報を保存先へ残さない。
-- 既定のビルドには SDK が入らないので、転用先は明示的に有効にするまで利用者のデータを集めない。
+- 既定では SDK が入らず、CSP 違反の報告も送られないので、転用先は明示的に有効にするまで利用者のデータを集めない。
 - SDK を差し替えるときの変更が `lib/telemetry.ts` の 1 ファイルに収まる（縮約の `lib/telemetry-sanitize.ts` は SDK に依存しない）。
 
 ### Negative
@@ -261,6 +269,7 @@ Faro を更新するたびに、lockfile で `ua-parser-js` の版を確かめ�
 - `/collect` は、広告ブロッカーの filter list に遮断されうる。
   遮断されると、ブラウザのテレメトリが届かない。
   遮断されるかは [手順](../observability/runbook-adblock-collect.md) で確かめる。
+- `FRONTEND_OTEL_ENABLED=false` の環境では、CSP 違反の報告も届かないので、XSS の試みと CSP の設定の誤りに気づけない。
 - HTTP のローカル開発では CSP の報告が届かない。
 - 報告は Reporting API を実装した Chromium 系のブラウザからだけ届く。
   Firefox と Safari は `report-to` を無視するので、これらのブラウザの違反は届かない。
@@ -373,6 +382,18 @@ Faro を更新するたびに、lockfile で `ua-parser-js` の版を確かめ�
 - **Description**：`@grafana/faro-web-tracing` で `/api/**` の fetch と XHR に `traceparent` を付け、ブラウザの span を `traces/frontend` で Collector へ送る。
 - **Pros**：ブラウザから見た所要時間と、画面の操作からバックエンドまでの 1 本の trace を見られる。
 - **Cons**：Context に書いた 3 つの理由（標準が実験的、バックエンドの sampling が効かない、残る情報が少ない）。
+
+### 選択肢16: CSP 違反の報告を常に送る
+
+- **Description**：`FRONTEND_OTEL_ENABLED` と関係なく、配信点が常に `report-to` と `Reporting-Endpoints` を付ける。
+- **Pros**：Faro を使わない転用先も、XSS の試みと CSP の設定の誤りに気づける。
+- **Cons**：転用先が有効にしていなくても、画面の URL、`referrer`、`user_agent` が受け口へ届く。
+
+### 選択肢17: CSP 違反の報告に別の切り替えを置く
+
+- **Description**：`FRONTEND_OTEL_ENABLED` と別の変数で、CSP 違反の報告だけを有効にする。
+- **Pros**：Faro を使わずに、CSP 違反の報告だけを集められる。
+- **Cons**：法務の確認と受け口の条件は両方で同じなので、変数が二つになっても判断は一つのままである。必要になった転用先が分ける。
 
 ## References
 

@@ -10,7 +10,7 @@ import { defaultExclude, defineConfig, loadEnv } from "vite-plus";
 import type { Plugin, ProxyOptions } from "vite-plus";
 
 const contentSecurityPolicy =
-  "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self'; style-src-elem 'self' 'unsafe-inline'; style-src-attr 'none'; img-src 'self' data:; font-src 'self'; connect-src 'self'; report-to csp-endpoint";
+  "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self'; style-src-elem 'self' 'unsafe-inline'; style-src-attr 'none'; img-src 'self' data:; font-src 'self'; connect-src 'self'";
 
 // ponytail: 開発では起動単位でnonceを固定する。本番へ適用するなら配信層でリクエスト単位に生成する。
 const developmentCspNonce = crypto.randomUUID().replaceAll("-", "");
@@ -65,6 +65,28 @@ const withoutCredentials: ProxyOptions["configure"] = (proxy) => {
   });
 };
 
+// ブラウザのテレメトリ（Faro の SDK と CSP 違反の報告）を有効にするか（ADR-068）。
+const telemetryEnabledIn = (mode: string): boolean => {
+  const value =
+    loadEnv(mode, repositoryRoot, "FRONTEND_OTEL_ENABLED").FRONTEND_OTEL_ENABLED ?? "false";
+  if (value !== "true" && value !== "false") {
+    throw new Error(`FRONTEND_OTEL_ENABLED must be true or false: ${value}`);
+  }
+  return value === "true";
+};
+
+// CSP 違反の報告もブラウザのテレメトリなので、有効のときだけ report-to と、それが参照する endpoint を付ける（ADR-068）。
+// endpoint は default にしないので、CSP 以外の報告は送られない。
+const cspReportingFor = (
+  telemetryEnabled: boolean,
+): { directive: string; headers: Record<string, string> } =>
+  telemetryEnabled
+    ? {
+        directive: "; report-to csp-endpoint",
+        headers: { "Reporting-Endpoints": 'csp-endpoint="/csp-report"' },
+      }
+    : { directive: "", headers: {} };
+
 // src/lib/telemetry.ts が参照するビルド時の定数（ADR-068）。
 const telemetryDefine = (
   mode: string,
@@ -75,11 +97,7 @@ const telemetryDefine = (
     "OTEL_SERVICE_NAMESPACE",
     "OTEL_DEPLOYMENT_ENVIRONMENT_NAME",
   ]);
-  const telemetryEnabledValue = telemetryEnv.FRONTEND_OTEL_ENABLED ?? "false";
-  if (telemetryEnabledValue !== "true" && telemetryEnabledValue !== "false") {
-    throw new Error(`FRONTEND_OTEL_ENABLED must be true or false: ${telemetryEnabledValue}`);
-  }
-  const telemetryEnabled = telemetryEnabledValue === "true";
+  const telemetryEnabled = telemetryEnabledIn(mode);
   const telemetryApp = {
     name: telemetryEnv.FRONTEND_OTEL_SERVICE_NAME ?? "",
     namespace: telemetryEnv.OTEL_SERVICE_NAMESPACE ?? "",
@@ -114,15 +132,16 @@ export default defineConfig(({ mode }) => {
   const previewPort = portFromEnv(mode, "E2E_WEB_PORT", "5173");
   const faroPort = portFromEnv(mode, "OTEL_FARO_HTTP_PORT", "12347");
   const cspReportPort = portFromEnv(mode, "OTEL_CSP_REPORT_HTTP_PORT", "12348");
+  const cspReporting = cspReportingFor(telemetryEnabledIn(mode));
   const idpOrigin = new URL(
     loadEnv(mode, repositoryRoot, "OIDC_ISSUER_URI").OIDC_ISSUER_URI ?? "http://localhost:8080",
   ).origin;
   // ログアウトのフォームはIdPへredirectされ、ChromeとSafariはredirect先にもform-actionを適用する。
   // 開発専用の許可ではないため、本番の見本（production modeとpreview）にも入れる（build-and-delivery.md）。
-  const deliveredContentSecurityPolicy = contentSecurityPolicy.replace(
+  const deliveredContentSecurityPolicy = `${contentSecurityPolicy.replace(
     "form-action 'self'",
     `form-action 'self' ${idpOrigin}`,
-  );
+  )}${cspReporting.directive}`;
   const developmentContentSecurityPolicy = deliveredContentSecurityPolicy
     .replace("script-src 'self'", `script-src 'self' 'nonce-${developmentCspNonce}'`)
     .replace("connect-src 'self'", "connect-src 'self' ws://localhost:*");
@@ -134,8 +153,7 @@ export default defineConfig(({ mode }) => {
     "X-Frame-Options": "DENY",
     // ほかのオリジンのウィンドウと browsing context group を分ける（ADR-132）。
     "Cross-Origin-Opener-Policy": "same-origin",
-    // CSP の report-to が参照する endpoint（ADR-068）。default にしないので、CSP 以外の報告は送られない。
-    "Reporting-Endpoints": 'csp-endpoint="/csp-report"',
+    ...cspReporting.headers,
   };
 
   return {

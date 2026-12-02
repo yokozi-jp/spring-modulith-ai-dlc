@@ -15,9 +15,7 @@ tags: [reference, observability, frontend, privacy, legal]
 
 ## 前提
 
-- `/collect` へ送る SDK は既定で無効で、無効のビルドには SDK のコードが入らない（[ADR-068](../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md)）。
-- CSP 違反の報告は、この切り替えに従わない。
-  配信点が CSP の `report-to` と `Reporting-Endpoints` を常に付けるので、`/csp-report` の受け口ができればブラウザは報告を送る（[ビルドと配信](../frontend/build-and-delivery.md)）。
+- ブラウザのテレメトリ（`/collect` と `/csp-report`）は既定で無効で、有効にした環境でだけ送る（[可観測性データの規約](conventions.md#発生源で渡さない値)）。
 - 転用先が埋める項目は「[転用先が埋める項目](#転用先が埋める項目)」にある。
 - 値を足すか変えたら、この資料を同じ変更で直し、確認をやり直すかを法務に問う。
 
@@ -158,8 +156,6 @@ gateway は次の値だけを残し、それ以外を捨てる。
     ただし、保存する値が個人データなら、事業者とサーバのある国の名前を本人が知りうる状態に置く（Q&A 10-25）。
   - `sessionStorage` への保存に同意を求める規定は見つからなかった。
 
-CSP 違反の報告が `FRONTEND_OTEL_ENABLED` に従わない件は [#863](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/863) で扱う。
-
 ## 確認したいこと
 
 ### EU の ePrivacy 指令
@@ -174,7 +170,8 @@ EDPB の [Guidelines 2/2023](https://www.edpb.europa.eu/our-work-tools/our-docum
    今の実装はビルドの定数だけで有効と無効を決め、同意を見ない。
 5. CSP 違反の報告は、ブラウザ自身が送り、端末に識別子を保存しない。
    これも同じ判断の対象か。
-   対象なら、報告をビルドの定数か同意で止める必要があるか。
+   対象なら、SDK と同じく、同意の前は `report-to` を付けない形が要るか。
+   今は `FRONTEND_OTEL_ENABLED` だけで切り替え、同意を見ない。
 
 ### 日本の電気通信事業法の外部送信規律
 
