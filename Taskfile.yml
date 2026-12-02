@@ -829,16 +829,16 @@ tasks:
     silent: true
     cmds:
       - |
-        # Collector の route allowlist（docker/otel-collector/config.yaml）が routeTree.gen.ts の fullPaths と同じ集合かを確かめる。
+        # Collector の route allowlist（docker/otel-collector/frontend.yaml）が routeTree.gen.ts の fullPaths と同じ集合かを確かめる。
         # ponytail: 生成物の fullPaths の文字列リテラルと、allowlist のリテラルの選択肢だけを読む。route params の $ は allowlist で [$$] と書き、照合の前に $ へ戻す。
         routes="$(sed -n "/^  fullPaths:/,/^  fileRoutesByTo:/p" frontend/apps/web/src/routeTree.gen.ts | grep -o "'[^']*'" | tr -d "'" | sort -u)"
-        patterns="$(grep -oF 'IsMatch(log.cache["route"], "^(?:' docker/otel-collector/config.yaml | wc -l)"
-        allowed="$(grep -o 'IsMatch(log.cache\["route"\], "\^(?:[^)]*)\$\$")' docker/otel-collector/config.yaml \
+        patterns="$(grep -oF 'IsMatch(log.cache["route"], "^(?:' docker/otel-collector/frontend.yaml | wc -l)"
+        allowed="$(grep -o 'IsMatch(log.cache\["route"\], "\^(?:[^)]*)\$\$")' docker/otel-collector/frontend.yaml \
           | sed -e 's/^IsMatch(log.cache\["route"\], "^(?://' -e 's/)\$\$")$//' -e 's/\[\$\$\]/$/g' | tr '|' '\n' | sort -u)"
         if [ "$patterns" -ne 1 ] || [ -z "$routes" ] || [ -z "$allowed" ] || [ "$routes" != "$allowed" ]; then
           echo "Collector の route allowlist（transform/frontend_validate の 1 か所）が routeTree.gen.ts の fullPaths と一致しません。" >&2
           echo "routeTree.gen.ts: $(echo $routes)" >&2
-          echo "config.yaml（$patterns か所）: $(echo $allowed)" >&2
+          echo "frontend.yaml（$patterns か所）: $(echo $allowed)" >&2
           exit 1
         fi
 
@@ -1321,11 +1321,12 @@ tasks:
     cmds:
       - task: _frontend-view-allowlist-check
       - |
-        # このタスクは、Collector の config.yaml が「残してよい値だけを残し、漏れてはいけない値を捨てる」ことの回帰テストである。
+        # このタスクは、Collector の config.yaml と frontend.yaml が「残してよい値だけを残し、漏れてはいけない値を捨てる」ことの回帰テストである。
         # allowlist は YAML の設定で、型検査もコンパイルも効かない。processor を 1 行、正規表現を 1 文字間違えると、
         # 個人情報や URL のトークンが保存先に流れ、一度書かれたログは取り消せない。だから設定を変えたら必ず流して確かめる。
         # 検証する内容の正文は docs/observability/conventions.md の「検証」節と ADR-068 にある（Taskfile は手順だけを持つ）。
-        # 本物の Grafana を立てず、check/check.yaml で出口だけをファイルに差し替える。processor は config.yaml のまま使う。
+        # 本物の Grafana を立てず、check/check.yaml で出口だけをファイルに差し替える。processor は config.yaml と frontend.yaml のまま使う。
+        # 本番のサイドカーは config.yaml、gateway は frontend.yaml だけを読むので、各ファイルを単独でも検査する（ADR-068）。
         # 出口はバックエンド（backend.json）、フロントエンドのログ（frontend.json）、CSP の報告（frontend-csp.json）に分け、それぞれ別の jq で検査する。
         # 入力の fixture は check/fixtures/ に置き、backend.json は OTLP 形式、frontend.json は Faro の payload 形式、csp-reports.json は Reporting API の形式である。
         # イメージは Compose の定義から取り、Dependabot の更新と揃える。
@@ -1342,13 +1343,63 @@ tasks:
         }
         # 後片付けの失敗は無視する（残るのはコンテナと一時ディレクトリだけ）ため、終了コードを合成せず trap のままにする。
         trap cleanup EXIT
+        fail() {
+          echo "$1" >&2
+          if [ -n "$container" ]; then {{.DOCKER}} logs "$container" >&2; fi
+          exit 1
+        }
+        # 2 つのファイルは、exporter と memory_limiter を同じ名前と同じ値で持つ。重ねて読むと後のファイルが勝つので、ずれるとローカルと本番の値が変わる。
+        block() { awk -v key="$2" '$0 == "  " key ":" { found = 1; print; next } found && /^    / { print; next } { found = 0 }' "docker/otel-collector/$1"; }
+        for key in memory_limiter otlp_http/lgtm; do
+          if [ -z "$(block config.yaml "$key")" ] || [ "$(block config.yaml "$key")" != "$(block frontend.yaml "$key")" ]; then
+            fail "$key の定義が config.yaml と frontend.yaml で違います。"
+          fi
+        done
+        # 各ファイルは単独で検証を通る。片方がもう片方の receiver や processor に頼ると、ここで失敗する。
+        for file in config.yaml frontend.yaml; do
+          if ! {{.DOCKER}} run --rm -v "$PWD/docker/otel-collector:/etc/otelcol-check:ro" "$image" validate --config "/etc/otelcol-check/$file"; then
+            fail "$file が単独で検証を通りません。もう片方のファイルの component に頼っていないか確かめてください。"
+          fi
+        done
+        # 単独で起動した Collector が開く受け口を調べる。待ち受けのないポートは、公開側が接続を受けて閉じるので、GET の状態コードが 000 になる。
+        run_alone() {
+          container="$({{.DOCKER}} run -d -p 127.0.0.1::4318 -p 127.0.0.1::12347 -p 127.0.0.1::12348 \
+            -e OTEL_COLLECTOR_OTLP_HTTP_ENDPOINT=0.0.0.0:4318 \
+            -e OTEL_COLLECTOR_FARO_HTTP_ENDPOINT=0.0.0.0:12347 \
+            -e OTEL_COLLECTOR_CSP_REPORT_HTTP_ENDPOINT=0.0.0.0:12348 \
+            -v "$PWD/docker/otel-collector:/etc/otelcol-check:ro" \
+            "$image" --config "/etc/otelcol-check/$1")"
+          # receiver は順に起動するので、全部が起動してから調べる。
+          for _ in $(seq 1 30); do
+            if {{.DOCKER}} logs "$container" 2>&1 | grep -qF 'Everything is ready'; then return 0; fi
+            sleep 1
+          done
+          fail "$1 だけの Collector が起動しませんでした。"
+        }
+        port_is_open() {
+          address="$({{.DOCKER}} port "$container" "$1/tcp" | head -n 1)"
+          if [ -z "$address" ]; then fail "ポート $1 の公開先を取れませんでした。"; fi
+          [ "$(curl -s -o /dev/null -w '%{http_code}' "http://$address/" || true)" != "000" ]
+        }
+        run_alone config.yaml
+        if ! port_is_open 4318; then fail "config.yaml だけの Collector が OTLP を受けません。"; fi
+        for port in 12347 12348; do
+          if port_is_open "$port"; then fail "config.yaml だけの Collector が、ブラウザの受け口（$port）を開いています。"; fi
+        done
+        {{.DOCKER}} rm -f "$container" >/dev/null
+        run_alone frontend.yaml
+        for port in 12347 12348; do
+          if ! port_is_open "$port"; then fail "frontend.yaml だけの Collector が、ブラウザの受け口（$port）を開いていません。"; fi
+        done
+        if port_is_open 4318; then fail "frontend.yaml だけの Collector が、バックエンドの OTLP を受けています。"; fi
+        {{.DOCKER}} rm -f "$container" >/dev/null
         container="$({{.DOCKER}} run -d -p 127.0.0.1::4318 -p 127.0.0.1::12347 -p 127.0.0.1::12348 \
           -e OTEL_COLLECTOR_OTLP_HTTP_ENDPOINT=0.0.0.0:4318 \
           -e OTEL_COLLECTOR_FARO_HTTP_ENDPOINT=0.0.0.0:12347 \
           -e OTEL_COLLECTOR_CSP_REPORT_HTTP_ENDPOINT=0.0.0.0:12348 \
           -e OTEL_SERVICE_NAMESPACE=demo -e OTEL_DEPLOYMENT_ENVIRONMENT_NAME=local -e FRONTEND_SERVICE_VERSION=0.0.0-fixture \
           -v "$PWD/docker/otel-collector:/etc/otelcol-check:ro" -v "$out:/out" \
-          "$image" --config /etc/otelcol-check/config.yaml --config /etc/otelcol-check/check/check.yaml)"
+          "$image" --config /etc/otelcol-check/config.yaml --config /etc/otelcol-check/frontend.yaml --config /etc/otelcol-check/check/check.yaml)"
         address="$({{.DOCKER}} port "$container" 4318/tcp | head -n 1)"
         faro_address="$({{.DOCKER}} port "$container" 12347/tcp | head -n 1)"
         csp_address="$({{.DOCKER}} port "$container" 12348/tcp | head -n 1)"
@@ -1417,11 +1468,6 @@ tasks:
           echo "ログ属性が allowlist または期待値と一致しません。" >&2
           exit 1
         fi
-        fail() {
-          echo "$1" >&2
-          {{.DOCKER}} logs "$container" >&2
-          exit 1
-        }
         # span の URL の属性から、クエリと fragment が落ちる。URL のパスと、ほかの属性は残る。
         if ! curl -fsS -o /dev/null -X POST -H "Content-Type: application/json" \
           --data-binary "@docker/otel-collector/check/fixtures/traces.json" "http://$address/v1/traces"; then

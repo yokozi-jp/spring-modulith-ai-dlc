@@ -113,7 +113,8 @@ services:
   # 可観測性データの唯一の出口。ログの属性を allowlist で絞ってから LGTM へ送る（本番と同じ設定）。
   otel-collector:
     image: otel/opentelemetry-collector-contrib:0.165.0@sha256:e40d61f10c9a617cca1ffd1be4d7e2b3a4b0f0001798ff07e58cabe82e618cea
-    command: ["--config", "/etc/otelcol-contrib/config.yaml"]
+    # 本番のサイドカーは config.yaml、gateway は frontend.yaml だけを読む。ローカルは 1 つのコンテナで 2 つを重ねる。
+    command: ["--config", "/etc/otelcol-contrib/config.yaml", "--config", "/etc/otelcol-contrib/frontend.yaml"]
     environment:
       # コンテナ間通信とホストからの送信を受けるため、全インターフェースで待ち受ける。
       OTEL_COLLECTOR_OTLP_HTTP_ENDPOINT: 0.0.0.0:4318
@@ -135,6 +136,7 @@ services:
       - "127.0.0.1:${OTEL_CSP_REPORT_HTTP_PORT:?OTEL_CSP_REPORT_HTTP_PORT is required}:12348"
     volumes:
       - ./otel-collector/config.yaml:/etc/otelcol-contrib/config.yaml:ro
+      - ./otel-collector/frontend.yaml:/etc/otelcol-contrib/frontend.yaml:ro
     # イメージにシェルも HTTP クライアントもないため healthcheck を置けない。
     # 送信側の OTLP exporter が再送するので、起動直後の取りこぼしは許容する。
     depends_on:

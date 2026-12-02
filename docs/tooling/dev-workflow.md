@@ -386,6 +386,7 @@ task otel-collector-check
 このタスクは、バックエンドのログに加えて Faro の fixture もフロントエンドの pipeline（`logs/frontend`）に流して出口を検査する。
 例外、View、LCP、INP、CLS の session 相関と、URL token、UUID の session ID、利用者情報が残らないことを確かめる。
 最初に、Collector の route allowlist が `routeTree.gen.ts` の `fullPaths` と一致することを確かめる。
+`config.yaml` と `frontend.yaml` の重複した定義が同じであること、各ファイルが単独で検証を通り、起動して開く受け口が期待どおりであることも確かめる。
 ログ属性の allowlist は[可観測性データの規約](../observability/conventions.md)を参照する。
 
 ## DASTを実行するとき

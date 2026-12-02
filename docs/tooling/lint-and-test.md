@@ -169,7 +169,7 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
 - **`task lint-docker`**：Dockerfileをhadolintで検査する。
 - **`task lint-docker-check`**：Dockerfileを`docker build --check`で検査する。
 - **`task lint-compose`**：Composeファイルの構文、参照、変数展開を検証する。
-- **`task otel-collector-check`**：許可していない属性を含むOTLPのログをCollectorに流し、その属性が除かれ、許可した属性が残ることを確かめる。spanのURLからクエリが落ちることも確かめる。
+- **`task otel-collector-check`**：許可していない属性を含むOTLPのログをCollectorに流し、その属性が除かれ、許可した属性が残ることを確かめる。spanのURLからクエリが落ちることも確かめる。`config.yaml`と`frontend.yaml`はそれぞれ単独で`otelcol validate`を通ることと、`config.yaml`だけで起動したCollectorがブラウザの受け口を開かないことも確かめる。
   最初に、Collectorのroute allowlistが`routeTree.gen.ts`の`fullPaths`と一致することを確かめる。
   Faroのfixtureもフロントエンドのpipelineに流し、例外、View、LCP、INP、CLSが同じ匿名session IDを持つことを確かめる。
   許可していない属性、URL token、UUIDのsession IDが出口に残らないことも検査する。
@@ -338,7 +338,7 @@ pre-pushの「変更」は、`origin/main`とのmerge-baseからの差分で判�
 - **`zizmor.yml`**：`lint-actions-security`相当を実行する。
 - **`hadolint.yml`**：`lint-docker`相当、`lint-docker-check`相当、バックエンドイメージのビルドと起動確認を実行する。
 - **`compose-config.yml`**：`lint-compose`相当を実行する。
-- **`otel-collector.yml`**：`otel-collector-check`を実行する。
+- **`otel-collector.yml`**：`otel-collector-check`を実行し、`tooling/otel-collector-check/test.sh`で、設定の分割が崩れたときに検査が落ちることを確かめる。
 - **`markdownlint.yml`**：`lint-md`相当を実行する。
 - **`okf-validate.yml`**：`okf-check`を実行する。
 - **`skills-check.yml`**：`skills-check`を実行する。
