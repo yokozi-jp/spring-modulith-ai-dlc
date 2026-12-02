@@ -246,7 +246,7 @@ const generatedFiles = ["apps/*/src/routeTree.gen.ts", "packages/api/src/generat
 const lintFixtures = ["lint/fixtures/**"];
 
 export default defineConfig({
-  test: { testTimeout: lintTestTimeoutMs },
+  test: { testTimeout: lintTestTimeoutMs, exclude: ["**/node_modules/**", "**/fixtures/**"] },
   fmt: { ignorePatterns: [...generatedFiles, ...lintFixtures], sortImports: true },
   lint: {
     ignorePatterns: [...generatedFiles, ...lintFixtures],
@@ -392,6 +392,7 @@ export default defineConfig({
         files: ["apps/web/**"],
         rules: {
           ...tailwindRules(webStyleEntryPoint),
+          "ui-composition/no-raw-element": "error",
           "better-tailwindcss/no-restricted-classes": [
             "error",
             { entryPoint: webStyleEntryPoint, restrict: restrictedAppClasses },
@@ -521,6 +522,8 @@ export default defineConfig({
           "react/only-export-components": "off",
           // shadcn が生成する部品の props（showCloseButton、inset）の名前を、取り込んだまま保つ。
           "component-props/boolean-prop-name": "off",
+          // shadcn の部品は、Table と TableRow のように、1 つの file に組みの部品を並べる。
+          "react/no-multi-comp": "off",
         },
       },
       // fetch と XMLHttpRequest を使える唯一の package（ADR-092）。
@@ -664,7 +667,30 @@ export default defineConfig({
       // shadcn の部品を別 package の @frontend/ui から import するため、components.json の alias に加えて import 元でも部品と認識させる（ADR-092）。
       shadcn: { componentImports: ["^@frontend/ui(/|$)"] },
       // JSX の名前から要素への写像。docs/frontend/lint-config.md の「jsx-a11y を部品へ効かせる」を参照。
-      "jsx-a11y": { components: { Link: "a", Button: "button" } },
+      "jsx-a11y": {
+        components: {
+          Link: "a",
+          Button: "button",
+          Badge: "span",
+          Card: "div",
+          CardContent: "div",
+          Field: "div",
+          FieldError: "div",
+          FieldLabel: "label",
+          FieldLegend: "legend",
+          FieldSet: "fieldset",
+          Input: "input",
+          Label: "label",
+          NativeSelect: "select",
+          NativeSelectOption: "option",
+          Table: "table",
+          TableBody: "tbody",
+          TableCell: "td",
+          TableHead: "th",
+          TableHeader: "thead",
+          TableRow: "tr",
+        },
+      },
     },
     options: {
       denyWarnings: true,

@@ -330,6 +330,12 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
         ).toBe(6);
       });
 
+      it("shadcn の部品がある素の要素を禁止し、見えない input は許可する", () => {
+        expect(countIn("features/order/raw-elements.tsx", "ui-composition(no-raw-element)")).toBe(
+          13,
+        );
+      });
+
       it("button の隣の link を許可する", () => {
         expect(codesIn("features/order/link-beside-button.tsx")).toStrictEqual([]);
       });

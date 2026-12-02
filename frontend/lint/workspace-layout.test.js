@@ -7,6 +7,7 @@ import { loadConfigFromFile } from "vite-plus";
 import { describe, expect, it } from "vite-plus/test";
 
 import { lintProcessTimeoutMs } from "./timeouts.js";
+import { rawElementReplacements } from "./ui-composition.js";
 
 const frontendRoot = fileURLToPath(new URL("..", import.meta.url));
 
@@ -148,6 +149,31 @@ describe("workspace の層の規則", () => {
         "vite.config.ts の lint.settings の jsx-a11y.components に、部品の名前と包む要素を足す",
       ).toStrictEqual(
         Object.fromEntries(exported.map((name) => [name, expect.stringMatching(/^[a-z]+$/u)])),
+      );
+    });
+  });
+
+  describe("no-raw-element の表", () => {
+    it("表の部品が packages/ui から export され、jsx-a11y の components が同じ素の要素へ対応づけている", async () => {
+      const loaded = await loadConfigFromFile(
+        { command: "serve", mode: "test" },
+        path.join(frontendRoot, "vite.config.ts"),
+      );
+      const components = loaded?.config.lint?.settings?.["jsx-a11y"]?.components ?? {};
+
+      await Promise.all(
+        [...rawElementReplacements].map(async ([element, { component, module }]) => {
+          /** @type {Record<string, unknown>} */
+          const loadedModule = await import(
+            path.join(frontendRoot, "packages/ui/src", `${module}.tsx`)
+          );
+
+          expect(
+            Object.keys(loadedModule),
+            `${module}.tsx が ${component} を export する`,
+          ).toContain(component);
+          expect(components[component], `${component} が対応づく素の要素`).toBe(element);
+        }),
       );
     });
   });

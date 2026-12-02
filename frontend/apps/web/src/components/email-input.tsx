@@ -1,3 +1,4 @@
+import { Input } from "@frontend/ui/input";
 import type { ComponentProps, ReactElement } from "react";
 
 /**
@@ -12,7 +13,7 @@ export const EmailInput = ({
   value: string;
   onValueChange: (value: string) => void;
 }): ReactElement => (
-  <input
+  <Input
     {...props}
     type="email"
     onChange={(event) => {
