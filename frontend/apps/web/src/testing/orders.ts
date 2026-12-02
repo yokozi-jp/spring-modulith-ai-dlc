@@ -18,7 +18,7 @@ export const notebookId = "22222222-2222-4222-8222-222222222222";
 export const eraserId = "33333333-3333-4333-8333-333333333333";
 export const orderId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
-export const products: ProductSummaryListResponse = {
+const products: ProductSummaryListResponse = {
   items: [
     {
       productId: penId,
