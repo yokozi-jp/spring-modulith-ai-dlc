@@ -1,4 +1,4 @@
-import { Label } from "@frontend/ui/label";
+import { Field, FieldError, FieldLabel } from "@frontend/ui/field";
 import type { ComponentProps, ReactElement } from "react";
 
 /**
@@ -20,16 +20,12 @@ export const LabeledField = ({
 }): ReactElement => {
   const errorId = `${id}-error`;
   return (
-    <div className="flex flex-col gap-1">
-      <Label htmlFor={id}>{label}</Label>
+    <Field className="w-auto" data-invalid={error === undefined ? undefined : true}>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       {children(
         error === undefined ? { id } : { id, "aria-invalid": true, "aria-describedby": errorId },
       )}
-      {error === undefined ? undefined : (
-        <p id={errorId} className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-    </div>
+      <FieldError id={errorId}>{error}</FieldError>
+    </Field>
   );
 };

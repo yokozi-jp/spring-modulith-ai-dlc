@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { Badge } from "./badge";
 import { Card, CardContent } from "./card";
-import { FieldLegend, FieldSet } from "./field";
+import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "./field";
 import { Input } from "./input";
 import { Label } from "./label";
 import { NativeSelect, NativeSelectOption } from "./native-select";
@@ -22,6 +22,20 @@ describe("入力欄の部品", () => {
     expect(markup).toContain('for="name"');
     expect(markup).toContain('type="email"');
     expect(markup).toContain('aria-invalid="true"');
+  });
+
+  it("Field は、ラベルと誤りを束ね、誤りがないときは誤りを描画しない", () => {
+    const withError = renderToStaticMarkup(
+      <Field data-invalid>
+        <FieldLabel htmlFor="name">名前</FieldLabel>
+        <FieldError id="name-error">必須です</FieldError>
+      </Field>,
+    );
+    const withoutError = renderToStaticMarkup(<FieldError id="name-error">{undefined}</FieldError>);
+
+    expect(withError).toContain('role="alert"');
+    expect(withError).toContain('id="name-error"');
+    expect(withoutError).toBe("");
   });
 
   it("NativeSelect は、ネイティブの select と option を描画し、属性を select に渡す", () => {

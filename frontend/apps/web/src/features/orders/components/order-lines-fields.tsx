@@ -1,6 +1,6 @@
 import type { ProductSummaryResponse } from "@frontend/api/models";
 import { Button } from "@frontend/ui/button";
-import { FieldLegend, FieldSet } from "@frontend/ui/field";
+import { FieldError, FieldLegend, FieldSet } from "@frontend/ui/field";
 import { Input } from "@frontend/ui/input";
 import { NativeSelect, NativeSelectOption } from "@frontend/ui/native-select";
 import { useTranslation } from "react-i18next";
@@ -50,11 +50,7 @@ export const OrderLinesFields = withFieldGroup({
           return (
             <FieldSet>
               <FieldLegend>{t("orders.fields.lines")}</FieldLegend>
-              {linesError === undefined ? undefined : (
-                <p id={`${idPrefix}-lines-error`} className="text-sm text-destructive">
-                  {linesError}
-                </p>
-              )}
+              <FieldError id={`${idPrefix}-lines-error`}>{linesError}</FieldError>
               {linesField.state.value.map((line, index) => {
                 const number = index + 1;
                 const productName = `lines[${index}].productId` as const;
