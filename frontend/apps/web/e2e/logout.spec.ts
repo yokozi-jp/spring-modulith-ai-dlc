@@ -29,8 +29,9 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 const endSessionEndpoint = `${idpOrigin}/realms/spring-modulith/protocol/openid-connect/logout?`;
 
-// hidden input は role を持たないため、規約の例外として locator で取る。
-const csrfInput = (page: Page): Locator => page.locator('input[name="_csrf"]');
+const csrfInput = (page: Page): Locator =>
+  // oxlint-disable-next-line playwright/no-raw-locators -- hidden input は role を持たないため、規約の例外として locator で取る。
+  page.locator('input[name="_csrf"]');
 
 // ログアウトの前の __Host-APP_SESSION を送り直すため、browser の Cookie を共有しない request で確かめる。
 const replayedApiStatus = async (request: APIRequestContext, session: string): Promise<number> => {
@@ -101,23 +102,6 @@ const logInAgain = async (page: Page, payloads: string[]): Promise<number> => {
   await expectAuthenticatedHome(page);
   return startIndex;
 };
-
-let cspMessages: string[] = [];
-
-test.beforeEach(({ page }) => {
-  cspMessages = [];
-  // ログアウトのフォームは IdP へ redirect されるため、form-action の違反は console に出る。
-  // Keycloak の画面のメッセージも区別せずに集め、隠さない。
-  page.on("console", (message) => {
-    if (message.text().includes("Content Security Policy")) {
-      cspMessages.push(message.text());
-    }
-  });
-});
-
-test.afterEach(() => {
-  expect(cspMessages).toEqual([]);
-});
 
 test("ログイン直後に、ほかの操作をせずにログアウトすると /logged-out へ移る", async ({ page }) => {
   await logIn(page);
@@ -211,9 +195,11 @@ test("_csrf にマスクしない Cookie の値を入れて送るとログアウ
   // __Host- の条件（ADR-066）。sameSite は Playwright が属性のない Cookie も "Lax" で埋めるため、下の Set-Cookie の文字列で確かめる。
   expect(csrfCookie).toMatchObject({ secure: true, path: "/", httpOnly: false });
   const token = csrfCookie.value;
-  await csrfInput(page).evaluate((input: HTMLInputElement, value) => {
-    input.value = value;
-  }, token);
+  // AppShell は送信の直前に _csrf を入れ直すので、hidden の欄ではなく送る本文を書き換える。
+  await page.route(
+    (url) => url.pathname === "/logout",
+    (route) => route.continue({ postData: new URLSearchParams({ _csrf: token }).toString() }),
+  );
 
   // token を送らなかったのではなく、マスクしない値を送って拒否されたことを確かめる。
   expect(await expectLogoutRejected(page)).toBe(token);

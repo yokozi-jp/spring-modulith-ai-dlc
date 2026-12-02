@@ -1,8 +1,9 @@
 /* @vitest-environment jsdom */
 
+import { maskedCsrfToken } from "@frontend/api/csrf";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { replaceTelemetryForTesting } from "@/lib/telemetry";
 import { renderRoute } from "@/testing/render-route";
@@ -25,10 +26,6 @@ const renderLogoutForm = async (): Promise<HTMLFormElement> => {
 };
 
 describe("アプリシェルのログアウトのフォーム", () => {
-  afterEach(() => {
-    replaceTelemetryForTesting();
-  });
-
   it("ログアウトを押すと、テレメトリの session ID を切り替えてから、フォームを 1 回だけ送信する", async () => {
     const user = userEvent.setup();
     const calls: string[] = [];
@@ -79,52 +76,66 @@ describe("アプリシェルのログアウトのフォーム", () => {
     expect(unpause).not.toHaveBeenCalled();
   });
 
-  it("bfcache から戻った画面では、もう一度ログアウトできる", async () => {
-    const user = userEvent.setup();
-    const nativeSubmit = vi.spyOn(HTMLFormElement.prototype, "submit").mockImplementation(noop);
+  it.each([
+    { persisted: true, reloads: 1 },
+    { persisted: false, reloads: 0 },
+  ])(
+    "ログアウトを始めた画面で pageshow の persisted が $persisted なら、文書を $reloads 回読み直す",
+    async ({ persisted, reloads }) => {
+      const user = userEvent.setup();
+      const nativeSubmit = vi.spyOn(HTMLFormElement.prototype, "submit").mockImplementation(noop);
+      replaceTelemetryForTesting({ api: { pushError: vi.fn<Sink["api"]["pushError"]>() } });
+      await renderLogoutForm();
+
+      await user.click(screen.getByRole("button", { name: "Log out" }));
+      await expect.poll(() => nativeSubmit).toHaveBeenCalledOnce();
+      const reload = vi.fn<() => void>();
+      vi.stubGlobal("location", { reload });
+      globalThis.dispatchEvent(new PageTransitionEvent("pageshow", { persisted }));
+
+      expect(reload).toHaveBeenCalledTimes(reloads);
+    },
+  );
+
+  it("ログアウトを始めていない画面が bfcache から戻っても、文書を読み直さない", async () => {
     replaceTelemetryForTesting({ api: { pushError: vi.fn<Sink["api"]["pushError"]>() } });
     await renderLogoutForm();
-    const button = screen.getByRole("button", { name: "Log out" });
+    const reload = vi.fn<() => void>();
+    vi.stubGlobal("location", { reload });
 
-    await user.click(button);
-    await expect.poll(() => nativeSubmit).toHaveBeenCalledOnce();
     globalThis.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
-    await user.click(button);
 
-    await expect.poll(() => nativeSubmit).toHaveBeenCalledTimes(2);
+    expect(reload).not.toHaveBeenCalled();
   });
 
-  it("bfcache から戻ったのでない表示では、ログアウトを押し直しても 2 回目を送信しない", async () => {
+  it("テレメトリの session ID を切り替える間に別のタブのログインで __Host-XSRF-TOKEN が入れ替わっても、入れ替わった後の token をマスクして hidden の欄で /logout へ POST する", async () => {
     const user = userEvent.setup();
+    let cookie = "__Host-XSRF-TOKEN=token-from-first-login";
+    vi.spyOn(document, "cookie", "get").mockImplementation(() => `XSRF-TOKEN=old; ${cookie}`);
+    // 乱数を 0 に固定し、マスクの形を知らずに maskedCsrfToken の出力と比べる（形は csrf.test.ts で確かめる）。
+    vi.spyOn(crypto, "getRandomValues").mockImplementation((array) => array);
     const nativeSubmit = vi.spyOn(HTMLFormElement.prototype, "submit").mockImplementation(noop);
-    replaceTelemetryForTesting({ api: { pushError: vi.fn<Sink["api"]["pushError"]>() } });
-    await renderLogoutForm();
-    const button = screen.getByRole("button", { name: "Log out" });
-
-    await user.click(button);
-    await expect.poll(() => nativeSubmit).toHaveBeenCalledOnce();
-    globalThis.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: false }));
-    await user.click(button);
-
-    expect(nativeSubmit).toHaveBeenCalledOnce();
-  });
-
-  it("__Host-XSRF-TOKEN から作った CSRF の token を hidden の欄に入れ、/logout へ POST する", async () => {
-    vi.spyOn(document, "cookie", "get").mockReturnValue(
-      `XSRF-TOKEN=old; __Host-XSRF-TOKEN=${cookieValue}`,
-    );
-
+    replaceTelemetryForTesting({
+      api: {
+        pushError: vi.fn<Sink["api"]["pushError"]>(),
+        setSession: () => {
+          cookie = `__Host-XSRF-TOKEN=${cookieValue}`;
+        },
+      },
+    });
     const form = await renderLogoutForm();
 
-    expect(form.getAttribute("method")).toBe("post");
-    expect(form.getAttribute("action")).toBe("/logout");
-    const field = form.elements.namedItem("_csrf");
-    if (!(field instanceof HTMLInputElement) || field.type !== "hidden") {
-      throw new TypeError("hidden _csrf input not found");
-    }
-    // マスクした値は乱数と XOR の結果を並べるので、元の token の 2 倍の長さになる（戻せることは csrf.test.ts で確かめる）。
-    expect(atob(field.value.replaceAll("-", "+").replaceAll("_", "/"))).toHaveLength(
-      cookieValue.length * 2,
-    );
+    await user.click(screen.getByRole("button", { name: "Log out" }));
+
+    await expect.poll(() => nativeSubmit).toHaveBeenCalledOnce();
+    expect({
+      method: form.getAttribute("method"),
+      action: form.getAttribute("action"),
+      csrf: form.elements.namedItem("_csrf"),
+    }).toMatchObject({
+      method: "post",
+      action: "/logout",
+      csrf: { type: "hidden", value: maskedCsrfToken() },
+    });
   });
 });

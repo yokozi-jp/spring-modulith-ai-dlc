@@ -131,7 +131,7 @@ export default defineConfig(({ mode }) => {
       expect: { poll: { timeout: asyncWaitTimeoutMs } },
       provide: { asyncWaitTimeoutMs },
       // Testing Library の待つ上限、MSW の server、後片付けを全テストで共有する（docs/frontend/testing.md）。
-      setupFiles: ["./src/testing/setup.ts"],
+      setupFiles: ["./src/testing/each-test.ts"],
       coverage: {
         provider: "v8",
         include: ["src/**/*.{ts,tsx}"],

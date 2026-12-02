@@ -17,14 +17,34 @@ APIを使うcomponent testはMSWでHTTP境界を置き換え、`vi.mock`でmodul
 
 複数のテストで使う準備のコードは、[フロントエンドアーキテクチャ](architecture.md#テストの置き場所)に従い `src/testing/` に置く。
 
-Vitestの`setupFiles`（`apps/web`は`src/testing/setup.ts`）は、全テストでTesting Libraryの待つ上限の設定、`@testing-library/jest-dom/vitest`のmatcherの登録、MSWのserver（`src/testing/msw.ts`）の起動を行い、各テストの後に`cleanup`、handlerの初期化、mockとglobalのstubの復元、localeの`ja`への初期化を行う。
-テストで`configure`を呼ばず、同じ`afterEach`も書かない。
+Vitestの`setupFiles`（`apps/web`は`src/testing/each-test.ts`）は、全テストでTesting Libraryの待つ上限の設定、`@testing-library/jest-dom/vitest`のmatcherの登録、MSWのserver（`src/testing/msw.ts`）の起動を行い、各テストの後に`cleanup`、handlerの初期化、mockとglobalと環境変数のstubの復元、fake timerの解除、テレメトリの差し替えの解除、`sessionStorage`の消去、localeの`ja`への初期化を行う。
+テストで`configure`を呼ばず、`each-test.ts`と同じ後片付けも書かない。
 HTTPはOrvalが生成したMSW handlerを使い、生成handlerがない境界（`apiFetch`のtransportの検査など）だけ、テストの中で`server.use()`に手書きのhandlerを渡す。
 routeの描画は`src/testing/render-route.tsx`の`renderRoute`を使い、`main.tsx`と同じproviderとrouterの既定値で、最初のloaderを終えてから描画する。
 
 純粋関数はNode環境で検証し、DOMを必要とするcomponent testだけにjsdomを使う。
 `packages/ui`のテストは、jsdomとTesting Libraryを使わず、server renderの出力とresolveだけを確かめる。操作が要る部品を足すときに、DOMの環境を足す。
 `packages/ui`のテストはReact Compilerなしで走り、`apps/web`のようにCompilerを有効にしたテストは行わない。
+
+## 準備と後片付け
+
+テストのファイルに hook（`beforeEach`、`afterEach`、`beforeAll`、`afterAll`）を書かない（[ADR-146](../adr/ADR-146-ban-test-hooks-and-share-setup-in-each-test-file.md)）。
+準備と後片付けは、役割ごとに次の場所に置く。Vitest と Playwright で同じ表である。
+
+| 役割                 | Vitest                                    | Playwright                                                            |
+| -------------------- | ----------------------------------------- | --------------------------------------------------------------------- |
+| 実行の最初に 1 回    | 使わない                                  | `*.setup.ts`（setup project）                                         |
+| 全テストの前後に毎回 | `src/testing/each-test.ts`（setupFiles）  | `e2e/each-test.ts`（`auto: true` の fixture）                         |
+| 1 つのテストの準備   | テストの最初で呼ぶ `prepare` で始まる関数 | テストの最初で呼ぶ `prepare` で始まる関数か、`fixtures.ts` の fixture |
+
+ファイルの直下で書き換える状態（`let`）を持たない。
+
+- 1 つのテストの準備は、`prepare<対象>()`（`prepareOrderDetail()` など）としてファイルの直下に置き、テストの最初の文で呼ぶ。準備が作った値は、ファイルの変数に入れず、戻り値で返す。
+- `prepare` の関数が `each-test.ts` にない後片付けを要するときは、関数の中で `onTestFinished` に登録する。
+- `vitest/no-hooks` と `vitest/require-hook` が、テストのファイルと `src/testing/` の補助で hook とファイルの直下の処理を禁止する。`each-test.ts` だけが外れる。
+- `vitest/require-hook` の文言は hook へ移すよう促すが、hook ではなく `prepare` の関数へ移す。
+- 複数のテストのファイルが使う `prepare` の関数は、`src/testing/` に置く（`prepareOrderScreen` など）。
+- E2E の追加の規則は[E2Eテストの方針と書き方](../e2e/testing-strategy.md#準備と後片付け)にある。
 
 ## 利用者視点の期待
 
@@ -39,7 +59,7 @@ componentの内部state、Hookの呼出回数、CSS classだけを主要な期�
   `data-testid`の属性と`*ByTestId`のクエリは使わない。
   Oxlintの`test-queries/no-test-id`が禁止する（[フロントエンドのLint設定](lint-config.md#ファイルの範囲ごとの制限)）。
 - **focusとdisabled**：focusは`toHaveFocus()`、無効は`toBeDisabled()`で検査し、`document.activeElement`を直接比べない。
-  matcherは`@testing-library/jest-dom`が`setup.ts`で登録する。
+  matcherは`@testing-library/jest-dom`が`each-test.ts`で登録する。
 - **user-event**：renderの前に`userEvent.setup()`を呼び、返ったinstanceで操作する。
 - **非同期の待ち**：DOMの変化は、Testing Libraryの`findBy`か`waitFor`で待つ。
   mockの呼出などDOM以外の値は、`expect.poll`で待つ。

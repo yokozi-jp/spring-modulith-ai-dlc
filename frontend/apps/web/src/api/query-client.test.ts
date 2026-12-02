@@ -5,7 +5,8 @@ import { MutationObserver, QueryObserver } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import type { JsonBodyType } from "msw";
-import { beforeEach, describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+import type { Mock } from "vite-plus/test";
 
 import { createGate } from "@/testing/gate";
 import { recordKeysAndRespond } from "@/testing/idempotency-keys";
@@ -122,26 +123,26 @@ const send = (
   }).mutate();
 };
 
-describe("createQueryClient", () => {
+const prepareBrowserGlobals = (): { assign: Mock<(url: string) => void> } => {
   const assign = vi.fn<(url: string) => void>();
-
-  beforeEach(() => {
-    // POST の apiFetch が CSRF の Cookie を読むため、Node に document を置く。
-    vi.stubGlobal("document", { cookie: "" });
-    // 更新系の apiFetch が送信先の origin を location と比べるため、Node に location を置く。
-    vi.stubGlobal("location", { href: "http://localhost/", origin: "http://localhost", assign });
-    assign.mockReset();
-    // ログインへの遷移の 30 秒の抑止は sessionStorage に記録するので、テストごとに空の storage にする。
-    const items = new Map<string, string>();
-    vi.stubGlobal("sessionStorage", {
-      // oxlint-disable-next-line unicorn/no-null -- Storage.getItem の仕様どおり、値がなければ null を返す。
-      getItem: (key: string) => items.get(key) ?? null,
-      setItem: (key: string, value: string) => items.set(key, value),
-      removeItem: (key: string) => items.delete(key),
-    });
+  // POST の apiFetch が CSRF の Cookie を読むため、Node に document を置く。
+  vi.stubGlobal("document", { cookie: "" });
+  // 更新系の apiFetch が送信先の origin を location と比べるため、Node に location を置く。
+  vi.stubGlobal("location", { href: "http://localhost/", origin: "http://localhost", assign });
+  // ログインへの遷移の 30 秒の抑止は sessionStorage に記録するので、テストごとに空の storage にする。
+  const items = new Map<string, string>();
+  vi.stubGlobal("sessionStorage", {
+    // oxlint-disable-next-line unicorn/no-null -- Storage.getItem の仕様どおり、値がなければ null を返す。
+    getItem: (key: string) => items.get(key) ?? null,
+    setItem: (key: string, value: string) => items.set(key, value),
+    removeItem: (key: string) => items.delete(key),
   });
+  return { assign };
+};
 
+describe("createQueryClient", () => {
   it("mutation の成功の後に描画中の query を取り直し、終わるまで pending を保つ", async () => {
+    prepareBrowserGlobals();
     const { query, mutation, result, release } = await mutateWhileRefetchIsHeld(204);
 
     expect(mutation.getCurrentResult().isPending).toBe(true);
@@ -153,6 +154,7 @@ describe("createQueryClient", () => {
   });
 
   it("mutation の 409 の後にも描画中の query を取り直し、終わるまで pending を保つ", async () => {
+    prepareBrowserGlobals();
     const { query, mutation, result, release } = await mutateWhileRefetchIsHeld(409);
 
     expect(mutation.getCurrentResult().isPending).toBe(true);
@@ -167,6 +169,7 @@ describe("createQueryClient", () => {
   it.each(["query", "mutation"] as const)(
     "API の成功の前の %s の 401 では、ログインへ遷移する",
     async (failing) => {
+      const { assign } = prepareBrowserGlobals();
       serveUnauthorizedItems();
 
       // mutation は、描画中の query の再取得に頼らず、mutation の失敗だけで遷移する。
@@ -186,6 +189,7 @@ describe("createQueryClient", () => {
   ] as const)(
     "%s の成功の後の %s の 401 では、ログインではなく有効期限切れの画面へ遷移する",
     async (succeeding, failing) => {
+      const { assign } = prepareBrowserGlobals();
       serveUnauthorizedItems();
       const queryClient = createTestQueryClient();
       await send(queryClient, succeeding, okUrl);
@@ -197,6 +201,7 @@ describe("createQueryClient", () => {
   );
 
   it("mutation の 503 の後、同じ Idempotency-Key で再試行し、204 で成功する", async () => {
+    prepareBrowserGlobals();
     const keys = serveUpdates(problem(503, "about:blank"), () => respondToUpdate(204));
 
     await expect(mutateWithKey()).resolves.toMatchObject({ status: 204 });
@@ -207,6 +212,7 @@ describe("createQueryClient", () => {
   });
 
   it("mutation の処理中の 409 は同じ Idempotency-Key で再試行し、通信の失敗も再試行する", async () => {
+    prepareBrowserGlobals();
     const keys = serveUpdates(
       problem(409, "/problems/idempotency-key-in-progress"),
       () => HttpResponse.error(),
@@ -220,6 +226,7 @@ describe("createQueryClient", () => {
   });
 
   it("mutation の 503 が続くと、3 回の再試行の後に失敗する", async () => {
+    prepareBrowserGlobals();
     const keys = serveUpdates(problem(503, "about:blank"));
 
     await expect(mutateWithKey()).rejects.toMatchObject({ status: 503 });
@@ -232,10 +239,28 @@ describe("createQueryClient", () => {
     ["業務の規則の 422", 422, "/problems/ordering/not-draft"],
     ["ペイロードの不一致の 400", 400, "/problems/idempotency-key-payload-mismatch"],
   ])("mutation の %s は再試行しない", async (_name, status, type) => {
+    prepareBrowserGlobals();
     const keys = serveUpdates(problem(status, type));
 
     await expect(mutateWithKey()).rejects.toMatchObject({ status, problem: { type } });
 
     expect(keys).toHaveLength(1);
+  });
+});
+
+describe("createQueryClient の query の再取得の失敗", () => {
+  it.each([
+    ["403 なら、取得済みの data を消す", 403, undefined],
+    ["403 以外の失敗なら、取得済みの data を残す", 500, { cached: true }],
+  ] as const)("query の再取得の %s", async (_name, status, data) => {
+    server.use(http.get(itemsUrl, problem(status, "about:blank")));
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData([itemsUrl], { cached: true });
+
+    await expect(
+      queryClient.query({ queryKey: [itemsUrl], queryFn: () => apiFetch(itemsUrl, {}) }),
+    ).rejects.toMatchObject({ status });
+
+    expect(queryClient.getQueryData([itemsUrl])).toStrictEqual(data);
   });
 });

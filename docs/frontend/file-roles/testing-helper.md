@@ -22,7 +22,7 @@ tags: [convention, frontend, file-role]
 道具は次の種類に分かれる。
 ファイルの全体は `src/testing/` を見る。この文書に全ファイルの一覧を持たないのは、道具を足したときに一覧へ書き漏らすからである。
 
-- **setupFiles**（`setup.ts`）：全テストに要る準備と後片付け。package ごとに一つ置き、`vite.config.ts` の `test.setupFiles` から指す
+- **setupFiles**（`each-test.ts`）：全テストに要る準備と後片付け。package ごとに一つ置き、`vite.config.ts` の `test.setupFiles` から指す
 - **本番の設定でテストの対象を組み立てる道具**（`render-route.tsx`、`query-client.ts`）：本番の関数を呼び、テストに要る差分だけを変える
 - **処理の流れを操る道具**（`gate.ts`、`idempotency-keys.ts`、`csrf-cookie.ts`）：promise を止める、要求の header を記録する、`document.cookie` を差し替える
 - **画面の操作と要素の取得**（`order-detail-screen.ts`）：描画された画面を操作し、要素を取る
@@ -37,17 +37,17 @@ E2E test の fixture（`apps/web/e2e/`）は、この役割に含めない（[E2
   準備のコードを 2 つ目のテストファイルで使うときに作り、1 つのテストだけが使う準備はそのテストファイルに書く（[テストの置き場所](../architecture.md#テストの置き場所)）。
 - ファイル名は、作るものを表す kebab-case の名詞にする（`render-route.tsx`、`query-client.ts`、`gate.ts`）。
 - export する関数の名前は動詞で始める（`renderRoute`、`createTestQueryClient`、`createGate`）。
-- setupFiles は package ごとに `src/testing/setup.ts` の一つにし、その package の `vite.config.ts` の `test.setupFiles` から指す。
+- setupFiles は package ごとに `src/testing/each-test.ts` の一つにし、その package の `vite.config.ts` の `test.setupFiles` から指す。
 
 ## 必須の記述
 
-setupFiles（`setup.ts`）は、次を守る。
+setupFiles（`each-test.ts`）は、次を守る。
 
-- 全テストに要る準備と後片付けを `setup.ts` にまとめ、テストに `configure` と同じ `afterEach` を書かない（[配置と実行環境](../testing.md#配置と実行環境)）。
-- `afterEach` で、`cleanup`、`server.resetHandlers()`、`vi.restoreAllMocks()`、`vi.unstubAllGlobals()`、`vi.useRealTimers()` を呼ぶ。
-  `apps/web` は、jsdom のときだけ `@/i18n` を動的に import して `ja` に戻す。
+- 全テストに要る準備と後片付けを `each-test.ts` にまとめ、テストで `configure` を呼ばない。テストのファイルには hook を書かない（[準備と後片付け](../testing.md#準備と後片付け)）。
+- `afterEach` で、`cleanup`、`server.resetHandlers()`、`vi.restoreAllMocks()`、`vi.unstubAllGlobals()`、`vi.unstubAllEnvs()`、`vi.useRealTimers()` を呼ぶ。
+  `apps/web` は、さらに `replaceTelemetryForTesting()` でテレメトリの差し替えを解く。jsdom のときだけ、`sessionStorage` を消し、`@/i18n` を動的に import して `ja` に戻す。
 - `server.listen({ onUnhandledRequest: "error" })` で、handler のない要求をエラーにする。
-- Testing Library の待つ上限は、`inject("asyncWaitTimeoutMs")` で `apps/web/vite.config.ts` から受け取り、値を `setup.ts` に書かない。
+- Testing Library の待つ上限は、`inject("asyncWaitTimeoutMs")` で `apps/web/vite.config.ts` から受け取り、値を `each-test.ts` に書かない。
 - hook は全テストに効かせるため `describe` の外に置き、`vitest/require-top-level-describe` を理由付きのコメントで外す。
 
 ほかの道具は、次を守る。
@@ -56,7 +56,7 @@ setupFiles（`setup.ts`）は、次を守る。
   描画の後に `load` を呼ぶと、loader が 2 回走る。
 - 処理を止める道具は待つ上限を持たず、テストが `release` を呼ぶまで止める。
 - `@/i18n` は import の時点で `document` を使う。
-  Node のテストでも読み込まれる道具（`setup.ts`、`catalog-i18n.ts`）は、`@/i18n` を静的に import しない。
+  Node のテストでも読み込まれる道具（`each-test.ts`、`catalog-i18n.ts`）は、`@/i18n` を静的に import しない。
 - Lint の規則を行単位で外すときは、`--` の後に理由を書く（`gate.ts`）。
   不要になった抑制は `reportUnusedDisableDirectives` が報告する。
 
@@ -109,7 +109,7 @@ export const createGate = (): { promise: Promise<void>; release: () => void } =>
 export const renderRoute = async (
   path: string,
   options?: { locale?: "ja" | "en" },
-): Promise<{ router: AnyRouter; queryClient: QueryClient; user: UserEvent }> => {
+): Promise<{ router: RegisteredRouter; queryClient: QueryClient; user: UserEvent }> => {
   await i18n.changeLanguage(options?.locale ?? "ja");
   // jsdom は scrollTo を実装していない（scrollRestoration が呼ぶ）。
   vi.spyOn(globalThis, "scrollTo").mockReturnValue();
@@ -158,7 +158,7 @@ export const createTestQueryClient = (): QueryClient => {
 
 - 道具の中で `new QueryClient({ ... })` から client を作り直す。
   401 の処理と mutation の後の無効化が、テストから外れる。
-- テストファイルに、`setup.ts` と同じ後片付けの `afterEach` を書く。
+- テストファイルに `beforeEach` や `afterEach` を書く。準備は `prepare` で始まる関数にしてテストの最初で呼ぶ。
 - 待つ上限や固定時間の `setTimeout` を道具に書く。
 - Node のテストで `@/i18n` を import する。
   `document` がないため、import の時点で失敗する。
@@ -169,7 +169,8 @@ export const createTestQueryClient = (): QueryClient => {
 - [ ] 2 つ目のテストファイルが使うときに `src/testing/` に置き、1 つだけが使う準備はそのテストファイルに書く。［自分で点検］
 - [ ] ファイル名を kebab-case にする。［Oxlint で検査：unicorn/filename-case］
 - [ ] 本番の関数（`createQueryClient`、`routerDefaults`、`routeTree`）を呼び、テストに要る差分だけを変える。［自分で点検］
-- [ ] 全テストの準備と後片付けは `setup.ts` に置き、テストに `configure` と同じ `afterEach` を書かない。［自分で点検］
+- [ ] 全テストの準備と後片付けは `each-test.ts` に置き、テストで `configure` を呼ばない。［自分で点検］
+- [ ] テストのファイルに hook を書かない。［Oxlint で検査：vitest/no-hooks、vitest/require-hook］
 - [ ] 待つ上限を書かず、`apps/web/vite.config.ts` の `asyncWaitTimeoutMs` に任せる。［自分で点検］
 - [ ] 処理を止める道具は `createGate` を使い、固定時間で待たない。［自分で点検］
 - [ ] route を描画する道具は、`render` の前に `router.load()` と `userEvent.setup()` を呼ぶ。［自分で点検］

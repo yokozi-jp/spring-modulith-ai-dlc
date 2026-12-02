@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { parseReturnTo, saveReturnTo, takeReturnTo, clearReturnTo } from "./login-return-to";
 
@@ -27,10 +27,6 @@ const stubLocation = (pathname: string, search = "", hash = ""): void => {
 };
 
 describe("login-return-to", () => {
-  beforeEach(() => {
-    stubLocation("/");
-  });
-
   describe("parseReturnTo", () => {
     it.each([
       ["/", "/"],
@@ -39,6 +35,7 @@ describe("login-return-to", () => {
       ["/a//b", "/a//b"],
       [String.raw`/a\b`, "/a/b"],
     ])("同一オリジンの path として通す: %j", (value, expected) => {
+      stubLocation("/");
       expect(parseReturnTo(value)).toBe(expected);
     });
 
@@ -59,10 +56,12 @@ describe("login-return-to", () => {
       "",
       " /claims",
     ])("拒む: %j", (value) => {
+      stubLocation("/");
       expect(parseReturnTo(value)).toBeUndefined();
     });
 
     it.each([undefined, 1, {}, ["/claims"]])("文字列でない値は拒む: %j", (value) => {
+      stubLocation("/");
       expect(parseReturnTo(value)).toBeUndefined();
     });
   });
@@ -89,6 +88,7 @@ describe("login-return-to", () => {
     });
 
     it("使えない値が保存されていれば undefined にして消す", () => {
+      stubLocation("/");
       stubSessionStorage();
       globalThis.sessionStorage.setItem("auth.returnTo", "//evil.example");
 

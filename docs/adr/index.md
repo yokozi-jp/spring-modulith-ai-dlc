@@ -145,3 +145,4 @@
 - [ADR-143: 重複する実行を省いて GitHub Actions の実行時間を減らす](ADR-143-cut-github-actions-minutes-by-skipping-redundant-runs.md)（Proposed, 2026-12-01）
 - [ADR-144: フロントエンドの data を生成 Hook だけで読み書きし、書き方の規則を Oxlint で止める](ADR-144-read-frontend-data-through-generated-hooks-and-tighten-lint.md)（Proposed, 2026-12-01）
 - [ADR-145: パッケージを役割で分け、機能横断の設定を platform モジュールに集める](ADR-145-split-packages-by-role-and-add-platform-module.md)（Proposed, 2026-12-01）
+- [ADR-146: テストに hook を書かず、全テストの前後の処理を each-test.ts に、1 つのテストの準備を prepare の関数に置く](ADR-146-ban-test-hooks-and-share-setup-in-each-test-file.md)（Proposed, 2026-12-01）

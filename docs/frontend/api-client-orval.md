@@ -188,6 +188,8 @@ Cookieがないか値が空なら、headerを付けずに送ってバックエ�
 Cookieがあってheaderと食い違う場合は、403がCookieを作り直さないので、再送しても同じ403になる。
 権限不足の403（`about:blank`）と、再送後の2回目の403は再送せず、`ApiProblemError`にする。
 同時に複数の更新を発行する画面を作るときは、headerを組んでから送るまでに別の403がCookieを書き換える競合に当たらないかを確かめる。
+formの`_csrf`も、`maskedCsrfToken`をrenderの時ではなく送信の直前に呼んで入れる。
+CSRFのCookieは全タブで共有され、別のタブのログインでも入れ替わるため、renderの時に入れた値は送るまでに古くなりうる。
 Cookieの名前と属性の理由は[ADR-066](../adr/ADR-066-harden-csrf-cookie-with-host-prefix.md)にある。
 
 `Idempotency-Key`は`apiFetch`で付けず、featureのHookがmutationの変数で渡す（[featureのHookの必須の記述](file-roles/feature-hook.md#必須の記述)、理由は[ADR-126](../adr/ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md)）。
