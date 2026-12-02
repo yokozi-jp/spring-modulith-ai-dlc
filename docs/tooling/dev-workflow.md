@@ -399,7 +399,6 @@ task scan-dast-active
 slotを取り、slotのPostgreSQL、Keycloak、WireMockと、slotによらず固定のポート4173、18081、18082を使う。
 開発環境、`task test`、`task e2e`とは同時に実行できるが、2つの`task scan-dast`は同時に実行できず、2本目はポートの確認で失敗する。
 ZAPとbackendは`--network host`で起動するので、Docker Desktopではhost networkingを有効にしておく必要がある。
-WSL2のDocker Desktopのhost networkは、Javaの既定のIPv6のsocketから`127.0.0.1`への接続を通さないため、TaskがZAPとbackendのJVMを`-Djava.net.preferIPv4Stack=true`で起動する。
 backendの起動の前に`task be-migrate`でマイグレーションを適用するため、JDKが要る。
 レポートは`build/dast/`に出力する（[ADR-056](../adr/ADR-056-run-authenticated-dast-with-zap-in-ci.md)）。
 

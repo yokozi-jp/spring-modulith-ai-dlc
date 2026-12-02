@@ -1729,6 +1729,11 @@ tasks:
     cmds:
       - |
         zap_image="zaproxy/zap-stable:2.17.0@sha256:781a2bdaea47324e7bab583e2263f21d257b0aee61ed51521a5be45f5f5081ef"
+        # WSL2 の Docker Desktop の host network では、Java の既定の dual-stack の socket が 127.0.0.1 と localhost に
+        # 接続できず、backend の起動が「Connection to 127.0.0.1:5433 refused」で止まる（curl は接続できる）。
+        # 接続先はどれも IPv4 の loopback で、Linux の host network でも害がないので、OS で分けずに backend と ZAP の JVM を IPv4 に限る。
+        # JDK_JAVA_OPTIONS は java の launcher が読み、backend の image の JAVA_TOOL_OPTIONS を上書きしない。
+        jvm_ipv4="JDK_JAVA_OPTIONS=-Djava.net.preferIPv4Stack=true"
         report_dir="$PWD/build/dast"
         preview_pid_file="$report_dir/preview.pid"
         export DOCKER="{{.DOCKER}}" TEST_COMPOSE_FILE="{{.TEST_COMPOSE_FILE}}"
@@ -1770,12 +1775,9 @@ tasks:
           # テナントを選ぶ前は業務の API と認証の確認の /api/missing が 403 になり、scan が業務の API に届かない。
           task be-seed COMPOSE_ENV_FILE="$TEST_ENV_FILE"
 
-          # WSL2 の Docker Desktop の host network は、Java の既定の IPv6 の socket から 127.0.0.1 への接続を通さない。
-          # 接続先はすべて IPv4 の loopback なので、backend と ZAP の JVM を IPv4 に限る。
-          # JDK_JAVA_OPTIONS は java の launcher が読み、image の JAVA_TOOL_OPTIONS を上書きしない。
           {{.DOCKER}} run --detach --name "$backend_name" --network host \
             --env-file "$TEST_ENV_FILE" --env SERVER_PORT=18081 \
-            --env JDK_JAVA_OPTIONS=-Djava.net.preferIPv4Stack=true \
+            --env "$jvm_ipv4" \
             spring-modulith-backend:dast >/dev/null
           ready=0
           for attempt in $(seq 1 60); do
@@ -1808,7 +1810,7 @@ tasks:
           # そのままでは http://localhost を安全とみなさず、Secure の __Host- の Cookie を捨ててログインできない（ADR-119）。
           zap() {
             {{.DOCKER}} run --rm --name "$zap_name" --network host \
-              --env JDK_JAVA_OPTIONS=-Djava.net.preferIPv4Stack=true \
+              --env "$jvm_ipv4" \
               -v "$report_dir/plans:/zap/plans:ro" -v "$report_dir:/zap/wrk:rw" \
               "$zap_image" zap.sh -cmd -port 18082 \
               -config 'selenium.firefoxPrefs.pref(0).name=network.proxy.testing_localhost_is_secure_when_hijacked' \
