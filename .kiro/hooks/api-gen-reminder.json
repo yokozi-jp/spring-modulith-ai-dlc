@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "api-gen-reminder",
+      "trigger": "PostFileSave",
+      "description": "After the agent writes a Java file under backend/src/main/java/**/presentation/ (Controllers, request and response DTOs), appends an instruction to the tool result to run `task api-gen` and follow docs/web-api/runbook-api-change.md. Advice only: it never blocks.",
+      "matcher": "(^|/)backend/src/main/java/(.+/)?presentation/.+\\.java$",
+      "action": {
+        "type": "agent",
+        "prompt": "api-gen-reminder: this file is under presentation/, so the OpenAPI contract may change. Before you finish, run `task api-gen`, read the diff of openapi/openapi.yaml and frontend/packages/api/src/generated, and commit them with the change. Steps: docs/web-api/runbook-api-change.md."
+      }
+    }
+  ]
+}

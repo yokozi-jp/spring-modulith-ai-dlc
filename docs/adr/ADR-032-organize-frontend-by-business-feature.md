@@ -44,6 +44,7 @@ loaderで呼ぶ関数は、TanStack Queryが `ensureQueryData` を非推奨に�
 jsPluginの上限は、linkとbuttonの入れ子やTailwindのclass名のような境界でない規則のjsPluginを足すにあたり、境界の規則だけを数えると明記した。
 feature内の置き場所は、Hookを再利用の有無ではなく置き場所で決め、画面を `pages/` に置くように改めた。
 配置をOxlintとテストで検査でき、featureの直下の構造が揃う。
+dataを生成Hookだけで読み書きすると決めたため（[ADR-144](ADR-144-read-frontend-data-through-generated-hooks-and-tighten-lint.md)）、componentの読み方、他のfeatureのdata、手書きのquery定義の記述も書き直した。
 
 ## Decision
 
@@ -90,7 +91,7 @@ Oxlintの `unicorn/filename-case` の既定とshadcnの生成物がkebab-caseで
 
 `routes` はURL、path parameter、search parameter、loader、画面componentの接続を担当する。
 初期描画に必要なserver stateはroute loaderからTanStack Queryへpreloadし、route fileへ画面実装を蓄積しない。
-単一endpointのquery optionsで足りる場合はOrval生成物を直接使い、複数queryの合成や業務上の既定値が必要な場合だけfeature内に手書きのquery定義を置く。
+単一endpointで足りる場合はOrvalの生成Hookを直接使い、複数queryの合成や業務上の既定値はfeatureのHookとmoduleで生成Hookを組み合わせて書き、手書きのquery定義を置かない（[ADR-144](ADR-144-read-frontend-data-through-generated-hooks-and-tighten-lint.md)）。
 
 feature内部にはpage、feature固有component、custom Hook、form schemaなど、実際に必要なものだけを置く。
 featureの直下には `.tsx` を置かない。画面は `pages/`、componentは `components/`、custom Hookは `hooks/` に置き、`*-page.tsx` は `pages/` にだけ置く。
@@ -105,7 +106,7 @@ featureに依存しないUI primitiveは `components/ui` に置き、小さな�
 依存は `routes` から `features` へ、`features` から `api/generated`、`components/ui`、`lib` へ向ける。
 共有層（`api`、`components`、`lib`、`i18n`）からfeatureとrouteへ依存させず、featureからrouteへも依存させない。
 featureから別featureのファイルは例外なくimportしない。
-他のfeatureのdataは `api/generated` の生成query optionsを直接使い、変換は使う側の `select` で書く。
+他のfeatureのdataは `api/generated` の生成Hookを直接使い、変換は使う側の `select` で書く。
 区分値の表示名はcatalogのkeyで引く。
 複数featureをまたぐ画面の合成はrouteで行い、他のfeatureのcomponentを自分の画面の内側に置くときはrouteから `children` かslot propで受け取る。
 featureの公開ファイルとfeature barrelは作らず、この形で書けない場面が実際に出たときに、公開境界を定めるかfeatureを切り出すかを決める。
@@ -122,7 +123,7 @@ routeはdirectory形式で書き、一覧、新規、詳細、編集は `index.t
 `_` 接尾辞は、親のlayoutを共有する子のうち一部だけを外す場面に限り、lintでは制限しない。
 認証が要る画面はpathless layoutの `_authenticated` の下に置き、共通の `beforeLoad` とアプリシェルをそこに置く。
 layout routeにcomponentを持たせるなら `<Outlet />` を描画する。
-初期描画のdataはloaderで `preloadQuery`（`src/api/preload-query.ts`）によりcacheへ入れ、componentは `useSuspenseQuery` で読む。
+初期描画のdataはloaderで `preloadQuery`（`src/api/preload-query.ts`）によりcacheへ入れ、componentは同じ引数の生成の `use<Operation>Suspense()` で読む。
 Loadingはrouterの `defaultPendingComponent`、Errorは `defaultErrorComponent`、存在しないresourceはloaderの `notFound()` と `defaultNotFoundComponent` で受け、画面のcomponentはEmptyとContentだけを分ける。
 既定のerror表示はcatalogの文言を使って `error.message` を画面に出さず、再試行はqueryのerrorをresetしてから `router.invalidate()` を呼ぶ。
 routerの既定値は `src/router-defaults.ts` にまとめ、`main.tsx` とrouteのテストが同じ値を使う。
@@ -261,3 +262,4 @@ Orvalが所有するclient、model、mockの生成先を `api/generated` の専�
 - [Oxlint: JS Plugins](https://oxc.rs/docs/guide/usage/linter/js-plugins.html)
 - [Oxlint: unicorn/filename-case](https://oxc.rs/docs/guide/usage/linter/rules/unicorn/filename-case.html)
 - [ADR-034: Frontend ランタイムを固定し Oxlint 全カテゴリを強制する](ADR-034-pin-frontend-runtime-and-enforce-oxlint-categories.md)
+- [ADR-144: フロントエンドの data を生成 Hook だけで読み書きし、書き方の規則を Oxlint で止める](ADR-144-read-frontend-data-through-generated-hooks-and-tighten-lint.md)

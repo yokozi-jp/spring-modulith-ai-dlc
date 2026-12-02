@@ -158,6 +158,7 @@ export const draftOrderFormSchema = (t: TFunction) =>
 `schemas.ts` の条件は、form を持つ画面の component test で、送信時の誤りの文言と、要求を送らないことを確かめる。
 今は `features/orders/pages/order-new-page.test.tsx` の「送信時の検証の誤りを入力欄の直下に出し、送信しない」が、必須の条件を確かめている（[feature の component](feature-component.md#対応するテスト)に引用がある）。
 手書きした条件が OpenAPI の制約と一致することは、レビューとこのテストで確かめる（[検証条件の同期](../form-validation.md#検証条件の同期)）。
+`schemas.ts` は隣に `.test.ts` を置かないので、`schemas.ts` を作ったら、`frontend/lint/feature-layout.test.js` の `untestedModules` に、確かめる画面のテストを理由として足す（[観点ごとのテスト](../test-strategy.md#観点ごとのテスト)）。
 
 ## アンチパターン
 
