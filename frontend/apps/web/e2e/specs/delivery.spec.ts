@@ -43,6 +43,8 @@ test("画面のパスと、公開の入口で振り分けないパスに、配�
       Object.fromEntries(Object.keys(expected).map((name) => [name, headers[name.toLowerCase()]])),
       pathname,
     ).toStrictEqual(expected);
+    // テレメトリが無効のときは、報告の endpoint を知らせない。
+    expect("reporting-endpoints" in headers, pathname).toBe(telemetryEnabled);
   }
 });
 
@@ -81,5 +83,6 @@ test("バックエンドのパスは index.html に置き換えず、バック�
 
   // /login/** の下の存在しないパスも、画面ではなくバックエンドへ振り分ける。
   const login = await request.get("/login/missing");
+  expect(login.status()).toBeLessThan(500);
   expect(login.headers()["content-type"] ?? "").not.toContain("text/html");
 });

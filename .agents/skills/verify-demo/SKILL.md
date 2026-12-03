@@ -7,7 +7,7 @@ description: デモアプリケーション（React の SPA と Spring Boot の 
 
 利用者が触るのは `http://localhost:<web のポート>` の SPA である。
 web のポートは、`stack.sh up` が取った slot で決まり、`up` の出力に出る（slot 0 は 5173。`docs/tooling/test-slots.md`）。
-SPA は Vite preview の proxy を通して backend（`/api/**`、`/oauth2/**`、`/logout`）を同一オリジンで呼び、ログインは Keycloak の画面で行う。
+SPA は Vite preview の proxy を通して backend を同一オリジンで呼び（振り分ける path は `docs/frontend/build-and-delivery.md` の「配信点の条件」）、ログインは Keycloak の画面で行う。
 検証は `task e2e` と同じ compose-test の e2e profile を起動したまま残し、Chromium で journey を 1 つずつ実行する。
 E2E の規約の正文は `docs/e2e/testing-strategy.md` にあり、この skill は検証の手順だけを持つ。
 

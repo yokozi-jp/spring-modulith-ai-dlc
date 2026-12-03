@@ -22,6 +22,7 @@ tags: [convention, frontend, build, delivery, cache, future-arch-guidelines]
 
 - 配信点がバックエンドへ振り分けるpathは、`/api`、`/oauth2`、`/login`、`/logout` と、それぞれの下のpathである。
   pathのsegmentの境界で一致させる（`/login` と `/login/**` であり、`/login*` ではない）。
+  queryは無視して一致させる（`/login?error` はバックエンドへ振り分ける）。
 - 配信点は `/actuator`、`/v3/api-docs`、`/swagger-ui`、`/error` を、どの環境でもバックエンドへ振り分けない（[ADR-061](../adr/ADR-061-allow-only-health-probes-unauthenticated.md)、ADR-148）。
   Swagger UIは、バックエンドのportで直接開く。
 - 配信点は、バックエンドとテレメトリの受け口へ振り分けないpathのうち、GETかHEADで、最後のsegmentに`.`を含まないものに `index.html` を返す。
@@ -49,14 +50,14 @@ tags: [convention, frontend, build, delivery, cache, future-arch-guidelines]
 ヘッダの値、バックエンドへ振り分けるpathの一覧、`index.html` を返す条件は、`frontend/packages/delivery`（`@frontend/delivery`）に置く（[ADR-148](../adr/ADR-148-deliver-frontend-with-s3-and-cloudfront.md)）。
 このpackageを配信の約束と呼ぶ。
 Viteの設定とE2Eの検査が配信の約束を読み、値を書き写さない。
-配信の約束はVite、Node.js、ブラウザのAPIに依存しない。`tsconfig.json`の`types`を空にし、`lib`から`DOM`を外して、使うと型エラーにする。
+配信の約束は、Vite、Node.js、ブラウザのAPIに依存しない。
+`tsconfig.json`は`lib`から`DOM`を外し、ルートの`vite.config.ts`のlintが`vite`と`vitest`のimport、`process`と`Buffer`と`fetch`を止める（[Lintの設定](lint-config.md)）。
 
 配信の約束を直接読めないZAPの`alertFilter`のurlは、`vite-config.test.ts`が配信の約束と比べる。
 
 ## 配信点の検査
 
-- `frontend/apps/web/vite-config.test.ts`は、開発サーバーとpreviewのproxyが配信の約束のpathだけを振り分けることと、preview以外のappTypeを変えないことを確かめる。
-  偽のバックエンドと偽のdistを配るpreviewを起動し、画面のpath、バックエンドのpath、振り分けないpath、存在しないファイルの応答も確かめる。
+- `frontend/apps/web/vite-config.test.ts`は、起動したpreviewが、配信の約束どおりに画面のpath、バックエンドのpath、振り分けないpath、存在しないファイルへ応答することを確かめる。
 - `frontend/apps/web/e2e/specs/delivery.spec.ts`は、`task e2e`で実際のpreviewとバックエンドに対し、同じ規則とヘッダの値をHTTPで確かめる。
 
 ## 静的ファイルのcache

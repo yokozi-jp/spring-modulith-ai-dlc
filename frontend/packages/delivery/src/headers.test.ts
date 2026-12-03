@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { htmlHeaders } from "./headers.ts";
+import type { HtmlHeaders } from "./headers.ts";
 
 const idpOrigin = "http://localhost:18181";
 
-const directivesOf = (headers: Record<string, string>): string[] =>
-  String(headers["Content-Security-Policy"]).split("; ");
+const directivesOf = (headers: HtmlHeaders): string[] =>
+  headers["Content-Security-Policy"].split("; ");
 
 describe("htmlHeaders", () => {
   it("IdP の origin を form-action に足し、script-src と connect-src を自オリジンだけにする", () => {

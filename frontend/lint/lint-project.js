@@ -31,6 +31,7 @@ const packageFiles = {
   ],
   [secondAppDirectory]: ["tsconfig.json", "package.json"],
   "packages/api": ["tsconfig.json", "package.json"],
+  "packages/delivery": ["tsconfig.json", "package.json"],
   [uiDirectory]: [
     "vite.config.ts",
     "tsconfig.json",

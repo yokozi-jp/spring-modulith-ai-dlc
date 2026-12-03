@@ -11,10 +11,17 @@ export interface HtmlHeadersOptions {
 
 const reportGroup = "csp-endpoint";
 
-export const htmlHeaders = ({
-  idpOrigin,
-  telemetryEnabled,
-}: HtmlHeadersOptions): Record<string, string> => ({
+export interface HtmlHeaders {
+  "Content-Security-Policy": string;
+  "Referrer-Policy": string;
+  "Permissions-Policy": string;
+  "X-Content-Type-Options": string;
+  "X-Frame-Options": string;
+  "Cross-Origin-Opener-Policy": string;
+  "Reporting-Endpoints"?: string;
+}
+
+export const htmlHeaders = ({ idpOrigin, telemetryEnabled }: HtmlHeadersOptions): HtmlHeaders => ({
   "Content-Security-Policy": [
     "default-src 'self'",
     "base-uri 'self'",

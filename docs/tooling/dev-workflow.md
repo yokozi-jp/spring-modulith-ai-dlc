@@ -251,7 +251,9 @@ Redisのセッションは引き継がない。
 公開先は次のとおり。
 
 - フロントエンド：<http://localhost:5173>（ブラウザで開く入口）
-- バックエンド：<http://localhost:18080>（Swagger UIは<http://localhost:18080/swagger-ui.html>で開く。フロントエンドは`/swagger-ui`と`/actuator`を振り分けない。先にフロントエンドでログインしておくと、`__Host-`のCookieが同じhostのこのポートへも送られる）
+- バックエンド：<http://localhost:18080>
+  Swagger UIは<http://localhost:18080/swagger-ui.html>で開く（[配信点の条件](../frontend/build-and-delivery.md#配信点の条件)）。
+  先にフロントエンドでログインしておくと、`__Host-`のCookieが同じhostのこのポートへも送られる。
 - Keycloak：<http://localhost:8080>
 - Grafana：<http://localhost:3000>（`.env.example`の値。ポートは`.env`の`GRAFANA_HOST_PORT`。トレースの見方は[ローカルでトレースを見る](../observability/runbook-local-traces.md)）
 

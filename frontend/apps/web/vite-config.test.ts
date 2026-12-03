@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 // oxlint-disable-next-line import/no-nodejs-modules -- Vite の proxy の hop を通すため、偽の受け口と request を node:http で作る（fetch は lint で禁止）。
 import { createServer as createHttpServer, request } from "node:http";
 // oxlint-disable-next-line import/no-nodejs-modules -- 偽の受け口が受けた header の型。
-import type { IncomingHttpHeaders, Server } from "node:http";
+import type { IncomingHttpHeaders, RequestListener, Server } from "node:http";
 // oxlint-disable-next-line import/no-nodejs-modules -- listen した server のポートを型で取り出す。
 import type { AddressInfo } from "node:net";
 // oxlint-disable-next-line import/no-nodejs-modules -- preview が配る dist の見立てを、一時ディレクトリへ作る。
@@ -14,10 +14,10 @@ import { tmpdir } from "node:os";
 // oxlint-disable-next-line import/no-nodejs-modules -- preview が配る dist の見立ての path を作る。
 import nodePath from "node:path";
 
-import { backendPrefixes, backendProxyKey } from "@frontend/delivery/routes";
+import { backendPrefixes } from "@frontend/delivery/routes";
 import { http, passthrough } from "msw";
 import { createServer, preview, resolveConfig } from "vite-plus";
-import type { PreviewServer, ViteDevServer } from "vite-plus";
+import type { PreviewServer, ProxyOptions, ViteDevServer } from "vite-plus";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { server as mswServer } from "./src/testing/msw";
@@ -36,68 +36,52 @@ const tcpAddressOf = (address: AddressInfo | string | null | undefined): Address
   return address;
 };
 
-// 偽の Collector。受けた request の path と header を記録して 200 を返し、Vite の転送先をこの port にする。
+// 偽の受け口。localhost の空いた port で待ち受け、受けた request を handler に任せる。
 // proxy の転送先は http://localhost:<port> なので、同じ名前で解決した address で待ち受ける。
+const startFakeServer = async (
+  handler: RequestListener,
+): Promise<{ server: Server; port: number }> => {
+  const server = createHttpServer(handler);
+  server.listen(0, "localhost");
+  await once(server, "listening");
+  // 共有の MSW は未登録の request を失敗させるので、proxy の hop は実際の通信に通す。
+  mswServer.use(http.all("*", () => passthrough()));
+  return { server, port: tcpAddressOf(server.address()).port };
+};
+
+// 偽の Collector。受けた request の path と header を記録して 200 を返し、Vite の転送先をこの port にする。
 const startCollector = async (): Promise<{
   collector: Server;
   received: { path?: string; headers?: IncomingHttpHeaders };
 }> => {
   const received: { path?: string; headers?: IncomingHttpHeaders } = {};
-  const collector = createHttpServer((req, res) => {
+  const { server: collector, port } = await startFakeServer((req, res) => {
     received.path = req.url;
     received.headers = req.headers;
     res.end();
   });
-  collector.listen(0, "localhost");
-  await once(collector, "listening");
-  const port = String(tcpAddressOf(collector.address()).port);
-  vi.stubEnv("OTEL_CSP_REPORT_HTTP_PORT", port);
-  vi.stubEnv("OTEL_FARO_HTTP_PORT", port);
+  vi.stubEnv("OTEL_CSP_REPORT_HTTP_PORT", String(port));
+  vi.stubEnv("OTEL_FARO_HTTP_PORT", String(port));
   vi.stubEnv("FRONTEND_OTEL_ENABLED", "false");
-  // 共有の MSW は未登録の request を失敗させるので、この hop だけは実際の通信に通す。
-  mswServer.use(http.all("*", () => passthrough()));
   return { collector, received };
 };
 
-// ブラウザの Reporting API と同じく、Cookie などの資格情報を付けて送る。
+// node:http の request を Promise で待つ（fetch は lint で禁止）。
 // Vite は localhost で待ち受け、OS によって ::1 と 127.0.0.1 のどちらかに束ねるので、実際に束ねた address へ送る。
-const postWithCredentials = (
+const send = (
   { address, port }: AddressInfo,
-  path: string,
-): Promise<number | undefined> =>
+  options: { method: string; path: string; headers?: Record<string, string>; body?: string },
+): Promise<{ status: number | undefined; body: string }> =>
   // oxlint-disable-next-line promise/avoid-new -- events.once は応答を any で返すので、型の付いた callback を Promise で待つ。
-  new Promise<number | undefined>((resolve, reject) => {
+  new Promise((resolve, reject) => {
     const req = request(
       {
         host: address,
         port,
-        path,
-        method: "POST",
-        headers: {
-          Cookie: "__Host-APP_SESSION=secret",
-          Authorization: "Bearer secret",
-          "Proxy-Authorization": "Basic secret",
-          "Content-Type": "application/reports+json",
-        },
+        path: options.path,
+        method: options.method,
+        headers: options.headers ?? {},
       },
-      (response) => {
-        response.resume();
-        resolve(response.statusCode);
-      },
-    );
-    req.on("error", reject);
-    req.end("[]");
-  });
-
-const get = (
-  { address, port }: AddressInfo,
-  method: string,
-  pathname: string,
-): Promise<{ status: number | undefined; body: string }> =>
-  // oxlint-disable-next-line promise/avoid-new -- node:http の callback を Promise で待つ（fetch は lint で禁止）。
-  new Promise((resolve, reject) => {
-    const req = request(
-      { host: address, port, path: pathname, method, headers: { Accept: "*/*" } },
       (response) => {
         const chunks: Buffer[] = [];
         response.on("data", (chunk: Buffer) => {
@@ -109,8 +93,27 @@ const get = (
       },
     );
     req.on("error", reject);
-    req.end();
+    req.end(options.body);
   });
+
+// ブラウザの Reporting API と同じく、Cookie などの資格情報を付けて送る。
+const postWithCredentials = async (
+  address: AddressInfo,
+  path: string,
+): Promise<number | undefined> => {
+  const { status } = await send(address, {
+    method: "POST",
+    path,
+    headers: {
+      Cookie: "__Host-APP_SESSION=secret",
+      Authorization: "Bearer secret",
+      "Proxy-Authorization": "Basic secret",
+      "Content-Type": "application/reports+json",
+    },
+    body: "[]",
+  });
+  return status;
+};
 
 // index.html とファイル 1 つだけの dist。
 const createDistribution = (): string => {
@@ -121,26 +124,16 @@ const createDistribution = (): string => {
   return distribution;
 };
 
-// 本文が "backend" の偽のバックエンド。preview の proxy の転送先をこの port にする。
-const startFakeBackend = async (): Promise<Server> => {
-  const backend = createHttpServer((_request, response) => {
-    response.end("backend");
-  });
-  backend.listen(0, "localhost");
-  await once(backend, "listening");
-  const { port } = tcpAddressOf(backend.address());
-  vi.stubEnv("SERVER_PORT", String(port));
-  // 共有の MSW は未登録の request を失敗させるので、preview の proxy の hop は実際の通信に通す。
-  mswServer.use(http.all("*", () => passthrough()));
-  return backend;
-};
-
+// 偽の dist を配る preview と、本文が "backend" の偽のバックエンド。preview の proxy の転送先を偽のバックエンドの port にする。
 const startPreviewWithBackend = async (): Promise<{
   address: AddressInfo;
   stop: () => Promise<void>;
 }> => {
   const distribution = createDistribution();
-  const backend = await startFakeBackend();
+  const { server: backend, port } = await startFakeServer((_request, response) => {
+    response.end("backend");
+  });
+  vi.stubEnv("SERVER_PORT", String(port));
   const server: PreviewServer = await preview({
     mode: "test",
     logLevel: "silent",
@@ -156,6 +149,13 @@ const startPreviewWithBackend = async (): Promise<{
     },
   };
 };
+
+// path に一致する key の proxy の設定。key の書式ではなく、どの path がどの転送先へ向かうかを見る。
+const proxyMatching = (
+  proxy: Record<string, string | ProxyOptions> | undefined,
+  pathname: string,
+): string | ProxyOptions | undefined =>
+  Object.entries(proxy ?? {}).find(([key]) => new RegExp(key, "u").test(pathname))?.[1];
 
 const createDevelopmentServer = (): Promise<ViteDevServer> =>
   createServer({ mode: "development", server: { middlewareMode: true } });
@@ -178,11 +178,7 @@ describe("Vite の設定", { timeout: 60_000 }, () => {
     try {
       expect(server.config.server.port).toBe(5173);
       expect(server.config.server.strictPort).toBe(true);
-      const { proxy } = server.config.server;
-      if (!proxy) {
-        throw new Error("Development proxy not configured");
-      }
-      expect(proxy[backendProxyKey]).toMatchObject({
+      expect(proxyMatching(server.config.server.proxy, "/api/orders")).toMatchObject({
         target: "http://localhost:19090",
         changeOrigin: false,
       });
@@ -299,7 +295,7 @@ describe("Vite の設定", { timeout: 60_000 }, () => {
       const server = await createDevelopmentServer();
 
       try {
-        expect(server.config.server.proxy?.["^/csp-report$"]).toMatchObject({
+        expect(proxyMatching(server.config.server.proxy, "/csp-report")).toMatchObject({
           target: "http://localhost:19348",
           changeOrigin: false,
         });
@@ -319,14 +315,14 @@ describe("Vite の設定", { timeout: 60_000 }, () => {
         true,
       );
 
-      expect(config.preview.proxy?.["^/csp-report$"]).toMatchObject({
+      expect(proxyMatching(config.preview.proxy, "/csp-report")).toMatchObject({
         target: "http://localhost:19349",
         changeOrigin: false,
       });
     });
 
     // 実際の proxy の hop を通し、資格情報の header が Collector へ届かないことを確かめる（ADR-068）。
-    it.each(["/csp-report", "/collect"])(
+    it.each(["/csp-report", "/collect", "/csp-report?x=1", "/collect?x=1"])(
       "%s は資格情報の header を除いて Collector へ転送する",
       async (path) => {
         const { collector, received } = await startCollector();
@@ -383,10 +379,6 @@ describe("Vite の設定", { timeout: 60_000 }, () => {
       }
     });
 
-    it("/csp-report はバックエンドへ送らない", () => {
-      expect("/csp-report").not.toMatch(new RegExp(backendProxyKey, "u"));
-    });
-
     it("範囲外の OTEL_CSP_REPORT_HTTP_PORT を拒否する", async () => {
       vi.stubEnv("FRONTEND_OTEL_ENABLED", "false");
       vi.stubEnv("OTEL_CSP_REPORT_HTTP_PORT", "65536");
@@ -427,20 +419,10 @@ describe("Vite の設定", { timeout: 60_000 }, () => {
 
       expect(config.preview.port).toBe(5173);
       expect(config.preview.strictPort).toBe(true);
-      expect(config.preview.proxy?.[backendProxyKey]).toMatchObject({
+      expect(proxyMatching(config.preview.proxy, "/api/orders")).toMatchObject({
         target: "http://localhost:19091",
         changeOrigin: false,
       });
-    });
-
-    // 予約した prefix は path の segment の境界で一致させ、/login-failed と /session-expired は SPA が返す（ADR-014）。
-    it("/login と /login/** はバックエンドへ送り、/login-failed と /session-expired は送らない", () => {
-      const backend = new RegExp(backendProxyKey, "u");
-
-      expect("/login").toMatch(backend);
-      expect("/login/oauth2/code/web").toMatch(backend);
-      expect("/login-failed").not.toMatch(backend);
-      expect("/session-expired").not.toMatch(backend);
     });
 
     it("E2E_WEB_PORT は preview の port だけを変え、開発サーバーは 5173 のままにする", async () => {
@@ -483,43 +465,14 @@ describe("Vite の設定", { timeout: 60_000 }, () => {
 
   // 配信の約束（@frontend/delivery、ADR-148）を、開発サーバーと preview の振り分けが読む。
   describe("配信の約束", () => {
-    it("開発サーバーと preview は、バックエンドへ振り分けるパスの prefix だけを proxy に使う", async () => {
+    // 開発時の許可は、配信の約束の CSP の文字列を置き換えて作る。ディレクティブの書式が変わると置き換えが空振りするので、ここで見つける。
+    it("開発時の connect-src で、Vite の WebSocket を許可する", async () => {
       const server = await createDevelopmentServer();
 
       try {
-        const config = await resolveConfig(
-          { mode: "test" },
-          "serve",
-          "production",
-          "production",
-          true,
+        expect(server.config.server.headers?.["Content-Security-Policy"]).toContain(
+          "connect-src 'self' ws://localhost:*",
         );
-        for (const proxy of [server.config.server.proxy, config.preview.proxy]) {
-          const keys = Object.keys(proxy ?? {});
-          expect(keys).toStrictEqual([backendProxyKey, "^/collect$", "^/csp-report$"]);
-        }
-      } finally {
-        await server.close();
-      }
-    });
-
-    // preview を既定の appType（spa）のままにすると、Vite の fallback が Accept で index.html を返し、拡張子の付いた存在しないファイルも 200 になる。
-    it("preview だけ appType を mpa にして、Vite の fallback を配信の約束の条件に置き換える", async () => {
-      const server = await createDevelopmentServer();
-
-      try {
-        const config = await resolveConfig(
-          { mode: "test" },
-          "serve",
-          "production",
-          "production",
-          true,
-        );
-
-        expect({ development: server.config.appType, preview: config.appType }).toStrictEqual({
-          development: "spa",
-          preview: "mpa",
-        });
       } finally {
         await server.close();
       }
@@ -543,17 +496,21 @@ describe("Vite の設定", { timeout: 60_000 }, () => {
       vi.stubEnv("FRONTEND_OTEL_ENABLED", "false");
       const { address, stop } = await startPreviewWithBackend();
       // [method, path, status, body]。404 は本文が空である。
+      const backendCases = backendPrefixes.flatMap((prefix): [string, string, number, string][] => [
+        ["GET", prefix, 200, "backend"],
+        ["GET", `${prefix}/x`, 200, "backend"],
+        ["GET", `${prefix}?x=1`, 200, "backend"],
+        ["POST", `${prefix}/x`, 200, "backend"],
+        // path の segment の境界で一致させ、prefix で始まる別の path は画面にする。
+        ["GET", `${prefix}-failed`, 200, "spa"],
+      ]);
       const cases: [string, string, number, string][] = [
+        ...backendCases,
         ["GET", "/", 200, "spa"],
         ["GET", "/orders/123", 200, "spa"],
-        ["GET", "/login-failed", 200, "spa"],
         ["GET", "/session-expired", 200, "spa"],
         ["HEAD", "/orders", 200, ""],
         ["GET", "/assets/app.js", 200, "asset"],
-        ["GET", "/api/missing", 200, "backend"],
-        ["GET", "/oauth2/authorization/web", 200, "backend"],
-        ["GET", "/login/oauth2/code/web", 200, "backend"],
-        ["POST", "/logout", 200, "backend"],
         ["GET", "/actuator/health/readiness", 200, "spa"],
         ["GET", "/v3/api-docs", 200, "spa"],
         ["GET", "/error", 200, "spa"],
@@ -565,7 +522,11 @@ describe("Vite の設定", { timeout: 60_000 }, () => {
       try {
         const results = await Promise.all(
           cases.map(async ([method, pathname]) => {
-            const { status, body } = await get(address, method, pathname);
+            const { status, body } = await send(address, {
+              method,
+              path: pathname,
+              headers: { Accept: "*/*" },
+            });
             return [method, pathname, status, body];
           }),
         );
@@ -594,17 +555,13 @@ describe("Vite の設定", { timeout: 60_000 }, () => {
       const server = await createDevelopmentServer();
 
       try {
-        expect(server.config.server.proxy?.["^/collect$"]).toMatchObject({
+        expect(proxyMatching(server.config.server.proxy, "/collect")).toMatchObject({
           target: "http://localhost:19347",
           changeOrigin: false,
         });
       } finally {
         await server.close();
       }
-    });
-
-    it("/collect はバックエンドへ送らない", () => {
-      expect("/collect").not.toMatch(new RegExp(backendProxyKey, "u"));
     });
 
     it("範囲外の OTEL_FARO_HTTP_PORT を拒否する", async () => {

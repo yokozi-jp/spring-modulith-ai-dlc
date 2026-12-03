@@ -5,8 +5,7 @@
   "type": "module",
   "exports": {
     "./headers": "./src/headers.ts",
-    "./routes": "./src/routes.ts",
-    "./*.test": null
+    "./routes": "./src/routes.ts"
   },
   "scripts": {
     "test": "vp test run"

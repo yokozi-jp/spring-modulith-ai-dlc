@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { htmlHeaders } from "@frontend/delivery/headers";
-import { backendProxyKey, servesIndexHtml, telemetryPaths } from "@frontend/delivery/routes";
+import { backendPrefixes, servesIndexHtml, telemetryPaths } from "@frontend/delivery/routes";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
@@ -41,8 +41,13 @@ const hiddenSourcemapsOutsideBundle = (): Plugin => ({
   },
 });
 
-// preview の SPA の fallback を、Vite の既定（method と Accept で決まる）から、配信の約束の条件（最後の segment に "." を含まないパス）に置き換える。
-// CloudFront の CloudFront Function と同じ関数を使うので、preview と CloudFront は同じパスに index.html を返す（ADR-148）。
+// Vite の proxy は、query を含む URL に key を照合する。query は無視して照合し、CloudFront の path pattern と同じに振り分ける。
+// prefix は path の segment の境界で一致させる。/login は /login と /login/** に一致し、/login-failed には一致しない。
+const backendProxyKey = `^(${backendPrefixes.join("|")})(/|\\?|$)`;
+// 完全一致のパス。/collections のような画面のパスには一致しない。
+const exactProxyKey = (pathname: string): string => `^${pathname}(\\?|$)`;
+
+// preview の SPA の fallback を、Vite の既定（method と Accept で決まる）から、配信の約束の条件（最後の segment に "." を含まないパス）に置き換え、CloudFront と同じパスに index.html を返す（ADR-148）。
 // 既定の fallback は appType を "mpa" にして切り、バックエンドと Collector への proxy の後で、静的ファイルが無いパスだけを index.html へ書き換える。
 const deliveryIndexHtml = (): Plugin => ({
   name: "delivery-index-html",
@@ -141,7 +146,7 @@ export default defineConfig(({ mode }) => {
   ).origin;
   // 本番と同じヘッダ。値の正本は配信の約束（@frontend/delivery）にある。
   const securityHeaders = htmlHeaders({ idpOrigin, telemetryEnabled: telemetryEnabledIn(mode) });
-  const deliveredContentSecurityPolicy = String(securityHeaders["Content-Security-Policy"]);
+  const deliveredContentSecurityPolicy = securityHeaders["Content-Security-Policy"];
   const developmentContentSecurityPolicy = deliveredContentSecurityPolicy
     .replace("script-src 'self'", `script-src 'self' 'nonce-${developmentCspNonce}'`)
     .replace("connect-src 'self'", "connect-src 'self' ws://localhost:*");
@@ -204,14 +209,14 @@ export default defineConfig(({ mode }) => {
         },
         // ブラウザのテレメトリ（ADR-068）。Collector の faro receiver へ転送し、Spring Boot を通さない。
         // 完全一致にし、将来の /collections のような画面の path を転送しない。
-        [`^${telemetryPaths.collect}$`]: {
+        [exactProxyKey(telemetryPaths.collect)]: {
           target: `http://localhost:${faroPort}`,
           changeOrigin: false,
           configure: withoutCredentials,
         },
         // CSP 違反の報告（ADR-068）。ブラウザが Reporting API で送り、Collector の webhook_event receiver へ転送する。
         // 完全一致にし、画面の path を転送しない。
-        [`^${telemetryPaths.cspReport}$`]: {
+        [exactProxyKey(telemetryPaths.cspReport)]: {
           target: `http://localhost:${cspReportPort}`,
           changeOrigin: false,
           configure: withoutCredentials,
@@ -221,6 +226,6 @@ export default defineConfig(({ mode }) => {
     // proxy は server の値を Vite が引き継ぐ。
     // 並行する task e2e が衝突しないよう、preview の port だけを E2E_WEB_PORT でずらし、開発サーバーは 5173 に固定したままにする。
     // 使用中なら別の port へ移らず失敗させ、Keycloak の redirect URI と同じ origin で待ち受ける（ADR-033、ADR-057）。
-    preview: { port: previewPort, strictPort: true, headers: securityHeaders },
+    preview: { port: previewPort, strictPort: true, headers: { ...securityHeaders } },
   };
 });
