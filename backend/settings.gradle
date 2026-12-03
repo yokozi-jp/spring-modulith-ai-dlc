@@ -1,12 +1,38 @@
 /*
- * Gradle Plugin Portal の障害の影響を減らす。
- * Maven Central にあるプラグインは Central から取り、無いもの（liquibase、pitest、errorprone など）は Portal へ回す。
- * Portal だけに頼るプラグインは残るため、CI は Gradle cache の復元（ADR-063）と併用する。
+ * build.gradle の版つきプラグインを、marker を経ずに実装の module で解決する（#878）。
+ * Gradle は既定では、先に marker（<id>:<id>.gradle.plugin:<版> の POM）を解決し、その依存から実装の module を知る。
+ * marker のキャッシュが期限切れになると、実装の module がキャッシュにあっても marker を repository へ取りに行く。
+ * Gradle Plugin Portal の障害の影響を減らすため、repository は Maven Central を先に、Portal を後に探す。
+ * Portal だけにある module は残るため、CI は Gradle cache の復元（ADR-063）と併用する。
  */
 pluginManagement {
     repositories {
         mavenCentral()
         gradlePluginPortal()
+    }
+    resolutionStrategy {
+        def pluginModules = [
+            'org.springframework.boot': 'org.springframework.boot:spring-boot-gradle-plugin',
+            'io.spring.dependency-management': 'io.spring.gradle:dependency-management-plugin',
+            'org.cyclonedx.bom': 'org.cyclonedx:cyclonedx-gradle-plugin',
+            'com.diffplug.spotless': 'com.diffplug.spotless:spotless-plugin-gradle',
+            'com.github.spotbugs': 'com.github.spotbugs.snom:spotbugs-gradle-plugin',
+            'net.ltgt.errorprone': 'net.ltgt.gradle:gradle-errorprone-plugin',
+            'org.liquibase.gradle': 'org.liquibase:liquibase-gradle-plugin',
+            'org.jooq.jooq-codegen-gradle': 'org.jooq:jooq-codegen-gradle',
+            'info.solidsoft.pitest': 'info.solidsoft.gradle.pitest:gradle-pitest-plugin'
+        ]
+        eachPlugin {
+            if (requested.version == null) {
+                return
+            }
+            def module = pluginModules[requested.id.id]
+            if (module == null) {
+                throw new GradleException("${requested.id} の実装の module が settings.gradle の pluginModules にない。" +
+                    "marker の ${requested.id}:${requested.id}.gradle.plugin:${requested.version} の POM の依存の module を足す。")
+            }
+            useModule("${module}:${requested.version}")
+        }
     }
 }
 
