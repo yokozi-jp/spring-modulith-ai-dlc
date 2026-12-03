@@ -83,6 +83,8 @@ CloudFront から ALB へは HTTPS で送り、ALB は公開のドメインの�
 ALB の HTTPS の listener は 443 にする。バックエンドは ALB が付ける `X-Forwarded-Port` を公開の port とみなすためである（ADR-136）。
 
 CloudFront と S3 の定義は AWS CDK（TypeScript）で書き、`infrastructure/` に置く。
+`infrastructure/` は `frontend/pnpm-workspace.yaml` の `../infrastructure` として workspace のメンバーにし、配信の約束を `workspace:*` の依存として import する。
+workspace の外の lint 設定は読まないので、整形、型、既定の lint だけを `infrastructure/` 自身の設定で検査する。
 この ADR は、ALB、ECS、WAF の IaC の道具を決めない。
 
 ### 配信の約束を一つのパッケージに置く
@@ -162,7 +164,8 @@ HSTS と CSP の報告は HTTPS でしか働かず、`Cache-Control` は preview
 
 ### Negative
 
-- CDK のアプリが、frontend の workspace のパッケージに依存する。`infrastructure/` から読む方法（workspace への追加か、ファイルの依存か）は、CDK の Pull Request で決める。
+- `infrastructure/` が frontend の workspace に入るので、`aws-cdk-lib` が frontend の lockfile と CI の install に加わる。
+- `infrastructure/` には、アプリ向けの厳しい lint の規則を当てない。aws-cdk-lib の型が `exactOptionalPropertyTypes` に合わないため、その tsconfig の設定も外す。
 - `index.html` を返す関数を CloudFront Function へ埋め込む生成の手順が要る。
 - CloudFront の検査はデプロイの後に流れ、Pull Request の時点では落ちない。Pull Request の時点で落とせるのは、preview の検査、CDK の assertions、関数の単体テストである。
 - preview に、配信の約束の関数で `index.html` を返すかを決める middleware が要る。
@@ -175,7 +178,7 @@ HSTS と CSP の報告は HTTPS でしか働かず、`Cache-Control` は preview
   そのため、バックエンドの起動はバックエンドの port の readiness で待ち、preview の proxy の確認は未認証の `/api/missing` の 401 で行う。
 - WAF でテレメトリの受け口のサイズとレートを制限する方法（ADR-068）は、CDK の定義を書くときに決める。
 - source map の保存先は [#185](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/185) で決める。
-- ADR が Accepted になる前の今は、[ビルドと配信](../frontend/build-and-delivery.md)に配信の基盤だけを書く。各規則は、それを満たすコードと検査を入れる Pull Request で、規約文書へ移す。
+- 検証環境へデプロイする手順がまだ無いので、CloudFront の応答を確かめる検査は、手順ができてから足す。それまでは、CDK の assertions が、配信の約束と CloudFront の定義のずれを Pull Request の時点で落とす。
 
 ## Alternatives Considered
 

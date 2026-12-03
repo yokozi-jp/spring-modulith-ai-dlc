@@ -17,6 +17,7 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+/infrastructure/coverage/
 # pnpm がストアと別のファイルシステムで作業するとき、リポジトリ直下に作るストア
 .pnpm-store
 dist

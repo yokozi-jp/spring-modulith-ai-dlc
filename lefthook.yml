@@ -103,6 +103,7 @@ pre-commit:
           - name: frontend-check
             glob:
               - "frontend/**"
+              - "infrastructure/**"
               - "tooling/e2e-seed-lint/**"
             run: |
               echo "{staged_files}" >/dev/null
@@ -358,6 +359,7 @@ pre-push:
         (echo "origin/main との merge-base を取れないため、全ファイルを pre-push の検査の対象にします。" >&2 && git ls-files)
       glob:
         - "frontend/**"
+        - "infrastructure/**"
         - "tooling/frontend-sourcemap-check/**"
       run: |
         echo "{files}" >/dev/null

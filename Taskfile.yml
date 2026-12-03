@@ -664,6 +664,8 @@ tasks:
     dir: frontend
     cmds:
       - vp check
+      # infrastructure/ は frontend/ の workspace の外にあり、ルートの lint 設定を読まない。自分の設定で整形、型、lint を検査する。
+      - cd ../infrastructure && vp check
       - task: lint-e2e-seed
       # e2e の補助は、Playwright の外から Node が直接 import する（検証スキルの drive.mjs）。相対の import に拡張子がないと、ここでしか壊れない。
       - |

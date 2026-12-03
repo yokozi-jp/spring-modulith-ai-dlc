@@ -1,6 +1,8 @@
 packages:
   - apps/*
   - packages/*
+  # CloudFront と S3 の定義。リポジトリ直下の infrastructure/ にあり、配信の約束（packages/delivery）を workspace の依存として読む（ADR-148）。
+  - ../infrastructure
 catalogMode: prefer
 # 2つ以上のpackageが使う依存は、版をここで1つにする（ADR-100）。
 catalog:
