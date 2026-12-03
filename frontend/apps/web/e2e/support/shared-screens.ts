@@ -18,6 +18,9 @@ export const tenantsHeading = (page: Page): Locator =>
 export const membersForbiddenHeading = (page: Page): Locator =>
   page.getByRole("heading", { level: 1, name: "権限がありません" });
 
+export const membersHeading = (page: Page): Locator =>
+  page.getByRole("heading", { level: 1, name: "所属の管理" });
+
 export const loginFailedHeading = (page: Page): Locator =>
   page.getByRole("heading", { level: 1, name: "ログインできませんでした" });
 
