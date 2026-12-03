@@ -40,5 +40,12 @@ expect "a tilde fence holding a backtick line passes, and a joined line after it
 a。 b
 ~~~
 一つ目の文。 二つ目の文。'
+expect "an indented fence in a list item closes, and a joined line after it fails" 1 '- 項目
+
+  ```text
+  a。 b
+  ```
+
+一つ目の文。 二つ目の文。'
 bash "$dir/check.sh" "$tmp/missing" >/dev/null 2>&1 && { echo "FAIL: a missing directory passes"; failures=$((failures + 1)); }
 exit $((failures > 0))
