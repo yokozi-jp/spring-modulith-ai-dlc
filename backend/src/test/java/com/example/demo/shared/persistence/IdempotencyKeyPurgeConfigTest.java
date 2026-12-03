@@ -15,7 +15,6 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.scheduling.config.FixedDelayTask;
 
 /** 期限を過ぎた冪等性キーの掃除が、有効なときだけ {@code interval} の固定の遅延のタスクになり、設定の誤りで起動に失敗することを確かめる（ADR-126）。 */
-@SuppressWarnings("PMD.UnitTestShouldIncludeAssert")
 class IdempotencyKeyPurgeConfigTest {
 
   /** 検証対象の設定と、初回の遅延の間は動かないジョブの mock だけを与える runner。 */

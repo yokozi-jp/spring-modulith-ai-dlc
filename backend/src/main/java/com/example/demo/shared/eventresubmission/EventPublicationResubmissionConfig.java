@@ -30,6 +30,7 @@ import org.springframework.validation.annotation.Validated;
   EventPublicationResubmissionConfig.AbandonProperties.class,
   EventPublicationResubmissionConfig.StalenessMonitorProperties.class
 })
+@SuppressWarnings("PMD.InstantiableUtilityClass")
 class EventPublicationResubmissionConfig {
 
   /** 方針を指定しないリスナーの再投入の方針の名前。 */

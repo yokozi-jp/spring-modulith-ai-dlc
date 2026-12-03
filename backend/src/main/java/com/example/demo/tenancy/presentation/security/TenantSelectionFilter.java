@@ -142,7 +142,7 @@ final class TenantSelectionFilter extends OncePerRequestFilter {
   /** 選んだテナントを束縛して、リクエストの残りの処理を呼ぶ。束縛はリクエストの処理が終わると外れる。 */
   // ScopedValue の処理が投げられる検査例外は 1 種類だけなので、IOException は包んで同じメソッドの外で戻す。
   // 戻すのは包んだ IOException そのもので、スタックトレースは残る。
-  @SuppressWarnings({"PMD.ExceptionAsFlowControl", "PMD.PreserveStackTrace"})
+  @SuppressWarnings("PMD.PreserveStackTrace")
   private static void doFilterInTenant(
       final TenantId tenantId,
       final HttpServletRequest request,

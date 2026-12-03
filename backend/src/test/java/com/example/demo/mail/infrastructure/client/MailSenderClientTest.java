@@ -49,7 +49,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 // 成功、拒否、契約に合わない応答、スロットリング、5xx、403、タイムアウト、設定を一つの HttpServer の文脈で確かめるため、メソッドが多い。
 // 起動の確認は ApplicationContextRunner の run の中の AssertJ で書く。
-@SuppressWarnings({"PMD.TooManyMethods", "PMD.UnitTestShouldIncludeAssert"})
+@SuppressWarnings("PMD.TooManyMethods")
 @ExtendWith(OutputCaptureExtension.class)
 class MailSenderClientTest {
 

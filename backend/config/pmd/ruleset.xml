@@ -26,6 +26,8 @@
         <exclude name="OnlyOneReturn"/>
         <!-- ArchUnit の @ArchTest フィールドはルール説明として命名するため、定数命名規則（UPPER_SNAKE）と衝突する。無効化 -->
         <exclude name="FieldNamingConventions"/>
+        <!-- 変数を使う直前で宣言する書き方を採るため無効化（PMD 7.29 で追加され、374 件が該当した） -->
+        <exclude name="LocalVariableDeclarationShouldBeAtStartOfBlock"/>
     </rule>
     <rule ref="category/java/design.xml">
         <!-- メソッドチェーン・Optional チェーン等、流暢 API では不可避なため無効化 -->

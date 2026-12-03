@@ -40,7 +40,11 @@ import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequ
  *
  * <p>解析対象は手書きのテストコードだけに {@link TestCodeOnly} で限定する。生成コードは対象外にする。
  */
-@SuppressWarnings({"PMD.TestClassWithoutTestCases", "PMD.TooManyStaticImports"})
+@SuppressWarnings({
+  "PMD.TestClassWithoutTestCases",
+  "PMD.TooManyStaticImports",
+  "PMD.InstantiableUtilityClass"
+})
 @AnalyzeClasses(packagesOf = DemoApplication.class, importOptions = TestCodeOnly.class)
 class TestConventionsArchTest {
 

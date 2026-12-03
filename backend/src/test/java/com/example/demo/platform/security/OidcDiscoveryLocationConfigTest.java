@@ -19,8 +19,6 @@ import org.springframework.security.oauth2.client.registration.ClientRegistratio
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 
 /** {@link OidcDiscoveryLocationConfig} の条件、issuer の検査、registration の内容を、ローカルの HTTP スタブで検証する。 */
-// ApplicationContextRunner の run に渡す callback の中で assert するため、PMD はテストメソッドの assert を検出できない。
-@SuppressWarnings("PMD.UnitTestShouldIncludeAssert")
 class OidcDiscoveryLocationConfigTest {
 
   /** ブラウザ向けの公開用の issuer。名前解決できないため、接続を試みると起動に失敗する。 */

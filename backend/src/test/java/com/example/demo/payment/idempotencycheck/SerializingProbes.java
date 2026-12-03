@@ -23,7 +23,7 @@ import org.springframework.modulith.events.ApplicationModuleListener;
  * <p>全件のテストの文脈に載せないため、自己検査だけが {@code @Import} する。
  */
 // 受信メソッドは on と命名する規約のため。
-@SuppressWarnings("PMD.ShortMethodName")
+@SuppressWarnings({"PMD.ShortMethodName", "PMD.InstantiableUtilityClass"})
 /* package */ final class SerializingProbes {
 
   /**

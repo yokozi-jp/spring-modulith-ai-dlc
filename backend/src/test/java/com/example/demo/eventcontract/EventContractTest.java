@@ -18,8 +18,6 @@ import org.springframework.modulith.events.core.EventSerializer;
  *
  * <p>イベントを足すか変えるときは、同じ変更で次の版の fixture を足し、過去の fixture は書き換えも消しもしない。
  */
-// ApplicationContextRunner の run に渡す callback の中で assert するため、PMD はテストメソッドの assert を検出できない。
-@SuppressWarnings("PMD.UnitTestShouldIncludeAssert")
 class EventContractTest {
 
   @Test

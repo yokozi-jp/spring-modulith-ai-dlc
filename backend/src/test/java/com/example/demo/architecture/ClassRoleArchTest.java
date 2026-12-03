@@ -59,7 +59,7 @@ import org.springframework.transaction.annotation.Transactional;
   "PMD.TestClassWithoutTestCases",
   "PMD.TooManyMethods",
   "PMD.TooManyStaticImports",
-  "PMD.UseUtilityClass"
+  "PMD.InstantiableUtilityClass"
 })
 @AnalyzeClasses(packagesOf = DemoApplication.class, importOptions = ProductionCodeOnly.class)
 class ClassRoleArchTest {
