@@ -105,8 +105,9 @@ const functionsOf = (behavior: Behavior): { eventType: string; code: unknown }[]
 const cachingDisabled = cloudfront.CachePolicy.CACHING_DISABLED.cachePolicyId;
 
 // CloudFront の path pattern の `*` は、`/` を含む任意の文字列に一致する。query は照合しない。
+// この stack の pattern は末尾にだけ `*` を持つので、正規表現を組み立てず、接頭辞で照合する。
 const matchesPattern = (pattern: string, pathname: string): boolean =>
-  new RegExp(`^${pattern.replaceAll("*", ".*")}$`, "u").test(pathname);
+  pattern.endsWith("*") ? pathname.startsWith(pattern.slice(0, -1)) : pathname === pattern;
 
 describe("DeliveryStack", () => {
   describe("振り分けるパス", () => {
