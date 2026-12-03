@@ -63,7 +63,7 @@ Content-Type の検査（415）と `SameSite=Strict` は取り込まない（選
   公開のホスト（`Host` か `X-Forwarded-Host`）、`X-Forwarded-Proto`、`X-Forwarded-Port` を、backend まで変えずに届ける必要がある。
   ALB は `X-Forwarded-Host` を付けないので、公開のホストは `Host` のまま届ける。
   CDN が `Host` を書き換える設定（CloudFront のオリジンリクエストポリシーの `AllViewerExceptHostHeader` など）では、正規の更新系の要求もすべて 403 になる。
-  本番の配信の定義はまだリポジトリにないので、作るときにこの前提を満たす。
+  本番の配信の定義は `infrastructure/` にあり、[ADR-148](ADR-148-deliver-frontend-with-s3-and-cloudfront.md) がこの前提を満たす。
 
 ### Neutral
 

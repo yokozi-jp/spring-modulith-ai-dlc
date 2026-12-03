@@ -6,6 +6,7 @@ on:
     branches: ["main"]
     paths:
       - "frontend/**"
+      - "infrastructure/**"
       - "openapi/**"
       - "Taskfile.yml"
       - "docker/zap/**"
@@ -47,6 +48,7 @@ jobs:
         run: |
           bash tooling/ci-changes/changed.sh \
             'frontend/**' \
+            'infrastructure/**' \
             'openapi/**' \
             'Taskfile.yml' \
             'docker/zap/**' \
@@ -107,5 +109,6 @@ jobs:
             frontend/packages/ui/coverage/
             frontend/packages/api/coverage/
             frontend/packages/delivery/coverage/
+            infrastructure/coverage/
           if-no-files-found: warn
           retention-days: 14

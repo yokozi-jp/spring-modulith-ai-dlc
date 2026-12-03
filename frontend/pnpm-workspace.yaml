@@ -1,6 +1,8 @@
 packages:
   - apps/*
   - packages/*
+  # CloudFront と S3 の定義。frontend/ の外にある（ADR-148、docs/frontend/architecture.md）。
+  - ../infrastructure
 catalogMode: prefer
 # 2つ以上のpackageが使う依存は、版をここで1つにする（ADR-100）。
 catalog:

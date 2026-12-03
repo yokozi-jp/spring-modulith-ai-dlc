@@ -105,7 +105,8 @@ jobs:
 
       - name: Install dependencies
         working-directory: frontend
-        run: pnpm install --frozen-lockfile
+        # infrastructure/ の aws-cdk-lib は、この検査に要らない。
+        run: pnpm install --frozen-lockfile --filter '!@infrastructure/delivery'
 
       # 検出ではタスクを失敗させない。失敗するのはスキャンが成立しない場合だけ（ADR-056）。
       - name: Run ZAP passive scan
@@ -178,7 +179,8 @@ jobs:
 
       - name: Install dependencies
         working-directory: frontend
-        run: pnpm install --frozen-lockfile
+        # infrastructure/ の aws-cdk-lib は、この検査に要らない。
+        run: pnpm install --frozen-lockfile --filter '!@infrastructure/delivery'
 
       # 検出ではタスクを失敗させない。失敗するのはスキャンが成立しない場合だけ（ADR-056）。
       - name: Run ZAP active scan

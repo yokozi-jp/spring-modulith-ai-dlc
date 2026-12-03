@@ -218,6 +218,15 @@ featureのファイルの置き場所は、Lintではなく`frontend/lint/featur
 optionの名前から許す範囲を推測せず、規則の文書とfixtureで確かめる。
 jsPluginやoverrideの挙動を試すときも、一時ディレクトリへ設定を手で複製せず、fixtureを足して`frontend`で`vp test run --dir lint lint-config`を実行する。
 
+## frontendの外のinfrastructure
+
+`infrastructure/`は`frontend/pnpm-workspace.yaml`の`../infrastructure`でworkspaceのメンバーになるが、`frontend/`の下にない。
+`vp lint`と`vp check`は`..`を含むpathを受け付けず、ルートの設定も読まない。
+そのため`infrastructure/vite.config.ts`が、整形（`sortImports`）、型検査、既定のlintだけを自分で設定し、`task fe-check`が`infrastructure/`で`vp check`を実行する。
+アプリ向けの厳しい規則は当てない。
+設定をルートにだけ置く[ADR-092](../adr/ADR-092-split-frontend-into-vite-plus-workspace.md)から外れる理由は、[ADR-148](../adr/ADR-148-deliver-frontend-with-s3-and-cloudfront.md)にある。
+`frontend/lint/workspace-layout.test.js`は、`infrastructure/`にも依存の版（`catalog:`）とcoverageの下限を求め、読んでよいpackageを`@frontend/delivery`だけにする。
+
 ## Lintを通る書き方
 
 関数はすべてアロー関数で書く。

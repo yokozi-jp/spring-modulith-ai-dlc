@@ -82,7 +82,10 @@ PITのHTMLとXMLのレポートは、変異対象がある場合に`backend/buil
 
 ## フロントエンド
 
-- **`task fe-check`**：workspaceのルートの`frontend`で`vp check`を実行し、Oxfmt、Oxlint、TypeScriptの型を非破壊で検査する。続けて`lint-e2e-seed`を実行する。
+- **`task fe-check`**：workspaceのルートの`frontend`で`vp check`を実行し、Oxfmt、Oxlint、TypeScriptの型を非破壊で検査する。
+  続けて`infrastructure/`で`vp check`を実行する。
+  `infrastructure/`が読むlint設定は、[Lintの設定](../frontend/lint-config.md#frontendの外のinfrastructure)にある。
+  続けて`lint-e2e-seed`を実行する。
   最後に、`e2e/support/`と`e2e/page-objects/`の全ファイルをNodeで直接importでき（相対のimportに拡張子`.ts`がある）、Playwrightの外から使えることを確かめる。
   `fixtures.ts`が読む`@axe-core/playwright`をNodeのESMとして解決できることも、このimportで確かめる。
 - **`task lint-e2e-seed`**：`frontend/apps/web/e2e/`（`.auth/`を除く）に`SEED-`の文字列が大文字小文字を問わずにあれば失敗する。

@@ -20,6 +20,9 @@ const directoriesIn = (parent) =>
 const apps = directoriesIn("apps");
 const packages = directoriesIn("packages");
 const everyPackage = [...apps, ...packages];
+// frontend/ の外にある workspace のメンバー。配信の約束（packages/delivery）だけを読む（ADR-148）。
+const infrastructure = "../infrastructure";
+const workspaceMembers = [...everyPackage, infrastructure];
 
 /** @param {string} directory */
 const configOf = (directory) => path.join(frontendRoot, directory, "vite.config.ts");
@@ -79,10 +82,20 @@ const resolutionOf = (from, to) => {
   return stdout;
 };
 
-// アプリが ui と api を使うことだけを許す。それ以外は package.json に依存を書かないことで止める（ADR-092）。
-const forbiddenImports = everyPackage.flatMap((from) =>
-  everyPackage
-    .filter((to) => to !== from && !(from.startsWith("apps/") && packages.includes(to)))
+// アプリがすべての package を使うことと、infrastructure が配信の約束を使うことだけを許す。それ以外は package.json に依存を書かないことで止める（ADR-092）。
+const allowedImports = [
+  ...apps.flatMap((from) => packages.map((to) => [from, to])),
+  [infrastructure, "packages/delivery"],
+];
+const forbiddenImports = workspaceMembers.flatMap((from) =>
+  workspaceMembers
+    .filter(
+      (to) =>
+        to !== from &&
+        !allowedImports.some(
+          ([allowedFrom, allowedTo]) => allowedFrom === from && allowedTo === to,
+        ),
+    )
     .map((to) => [from, to]),
 );
 
@@ -103,7 +116,7 @@ describe("workspace の層の規則", () => {
     );
 
     // 新しい package が vite.config.ts に perFile を書き忘れても、coverage は黙って通る（ADR-076）。
-    it.each(everyPackage)("%s の coverage にファイルごとの下限がある", async (directory) => {
+    it.each(workspaceMembers)("%s の coverage にファイルごとの下限がある", async (directory) => {
       const loaded = await loadConfigFromFile(
         { command: "serve", mode: "test" },
         configOf(directory),
@@ -184,6 +197,10 @@ describe("workspace の層の規則", () => {
       expect(resolutionOf("apps/web", "packages/api")).toBe("RESOLVED");
     });
 
+    it("infrastructure は package.json に書いた @frontend/delivery を解決できる", () => {
+      expect(resolutionOf(infrastructure, "packages/delivery")).toBe("RESOLVED");
+    });
+
     it.each(forbiddenImports)("%s は package.json に書かない %s を解決できない", (from, to) => {
       expect(resolutionOf(from, to)).toBe("MODULE_NOT_FOUND");
     });
@@ -193,7 +210,7 @@ describe("workspace の層の規則", () => {
 describe("依存の版", () => {
   // 版を package ごとに書くと、Dependabot のセキュリティ更新が片方の package だけを上げて版が割れる（ADR-100）。
   it("2 つ以上の package.json にある依存は catalog: で版を 1 つにする", () => {
-    const declarations = [".", ...everyPackage].flatMap((directory) => {
+    const declarations = [".", ...workspaceMembers].flatMap((directory) => {
       const manifest = manifestOf(directory);
       const file = path.join(directory, "package.json");
       return dependencyFields.flatMap((field) =>
