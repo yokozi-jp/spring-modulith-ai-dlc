@@ -654,17 +654,18 @@ tasks:
       - vp run {{.FE_WEB}} dev
 
   fe-format:
-    desc: フロントエンドをOxfmtで整形
+    desc: フロントエンドとinfrastructure/をOxfmtで整形
     dir: frontend
     cmds:
       - vp fmt
+      - cd ../infrastructure && vp fmt
 
   fe-check:
     desc: フロントエンドのformat、Oxlint（Tailwindとshadcn規則を含む）、型と、E2Eのシーダーへの依存を検査
     dir: frontend
     cmds:
       - vp check
-      # infrastructure/ は frontend/ の下にないので、ルートの lint 設定を読まない。自分の設定で整形、型、lint を検査する。
+      # infrastructure/ は frontend/ の下にないので、ルートの lint 設定を読まない（docs/frontend/lint-config.md）。
       - cd ../infrastructure && vp check
       - task: lint-e2e-seed
       # e2e の補助は、Playwright の外から Node が直接 import する（検証スキルの drive.mjs）。相対の import に拡張子がないと、ここでしか壊れない。
@@ -694,6 +695,8 @@ tasks:
       # coverage は Compiler を外して測る。Compiler が足す memo の分岐を分母に入れない。
       # 全体とファイルごとの下限は各 package の vite.config.ts の thresholds が検査する（ADR-076）。ルートの package は coverage を測らない。
       - FRONTEND_REACT_COMPILER=false vp run --filter '!frontend' --fail-if-no-match test --coverage {{.FE_TEST_ARGS}}
+      # infrastructure/ は frontend/ の下にないので、vp run の task graph に入らない。自分の下限（thresholds）と一緒に直接実行する。
+      - cd ../infrastructure && vp test run --coverage {{.FE_TEST_ARGS}}
 
   fe-test-build:
     desc: フロントエンドのcoverage検証付きテストと本番ビルドを実行

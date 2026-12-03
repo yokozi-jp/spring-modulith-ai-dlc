@@ -223,9 +223,8 @@ jsPluginやoverrideの挙動を試すときも、一時ディレクトリへ設�
 `infrastructure/`は`frontend/pnpm-workspace.yaml`の`../infrastructure`でworkspaceのメンバーになるが、`frontend/`の下にない。
 `vp lint`と`vp check`は`..`を含むpathを受け付けず、ルートの設定も読まない。
 そのため`infrastructure/vite.config.ts`が、整形（`sortImports`）、型検査、既定のlintだけを自分で設定し、`task fe-check`が`infrastructure/`で`vp check`を実行する。
-この点で、設定をルートにだけ置く[ADR-092](../adr/ADR-092-split-frontend-into-vite-plus-workspace.md)から外れる（[ADR-148](../adr/ADR-148-deliver-frontend-with-s3-and-cloudfront.md)）。
 アプリ向けの厳しい規則は当てない。
-`aws-cdk-lib`の型が`exactOptionalPropertyTypes`に合わないので、`infrastructure/tsconfig.json`はその設定を`false`にする。
+設定をルートにだけ置く[ADR-092](../adr/ADR-092-split-frontend-into-vite-plus-workspace.md)から外れる理由は、[ADR-148](../adr/ADR-148-deliver-frontend-with-s3-and-cloudfront.md)にある。
 `frontend/lint/workspace-layout.test.js`は、`infrastructure/`にも依存の版（`catalog:`）とcoverageの下限を求め、読んでよいpackageを`@frontend/delivery`だけにする。
 
 ## Lintを通る書き方

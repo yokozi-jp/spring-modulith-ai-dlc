@@ -11,8 +11,12 @@ export interface HtmlHeadersOptions {
 
 const reportGroup = "csp-endpoint";
 
-/** HTTPS の配信点だけが付ける HSTS の max-age。includeSubDomains と preload は付けない（ADR-014、ADR-132）。 */
-export const strictTransportSecurityMaxAgeSeconds = 31_536_000;
+/** HTTPS の配信点だけが付ける HSTS。includeSubDomains と preload は、全 subdomain の HTTPS 化を確かめるまで付けない（ADR-014、ADR-132）。 */
+export const strictTransportSecurity = {
+  maxAgeSeconds: 31_536_000,
+  includeSubDomains: false,
+  preload: false,
+} as const;
 
 // scheme://host[:port] だけを許す。空白と ; と , を含む値は、CSP の別の directive や別のヘッダになりうる。呼び出し側は new URL(...).origin で作る。
 const origin = /^https?:\/\/[^\s;,/]+$/u;

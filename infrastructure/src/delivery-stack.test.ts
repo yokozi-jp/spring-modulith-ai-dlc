@@ -1,9 +1,9 @@
-import { htmlHeaders, strictTransportSecurityMaxAgeSeconds } from "@frontend/delivery/headers";
+import { htmlHeaders } from "@frontend/delivery/headers";
 import { backendPrefixes, telemetryPaths } from "@frontend/delivery/routes";
 import { App, Stack } from "aws-cdk-lib";
-import { Match, Template } from "aws-cdk-lib/assertions";
+import { Template } from "aws-cdk-lib/assertions";
 import { Certificate } from "aws-cdk-lib/aws-certificatemanager";
-import { AllowedMethods, CachePolicy } from "aws-cdk-lib/aws-cloudfront";
+import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
 import { Vpc } from "aws-cdk-lib/aws-ec2";
 import { ApplicationLoadBalancer } from "aws-cdk-lib/aws-elasticloadbalancingv2";
 import { describe, expect, it } from "vite-plus/test";
@@ -12,7 +12,6 @@ import { DeliveryStack } from "./delivery-stack.ts";
 import { indexHtmlFunctionCode, stripCredentialsFunctionCode } from "./viewer-request-functions.ts";
 
 const idpOrigin = "https://idp.example";
-const cachingDisabled = CachePolicy.CACHING_DISABLED.cachePolicyId;
 
 /** CloudFormation の Ref か Fn::GetAtt。 */
 type Reference = { Ref: string } | { "Fn::GetAtt": [string, string] };
@@ -24,7 +23,7 @@ interface Behavior {
   AllowedMethods: string[];
   OriginRequestPolicyId?: Reference;
   ResponseHeadersPolicyId?: Reference;
-  FunctionAssociations?: { FunctionARN: Reference }[];
+  FunctionAssociations?: { EventType: string; FunctionARN: Reference }[];
 }
 
 interface Origin {
@@ -32,211 +31,190 @@ interface Origin {
   DomainName: unknown;
   S3OriginConfig?: unknown;
   VpcOriginConfig?: unknown;
-  CustomOriginConfig?: unknown;
+  CustomOriginConfig?: { OriginProtocolPolicy: string };
 }
 
-interface DistributionConfig {
+interface Resource {
+  Type: string;
+  Properties: Record<string, unknown>;
+}
+
+const app = new App();
+const network = new Stack(app, "Network", {
+  env: { account: "123456789012", region: "us-east-1" },
+});
+const stack = new DeliveryStack(app, "Delivery", {
+  env: { account: "123456789012", region: "us-east-1" },
+  domainName: "app.example.com",
+  certificate: Certificate.fromCertificateArn(
+    network,
+    "Certificate",
+    "arn:aws:acm:us-east-1:123456789012:certificate/00000000-0000-0000-0000-000000000000",
+  ),
+  backendLoadBalancer: new ApplicationLoadBalancer(network, "Alb", {
+    vpc: new Vpc(network, "Vpc"),
+    internetFacing: false,
+  }),
+  collectorDomainName: "collector.example.com",
+  idpOrigin,
+  telemetryEnabled: true,
+});
+const template = Template.fromStack(stack);
+const resources = template.toJSON().Resources as Record<string, Resource>;
+const [distribution] = Object.values(template.findResources("AWS::CloudFront::Distribution"));
+const config = distribution?.Properties.DistributionConfig as {
   DefaultCacheBehavior: Behavior;
   CacheBehaviors: Behavior[];
   Origins: Origin[];
-  CustomErrorResponses?: unknown;
-}
-
-interface Synthesized {
-  template: Template;
-  resources: Record<string, { Properties: Record<string, unknown> }>;
-  config: DistributionConfig;
-}
-
-const synthesize = (telemetryEnabled: boolean): Synthesized => {
-  const app = new App();
-  const network = new Stack(app, "Network", {
-    env: { account: "123456789012", region: "ap-northeast-1" },
-  });
-  const stack = new DeliveryStack(app, "Delivery", {
-    env: { account: "123456789012", region: "us-east-1" },
-    crossRegionReferences: true,
-    domainName: "app.example.com",
-    certificate: Certificate.fromCertificateArn(
-      network,
-      "Certificate",
-      "arn:aws:acm:us-east-1:123456789012:certificate/00000000-0000-0000-0000-000000000000",
-    ),
-    backendLoadBalancer: new ApplicationLoadBalancer(network, "Alb", {
-      vpc: new Vpc(network, "Vpc"),
-      internetFacing: false,
-    }),
-    collectorDomainName: "collector.example.com",
-    idpOrigin,
-    telemetryEnabled,
-  });
-  const template = Template.fromStack(stack);
-  const resources = template.toJSON().Resources as Synthesized["resources"];
-  const [distribution] = Object.values(template.findResources("AWS::CloudFront::Distribution"));
-  return {
-    template,
-    resources,
-    config: distribution?.Properties.DistributionConfig as DistributionConfig,
-  };
 };
+const [defaultBehavior, ...otherBehaviors] = [
+  config.DefaultCacheBehavior,
+  ...config.CacheBehaviors,
+] as [Behavior, ...Behavior[]];
 
-const logicalIdOf = (reference: Reference | undefined): string => {
-  if (reference === undefined) {
-    throw new Error("参照がありません");
+// Ref と Fn::GetAtt の指す resource の Properties。
+const propertiesOf = (reference: Reference | undefined): Record<string, unknown> => {
+  const logicalId = reference && ("Ref" in reference ? reference.Ref : reference["Fn::GetAtt"][0]);
+  const resource = logicalId === undefined ? undefined : resources[logicalId];
+  if (resource === undefined) {
+    throw new Error("参照先の resource がありません");
   }
-  return "Ref" in reference ? reference.Ref : reference["Fn::GetAtt"][0];
+  return resource.Properties;
 };
+const behaviorFor = (pathPattern: string): Behavior => {
+  const found = otherBehaviors.find((behavior) => behavior.PathPattern === pathPattern);
+  if (found === undefined) {
+    throw new Error(`behavior がありません: ${pathPattern}`);
+  }
+  return found;
+};
+const originOf = (behavior: Behavior): Origin => {
+  const found = config.Origins.find((origin) => origin.Id === behavior.TargetOriginId);
+  if (found === undefined) {
+    throw new Error(`origin がありません: ${behavior.TargetOriginId}`);
+  }
+  return found;
+};
+// 関数の種類と、その関数のコード。viewer request でなければ、CloudFront がオリジンへ送る前に動かない。
+const functionsOf = (behavior: Behavior): { eventType: string; code: unknown }[] =>
+  (behavior.FunctionAssociations ?? []).map((association) => ({
+    eventType: association.EventType,
+    code: propertiesOf(association.FunctionARN).FunctionCode,
+  }));
+
+const cachingDisabled = cloudfront.CachePolicy.CACHING_DISABLED.cachePolicyId;
+
+// CloudFront の path pattern の `*` は、`/` を含む任意の文字列に一致する。query は照合しない。
+const matchesPattern = (pattern: string, pathname: string): boolean =>
+  new RegExp(`^${pattern.replaceAll("*", ".*")}$`, "u").test(pathname);
 
 describe("DeliveryStack", () => {
-  const { template, resources, config } = synthesize(true);
-  const [defaultBehavior, ...otherBehaviors] = [
-    config.DefaultCacheBehavior,
-    ...config.CacheBehaviors,
-  ] as [Behavior, ...Behavior[]];
+  describe("振り分けるパス", () => {
+    const backendPatterns = backendPrefixes.flatMap((prefix) => [prefix, `${prefix}/*`]);
 
-  const behaviorFor = (pathPattern: string): Behavior => {
-    const found = otherBehaviors.find((behavior) => behavior.PathPattern === pathPattern);
-    if (found === undefined) {
-      throw new Error(`behavior がありません: ${pathPattern}`);
-    }
-    return found;
-  };
-  const originOf = (behavior: Behavior): Origin => {
-    const found = config.Origins.find((origin) => origin.Id === behavior.TargetOriginId);
-    if (found === undefined) {
-      throw new Error(`origin がありません: ${behavior.TargetOriginId}`);
-    }
-    return found;
-  };
-  const requestPolicyOf = (behavior: Behavior): Record<string, unknown> =>
-    resources[logicalIdOf(behavior.OriginRequestPolicyId)]?.Properties
-      .OriginRequestPolicyConfig as Record<string, unknown>;
-  const functionCodeOf = (behavior: Behavior): string[] =>
-    (behavior.FunctionAssociations ?? []).map(
-      (association) =>
-        resources[logicalIdOf(association.FunctionARN)]?.Properties.FunctionCode as string,
+    it("配信の約束の prefix は、prefix 自身とその下の二つの pattern、テレメトリは完全一致にする", () => {
+      expect(otherBehaviors.map((behavior) => behavior.PathPattern)).toStrictEqual([
+        ...backendPatterns,
+        ...Object.values(telemetryPaths),
+      ]);
+    });
+
+    // /login* のような pattern は /login-failed に一致して、画面を奪う。
+    it.each(["/login-failed", "/session-expired", "/logged-out", "/orders", "/collect/x"])(
+      "画面のパス %s はどの pattern にも一致しない",
+      (pathname) => {
+        const matched = otherBehaviors.filter((behavior) =>
+          matchesPattern(String(behavior.PathPattern), pathname),
+        );
+
+        expect(matched).toStrictEqual([]);
+      },
     );
-
-  const backendPatterns = backendPrefixes.flatMap((prefix) => [prefix, `${prefix}/*`]);
-  const telemetryPatterns = Object.values(telemetryPaths);
-
-  it("振り分けるパスは、配信の約束の prefix の二つの pattern と、テレメトリの完全一致だけにする", () => {
-    expect(otherBehaviors.map((behavior) => behavior.PathPattern)).toStrictEqual([
-      ...backendPatterns,
-      ...telemetryPatterns,
-    ]);
   });
 
   // custom error response は distribution の全体に効き、バックエンドの 404 も index.html になる。
   it("custom error response を使わない", () => {
-    expect(config).not.toHaveProperty("CustomErrorResponses");
+    expect(distribution?.Properties.DistributionConfig).not.toHaveProperty("CustomErrorResponses");
   });
 
-  it("S3 を非公開にし、Origin Access Control で CloudFront からだけ読ませる", () => {
-    template.hasResourceProperties("AWS::S3::Bucket", {
-      PublicAccessBlockConfiguration: {
-        BlockPublicAcls: true,
-        BlockPublicPolicy: true,
-        IgnorePublicAcls: true,
-        RestrictPublicBuckets: true,
-      },
-    });
-    template.resourceCountIs("AWS::CloudFront::OriginAccessControl", 1);
-  });
-
-  describe("S3 の既定の behavior", () => {
-    it("S3 を origin にし、GET と HEAD だけを許して cache する", () => {
-      expect(originOf(defaultBehavior)).toHaveProperty("S3OriginConfig");
-      expect(defaultBehavior.AllowedMethods).toStrictEqual(["GET", "HEAD"]);
-      expect(defaultBehavior.CachePolicyId).toBe(CachePolicy.CACHING_OPTIMIZED.cachePolicyId);
-    });
-
-    it("index.html を返す関数を付ける", () => {
-      expect(functionCodeOf(defaultBehavior)).toStrictEqual([indexHtmlFunctionCode]);
-    });
-  });
-
-  // CloudFront は、これらを customHeadersBehavior に置くと作成の時に拒む。
-  const securityHeaderNames = [
-    "Content-Security-Policy",
-    "Referrer-Policy",
-    "X-Content-Type-Options",
-    "X-Frame-Options",
-    "Strict-Transport-Security",
-  ];
-
-  describe.each([true, false])("Response Headers Policy（テレメトリ %s）", (telemetryEnabled) => {
-    const { resources: policyResources, config: policyConfig } = synthesize(telemetryEnabled);
-    const delivered = htmlHeaders({ idpOrigin, telemetryEnabled });
-    const policy = policyResources[
-      logicalIdOf(policyConfig.DefaultCacheBehavior.ResponseHeadersPolicyId)
-    ]?.Properties.ResponseHeadersPolicyConfig as {
-      SecurityHeadersConfig: unknown;
-      CustomHeadersConfig: { Items: { Header: string }[] };
-    };
-
-    it("配信の約束のヘッダの値を付ける", () => {
-      expect(policy.SecurityHeadersConfig).toStrictEqual({
-        ContentSecurityPolicy: {
-          ContentSecurityPolicy: delivered["Content-Security-Policy"],
-          Override: true,
-        },
-        ContentTypeOptions: { Override: true },
-        FrameOptions: { FrameOption: delivered["X-Frame-Options"], Override: true },
-        ReferrerPolicy: { ReferrerPolicy: delivered["Referrer-Policy"], Override: true },
-        StrictTransportSecurity: {
-          AccessControlMaxAgeSec: strictTransportSecurityMaxAgeSeconds,
-          IncludeSubdomains: false,
-          Preload: false,
-          Override: true,
+  describe("S3", () => {
+    it("非公開にし、TLS 以外を拒む", () => {
+      template.hasResourceProperties("AWS::S3::Bucket", {
+        PublicAccessBlockConfiguration: {
+          BlockPublicAcls: true,
+          BlockPublicPolicy: true,
+          IgnorePublicAcls: true,
+          RestrictPublicBuckets: true,
         },
       });
-      expect(delivered["X-Content-Type-Options"]).toBe("nosniff");
-      expect(policy.CustomHeadersConfig.Items).toStrictEqual(
-        [
-          ["Permissions-Policy", delivered["Permissions-Policy"]],
-          ["Cross-Origin-Opener-Policy", delivered["Cross-Origin-Opener-Policy"]],
-          ...(delivered["Reporting-Endpoints"] === undefined
-            ? []
-            : [["Reporting-Endpoints", delivered["Reporting-Endpoints"]]]),
-        ].map(([Header, Value]) => ({ Header, Value, Override: true })),
+      template.hasResourceProperties("AWS::S3::BucketPolicy", {
+        PolicyDocument: {
+          Statement: [
+            {
+              Action: "s3:*",
+              Effect: "Deny",
+              Condition: { Bool: { "aws:SecureTransport": "false" } },
+            },
+            {
+              Action: "s3:GetObject",
+              Effect: "Allow",
+              Principal: { Service: "cloudfront.amazonaws.com" },
+            },
+          ],
+        },
+      });
+    });
+
+    it("Origin Access Control で、CloudFront からだけ読ませる", () => {
+      template.resourceCountIs("AWS::CloudFront::OriginAccessControl", 1);
+      expect(originOf(defaultBehavior)).toHaveProperty("S3OriginConfig");
+    });
+
+    it("GET と HEAD だけを許して cache し、viewer request の関数で index.html を返す", () => {
+      expect(defaultBehavior.AllowedMethods).toStrictEqual(["GET", "HEAD"]);
+      expect(defaultBehavior.CachePolicyId).toBe(
+        cloudfront.CachePolicy.CACHING_OPTIMIZED.cachePolicyId,
+      );
+      expect(functionsOf(defaultBehavior)).toStrictEqual([
+        { eventType: "viewer-request", code: indexHtmlFunctionCode },
+      ]);
+    });
+  });
+
+  describe("Response Headers Policy", () => {
+    it("S3 の behavior だけに付ける", () => {
+      expect(defaultBehavior.ResponseHeadersPolicyId).toBeDefined();
+      expect(otherBehaviors.filter((behavior) => behavior.ResponseHeadersPolicyId)).toStrictEqual(
+        [],
       );
     });
 
-    it("CloudFront が拒むヘッダを、custom header に置かない", () => {
-      const names = policy.CustomHeadersConfig.Items.map((item) => item.Header);
+    // ヘッダの値の全体は response-headers-policy.test.ts が確かめる。ここでは、props の環境の値が届くことを確かめる。
+    it("IdP の origin とテレメトリの有無を、配信の約束へ渡す", () => {
+      const policy = propertiesOf(defaultBehavior.ResponseHeadersPolicyId)
+        .ResponseHeadersPolicyConfig as {
+        SecurityHeadersConfig: { ContentSecurityPolicy: { ContentSecurityPolicy: string } };
+      };
 
-      expect(names.filter((name) => securityHeaderNames.includes(name))).toStrictEqual([]);
-    });
-  });
-
-  it("S3 の behavior だけに Response Headers Policy を付ける", () => {
-    expect(defaultBehavior.ResponseHeadersPolicyId).toBeDefined();
-    expect(otherBehaviors.filter((behavior) => behavior.ResponseHeadersPolicyId)).toStrictEqual([]);
-  });
-
-  // Response Headers Policy の CSP の値の上限は、既定で 1,783 文字である。
-  it("CSP の値が Response Headers Policy の上限に収まる", () => {
-    template.hasResourceProperties("AWS::CloudFront::ResponseHeadersPolicy", {
-      ResponseHeadersPolicyConfig: {
-        SecurityHeadersConfig: {
-          ContentSecurityPolicy: { ContentSecurityPolicy: Match.stringLikeRegexp("^.{1,1783}$") },
-        },
-      },
+      expect(policy.SecurityHeadersConfig.ContentSecurityPolicy.ContentSecurityPolicy).toBe(
+        htmlHeaders({ idpOrigin, telemetryEnabled: true })["Content-Security-Policy"],
+      );
     });
   });
 
   describe("バックエンドの behavior", () => {
-    it.each(backendPatterns)(
+    it.each(backendPrefixes.flatMap((prefix) => [prefix, `${prefix}/*`]))(
       "%s は VPC origin の ALB へ送り、cache せず、Cookie、query、Host を渡し、偽装できる forwarding の header を渡さない",
       (pattern) => {
         const behavior = behaviorFor(pattern);
 
         expect(originOf(behavior)).toHaveProperty("VpcOriginConfig");
         expect(behavior.CachePolicyId).toBe(cachingDisabled);
-        expect(behavior.AllowedMethods).toStrictEqual(AllowedMethods.ALLOW_ALL.methods);
+        expect(behavior.AllowedMethods).toHaveLength(7);
         // allExcept の一覧に Host が無いので、公開のホストを Host のまま届ける（ADR-136）。
-        expect(requestPolicyOf(behavior)).toMatchObject({
+        expect(
+          propertiesOf(behavior.OriginRequestPolicyId).OriginRequestPolicyConfig,
+        ).toMatchObject({
           HeadersConfig: {
             HeaderBehavior: "allExcept",
             Headers: ["Forwarded", "X-Forwarded-Host", "X-Forwarded-Port", "X-Forwarded-Prefix"],
@@ -244,7 +222,7 @@ describe("DeliveryStack", () => {
           CookiesConfig: { CookieBehavior: "all" },
           QueryStringsConfig: { QueryStringBehavior: "all" },
         });
-        expect(functionCodeOf(behavior)).toStrictEqual([]);
+        expect(functionsOf(behavior)).toStrictEqual([]);
       },
     );
 
@@ -256,19 +234,27 @@ describe("DeliveryStack", () => {
   });
 
   describe("テレメトリの behavior", () => {
-    it.each(telemetryPatterns)(
-      "%s は Collector へ送り、cache せず、Cookie と header を渡さず、Authorization を消す関数を付ける",
+    it.each(Object.values(telemetryPaths))(
+      "%s は HTTPS の Collector へ POST を送り、cache せず、Cookie と header を渡さず、viewer request の関数で Authorization を消す",
       (pattern) => {
         const behavior = behaviorFor(pattern);
 
-        expect(originOf(behavior).DomainName).toBe("collector.example.com");
+        expect(originOf(behavior)).toMatchObject({
+          DomainName: "collector.example.com",
+          CustomOriginConfig: { OriginProtocolPolicy: "https-only" },
+        });
         expect(behavior.CachePolicyId).toBe(cachingDisabled);
-        expect(requestPolicyOf(behavior)).toMatchObject({
+        expect(behavior.AllowedMethods).toContain("POST");
+        expect(
+          propertiesOf(behavior.OriginRequestPolicyId).OriginRequestPolicyConfig,
+        ).toMatchObject({
           HeadersConfig: { HeaderBehavior: "none" },
           CookiesConfig: { CookieBehavior: "none" },
           QueryStringsConfig: { QueryStringBehavior: "none" },
         });
-        expect(functionCodeOf(behavior)).toStrictEqual([stripCredentialsFunctionCode]);
+        expect(functionsOf(behavior)).toStrictEqual([
+          { eventType: "viewer-request", code: stripCredentialsFunctionCode },
+        ]);
       },
     );
   });

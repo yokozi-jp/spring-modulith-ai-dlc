@@ -18,7 +18,7 @@ Proposed
 ## Context
 
 本番の配信は S3 と CloudFront に決まった（[#869](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/869)）。
-`infrastructure/` はまだ空で、CloudFront の設定はない。
+この ADR を書いた時点で、`infrastructure/` は空で、CloudFront の設定はなかった。
 フロントエンドは本番でコンテナにしないので、E2E でもフロントエンドをコンテナにしない（[#867](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/867)）。
 
 E2E と DAST は、`vp preview --mode test` が配る `dist` に対して走る。
@@ -62,7 +62,8 @@ CloudFront には、設計を縛る次の性質がある。
 - behavior の path pattern は glob で、正規表現を使えない。`/login` と `/login/*` は別の pattern で、`*` は `/` も含めて一致する。
 - custom error response は distribution の全体に効く。S3 の 403 と 404 を `index.html` に置き換えると、バックエンドの 404 も置き換わる。
 - CloudFront Function は応答の本文を書き換えられず、自前のモジュールを import できない。本番の CSP に要求ごとの nonce は入れられない（[ADR-030](ADR-030-allow-base-ui-inline-style-elements.md) が同じ前提で判断した）。
-- origin request policy に入れない Cookie はオリジンへ届かない。一方、`Authorization` は POST では policy に関係なくオリジンへ届く。`Proxy-Authorization` と `X-Forwarded-Proto` は常に消える。
+- origin request policy に入れない Cookie はオリジンへ届かない。
+  一方、`Authorization` は POST、PUT、PATCH、DELETE では policy に関係なくオリジンへ届く。`Proxy-Authorization` と `X-Forwarded-Proto` は常に消える。
 - `Forwarded`、`X-Forwarded-Host`、`X-Forwarded-Port`、`X-Forwarded-Prefix` は、全ての viewer の header を渡す policy では消えずにオリジンへ届く。
 - Response Headers Policy の CSP の値の上限は、既定で 1,783 文字である。今の CSP は約 400 文字である。
 
@@ -84,8 +85,6 @@ ALB の HTTPS の listener は 443 にする。バックエンドは ALB が付�
 
 CloudFront と S3 の定義は AWS CDK（TypeScript）で書き、`infrastructure/` に置く。
 `infrastructure/` は `frontend/pnpm-workspace.yaml` の `../infrastructure` として workspace のメンバーにし、配信の約束を `workspace:*` の依存として import する。
-`infrastructure/` は `frontend/` の下にないので、`frontend/vite.config.ts` の lint 設定を読まない。
-整形、型、既定の lint だけを、`infrastructure/` 自身の設定で検査する。
 この ADR は、ALB、ECS、WAF の IaC の道具を決めない。
 
 ### 配信の約束を一つのパッケージに置く
@@ -93,7 +92,8 @@ CloudFront と S3 の定義は AWS CDK（TypeScript）で書き、`infrastructur
 配信点が満たす値と規則を、`frontend/packages/` の一つのパッケージに置く。
 このパッケージを**配信の約束**と呼び、次を持つ。
 
-- SPA の HTML に付けるヘッダと、HTTPS の配信点だけが付けるヘッダ（`Strict-Transport-Security: max-age=31536000`）。環境で変わる値（IdP のオリジンとテレメトリの有無）は引数で受け取り、CDK、preview の検査、検証環境の検査がそれぞれの環境の値で期待値を作る。
+- SPA の HTML に付けるヘッダと、HTTPS の配信点だけが付ける HSTS（`max-age` は 1 年で、`includeSubDomains` と `preload` は付けない）。
+  環境で変わる値（IdP のオリジンとテレメトリの有無）は引数で受け取り、CDK、preview の検査、検証環境の検査がそれぞれの環境の値で期待値を作る。
 - バックエンドへ振り分けるパスの prefix の一覧。
 - 完全一致でテレメトリの受け口へ振り分け、資格情報の header を消すパスの一覧。
 - `index.html` を返すかを決める関数。GET か HEAD で、パスの最後の segment に `.` を含まないときに `index.html` を返す。
@@ -132,12 +132,7 @@ Keycloak の redirect URI は開発サーバーのオリジンだけを許すの
 
 規則ごとの割り当ては、[ビルドと配信](../frontend/build-and-delivery.md#cloudfrontで満たす方法)に定める。
 割り当ての理由は、Context に書いた CloudFront の性質である。
-次の三つを、この ADR の判断として残す。
-
-- Response Headers Policy は S3 の behavior にだけ付ける。
-  バックエンドの応答のヘッダは Spring Security が付けるので、重ねない（ADR-014）。
-- バックエンドの behavior の origin request policy は、`Host` を含む viewer の header を渡し、偽装できる forwarding の header だけを除く。
-- テレメトリの behavior は、Cookie と header を渡さず、viewer request の関数で `Authorization` を消す。
+Response Headers Policy を S3 の behavior にだけ付けるのは、バックエンドの応答のヘッダを Spring Security が付けるので、重ねないためである（ADR-014）。
 
 custom error response で S3 の 403 と 404 を `index.html` に置き換えない。
 `index.html` を返さないパスに S3 のファイルが無いときは、S3 の 4xx がそのまま返る。
@@ -152,7 +147,6 @@ custom error response で S3 の 403 と 404 を `index.html` に置き換えな
 preview で確かめられない規則は、検証環境でだけ確かめる。
 HSTS と CSP の報告は HTTPS でしか働かず、`Cache-Control` は preview が再現しないためである。
 外から観測できない規則は、CDK の assertions のテストで確かめる。
-テレメトリの behavior の cache policy と origin request policy の Cookie の扱いと `Authorization` を消す関数、バックエンドの behavior の origin request policy、Response Headers Policy を付ける behavior、custom error response が無いことである。
 `index.html` を返す関数は、単体テストで境界のパスを確かめる。
 
 ## Consequences
@@ -166,7 +160,8 @@ HSTS と CSP の報告は HTTPS でしか働かず、`Cache-Control` は preview
 
 ### Negative
 
-- `infrastructure/` が frontend の workspace に入るので、`aws-cdk-lib` が frontend の lockfile と CI の install に加わる。
+- `infrastructure/` が frontend の workspace に入るので、`aws-cdk-lib`（展開後で約 158 MB）が frontend の lockfile と CI の install に加わる。
+  `infrastructure/` の検査に要らない E2E と DAST の workflow は、install から外す。
 - `infrastructure/` には、アプリ向けの厳しい lint の規則を当てない。
   ADR-092 の「lint と fmt の設定はルートだけ」から外れる。
   aws-cdk-lib の型が `exactOptionalPropertyTypes` に合わないため、その tsconfig の設定も外す。
@@ -180,7 +175,11 @@ HSTS と CSP の報告は HTTPS でしか働かず、`Cache-Control` は preview
 
 - preview が `/actuator` を振り分けなくなると、preview 経由の readiness は `index.html` の 200 で通り、バックエンドが止まっていても起動を待ち終える。
   そのため、バックエンドの起動はバックエンドの port の readiness で待ち、preview の proxy の確認は未認証の `/api/missing` の 401 で行う。
-- WAF でテレメトリの受け口のサイズとレートを制限する方法（ADR-068）は、CDK の定義を書くときに決める。
+- WAF でテレメトリの受け口のサイズとレートを制限する方法（ADR-068）は、デプロイの入口を足すときに決める。
+- Collector の gateway は、HTTPS の 443 で `/collect` と `/csp-report` を path で振り分ける前提である。
+  ローカルの Collector は二つの port の受信を別々に持つので、gateway の定義は別に要る。
+- Dependabot が、frontend の lockfile を通して `infrastructure/package.json` を更新するかは、確かめていない。
+  更新されないときは、`infrastructure/` のための設定を足す。
 - source map の保存先は [#185](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/185) で決める。
 - 検証環境へデプロイする手順がまだ無いので、CloudFront の応答を確かめる検査は、手順ができてから足す。
   それまでは、CDK の assertions が、配信の約束と CloudFront の定義のずれを Pull Request の時点で落とす。
@@ -223,7 +222,15 @@ HSTS と CSP の報告は HTTPS でしか働かず、`Cache-Control` は preview
 - **Pros**：VPC オリジンの設定が要らない。
 - **Cons**：公開のホストを付けて ALB を直接呼べば、CloudFront が振り分けないパスにも届く。CloudFront の prefix list と秘密の header で絞る方法もあるが、守りの設定が二つ増える。
 
-### 選択肢7: Terraform で CloudFront を定義する
+### 選択肢7: infrastructure/ を workspace に入れず、`link:` の依存にする
+
+- **Description**：`infrastructure/` を独立した package にし、`@frontend/delivery` を `link:../frontend/packages/delivery` で読む。
+- **Pros**：`aws-cdk-lib` が frontend の lockfile と install に入らない。`infrastructure/` が自分の lint 設定を持てる。
+- **Cons**：lockfile、supply chain の設定（`minimumReleaseAge`、`trustPolicy`）、Dependabot、CI の job を、もう一組持つ。
+  frontend-ci の `vp run --recursive test`、catalog、knip の仕組みを使えない。
+  配信の約束を読むだけの package のために、この一組を増やす費用が見合わないと判断した。
+
+### 選択肢8: Terraform で CloudFront を定義する
 
 - **Description**：CloudFront を Terraform で書き、配信の約束を JSON に書き出して `jsondecode` で読む。
 - **Pros**：Terraform に慣れた組織で扱いやすい。

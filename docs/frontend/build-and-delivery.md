@@ -62,10 +62,10 @@ Viteの設定、E2Eの検査、`infrastructure/`のCDKが配信の約束を読�
 
 | 条件                                      | 機能                                                                                                                                                                                             |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| SPAのHTMLのsecurity headerとHSTS          | Response Headers Policy。CloudFrontが拒むCSPなどのsecurity headerは`securityHeadersBehavior`に置く。S3のbehaviorにだけ付け、バックエンドのbehaviorには付けない                                   |
+| SPAのHTMLのsecurity headerとHSTS          | Response Headers Policy。S3のbehaviorにだけ付け、バックエンドのbehaviorには付けない                                                                                                              |
 | `index.html`を返す                        | 既定のbehavior（S3）のviewer requestのCloudFront Function。配信の約束の`servesIndexHtml`の本文を埋め込む                                                                                         |
 | バックエンドへの振り分け                  | `/<prefix>`と`/<prefix>/*`の二つのbehavior。cacheを無効にし、origin request policyで`Host`、Cookie、queryを渡し、`Forwarded`、`X-Forwarded-Host`、`X-Forwarded-Port`、`X-Forwarded-Prefix`を除く |
-| `/collect`と`/csp-report`の資格情報を消す | 二つのbehavior。cacheを無効にし、Cookieとheaderを渡さず、viewer requestの関数で`Authorization`を消す（POSTではpolicyに関係なく届くため）                                                         |
+| `/collect`と`/csp-report`の資格情報を消す | 二つのbehavior。cacheを無効にし、Cookieとheaderを渡さず、viewer requestの関数で`Authorization`を消す                                                                                             |
 | `Cache-Control`                           | デプロイでS3に置くときのオブジェクトのメタデータ                                                                                                                                                 |
 
 - S3のバケットは非公開にし、Origin Access ControlでCloudFrontからだけ読ませる。
@@ -78,8 +78,7 @@ Viteの設定、E2Eの検査、`infrastructure/`のCDKが配信の約束を読�
 
 - `frontend/apps/web/vite-config.test.ts`は、起動したpreviewが、配信の約束どおりに画面のpath、バックエンドのpath、振り分けないpath、存在しないファイルへ応答することを確かめる。
 - `frontend/apps/web/e2e/specs/delivery.spec.ts`は、`task e2e`で実際のpreviewとバックエンドに対し、同じ規則とヘッダの値をHTTPで確かめる。
-- `infrastructure/src/delivery-stack.test.ts`は、CloudFrontの定義が配信の約束と上の機能の割り当てどおりであることを、CDKのassertionsで確かめる。
-  ヘッダの値、behaviorのpathとorigin、cacheとorigin request policy、関数、Response Headers Policyを付けるbehavior、custom error responseが無いこと、S3が非公開であることを見る。
+- `infrastructure/src/delivery-stack.test.ts`と`infrastructure/src/response-headers-policy.test.ts`は、CloudFrontの定義が配信の約束と上の機能の割り当てどおりであることを、CDKのassertionsで確かめる。
 - `infrastructure/src/viewer-request-functions.test.ts`は、CloudFront Functionへ埋め込んだ関数を、組み込みのAPIだけの環境で単独に実行して確かめる。
 
 ## 静的ファイルのcache

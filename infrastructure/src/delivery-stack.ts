@@ -1,6 +1,7 @@
-import { htmlHeaders, strictTransportSecurityMaxAgeSeconds } from "@frontend/delivery/headers";
+import { htmlHeaders } from "@frontend/delivery/headers";
+import type { HtmlHeadersOptions } from "@frontend/delivery/headers";
 import { backendPrefixes, telemetryPaths } from "@frontend/delivery/routes";
-import { Duration, RemovalPolicy, Stack } from "aws-cdk-lib";
+import { RemovalPolicy, Stack } from "aws-cdk-lib";
 import type { StackProps } from "aws-cdk-lib";
 import type { ICertificate } from "aws-cdk-lib/aws-certificatemanager";
 import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
@@ -9,71 +10,33 @@ import type { IApplicationLoadBalancer } from "aws-cdk-lib/aws-elasticloadbalanc
 import { BlockPublicAccess, Bucket, BucketEncryption } from "aws-cdk-lib/aws-s3";
 import type { Construct } from "constructs";
 
+import { responseHeadersPolicyPropsFor } from "./response-headers-policy.ts";
 import { indexHtmlFunctionCode, stripCredentialsFunctionCode } from "./viewer-request-functions.ts";
 
-export interface DeliveryStackProps extends StackProps {
+export interface DeliveryStackProps extends StackProps, HtmlHeadersOptions {
   /** 公開のドメイン。バックエンドへ Host のまま届けるので、ALB はこの名前の証明書で TLS を受ける（ADR-136、ADR-148）。 */
   domainName: string;
   /** CloudFront 用の証明書（us-east-1）。 */
   certificate: ICertificate;
   /** CloudFront の VPC オリジンにする、インターネットへ公開しない ALB。HTTPS の 443 で受ける。 */
   backendLoadBalancer: IApplicationLoadBalancer;
-  /** ブラウザのテレメトリの受け口（ADR-068 の gateway）。 */
+  /**
+   * ブラウザのテレメトリの受け口（ADR-068 の gateway）。
+   * HTTPS の 443 で受け、/collect と /csp-report を path で振り分ける gateway を前提にする。
+   * CloudFront を通らない直接の要求は、gateway 側の入口（WAF など）で制限する。
+   */
   collectorDomainName: string;
-  /** ログアウトのフォームが redirect する IdP の origin（CSP の form-action）。 */
-  idpOrigin: string;
-  /** ブラウザのテレメトリを有効にする環境か（CSP 違反の報告）。 */
-  telemetryEnabled: boolean;
 }
 
 // 公開の入口がバックエンドへ届けない forwarding 系の header。viewer が偽装した値を、ALB の後ろの Spring が信用しないようにする。
 // Host は ADR-136 のため届ける。X-Forwarded-Proto は CloudFront が常に消し、ALB が付ける。
+// X-Forwarded-For は除けない。CloudFront は viewer の値の後ろへ接続元の IP を足すので、先頭の値は viewer が決められる。
 const spoofableForwardingHeaders = [
   "Forwarded",
   "X-Forwarded-Host",
   "X-Forwarded-Port",
   "X-Forwarded-Prefix",
 ];
-
-// CloudFront は、これらのヘッダを customHeadersBehavior に置くことを拒む。securityHeadersBehavior に置く。
-// 値は配信の約束が正本で、CloudFront の enum に無い値になれば、delivery-stack.test.ts が、配信の約束との差として見つける。
-const responseHeadersPolicyPropsFor = (options: {
-  idpOrigin: string;
-  telemetryEnabled: boolean;
-}): cloudfront.ResponseHeadersPolicyProps => {
-  const {
-    "Content-Security-Policy": contentSecurityPolicy,
-    "Referrer-Policy": referrerPolicy,
-    "X-Frame-Options": frameOption,
-    // nosniff だけの設定である。
-    "X-Content-Type-Options": _contentTypeOptions,
-    ...customHeaders
-  } = htmlHeaders(options);
-  return {
-    securityHeadersBehavior: {
-      contentSecurityPolicy: { contentSecurityPolicy, override: true },
-      contentTypeOptions: { override: true },
-      frameOptions: { frameOption: frameOption as cloudfront.HeadersFrameOption, override: true },
-      referrerPolicy: {
-        referrerPolicy: referrerPolicy as cloudfront.HeadersReferrerPolicy,
-        override: true,
-      },
-      strictTransportSecurity: {
-        accessControlMaxAge: Duration.seconds(strictTransportSecurityMaxAgeSeconds),
-        includeSubdomains: false,
-        preload: false,
-        override: true,
-      },
-    },
-    customHeadersBehavior: {
-      customHeaders: Object.entries(customHeaders).map(([header, value]) => ({
-        header,
-        value,
-        override: true,
-      })),
-    },
-  };
-};
 
 export class DeliveryStack extends Stack {
   constructor(scope: Construct, id: string, props: DeliveryStackProps) {
@@ -90,7 +53,7 @@ export class DeliveryStack extends Stack {
     const htmlHeadersPolicy = new cloudfront.ResponseHeadersPolicy(
       this,
       "HtmlHeaders",
-      responseHeadersPolicyPropsFor(props),
+      responseHeadersPolicyPropsFor(htmlHeaders(props)),
     );
 
     const indexHtmlFunction = new cloudfront.Function(this, "IndexHtml", {
@@ -110,7 +73,7 @@ export class DeliveryStack extends Stack {
       viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
       allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
       cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
-      originRequestPolicy: new cloudfront.OriginRequestPolicy(this, "Backend", {
+      originRequestPolicy: new cloudfront.OriginRequestPolicy(this, "BackendOriginRequest", {
         headerBehavior: cloudfront.OriginRequestHeaderBehavior.denyList(
           ...spoofableForwardingHeaders,
         ),
@@ -126,7 +89,7 @@ export class DeliveryStack extends Stack {
       viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
       allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
       cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
-      originRequestPolicy: new cloudfront.OriginRequestPolicy(this, "Telemetry", {
+      originRequestPolicy: new cloudfront.OriginRequestPolicy(this, "TelemetryOriginRequest", {
         headerBehavior: cloudfront.OriginRequestHeaderBehavior.none(),
         cookieBehavior: cloudfront.OriginRequestCookieBehavior.none(),
         queryStringBehavior: cloudfront.OriginRequestQueryStringBehavior.none(),
