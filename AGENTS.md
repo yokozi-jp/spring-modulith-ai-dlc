@@ -17,6 +17,7 @@
 - `frontend/apps/web/e2e/` の直下にファイルを置く、役割と違うディレクトリへ置く、逆向きに import する：`frontend/lint/e2e-layout.test.js`
 - iwe create などが docs の文をつなぎ、句点の後に空白を挟んで次の文を同じ行に書く：`task okf-check` の `sentence-per-line-check`
 - 削除した識別子が docs やスキルに残る：`tooling/removed-names/check.sh`（消した名前は `names.txt` に足す）
+- `task okf-check` が通るのに、commit の markdownlint（表の列の幅、リストの前後の空行）で落ちる：`task okf-check` が `lint-md` を含む
 - ADR の番号の重複、索引の欠落：`task okf-check` の `adr-lint`
 - スキルを変えたのに `skills-lock.json` の hash が古い：`task skills-check`
 - 適用した Liquibase の changeset を書き換える（コメントだけでも）：`task applied-changesets-check`（pre-push と Backend CI）
