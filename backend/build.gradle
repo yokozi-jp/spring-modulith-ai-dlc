@@ -17,7 +17,7 @@ plugins {
     id 'io.spring.dependency-management' version '1.1.7'
     id 'org.cyclonedx.bom' version '3.6.1'
     id 'jacoco'
-    id 'com.diffplug.spotless' version '8.11.0'
+    id 'com.diffplug.spotless' version '8.12.0'
     id 'pmd'
     id 'com.github.spotbugs' version '6.5.13'
     id 'net.ltgt.errorprone' version '5.2.0'
@@ -78,7 +78,7 @@ if (wiremockMatch != null && !wiremockMatch.find()) {
 
 // PMD の版。pmd の toolVersion と、カスタム規則を確かめる pmd-test と pmd-java を同じ版にする。
 // Dependabot は依存の版の ${pmdVersion} をこの宣言から読み、上げるときもこの行を書き換えるので、3 つが一緒に上がる。
-def pmdVersion = '7.23.0'
+def pmdVersion = '7.29.0'
 
 dependencies {
     // --- Web・API ---
@@ -89,7 +89,7 @@ dependencies {
 
     // --- API ドキュメント（OpenAPI / Swagger UI）---
     // springdoc 3.x が Spring Boot 4 系対応（2.x は Boot 3 系）。
-    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.0'
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1'
     // Javadoc を OpenAPI の summary と description の正本にする（ADR-053）。
     // Spring BOM の管理外のため版を明示する。springdoc 3.1.1 が optional 依存にする版と同じ。
     // テストの scribe は、OpenAPI 生成を検証するサンプル Controller の Javadoc を記録する。
@@ -201,7 +201,7 @@ dependencyManagement {
         mavenBom "org.springframework.modulith:spring-modulith-bom:${springModulithVersion}"
         mavenBom "org.springframework.cloud:spring-cloud-dependencies:${springCloudVersion}"
         // AWS SDK for Java v2 の版をそろえる（ADR-125）。Spring BOM の管理外。
-        mavenBom "software.amazon.awssdk:bom:2.59.4"
+        mavenBom "software.amazon.awssdk:bom:2.59.10"
         // --- 脆弱性対応（Jackson BOM の推移的バージョン上書き） ---
         // jackson-databind の CVE-2026-68497 / CVE-2026-83557 / CVE-2026-19032 対応。
         // databind 単体ではなく BOM を上げ、core など同系列の版ずれを避ける。
