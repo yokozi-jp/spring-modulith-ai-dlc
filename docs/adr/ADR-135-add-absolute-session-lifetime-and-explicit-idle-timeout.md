@@ -17,11 +17,18 @@ Proposed
 
 ## Context
 
-[ADR-007](ADR-007-session-based-auth-with-oidc-pkce.md) は、認証状態をサーバー側のセッションで持つと決めたが、セッションの期間を決めていない。 無操作の期間は、`server.servlet.session.timeout` を書かないことで、Spring Boot の既定の 30 分になっていた。 最長の期間はなく、使い続ける限りセッションは切れない。 実測では、`creation_time` を 9 時間前に書き換えたセッションが 200 を返した。 盗まれたセッションの Cookie も、使い続ければ切れない（[issue #681](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/681)）。
+[ADR-007](ADR-007-session-based-auth-with-oidc-pkce.md) は、認証状態をサーバー側のセッションで持つと決めたが、セッションの期間を決めていない。
+無操作の期間は、`server.servlet.session.timeout` を書かないことで、Spring Boot の既定の 30 分になっていた。
+最長の期間はなく、使い続ける限りセッションは切れない。
+実測では、`creation_time` を 9 時間前に書き換えたセッションが 200 を返した。
+盗まれたセッションの Cookie も、使い続ければ切れない（[issue #681](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/681)）。
 
-Spring Session 4.2.0 と Spring Security 7.2.0 は、最長の期間の仕組みを持たない。 どちらも `getCreationTime()` を期限の判定に使わない。 `creation_time` は、セッションの ID を作り直しても変わらない（テナントを選ぶ前後で同じ値、実測）。
+Spring Session 4.2.0 と Spring Security 7.2.0 は、最長の期間の仕組みを持たない。
+どちらも `getCreationTime()` を期限の判定に使わない。
+`creation_time` は、セッションの ID を作り直しても変わらない（テナントを選ぶ前後で同じ値、実測）。
 
-OWASP Session Management Cheat Sheet は、無操作の期限と最長の期限の両方を求める。 終日使う業務アプリの最長の期限には、4 時間から 8 時間を挙げる。
+OWASP Session Management Cheat Sheet は、無操作の期限と最長の期限の両方を求める。
+終日使う業務アプリの最長の期限には、4 時間から 8 時間を挙げる。
 
 ## Decision
 
