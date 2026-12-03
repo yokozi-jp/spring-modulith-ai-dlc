@@ -1,0 +1,4 @@
+import { setupWorker } from "msw/browser";
+
+/** 画面の story が backend の代わりに使う Service Worker。preview.tsx が起動する。 */
+export const worker = setupWorker();

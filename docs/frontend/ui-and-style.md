@@ -89,6 +89,22 @@ feature固有styleは対象componentの近くへ置く。
 素の要素（`a`や`button`など）を包む部品を追加したら、ルートの`frontend/vite.config.ts`の`lint.settings["jsx-a11y"].components`に、JSXの名前と包む要素を足す。
 `packages/ui`に部品を足しても自動では増えないので、足し忘れは`frontend/lint/workspace-layout.test.js`が落ちて知らせる（[フロントエンドのLint設定](lint-config.md#例外と調整)）。素の要素を包まない部品を足したら、そのテストから除く。
 
+## Storybook
+
+部品と、部品を組んだ画面は Storybook で見る（[ADR-149](../adr/ADR-149-adopt-storybook-for-ui-parts-and-composed-screens.md)）。
+
+```bash
+cd frontend/apps/web && vp run storybook         # http://localhost:6006
+task fe-storybook-build                          # 静的に build して story が壊れていないか確かめる
+```
+
+- **部品**：`packages/ui/src/<部品>.stories.tsx` に、部品と並べて置く。
+  部品を足したら story も足す。
+- **画面**：`apps/web/storybook/screens.stories.tsx` に `routeStory(path, handlers)` で足す。
+  backend の応答は `storybook/fixtures.ts` の MSW handler で作る。
+- story は coverage と `@frontend/ui` の export から外れる。
+  文言を直接書いてよい。
+
 ## shadcnの部品の更新
 
 写した部品は依存ではないので、上流が変わってもDependabotは知らせない。

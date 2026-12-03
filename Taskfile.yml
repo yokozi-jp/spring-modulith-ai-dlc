@@ -675,6 +675,14 @@ tasks:
         E2E_USERNAME=check E2E_PASSWORD=check PAYMENT_GATEWAY_BASE_URL=http://127.0.0.1:1 \
           node --input-type=module -e 'import { readdirSync } from "node:fs"; for (const dir of ["support", "page-objects"]) for (const file of readdirSync(`./apps/web/e2e/${dir}`)) await import(`./apps/web/e2e/${dir}/${file}`)'
 
+  fe-storybook-build:
+    desc: Storybook を build し、部品と画面の story が壊れていないか検査
+    dir: frontend/apps/web
+    env:
+      STORYBOOK_DISABLE_TELEMETRY: "1"
+    cmds:
+      - vp run build-storybook --output-dir ../../../build/storybook
+
   fe-knip:
     desc: フロントエンドの未参照ファイル、未使用export、未使用依存をKnipで検査
     dir: frontend

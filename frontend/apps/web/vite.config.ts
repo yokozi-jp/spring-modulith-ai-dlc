@@ -177,7 +177,7 @@ export default defineConfig(({ mode }) => {
         provider: "v8",
         include: ["src/**/*.{ts,tsx}"],
         exclude: [
-          "src/**/*.{test,spec}.{ts,tsx}",
+          "src/**/*.{test,spec,stories}.{ts,tsx}",
           "src/**/*.d.ts",
           "src/main.tsx",
           "src/testing/**",

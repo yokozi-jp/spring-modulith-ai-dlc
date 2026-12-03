@@ -5,6 +5,11 @@
     ".": { "ignoreDependencies": ["@vitest/coverage-v8"] },
     "apps/web": {
       "playwright": { "entry": ["e2e/**/*.{setup,spec}.ts"] },
+      "storybook": {
+        "config": ["storybook/{main,preview}.{ts,tsx}"],
+        "entry": ["{src,../../packages/ui/src}/**/*.stories.tsx"]
+      },
+      "ignore": ["storybook/public/**"],
       "ignoreDependencies": ["@tanstack/react-table", "lucide-react"]
     },
     "packages/api": {

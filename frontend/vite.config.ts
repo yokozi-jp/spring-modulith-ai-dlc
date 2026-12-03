@@ -243,7 +243,8 @@ const tailwindRules = (entryPoint: string): Record<string, ["error", { entryPoin
 // 生成物。整形と静的解析から除外する。
 const generatedFiles = ["apps/*/src/routeTree.gen.ts", "packages/api/src/generated/**"];
 // lint 設定のテストが使う、違反を含む fixture。通常の整形、静的解析から外す。
-const lintFixtures = ["lint/fixtures/**"];
+// MSW が生成する Service Worker。手で書かない。
+const lintFixtures = ["lint/fixtures/**", "apps/*/storybook/public/mockServiceWorker.js"];
 
 export default defineConfig({
   test: { testTimeout: lintTestTimeoutMs, exclude: ["**/node_modules/**", "**/fixtures/**"] },
@@ -420,10 +421,21 @@ export default defineConfig({
         files: ["apps/*/src/testing/each-test.ts"],
         rules: { "testing-library/no-manual-cleanup": "off" },
       },
-      // default export を読む道具のファイル。Vite、Playwright、Orval は設定の default export を、Oxlint は jsPlugin の module の default export を読む。
+      // default export を読む道具のファイル。Vite、Playwright、Orval は設定の default export を、Oxlint は jsPlugin の module の default export を、Storybook は story の meta と設定の default export を読む。
       {
-        files: ["**/*.config.ts", "lint/*.js"],
+        files: [
+          "**/*.config.ts",
+          "lint/*.js",
+          "**/*.stories.tsx",
+          "apps/web/storybook/main.ts",
+          "apps/web/storybook/preview.tsx",
+        ],
         rules: { "import/no-default-export": "off" },
+      },
+      // story は部品の見本を並べる開発用のファイルで、画面の文言ではない。meta を default export で渡し、文言を直接書く。
+      {
+        files: ["**/*.stories.tsx"],
+        rules: { "react/jsx-no-literals": "off" },
       },
       {
         files: ["lint/**"],
@@ -675,6 +687,7 @@ export default defineConfig({
         files: [
           "**/*.{test,spec}.{ts,tsx,js,jsx}",
           "apps/*/src/testing/**",
+          "apps/*/storybook/**",
           "packages/*/src/testing/**",
         ],
         rules: {
@@ -702,6 +715,11 @@ export default defineConfig({
           Badge: "span",
           Card: "div",
           CardContent: "div",
+          Empty: "div",
+          EmptyContent: "div",
+          EmptyDescription: "p",
+          EmptyHeader: "div",
+          EmptyTitle: "h2",
           Field: "div",
           FieldError: "div",
           FieldLabel: "label",

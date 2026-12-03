@@ -140,7 +140,7 @@ describe("workspace の層の規則", () => {
     it("packages/ui の部品が jsx-a11y の components で素の要素に対応づいている", async () => {
       const uiSource = path.join(frontendRoot, "packages/ui/src");
       const files = readdirSync(uiSource, { recursive: true, encoding: "utf8" }).filter(
-        (file) => file.endsWith(".tsx") && !file.includes(".test."),
+        (file) => file.endsWith(".tsx") && !file.includes(".test.") && !file.includes(".stories."),
       );
       const keyLists = await Promise.all(
         files.map(async (file) => {
@@ -161,7 +161,9 @@ describe("workspace の層の規則", () => {
         Object.fromEntries(exported.map((name) => [name, components[name]])),
         "vite.config.ts の lint.settings の jsx-a11y.components に、部品の名前と包む要素を足す",
       ).toStrictEqual(
-        Object.fromEntries(exported.map((name) => [name, expect.stringMatching(/^[a-z]+$/u)])),
+        Object.fromEntries(
+          exported.map((name) => [name, expect.stringMatching(/^[a-z][a-z0-9]*$/u)]),
+        ),
       );
     });
   });
