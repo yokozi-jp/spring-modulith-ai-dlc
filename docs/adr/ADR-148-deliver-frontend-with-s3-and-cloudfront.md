@@ -52,6 +52,11 @@ preview の SPA の fallback は、拡張子ではなく method と `Accept` で
 `Accept: application/javascript` では 404 が返った。
 preview は `dist` のすべてのファイルに `Cache-Control: no-cache` を付けるので、`index.html` と hash 付きのファイルの違いを再現しない。
 
+実装で、次の二つが分かった。
+Vite の proxy の key は query を含む URL に照合されるので、`/login?error` のような query の付いた要求がバックエンドへ届かず、画面になる（main の key も同じ）。
+tsconfig は、同じパッケージのテストと `vite.config.ts` が Node.js の型を引き込むので、Node.js のグローバルを型エラーにできない。
+Decision の該当の記述は、この二つに合わせて書き直した。
+
 CloudFront には、設計を縛る次の性質がある。
 
 - behavior の path pattern は glob で、正規表現を使えない。`/login` と `/login/*` は別の pattern で、`*` は `/` も含めて一致する。
@@ -92,8 +97,13 @@ CloudFront と S3 の定義は AWS CDK（TypeScript）で書き、`infrastructur
 - `index.html` と hash 付きのファイルの `Cache-Control`。
 
 パスは正規表現ではなく prefix の一覧で持ち、Vite の proxy の正規表現と CloudFront の path pattern を、この一覧から組み立てる。
+正規表現と path pattern の書式は、それを使う側が持つ。
+配信の約束は書式に依存しない。
+Vite の proxy の正規表現は、CloudFront の path pattern と同じく query を無視して照合する。
 `vite.config.ts`、CDK のコード、検査はこのパッケージを import し、値を書き写さない。
-パッケージは Vite と Node.js の API に依存しない。依存しないことは、パッケージの tsconfig と lint で止める。
+パッケージは Vite と Node.js の API に依存しない。
+依存しないことは、lint で止める。
+tsconfig は DOM を止めるだけである。テストと `vite.config.ts` が Node.js の型を引き込むためである。
 `index.html` を返す関数は、CloudFront Function と preview の middleware が同じものを使う。CloudFront Function は自前のモジュールを import できないので、synth の時にこの関数をコードへ埋め込む。
 
 TypeScript を import できない写しは、配信の約束と比べる検査で揃える。
@@ -161,9 +171,8 @@ HSTS と CSP の報告は HTTPS でしか働かず、`Cache-Control` は preview
 
 ### Neutral
 
-- `.agents/skills/verify-demo/scripts/stack.sh` の起動待ちと `backend_ready` は、preview が `/actuator` を振り分けなくなると、バックエンドが止まっていても `index.html` の 200 で通ってしまう。preview の振り分けを変える Pull Request で、DAST と同じく未認証の `/api/missing` の 401 を待つように変え、`.agents/skills/verify-demo/SKILL.md` の記述も直す。
-- `docs/frontend/url-design.md` が予約する画面のパスの一覧は、振り分けるパスの五つ目の写しである。同じ Pull Request で `/error` を外し、`/logout` の下のパスを足す。
-- `docker/zap/active.yaml` と `docker/zap/passive.yaml` の `alertFilter` の `url` に残る `error`、`actuator`、`v3/api-docs` は、同じ Pull Request で外す。
+- preview が `/actuator` を振り分けなくなると、preview 経由の readiness は `index.html` の 200 で通り、バックエンドが止まっていても起動を待ち終える。
+  そのため、バックエンドの起動はバックエンドの port の readiness で待ち、preview の proxy の確認は未認証の `/api/missing` の 401 で行う。
 - WAF でテレメトリの受け口のサイズとレートを制限する方法（ADR-068）は、CDK の定義を書くときに決める。
 - source map の保存先は [#185](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/185) で決める。
 - ADR が Accepted になる前の今は、[ビルドと配信](../frontend/build-and-delivery.md)に配信の基盤だけを書く。各規則は、それを満たすコードと検査を入れる Pull Request で、規約文書へ移す。

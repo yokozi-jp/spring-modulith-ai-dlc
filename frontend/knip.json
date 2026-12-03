@@ -11,6 +11,7 @@
       "includeEntryExports": true,
       "ignore": ["src/generated/**"]
     },
+    "packages/delivery": { "includeEntryExports": true },
     "packages/ui": { "includeEntryExports": true }
   }
 }

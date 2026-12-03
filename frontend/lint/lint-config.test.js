@@ -9,6 +9,7 @@ import {
 } from "./lint-project.js";
 
 const apiDirectory = "packages/api";
+const deliveryDirectory = "packages/delivery";
 const diagnostics = lintFixtureProject(".");
 
 /**
@@ -138,6 +139,19 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
 
     it("lib から components の import を禁止する", () => {
       expect(countIn("lib/component-import.ts", "eslint(no-restricted-imports)")).toBe(1);
+    });
+
+    describe("配信の約束", () => {
+      // CloudFront Function へ埋め込める純粋な TypeScript にする（ADR-148）。
+      it("src では Vite の import、Node.js のグローバル、fetch を禁止し、純粋な関数は許可する", () => {
+        expect(
+          countIn("node-and-vite.ts", "eslint(no-restricted-imports)", deliveryDirectory),
+        ).toBe(1);
+        expect(
+          countIn("node-and-vite.ts", "eslint(no-restricted-globals)", deliveryDirectory),
+        ).toBe(3);
+        expect(codesIn("pure.ts", deliveryDirectory)).toStrictEqual([]);
+      });
     });
 
     describe("向きと循環", () => {

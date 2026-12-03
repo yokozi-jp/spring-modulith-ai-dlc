@@ -7,7 +7,7 @@ description: デモアプリケーション（React の SPA と Spring Boot の 
 
 利用者が触るのは `http://localhost:<web のポート>` の SPA である。
 web のポートは、`stack.sh up` が取った slot で決まり、`up` の出力に出る（slot 0 は 5173。`docs/tooling/test-slots.md`）。
-SPA は Vite preview の proxy を通して backend（`/api/**`、`/oauth2/**`、`/logout`）を同一オリジンで呼び、ログインは Keycloak の画面で行う。
+SPA は Vite preview の proxy を通して backend を同一オリジンで呼び（振り分ける path は `docs/frontend/build-and-delivery.md` の「配信点の条件」）、ログインは Keycloak の画面で行う。
 検証は `task e2e` と同じ compose-test の e2e profile を起動したまま残し、Chromium で journey を 1 つずつ実行する。
 E2E の規約の正文は `docs/e2e/testing-strategy.md` にあり、この skill は検証の手順だけを持つ。
 
@@ -34,7 +34,7 @@ E2E の規約の正文は `docs/e2e/testing-strategy.md` にあり、この skil
 空きの slot を取って `build/verify/stack/slot.env` に残し、起動の手順を `task e2e-up` に任せ、`task e2e` と同じにする（`docs/e2e/testing-strategy.md` の「実行と後片付け」）。
 その後、`task be-seed` で開発用の代表データ（テナントと所属、商品、`SEED-C01` から `SEED-C06` の注文）を入れる。
 `task e2e` は代表データを使わないが、journey は代表データを読む。
-その後 Vite preview を自分の process group で起動し、preview の proxy から `/actuator/health/readiness` が 200 を返すまで待つ。
+その後 Vite preview を自分の process group で起動し、preview が SPA を配信し、未認証の `/api/missing` が proxy から backend へ届いて 401 を返すまで待つ。
 `検証スタックの準備ができました` が出たら使える。
 初回は build で数分かかる。
 tool call の時間切れに備え、`mkdir -p build/verify && nohup ... > build/verify/up.log 2>&1 &` で起動してログを待ってよい。
@@ -52,7 +52,7 @@ migration とシーダーが残す Gradle の daemon がパイプを開いたま
 ```
 
 読み取りだけをする（`build/verify/stack/slot.env` を読む）。
-slot の Compose project のコンテナが `up` の記録と同じこと、自分の preview が生きていること、SPA の配信、preview の proxy から backend の readiness、Keycloak の issuer、WireMock の管理 API、代表の注文 6 件を確かめる。
+slot の Compose project のコンテナが `up` の記録と同じこと、自分の preview が生きていること、SPA の配信、backend の readiness、preview の proxy から backend への到達、Keycloak の issuer、WireMock の管理 API、代表の注文 6 件を確かめる。
 起動した後に `backend`、`frontend`、`docker`、`openapi` のソースが変わっていれば FAIL にする。
 古いビルドを検証しないよう、そのときは `down` と `up` をやり直す。
 journey の前と、何かがおかしいと感じたときに最初に実行する。

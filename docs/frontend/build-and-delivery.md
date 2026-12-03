@@ -20,9 +20,15 @@ tags: [convention, frontend, build, delivery, cache, future-arch-guidelines]
 
 ## 配信点の条件
 
-- 配信点は、バックエンドへ振り分けるpath（`/api/**` など）を除く未知のpathに `index.html` を返す。
-  バックエンドへ振り分けるpathは、pathのsegmentの境界で一致させる（`/login` と `/login/**` であり、`/login*` ではない）。
+- 配信点がバックエンドへ振り分けるpathは、`/api`、`/oauth2`、`/login`、`/logout` と、それぞれの下のpathである。
+  pathのsegmentの境界で一致させる（`/login` と `/login/**` であり、`/login*` ではない）。
+  queryは無視して一致させる（`/login?error` はバックエンドへ振り分ける）。
+- 配信点は `/actuator`、`/v3/api-docs`、`/swagger-ui`、`/error` を、どの環境でもバックエンドへ振り分けない（[ADR-061](../adr/ADR-061-allow-only-health-probes-unauthenticated.md)、ADR-148）。
+  Swagger UIは、バックエンドのportで直接開く。
+- 配信点は、バックエンドとテレメトリの受け口へ振り分けないpathのうち、GETかHEADで、最後のsegmentに`.`を含まないものに `index.html` を返す。
   `/login-failed` と `/session-expired` はSPAの画面なので、`index.html` を返す。
+  `.`を含むpathはファイルの要求なので、無ければ4xxのままにする。
+  要求の`Accept`には依存しない。
 - バックエンドのpathの404を `index.html` で置き換えない。
 - 配信点は、ADR-014が定めるsecurity headerを付けられる方式にする。
 - SPAのHTMLに`Cross-Origin-Opener-Policy: same-origin`を付ける（[ADR-132](../adr/ADR-132-add-corp-and-coop-to-delivered-security-headers.md)）。
@@ -30,7 +36,7 @@ tags: [convention, frontend, build, delivery, cache, future-arch-guidelines]
   ログアウトのフォーム送信がIdPへredirectされ、ブラウザがredirect先にもform-actionを適用するためである。
 - ブラウザのテレメトリを有効にする環境でだけ、CSPの最後に `report-to csp-endpoint` を置き、`Reporting-Endpoints: csp-endpoint="/csp-report"` を付ける（[可観測性データの規約](../observability/conventions.md#発生源で渡さない値)）。
   Viteの開発サーバーとpreviewは、起動したmodeの `FRONTEND_OTEL_ENABLED` で二つのheaderを切り替える。
-- 配信点は `/csp-report` のPOSTを報告の受け口へ振り分ける。
+- 配信点は `/collect` と `/csp-report` を、完全一致でブラウザのテレメトリの受け口へ振り分ける。
   振り分けがなくても報告の送信が失敗するだけで、画面には影響しない。
 - 配信点は `/csp-report` と `/collect` を転送するときに、`Cookie`、`Authorization`、`Proxy-Authorization` のheaderを消す。
   Reporting APIは同一オリジンの報告にCookieを付けて送るが、受け口のCollectorは認証に使わないためである（[ADR-068](../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md)）。
@@ -38,6 +44,21 @@ tags: [convention, frontend, build, delivery, cache, future-arch-guidelines]
 - ChromiumはHTTPSの配信でだけ報告を送り、HTTPの `localhost` では送らない。
 - 新旧の静的ファイルを並べて置き、切り替えられる方式にする。
 - HTTPSとresponse headerを扱えない静的website hostingの機能だけで配信しない。
+
+## 配信の約束
+
+ヘッダの値、バックエンドへ振り分けるpathの一覧、`index.html` を返す条件は、`frontend/packages/delivery`（`@frontend/delivery`）に置く（[ADR-148](../adr/ADR-148-deliver-frontend-with-s3-and-cloudfront.md)）。
+このpackageを配信の約束と呼ぶ。
+Viteの設定とE2Eの検査が配信の約束を読み、値を書き写さない。
+配信の約束は、Vite、Node.js、ブラウザのAPIに依存しない。
+`tsconfig.json`は`lib`から`DOM`を外し、ルートの`vite.config.ts`のlintが`vite`と`vitest`のimport、`process`と`Buffer`と`fetch`を止める（[Lintの設定](lint-config.md)）。
+
+配信の約束を直接読めないZAPの`alertFilter`のurlは、`vite-config.test.ts`が配信の約束と比べる。
+
+## 配信点の検査
+
+- `frontend/apps/web/vite-config.test.ts`は、起動したpreviewが、配信の約束どおりに画面のpath、バックエンドのpath、振り分けないpath、存在しないファイルへ応答することを確かめる。
+- `frontend/apps/web/e2e/specs/delivery.spec.ts`は、`task e2e`で実際のpreviewとバックエンドに対し、同じ規則とヘッダの値をHTTPで確かめる。
 
 ## 静的ファイルのcache
 

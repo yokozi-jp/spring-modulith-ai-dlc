@@ -535,6 +535,34 @@ export default defineConfig({
           "no-restricted-properties": ["error", ...htmlSinkProperties],
         },
       },
+      // 配信の約束は、CloudFront Function へ埋め込める純粋な TypeScript にする（ADR-148）。Vite の API と Node.js のグローバルを使わない。node: の import は import/no-nodejs-modules が止める。
+      {
+        files: ["packages/delivery/src/**"],
+        excludeFiles: ["packages/delivery/src/**/*.test.ts"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                ...productionBaseline,
+                {
+                  group: ["vite", "vite-plus", "vite-plus/*", "vitest", "vitest/*"],
+                  message: "The delivery contract must not depend on Vite or Vitest (ADR-148).",
+                },
+              ],
+            },
+          ],
+          "no-restricted-globals": [
+            "error",
+            ...htmlSinkGlobals,
+            ...networkGlobals,
+            ...["process", "Buffer"].map((name) => ({
+              name,
+              message: "The delivery contract must not use Node.js globals (ADR-148).",
+            })),
+          ],
+        },
+      },
       {
         files: ["apps/*/src/routes/**"],
         rules: {

@@ -100,6 +100,7 @@ packageの`vite.config.ts`に`lint`か`fmt`があると、`vp lint`をpackageで
 | `apps/web/src/features/*/form.ts`  | feature、データの読み書き、React、画面、component、hook、Base UI、テスト用部品、テレメトリSDK                            | `apps/web/src/**`を引き継ぐ                         |
 | `packages/ui/**`                   | テスト用部品、テレメトリSDK                                                                                              | top-levelを引き継ぐ                                 |
 | `packages/api/**`                  | Base UI、テスト用部品、テレメトリSDK                                                                                     | HTML sinkだけ                                       |
+| `packages/delivery/src/**`         | Base UI、テスト用部品、テレメトリSDK、`vite`と`vitest`（テストファイルを除く）                                           | HTML sink、network、`process`、`Buffer`             |
 | テストファイルと`src/testing/**`   | Base UI、テレメトリSDK                                                                                                   | 置き場所の行を引き継ぐ                              |
 | 各領域のテストファイル             | 上の各領域の行のうち層（component、api、i18n、lib、feature）と入口以外の`@frontend/api`の制限、Base UI、テレメトリSDK    | 置き場所の行を引き継ぐ                              |
 

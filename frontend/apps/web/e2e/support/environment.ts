@@ -14,6 +14,7 @@ const env = loadEnv("test", pathFromHere("../../../../.."), [
   "CI",
   "OIDC_ISSUER_URI",
   "PAYMENT_GATEWAY_BASE_URL",
+  "FRONTEND_OTEL_ENABLED",
 ]);
 
 const requireEnv = (name: "E2E_USERNAME" | "E2E_PASSWORD" | "PAYMENT_GATEWAY_BASE_URL"): string => {
@@ -47,6 +48,8 @@ export const paymentGatewayUrl = requireEnv("PAYMENT_GATEWAY_BASE_URL");
 export const webOrigin = `http://localhost:${webPort()}`;
 // task fe-check は .env.test なしでこのファイルを import するため、compose-test の既定の issuer の origin を既定値にする。
 export const idpOrigin = new URL(env.OIDC_ISSUER_URI ?? "http://127.0.0.1:8081").origin;
+// preview と同じ .env.test から読み、配信するヘッダの期待値を作る（ADR-068）。vite.config.ts と同じく、未設定は無効にする。
+export const telemetryEnabled = env.FRONTEND_OTEL_ENABLED === "true";
 // backend の server.servlet.session.cookie.name と同じ値にする（ADR-119）。
 export const sessionCookieName = "__Host-APP_SESSION";
 // e2e/.auth/（support/ の一つ上）に置く。playwright-report/ と test-results/ の外なので、CI の artifact に入れない。

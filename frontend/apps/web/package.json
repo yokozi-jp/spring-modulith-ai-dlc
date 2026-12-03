@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@frontend/api": "workspace:*",
+    "@frontend/delivery": "workspace:*",
     "@frontend/ui": "workspace:*",
     "@grafana/faro-web-sdk": "2.12.1",
     "@tanstack/react-form": "1.33.5",
