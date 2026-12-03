@@ -60,7 +60,7 @@ export const TenantsPage = (): ReactElement => {
                 );
               }}
             >
-              {tenantName}
+              <span className="py-1">{tenantName}</span>
             </Button>
           </li>
         ))}

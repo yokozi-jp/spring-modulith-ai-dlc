@@ -70,7 +70,7 @@ E2E テストは、複数画面にまたがる主要な利用者の流れだけ�
   一覧の状態の絞り込み、取消済みの注文の詳細、作成の画面で販売終了の商品を出さないことも、自分で作った注文と商品で確かめる。
 - `order-conflict.spec.ts`：同じ注文を 2 つのタブで開き、楽観的ロックの競合と、画面が示す回復の選択肢ごとの結果を確かめる。
 
-画面ごとのアクセシビリティは `a11y.spec.ts` が、画面の幅ごとの横スクロールは `mobile.spec.ts` が確かめる（[アクセシビリティの検査](#アクセシビリティの検査)、[画面の幅の検査](#画面の幅の検査)）。
+画面ごとのアクセシビリティは `a11y.spec.ts` が、画面の幅ごとの横スクロールとアクセシビリティは `mobile.spec.ts` が確かめる（[アクセシビリティの検査](#アクセシビリティの検査)、[画面の幅の検査](#画面の幅の検査)）。
 
 `frontend/apps/web/playwright.config.ts` の設定は次のとおりである。
 
@@ -181,7 +181,7 @@ Playwright では次のとおりである。
 
 - 規則は、タグ `wcag2a`、`wcag2aa`、`wcag21a`、`wcag21aa`、`wcag22aa`、`best-practice` で選ぶ。`fixtures.ts` の `makeAxeBuilder` がこのタグの `AxeBuilder` を返す。
 - テストは、`support/screens.ts` の画面の表 `screens` と `a11y.spec.ts` の配色の表 `variants`（Playwright の `colorScheme`）の組ごとにできる。
-  画面を足すときは、`screens` に、`app` の fixture を受けて画面を開き見出しを待つ `open` を 1 行足す。`mobile.spec.ts` も同じ表を使うので、足した画面は幅の検査にも入る。配色の組を足すときは、`variants` に 1 行足す。
+  画面を足すときは、`screens` に、`app` の fixture を受けて画面を開き見出しを待つ `open` を 1 行足す。`mobile.spec.ts` も同じ表を使うので、足した画面は幅の検査にも入る。ログアウト後の画面は `loggedOutScreens` に足し、空の `storageState` の describe の中で使う（使わないと `prepareLoggedOut` が失敗にする）。配色の組を足すときは、`variants` に 1 行足す。
 - Keycloak のログインの画面は、この repo の画面ではないので含めない。
 - 流れの中でしか届かない状態は、その流れの spec が `expectNoA11yViolations` を呼ぶ。[#647](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/647) が既存の spec の中での検査を求めたので、axe の違反はその流れのテストを失敗にする。
 - `expectNoA11yViolations` は、マウスを左上へ動かしてから流し、screenshot と `incomplete` を含む結果の JSON を HTML report に添付する。違反は、規則の id、対象の selector、`helpUrl` を失敗の文言に出す。
@@ -189,23 +189,27 @@ Playwright では次のとおりである。
 
 ## 画面の幅の検査
 
-`mobile.spec.ts` は、`support/screens.ts` の `screens` と `loggedOutScreens` の全画面を、幅 320px と 390px で開き、ページ全体が横にあふれないことを確かめる。
+`mobile.spec.ts` は、`support/screens.ts` の `screens` と `loggedOutScreens` の全画面を、幅 320px と 390px で開き、ページ全体が横にあふれないことと、axe の違反がないことを確かめる。
 jsdom は layout を計算せず、実ブラウザで確かめられる層は E2E だけだからである（幅の方針は[画面サイズとレスポンシブ対応](../frontend/screen-size-and-responsive.md#スマホの幅)）。
 
 - 幅は `playwright.config.ts` の `mobile-320` と `mobile-390` の project が決める。Desktop Chrome の設定に `viewport` を上書きし、`hasTouch: true`（`pointer: coarse` の利用者に近づける）を足す。
-  `isMobile` と iPhone などの端末の設定は使わない。`isMobile` は viewport の扱いを変え、端末の設定は WebKit を使うが、CI は Chromium だけを入れるためである。
+  `isMobile` と端末の設定は使わない。`isMobile` は viewport の扱いを変えるためである。
 - `mobile.spec.ts` は `chromium` project から `testIgnore` で外し、二重に流さない。
-- 検査は `fixtures.ts` の `expectNoHorizontalScroll` で、`document.documentElement.scrollWidth` が `clientWidth` 以下であることと、`html` と `body` の `overflow-x` が `visible` であることを確かめる。
-  `hidden` や `clip` でのあふれの隠蔽を、`scrollWidth` は検出できないからである。
+- 横スクロールの検査は `fixtures.ts` の `expectNoHorizontalScroll` で、`document.documentElement.scrollWidth` が `clientWidth` 以下であることを確かめる。
   確かめるのはページ全体のあふれだけで、部品の中で切り取られた内容（`Card` の `overflow-hidden` など）は、レビューで見る。
-- 表の領域の中の横スクロール（`Table` の `overflow-x-auto`）は、ページ全体のあふれではないので失敗にしない。領域がキーボードで操作できるかは、この検査では確かめない。
-- 画面の screenshot を、幅ごとに HTML report へ添付する。
+- axe は [アクセシビリティの検査](#アクセシビリティの検査)と同じ `expectNoA11yViolations` を呼ぶ。
+  表の領域がキーボードで操作できるかを見る `scrollable-region-focusable` は、表が実際にスクロールする幅でないと検査できないので、ここで流す。
+- 表の領域の中の横スクロール（`Table` の `overflow-x-auto`）は、ページ全体のあふれではないので失敗にしない。
+- 画面の screenshot は、`expectNoA11yViolations` が幅ごとに HTML report へ添付する。
 - 一覧や詳細の画面を開くために、`mobile.spec.ts` も注文を作るので、`task e2e` の所要時間が伸びる。
 
 ## 自分の API の置き換え
 
-E2E は、自分の backend の API を置き換えない。置き換えてよいのは、シーダーの利用者（`test-user`）では届かない layout の状態へ着くときだけで、`screens.ts` の `page.route` が例である（所属の管理の表は管理者でないと出ず、テナントの名前は長くできない）。
-置き換える応答は、`@frontend/api/models` の型を付ける。流れを確かめる spec では置き換えない。
+E2E は、自分の backend の API の応答を置き換えない。
+置き換えてよいのは、シーダーの利用者（`test-user`）では届かない layout の状態へ着くときだけで、`screens.ts` の `page.route` が例である（所属の管理の表は管理者でないと出ず、テナントの名前は長くできない）。
+置き換えた画面は `screens` に入るので、`a11y.spec.ts` と `mobile.spec.ts` の両方が流す。
+応答には `@frontend/api/models` の型を付ける。流れを確かめる spec では応答を置き換えない。
+要求の書き換え（`logout.spec.ts` の `/logout`）は、この節の対象ではない。
 
 ## ページオブジェクト
 

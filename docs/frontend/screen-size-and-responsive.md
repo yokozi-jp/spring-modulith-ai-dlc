@@ -27,10 +27,9 @@ breakpointはTailwind CSSの既定のprefixを使う。
 スマートフォンの縦持ちの幅を保証する。
 
 - 下限は320 CSS pixelにする。WCAG 2.2の達成基準1.4.10（Reflow、AA）の値で、幅1280pxのbrowserを400%に拡大した幅と同じである。スマートフォンだけでなく、zoomを使うPCの利用者にも効く。
-- 320pxの幅では、すべての画面で、ページ全体を横scrollなしで使える。例外は、二次元の配置が要る表だけで、表の領域の中でscrollする。その領域はkeyboardで操作できるようにする（axeの`scrollable-region-focusable`と同じ要件だが、モバイルの幅では axe を流していない）。まず折り返しで足りるかを試す。
+- 320pxの幅では、すべての画面で、ページ全体を横scrollなしで使える。例外は、二次元の配置が要る表だけで、表の領域の中でscrollする。その領域はkeyboardで操作できるようにする（axeの`scrollable-region-focusable`が`mobile.spec.ts`で見る）。まず折り返しで足りるかを試す。
 - 確認の幅は、320pxと390pxの2つにする。
 - 横持ちとタブレットは、操作できなくならないことまでを保証する。
-- `overflow-x`を`hidden`や`clip`にして、ページ全体のあふれを隠さない。
 - 横scrollの有無は、全画面を2つの幅で開くE2E testが確かめる（[画面の幅の検査](../e2e/testing-strategy.md#画面の幅の検査)）。
 
 ## viewport

@@ -2,7 +2,7 @@ import { test } from "../support/fixtures";
 import { loggedOutScreens, screens } from "../support/screens";
 
 // 画面ごとに、配色の組ごとに axe を流す（ADR-142）。Keycloak のログインの画面はこの repo の画面ではないので含めない。
-// 配色の組を足すときは、variants に 1 行足す。幅は playwright.config.ts の mobile-* project が決める。
+// 配色の組を足すときは、variants に 1 行足す。この spec は desktop の幅で流す（幅の検査は mobile.spec.ts）。
 const variants = [
   { name: "ライト", use: { colorScheme: "light" } },
   { name: "ダーク", use: { colorScheme: "dark" } },

@@ -27,7 +27,7 @@ export default defineConfig({
       dependencies: ["setup"],
       use: { ...devices["Desktop Chrome"], storageState: authFile },
     },
-    // 幅だけを変えて同じ画面を開く。devices の端末は使わない（isMobile は viewport の扱いを変え、WebKit は対象外である）。
+    // 幅だけを変えて同じ画面を開く。devices の端末は使わない（isMobile は viewport の扱いを変えるため）。
     ...[
       { name: "mobile-320", viewport: { width: 320, height: 640 } },
       { name: "mobile-390", viewport: { width: 390, height: 844 } },
