@@ -53,6 +53,7 @@ E2E testの書き方と実行環境は[E2Eテストの方針と書き方](../e2e
 - **APIを使う取得と更新の流れ**：画面にロジックがある場合に、MSWを使うcomponent testで検証する。
 - **複数画面にまたがる主要な利用者の流れ**：E2E testで検証する。
 - **HTMLの構造とkeyboard操作**：component testでroleとlabelから操作して検証し、主要な利用者の流れではE2E testでも確かめる。
+- **画面の幅ごとのlayout（横scrollの有無）**：jsdomはlayoutを計算しないので、`mobile-*` projectのE2E testで、全画面を別の幅で開いて確かめる（[E2Eテストの方針と書き方](../e2e/testing-strategy.md#画面の幅の検査)）。
 - **screen readerでの読み上げ**：手動で確認する。
 
 ## E2E testの対象

@@ -75,7 +75,7 @@ import org.springframework.web.client.ResourceAccessException;
  * の結合は {@link PaymentGatewayClientIntegrationTest} で検証する。Listener の処理はコミットされるため、各テストの後に全テーブルを消す。
  */
 // 確定から再投入までのイベント出版の状態を一つの文脈で確かめるため、型とメソッドの数が多い。
-@SuppressWarnings({"PMD.CouplingBetweenObjects", "PMD.TooManyMethods"})
+@SuppressWarnings("PMD.TooManyMethods")
 @ApplicationModuleTest(mode = BootstrapMode.ALL_DEPENDENCIES)
 @Import({
   SharedTestConfiguration.class,

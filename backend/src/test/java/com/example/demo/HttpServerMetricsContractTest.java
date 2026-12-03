@@ -63,7 +63,6 @@ class HttpServerMetricsContractTest {
   private Timer orderNotFoundTimer;
 
   @BeforeEach
-  @SuppressWarnings("PMD.SignatureDeclareThrowsException")
   void recordOrderNotFound() throws Exception {
     mockMvc
         .perform(

@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
  * がフィクスチャのパッケージで同じ規則を再利用する。
  */
 // ArchUnit の JUnit 5 エンジンが @ArchTest フィールドを読むため、規則ファクトリだけを持つクラスでもユーティリティクラスにしない。
-@SuppressWarnings({"PMD.TestClassWithoutTestCases", "PMD.UseUtilityClass"})
+@SuppressWarnings({"PMD.TestClassWithoutTestCases", "PMD.InstantiableUtilityClass"})
 @AnalyzeClasses(packagesOf = DemoApplication.class, importOptions = ProductionCodeOnly.class)
 class AggregateStateArchTest {
 

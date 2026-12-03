@@ -35,7 +35,7 @@ import org.springframework.stereotype.Component;
 @SuppressWarnings({
   "PMD.TestClassWithoutTestCases",
   "PMD.TooManyStaticImports",
-  "PMD.UseUtilityClass"
+  "PMD.InstantiableUtilityClass"
 })
 @AnalyzeClasses(packagesOf = DemoApplication.class, importOptions = ProductionCodeOnly.class)
 class PackageRolesArchTest {

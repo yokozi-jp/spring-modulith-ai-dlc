@@ -118,6 +118,22 @@ expect_changed "a renamed file with an added joined line fails" 1 "git mv docs/a
 expect_changed "a pure rename passes" 0 "git mv docs/a.md docs/b.md"
 expect_changed "a leading horizontal rule is not front matter" 1 "printf '%s\n' '---' '水平線の後の一文目。二文目。' >docs/rule.md"
 
+# main が進み、その行に違反がある。branch へ main を merge する途中（commit 前）で、main から入る行を、足した行にしない。
+g checkout -q -f -B main-ahead main
+printf '%s\n' 'main が足した一文目。main が足した二文目。' >>"$repo/docs/a.md"
+g commit -q -am "main moves"
+g checkout -q -f -B work main
+printf '%s\n' '枝が足した一文だけの行。' >"$repo/docs/work.md"
+g add -A
+g commit -q -m "work"
+g branch -q -f main main-ahead
+g merge -q --no-commit --no-ff main >/dev/null 2>&1
+run_added || { echo "FAIL: lines merged in from main are counted as added"; failures=$((failures + 1)); }
+printf '%s\n' '枝が足した一文目。枝が足した二文目。' >>"$repo/docs/work.md"
+run_added && { echo "FAIL: a joined line added during a merge passes"; failures=$((failures + 1)); }
+g merge --abort 2>/dev/null
+g checkout -q -f -B work main
+
 # 比べる起点が無ければ、通さず失敗にする。
 SENTENCE_BASE=no-such-ref bash "$dir/check-added.sh" "$repo" >/dev/null 2>&1 && { echo "FAIL: a missing base passes"; failures=$((failures + 1)); }
 

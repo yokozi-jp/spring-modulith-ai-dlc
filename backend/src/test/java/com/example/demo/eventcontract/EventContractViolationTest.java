@@ -27,8 +27,6 @@ import org.springframework.modulith.events.core.EventSerializer;
  * {@link EventContract#check} が、わざと違反する {@code archfixture.eventcontract} の型と {@code
  * archfixture-events/<シナリオ>/} の fixture の違反を、fixture を挙げて検出することを確かめる。
  */
-// ApplicationContextRunner の run に渡す callback の中で assert するため、PMD はテストメソッドの assert を検出できない。
-@SuppressWarnings("PMD.UnitTestShouldIncludeAssert")
 class EventContractViolationTest {
 
   /** 違反例の型のパッケージ。fixture のファイル名の接頭辞に使う。 */

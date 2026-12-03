@@ -3,7 +3,7 @@
 # 一文ごとに改行する規約（docs/writing/japanese-tech-writing.md の「整形」）を破る同じ形の行が、既存の docs に多数あり、すべてを一度には直せない。
 # そのため、既存の行は見ず、増やすことだけを止める（check.sh は、空白を挟んだ形を docs の全体で止める）。
 # コードブロック、表の行、フロントマター、インラインコードの中は対象にしない。
-# 比べる起点は、環境変数 SENTENCE_BASE、DOCS_DIFF_BASE、origin/main の順に決め、HEAD との merge-base を取る。
+# 比べる起点は、環境変数 SENTENCE_BASE、DOCS_DIFF_BASE、origin/main の順に決め、HEAD との merge-base を取る（merge の途中は、merge する側との merge-base が新しければ、それを使う）。
 # 起点を取れないときは、通さず失敗にする。起点を取れないまま通ると、何も見ない検査になる。
 # awk は mawk でも動くよう、複数バイトの文字を [...] に並べず、閉じの記号を取り除いてから探す。
 # Run: bash tooling/sentence-per-line/check-added.sh [リポジトリのディレクトリ] (task okf-check が実行する)
@@ -17,6 +17,11 @@ cd "$repo" || exit 1
 if ! merge_base="$(git merge-base "$base" HEAD 2>/dev/null)"; then
   echo "✗ 比べる起点 $base を取れない。git fetch origin main を実行してから、やり直す（別の起点は SENTENCE_BASE で渡す）。" >&2
   exit 1
+fi
+# merge の途中（commit 前）は、HEAD が merge する前のままである。merge で入る側の履歴の行を、足した行にしないよう、より新しい起点を使う。
+if merging="$(git rev-parse -q --verify MERGE_HEAD)" && merging_base="$(git merge-base "$base" "$merging" 2>/dev/null)" &&
+  git merge-base --is-ancestor "$merge_base" "$merging_base"; then
+  merge_base="$merging_base"
 fi
 
 # 起点から足した行を「ファイル<TAB>行番号」で出す。改名は新しい path で読む。

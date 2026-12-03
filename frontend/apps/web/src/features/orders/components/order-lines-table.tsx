@@ -35,7 +35,9 @@ export const OrderLinesTable = ({
         {lines.map((line) => (
           <TableRow key={line.lineNumber}>
             <TableCell>{line.lineNumber}</TableCell>
-            <TableCell>{names.get(line.productId) ?? line.productId}</TableCell>
+            <TableCell className="wrap-anywhere whitespace-normal">
+              {names.get(line.productId) ?? line.productId}
+            </TableCell>
             <TableCell className="text-right">
               {t("orders.quantity", { value: line.quantity })}
             </TableCell>
