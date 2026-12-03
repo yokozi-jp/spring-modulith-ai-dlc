@@ -66,6 +66,7 @@ tags: [reference, code-review]
 
 - [docs文書の作成と変更](../knowledge/documentation-authoring.md#手順とコード例の確かめ方)：差分が文書に`task`の手順を書くとき、各Taskの定義を読み、書いた順に動くかを確かめるとき
 - [docs文書の作成と変更](../knowledge/documentation-authoring.md#手順とコード例の確かめ方)：差分が規約や検査を追加、変更するとき、既存の文書のコード例がそれに反していないかを確かめるとき
+- [docs文書の作成と変更](../knowledge/documentation-authoring.md#検査や強制を書くとき)：差分の文書やコメントが「〜で止める」「〜で見つける」と書くとき、その検査を壊して落ちることを確かめたか
 
 ## テスト
 

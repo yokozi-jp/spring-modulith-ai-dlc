@@ -368,6 +368,7 @@ tasks:
     cmds:
       - bash tooling/sentence-per-line/test.sh
       - bash tooling/sentence-per-line/check.sh
+      - bash tooling/sentence-per-line/check-added.sh
 
   # .github/rulesets/main.json の必須チェックを、branch-protection.md の一覧と workflow の name に突き合わせる。
   # ponytail: GitHub 上の ruleset との一致は CI で見ない。認証が要るため、比べるのは手元の task ruleset-diff で、限界に当たったら CI で API と比べる。

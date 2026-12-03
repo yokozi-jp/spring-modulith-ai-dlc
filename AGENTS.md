@@ -15,7 +15,7 @@
 - ファイルを移したのに、docs、スキル、steering が古い `backend/src/` のパスを指す：`DocsReferenceTest`
 - ファイルを移したのに、docs、スキル、検査が古い `e2e/` のパスを指す：`frontend/lint/docs-e2e-paths.test.js`
 - `frontend/apps/web/e2e/` の直下にファイルを置く、役割と違うディレクトリへ置く、逆向きに import する：`frontend/lint/e2e-layout.test.js`
-- iwe create などが docs の文をつなぎ、句点の後に空白を挟んで次の文を同じ行に書く：`task okf-check` の `sentence-per-line-check`
+- docs の文を、句点の後に空白を挟んで（iwe create が作る形。docs の全体）、または空白なしで続けて（このbranchが足した行だけ）、同じ行に書く：`task okf-check` の `sentence-per-line-check`
 - 削除した識別子が docs やスキルに残る：`tooling/removed-names/check.sh`（消した名前は `names.txt` に足す）
 - ADR の番号の重複、索引の欠落：`task okf-check` の `adr-lint`
 - スキルを変えたのに `skills-lock.json` の hash が古い：`task skills-check`
