@@ -84,7 +84,8 @@ ALB の HTTPS の listener は 443 にする。バックエンドは ALB が付�
 
 CloudFront と S3 の定義は AWS CDK（TypeScript）で書き、`infrastructure/` に置く。
 `infrastructure/` は `frontend/pnpm-workspace.yaml` の `../infrastructure` として workspace のメンバーにし、配信の約束を `workspace:*` の依存として import する。
-workspace の外の lint 設定は読まないので、整形、型、既定の lint だけを `infrastructure/` 自身の設定で検査する。
+`infrastructure/` は `frontend/` の下にないので、`frontend/vite.config.ts` の lint 設定を読まない。
+整形、型、既定の lint だけを、`infrastructure/` 自身の設定で検査する。
 この ADR は、ALB、ECS、WAF の IaC の道具を決めない。
 
 ### 配信の約束を一つのパッケージに置く
@@ -129,13 +130,14 @@ Keycloak の redirect URI は開発サーバーのオリジンだけを許すの
 
 ### CloudFront の各機能に担わせること
 
-| 規則                                         | 担う機能                                                                                                                                                                                                                                          |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| SPA の HTML のヘッダと HSTS                  | Response Headers Policy。S3 の behavior にだけ付け、バックエンドの behavior には付けない                                                                                                                                                          |
-| `index.html` を返す                          | 既定の behavior（S3）の viewer request の CloudFront Function。配信の約束の関数が真なら URI を `/index.html` に書き換える                                                                                                                         |
-| バックエンドへの振り分け                     | prefix ごとに `/<prefix>` と `/<prefix>/*` の二つの behavior。cache を無効にする。origin request policy は Cookie、query、`Host` を含む viewer の header を渡し、`Forwarded`、`X-Forwarded-Host`、`X-Forwarded-Port`、`X-Forwarded-Prefix` を除く |
-| テレメトリの受け口へ振り分け、資格情報を消す | `/collect` と `/csp-report` の behavior。cache policy は cache を無効にし、cache policy と origin request policy に Cookie を含めず、viewer request の CloudFront Function が `Authorization` を消す                                              |
-| `Cache-Control`                              | デプロイで S3 に置くときのオブジェクトのメタデータ                                                                                                                                                                                                |
+規則ごとの割り当ては、[ビルドと配信](../frontend/build-and-delivery.md#cloudfrontで満たす方法)に定める。
+割り当ての理由は、Context に書いた CloudFront の性質である。
+次の三つを、この ADR の判断として残す。
+
+- Response Headers Policy は S3 の behavior にだけ付ける。
+  バックエンドの応答のヘッダは Spring Security が付けるので、重ねない（ADR-014）。
+- バックエンドの behavior の origin request policy は、`Host` を含む viewer の header を渡し、偽装できる forwarding の header だけを除く。
+- テレメトリの behavior は、Cookie と header を渡さず、viewer request の関数で `Authorization` を消す。
 
 custom error response で S3 の 403 と 404 を `index.html` に置き換えない。
 `index.html` を返さないパスに S3 のファイルが無いときは、S3 の 4xx がそのまま返る。
@@ -165,7 +167,9 @@ HSTS と CSP の報告は HTTPS でしか働かず、`Cache-Control` は preview
 ### Negative
 
 - `infrastructure/` が frontend の workspace に入るので、`aws-cdk-lib` が frontend の lockfile と CI の install に加わる。
-- `infrastructure/` には、アプリ向けの厳しい lint の規則を当てない。aws-cdk-lib の型が `exactOptionalPropertyTypes` に合わないため、その tsconfig の設定も外す。
+- `infrastructure/` には、アプリ向けの厳しい lint の規則を当てない。
+  ADR-092 の「lint と fmt の設定はルートだけ」から外れる。
+  aws-cdk-lib の型が `exactOptionalPropertyTypes` に合わないため、その tsconfig の設定も外す。
 - `index.html` を返す関数を CloudFront Function へ埋め込む生成の手順が要る。
 - CloudFront の検査はデプロイの後に流れ、Pull Request の時点では落ちない。Pull Request の時点で落とせるのは、preview の検査、CDK の assertions、関数の単体テストである。
 - preview に、配信の約束の関数で `index.html` を返すかを決める middleware が要る。
@@ -178,7 +182,8 @@ HSTS と CSP の報告は HTTPS でしか働かず、`Cache-Control` は preview
   そのため、バックエンドの起動はバックエンドの port の readiness で待ち、preview の proxy の確認は未認証の `/api/missing` の 401 で行う。
 - WAF でテレメトリの受け口のサイズとレートを制限する方法（ADR-068）は、CDK の定義を書くときに決める。
 - source map の保存先は [#185](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/185) で決める。
-- 検証環境へデプロイする手順がまだ無いので、CloudFront の応答を確かめる検査は、手順ができてから足す。それまでは、CDK の assertions が、配信の約束と CloudFront の定義のずれを Pull Request の時点で落とす。
+- 検証環境へデプロイする手順がまだ無いので、CloudFront の応答を確かめる検査は、手順ができてから足す。
+  それまでは、CDK の assertions が、配信の約束と CloudFront の定義のずれを Pull Request の時点で落とす。
 
 ## Alternatives Considered
 

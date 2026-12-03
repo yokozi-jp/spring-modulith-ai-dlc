@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { htmlHeaders } from "./headers.ts";
+import { htmlHeaders, strictTransportSecurityMaxAgeSeconds } from "./headers.ts";
 import type { HtmlHeaders } from "./headers.ts";
 
 const idpOrigin = "http://localhost:18181";
@@ -48,6 +48,11 @@ describe("htmlHeaders", () => {
     "http://[::1]:8080",
   ])("origin の idpOrigin %s を許可する", (valid) => {
     expect(() => htmlHeaders({ idpOrigin: valid, telemetryEnabled: false })).not.toThrow();
+  });
+
+  // ADR-014 は max-age を 1 年にし、includeSubDomains と preload は付けないと決めた。
+  it("HSTS の max-age は 1 年である", () => {
+    expect(strictTransportSecurityMaxAgeSeconds).toBe(365 * 24 * 60 * 60);
   });
 
   it("COOP と、clickjacking と MIME sniffing を止めるヘッダを付ける", () => {

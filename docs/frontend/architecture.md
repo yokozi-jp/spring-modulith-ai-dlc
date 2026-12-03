@@ -30,6 +30,8 @@ OpenAPIからOrvalでnative FetchのTanStack Query clientを生成し、手書�
 
 `frontend/` は Vite+ の workspace のルートであり、アプリを `apps/<アプリ名>/` に、共有 package を `packages/<名前>/` に置く（[ADR-092](../adr/ADR-092-split-frontend-into-vite-plus-workspace.md)）。
 今のアプリは `apps/web/`（package 名 `@frontend/web`）だけで、共有 package は `packages/api/`（`@frontend/api`）、`packages/delivery/`（`@frontend/delivery`）、`packages/ui/`（`@frontend/ui`）である。
+リポジトリ直下の `infrastructure/`（`@infrastructure/delivery`）も、`pnpm-workspace.yaml` の `../infrastructure` で workspace のメンバーになる。
+`infrastructure/` は CloudFront と S3 の CDK の定義で、`@frontend/delivery` だけを読む（[CloudFrontで満たす方法](build-and-delivery.md#cloudfrontで満たす方法)、[Lintの設定](lint-config.md#frontendの外のinfrastructure)）。
 ルートは、workspace の定義（`pnpm-workspace.yaml`）、lockfile、TypeScript の共通設定（`tsconfig.base.json`）、Oxlint と Oxfmt の設定（`vite.config.ts` の `lint` と `fmt`）、Oxlint の JS plugin（`lint/`）、Knip の設定（`knip.json`）を持つ。
 `apps/web/` は、build、開発サーバー、テストの設定（`vite.config.ts`）、Playwright の設定、`src/`、`e2e/`、`public/` を持つ。
 `packages/api/` は、Orval の設定と生成物、`apiFetch`、CSRF token の読み取り、それらのテスト、テストの設定（`vite.config.ts`）を持つ。

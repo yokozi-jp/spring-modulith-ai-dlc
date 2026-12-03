@@ -12,6 +12,7 @@
       "ignore": ["src/generated/**"]
     },
     "packages/delivery": { "includeEntryExports": true },
+    "../infrastructure": { "ignore": ["coverage/**"] },
     "packages/ui": { "includeEntryExports": true }
   }
 }
