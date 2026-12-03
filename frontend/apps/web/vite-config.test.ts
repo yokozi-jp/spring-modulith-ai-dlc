@@ -1,23 +1,26 @@
 // oxlint-disable max-lines -- Vite の設定の契約（port、proxy、CSP、テレメトリ）を 1 つの設定ファイルの test に集めるため、行数で分割しない。
 // oxlint-disable-next-line import/no-nodejs-modules -- Vite の proxy の hop を通すため、listen と応答を event で待つ。
 import { once } from "node:events";
-// oxlint-disable-next-line import/no-nodejs-modules -- 設定が読む version.txt と ZAP の設定を、テストでも同じ場所から読んで比べる。
-import { readFileSync } from "node:fs";
+// oxlint-disable-next-line import/no-nodejs-modules -- 設定が読む version.txt と ZAP の設定を、テストでも同じ場所から読んで比べる。preview が配る dist の見立ても作る。
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 // oxlint-disable-next-line import/no-nodejs-modules -- Vite の proxy の hop を通すため、偽の受け口と request を node:http で作る（fetch は lint で禁止）。
 import { createServer as createHttpServer, request } from "node:http";
 // oxlint-disable-next-line import/no-nodejs-modules -- 偽の受け口が受けた header の型。
 import type { IncomingHttpHeaders, Server } from "node:http";
 // oxlint-disable-next-line import/no-nodejs-modules -- listen した server のポートを型で取り出す。
 import type { AddressInfo } from "node:net";
+// oxlint-disable-next-line import/no-nodejs-modules -- preview が配る dist の見立てを、一時ディレクトリへ作る。
+import { tmpdir } from "node:os";
+// oxlint-disable-next-line import/no-nodejs-modules -- preview が配る dist の見立ての path を作る。
+import nodePath from "node:path";
 
+import { backendPrefixes, backendProxyKey } from "@frontend/delivery/routes";
 import { http, passthrough } from "msw";
-import { createServer, resolveConfig } from "vite-plus";
-import type { ViteDevServer } from "vite-plus";
+import { createServer, preview, resolveConfig } from "vite-plus";
+import type { PreviewServer, ViteDevServer } from "vite-plus";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { server as mswServer } from "./src/testing/msw";
-
-const proxyPath = "^/(api|oauth2|login|logout|error|actuator|v3/api-docs|swagger-ui)(/|$)";
 
 const cspReportingEndpoints = 'csp-endpoint="/csp-report"';
 
@@ -86,6 +89,74 @@ const postWithCredentials = (
     req.end("[]");
   });
 
+const get = (
+  { address, port }: AddressInfo,
+  method: string,
+  pathname: string,
+): Promise<{ status: number | undefined; body: string }> =>
+  // oxlint-disable-next-line promise/avoid-new -- node:http の callback を Promise で待つ（fetch は lint で禁止）。
+  new Promise((resolve, reject) => {
+    const req = request(
+      { host: address, port, path: pathname, method, headers: { Accept: "*/*" } },
+      (response) => {
+        const chunks: Buffer[] = [];
+        response.on("data", (chunk: Buffer) => {
+          chunks.push(chunk);
+        });
+        response.on("end", () => {
+          resolve({ status: response.statusCode, body: Buffer.concat(chunks).toString() });
+        });
+      },
+    );
+    req.on("error", reject);
+    req.end();
+  });
+
+// index.html とファイル 1 つだけの dist。
+const createDistribution = (): string => {
+  const distribution = mkdtempSync(nodePath.join(tmpdir(), "preview-dist-"));
+  mkdirSync(nodePath.join(distribution, "assets"));
+  writeFileSync(nodePath.join(distribution, "index.html"), "spa");
+  writeFileSync(nodePath.join(distribution, "assets/app.js"), "asset");
+  return distribution;
+};
+
+// 本文が "backend" の偽のバックエンド。preview の proxy の転送先をこの port にする。
+const startFakeBackend = async (): Promise<Server> => {
+  const backend = createHttpServer((_request, response) => {
+    response.end("backend");
+  });
+  backend.listen(0, "localhost");
+  await once(backend, "listening");
+  const { port } = tcpAddressOf(backend.address());
+  vi.stubEnv("SERVER_PORT", String(port));
+  // 共有の MSW は未登録の request を失敗させるので、preview の proxy の hop は実際の通信に通す。
+  mswServer.use(http.all("*", () => passthrough()));
+  return backend;
+};
+
+const startPreviewWithBackend = async (): Promise<{
+  address: AddressInfo;
+  stop: () => Promise<void>;
+}> => {
+  const distribution = createDistribution();
+  const backend = await startFakeBackend();
+  const server: PreviewServer = await preview({
+    mode: "test",
+    logLevel: "silent",
+    build: { outDir: distribution },
+    preview: { host: "localhost", port: 0, strictPort: false },
+  });
+  return {
+    address: tcpAddressOf(server.httpServer.address()),
+    stop: async () => {
+      await server.close();
+      backend.close();
+      rmSync(distribution, { recursive: true, force: true });
+    },
+  };
+};
+
 const createDevelopmentServer = (): Promise<ViteDevServer> =>
   createServer({ mode: "development", server: { middlewareMode: true } });
 
@@ -111,7 +182,7 @@ describe("Vite の設定", { timeout: 60_000 }, () => {
       if (!proxy) {
         throw new Error("Development proxy not configured");
       }
-      expect(proxy[proxyPath]).toMatchObject({
+      expect(proxy[backendProxyKey]).toMatchObject({
         target: "http://localhost:19090",
         changeOrigin: false,
       });
@@ -313,7 +384,7 @@ describe("Vite の設定", { timeout: 60_000 }, () => {
     });
 
     it("/csp-report はバックエンドへ送らない", () => {
-      expect("/csp-report").not.toMatch(new RegExp(proxyPath, "u"));
+      expect("/csp-report").not.toMatch(new RegExp(backendProxyKey, "u"));
     });
 
     it("範囲外の OTEL_CSP_REPORT_HTTP_PORT を拒否する", async () => {
@@ -356,7 +427,7 @@ describe("Vite の設定", { timeout: 60_000 }, () => {
 
       expect(config.preview.port).toBe(5173);
       expect(config.preview.strictPort).toBe(true);
-      expect(config.preview.proxy?.[proxyPath]).toMatchObject({
+      expect(config.preview.proxy?.[backendProxyKey]).toMatchObject({
         target: "http://localhost:19091",
         changeOrigin: false,
       });
@@ -364,7 +435,7 @@ describe("Vite の設定", { timeout: 60_000 }, () => {
 
     // 予約した prefix は path の segment の境界で一致させ、/login-failed と /session-expired は SPA が返す（ADR-014）。
     it("/login と /login/** はバックエンドへ送り、/login-failed と /session-expired は送らない", () => {
-      const backend = new RegExp(proxyPath, "u");
+      const backend = new RegExp(backendProxyKey, "u");
 
       expect("/login").toMatch(backend);
       expect("/login/oauth2/code/web").toMatch(backend);
@@ -410,6 +481,102 @@ describe("Vite の設定", { timeout: 60_000 }, () => {
     });
   });
 
+  // 配信の約束（@frontend/delivery、ADR-148）を、開発サーバーと preview の振り分けが読む。
+  describe("配信の約束", () => {
+    it("開発サーバーと preview は、バックエンドへ振り分けるパスの prefix だけを proxy に使う", async () => {
+      const server = await createDevelopmentServer();
+
+      try {
+        const config = await resolveConfig(
+          { mode: "test" },
+          "serve",
+          "production",
+          "production",
+          true,
+        );
+        for (const proxy of [server.config.server.proxy, config.preview.proxy]) {
+          const keys = Object.keys(proxy ?? {});
+          expect(keys).toStrictEqual([backendProxyKey, "^/collect$", "^/csp-report$"]);
+        }
+      } finally {
+        await server.close();
+      }
+    });
+
+    // preview を既定の appType（spa）のままにすると、Vite の fallback が Accept で index.html を返し、拡張子の付いた存在しないファイルも 200 になる。
+    it("preview だけ appType を mpa にして、Vite の fallback を配信の約束の条件に置き換える", async () => {
+      const server = await createDevelopmentServer();
+
+      try {
+        const config = await resolveConfig(
+          { mode: "test" },
+          "serve",
+          "production",
+          "production",
+          true,
+        );
+
+        expect({ development: server.config.appType, preview: config.appType }).toStrictEqual({
+          development: "spa",
+          preview: "mpa",
+        });
+      } finally {
+        await server.close();
+      }
+    });
+
+    // ZAP の alertFilter はバックエンドの JSON の応答だけを CSP の指摘から外す。バックエンドへ振り分けるパスと同じにする。
+    it("ZAP の alert filter の url は、バックエンドへ振り分けるパスと一致する", () => {
+      const prefixes = backendPrefixes.map((prefix) => prefix.slice(1)).join("|");
+
+      for (const file of ["passive.yaml", "active.yaml"]) {
+        const zapPlan = readFileSync(
+          new URL(`../../../docker/zap/${file}`, import.meta.url),
+          "utf8",
+        );
+        expect(zapPlan).toContain(`url: "^http://localhost:4173/(${prefixes})(/.*)?$"`);
+      }
+    });
+
+    // 実際の preview を起動し、配信の約束どおりに応答することを確かめる。バックエンドは偽の受け口で置き換える。
+    it("画面のパスに index.html を返し、バックエンドのパスを振り分け、ファイルの要求は 404 のままにする", async () => {
+      vi.stubEnv("FRONTEND_OTEL_ENABLED", "false");
+      const { address, stop } = await startPreviewWithBackend();
+      // [method, path, status, body]。404 は本文が空である。
+      const cases: [string, string, number, string][] = [
+        ["GET", "/", 200, "spa"],
+        ["GET", "/orders/123", 200, "spa"],
+        ["GET", "/login-failed", 200, "spa"],
+        ["GET", "/session-expired", 200, "spa"],
+        ["HEAD", "/orders", 200, ""],
+        ["GET", "/assets/app.js", 200, "asset"],
+        ["GET", "/api/missing", 200, "backend"],
+        ["GET", "/oauth2/authorization/web", 200, "backend"],
+        ["GET", "/login/oauth2/code/web", 200, "backend"],
+        ["POST", "/logout", 200, "backend"],
+        ["GET", "/actuator/health/readiness", 200, "spa"],
+        ["GET", "/v3/api-docs", 200, "spa"],
+        ["GET", "/error", 200, "spa"],
+        ["GET", "/assets/missing.js", 404, ""],
+        ["GET", "/swagger-ui/index.html", 404, ""],
+        ["POST", "/orders", 404, ""],
+      ];
+
+      try {
+        const results = await Promise.all(
+          cases.map(async ([method, pathname]) => {
+            const { status, body } = await get(address, method, pathname);
+            return [method, pathname, status, body];
+          }),
+        );
+
+        expect(results).toStrictEqual(cases);
+      } finally {
+        await stop();
+      }
+    });
+  });
+
   it.each(["invalid", "0x10", "65536"])("不正な SERVER_PORT %s を拒否する", async (value) => {
     vi.stubEnv("SERVER_PORT", value);
 
@@ -437,7 +604,7 @@ describe("Vite の設定", { timeout: 60_000 }, () => {
     });
 
     it("/collect はバックエンドへ送らない", () => {
-      expect("/collect").not.toMatch(new RegExp(proxyPath, "u"));
+      expect("/collect").not.toMatch(new RegExp(backendProxyKey, "u"));
     });
 
     it("範囲外の OTEL_FARO_HTTP_PORT を拒否する", async () => {

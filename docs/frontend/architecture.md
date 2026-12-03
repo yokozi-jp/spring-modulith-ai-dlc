@@ -29,11 +29,12 @@ OpenAPIからOrvalでnative FetchのTanStack Query clientを生成し、手書�
 ## 現在の構成
 
 `frontend/` は Vite+ の workspace のルートであり、アプリを `apps/<アプリ名>/` に、共有 package を `packages/<名前>/` に置く（[ADR-092](../adr/ADR-092-split-frontend-into-vite-plus-workspace.md)）。
-今のアプリは `apps/web/`（package 名 `@frontend/web`）だけで、共有 package は `packages/api/`（`@frontend/api`）と `packages/ui/`（`@frontend/ui`）である。
+今のアプリは `apps/web/`（package 名 `@frontend/web`）だけで、共有 package は `packages/api/`（`@frontend/api`）、`packages/delivery/`（`@frontend/delivery`）、`packages/ui/`（`@frontend/ui`）である。
 ルートは、workspace の定義（`pnpm-workspace.yaml`）、lockfile、TypeScript の共通設定（`tsconfig.base.json`）、Oxlint と Oxfmt の設定（`vite.config.ts` の `lint` と `fmt`）、Oxlint の JS plugin（`lint/`）、Knip の設定（`knip.json`）を持つ。
 `apps/web/` は、build、開発サーバー、テストの設定（`vite.config.ts`）、Playwright の設定、`src/`、`e2e/`、`public/` を持つ。
 `packages/api/` は、Orval の設定と生成物、`apiFetch`、CSRF token の読み取り、それらのテスト、テストの設定（`vite.config.ts`）を持つ。
 `@frontend/api` は `exports` で `src` を直接公開し、ビルドしない（[公開する入口](api-client-orval.md#frontendapiの公開)）。
+`packages/delivery/` は、配信点が付けるヘッダの値、バックエンドへ振り分けるパス、`index.html` を返す条件を持つ（[配信の約束](build-and-delivery.md#配信の約束)）。
 
 2 つ以上の `package.json` が使う依存は、版を `pnpm-workspace.yaml` の `catalog:` に置き、各 `package.json` には `"catalog:"` と書く（[ADR-100](../adr/ADR-100-pin-shared-frontend-dependencies-in-pnpm-catalog.md)）。
 1 つの package だけが使う依存は、その `package.json` に版を書く。

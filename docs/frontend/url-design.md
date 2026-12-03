@@ -30,7 +30,7 @@ TanStack Routerのfile-based routingでは、path parameterを `$orderId` のよ
 
 ## 予約されたパス
 
-[ADR-014](../adr/ADR-014-use-same-origin-spa-security-boundary.md)により、配信点は `/api/**`、`/oauth2/**`、`/login/**`、`/logout`、`/error` をバックエンドへ振り分ける。
+配信点がバックエンドへ振り分けるpathは、[ビルドと配信](build-and-delivery.md#配信点の条件)に定める。
 画面のpathにはこれらを使わない。
 ログインはSPAのrouteではなく、バックエンドの認証開始URLから始める。
 ログアウト後の画面は、ログインを要求しない `/logged-out` とする。

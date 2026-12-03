@@ -102,18 +102,23 @@ up() {
   for _ in $(seq 1 10); do [ -s "$STATE/preview.pid" ] && break; sleep 0.5; done
   start_time "$(cat "$STATE/preview.pid")" > "$STATE/preview.start"
   for _ in $(seq 1 60); do
-    if curl --fail --silent --max-time 2 "http://localhost:$E2E_WEB_PORT/actuator/health/readiness" >/dev/null; then
+    if serves_spa && preview_reaches_backend; then
       echo "検証スタックの準備ができました（slot $TEST_SLOT）: http://localhost:$E2E_WEB_PORT"
       return 0
     fi
     sleep 1
   done
-  echo "60 秒待っても preview から backend の readiness が返りません。$STATE/preview.log を確かめてください。" >&2
+  echo "60 秒待っても preview が SPA を配信し、backend へ届く状態になりません。$STATE/preview.log を確かめてください。" >&2
   exit 1
 }
 
 serves_spa() { curl --fail --silent --max-time 3 "http://localhost:$E2E_WEB_PORT/" | grep -q "<title>デモアプリケーション</title>"; }
-backend_ready() { curl --fail --silent --max-time 3 "http://localhost:$E2E_WEB_PORT/actuator/health/readiness"; }
+# backend の起動は、backend の port の readiness で確かめる。preview は /actuator を振り分けない（ADR-148）。
+backend_ready() { curl --fail --silent --max-time 3 "http://localhost:$TEST_BACKEND_PORT/actuator/health/readiness"; }
+# 未認証の /api/missing は backend が 401 を返す。preview が index.html を返せば 200 になるので、proxy が backend へ届いていることを区別できる（task scan-dast と同じ確かめ方）。
+preview_reaches_backend() {
+  [ "$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 3 "http://localhost:$E2E_WEB_PORT/api/missing")" = 401 ]
+}
 keycloak_issuer() {
   curl --fail --silent --max-time 3 "http://127.0.0.1:$TEST_KEYCLOAK_PORT/realms/spring-modulith/.well-known/openid-configuration" \
     | grep -q "\"issuer\":\"http://127.0.0.1:$TEST_KEYCLOAK_PORT/realms/spring-modulith\""
@@ -150,7 +155,8 @@ doctor() {
   check "compose-test のコンテナが up の記録と同じ" containers_ours
   check "自分が起動した Vite preview が生きている" preview_ours
   check "preview が SPA を配信する（localhost:$E2E_WEB_PORT）" serves_spa
-  check "preview の proxy から backend が ready" backend_ready
+  check "backend が ready（localhost:$TEST_BACKEND_PORT）" backend_ready
+  check "preview の proxy が backend へ届く（未認証の /api/missing が 401）" preview_reaches_backend
   check "Keycloak の issuer が http://127.0.0.1:$TEST_KEYCLOAK_PORT/realms/spring-modulith" keycloak_issuer
   check "決済代行の WireMock の管理 API が応答する（127.0.0.1:$TEST_WIREMOCK_PORT）" wiremock_admin
   check "代表の注文（SEED-C01 から SEED-C06）が入っている" seeded_orders

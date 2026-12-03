@@ -65,7 +65,7 @@ jobs:
       # CSP Header Not Set：ADR-014 は CSP を SPA の HTML に付け、JSON API には要求しない。
       - ruleId: 10038
         context: spring-modulith-dast
-        url: "^http://localhost:4173/(api|oauth2|login|logout|error|actuator|v3/api-docs)(/.*)?$"
+        url: "^http://localhost:4173/(api|oauth2|login|logout)(/.*)?$"
         urlRegex: true
         newRisk: False Positive
       # Strict-Transport-Security：スキャンは HTTP で動かし、ADR-014 は HSTS を HTTPS の入口で付ける。

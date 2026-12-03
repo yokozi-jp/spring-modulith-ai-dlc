@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // 配信の約束は、Vite、Node.js、ブラウザの API に依存しない（ADR-148）。型を空にして lib から DOM を外し、使うと型エラーにする。
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["src", "vite.config.ts"]
+}

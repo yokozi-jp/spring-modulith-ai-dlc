@@ -161,9 +161,8 @@ HSTS と CSP の報告は HTTPS でしか働かず、`Cache-Control` は preview
 
 ### Neutral
 
-- `.agents/skills/verify-demo/scripts/stack.sh` の起動待ちと `backend_ready` は、preview が `/actuator` を振り分けなくなると、バックエンドが止まっていても `index.html` の 200 で通ってしまう。preview の振り分けを変える Pull Request で、DAST と同じく未認証の `/api/missing` の 401 を待つように変え、`.agents/skills/verify-demo/SKILL.md` の記述も直す。
-- `docs/frontend/url-design.md` が予約する画面のパスの一覧は、振り分けるパスの五つ目の写しである。同じ Pull Request で `/error` を外し、`/logout` の下のパスを足す。
-- `docker/zap/active.yaml` と `docker/zap/passive.yaml` の `alertFilter` の `url` に残る `error`、`actuator`、`v3/api-docs` は、同じ Pull Request で外す。
+- バックエンドの起動待ちと、preview の proxy の確認は、役割を分ける。バックエンドの起動は、バックエンドの port の readiness で待つ。preview の proxy がバックエンドへ届くことは、未認証の `/api/missing` の 401 で確かめる（`task scan-dast` と同じ）。preview が `/actuator` を振り分けなくなると、preview 経由の readiness は `index.html` の 200 で通ってしまうためである。`.agents/skills/verify-demo/scripts/stack.sh` がこの分け方に従う。
+- ZAP の `alertFilter` の `url` は、`vite-config.test.ts` が配信の約束と比べる。`docs/frontend/url-design.md` は、振り分けるパスを `build-and-delivery.md` へのリンクにした。
 - WAF でテレメトリの受け口のサイズとレートを制限する方法（ADR-068）は、CDK の定義を書くときに決める。
 - source map の保存先は [#185](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/185) で決める。
 - ADR が Accepted になる前の今は、[ビルドと配信](../frontend/build-and-delivery.md)に配信の基盤だけを書く。各規則は、それを満たすコードと検査を入れる Pull Request で、規約文書へ移す。

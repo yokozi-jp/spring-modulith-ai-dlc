@@ -3,14 +3,13 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 // oxlint-disable-next-line import/no-nodejs-modules -- 配信物の外へ出す source map の置き場の path を作る。
 import path from "node:path";
 
+import { htmlHeaders } from "@frontend/delivery/headers";
+import { backendProxyKey, servesIndexHtml, telemetryPaths } from "@frontend/delivery/routes";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defaultExclude, defineConfig, loadEnv } from "vite-plus";
 import type { Plugin, ProxyOptions } from "vite-plus";
-
-const contentSecurityPolicy =
-  "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self'; style-src-elem 'self' 'unsafe-inline'; style-src-attr 'none'; img-src 'self' data:; font-src 'self'; connect-src 'self'";
 
 // ponytail: 開発では起動単位でnonceを固定する。本番へ適用するなら配信層でリクエスト単位に生成する。
 const developmentCspNonce = crypto.randomUUID().replaceAll("-", "");
@@ -39,6 +38,23 @@ const hiddenSourcemapsOutsideBundle = (): Plugin => ({
         Reflect.deleteProperty(bundle, fileName);
       }
     }
+  },
+});
+
+// preview の SPA の fallback を、Vite の既定（method と Accept で決まる）から、配信の約束の条件（最後の segment に "." を含まないパス）に置き換える。
+// CloudFront の CloudFront Function と同じ関数を使うので、preview と CloudFront は同じパスに index.html を返す（ADR-148）。
+// 既定の fallback は appType を "mpa" にして切り、バックエンドと Collector への proxy の後で、静的ファイルが無いパスだけを index.html へ書き換える。
+const deliveryIndexHtml = (): Plugin => ({
+  name: "delivery-index-html",
+  config: (_config, env) => (env.isPreview === true ? { appType: "mpa" } : {}),
+  configurePreviewServer: (server) => () => {
+    server.middlewares.use((request, _response, next) => {
+      const { pathname } = new URL(request.url ?? "/", "http://localhost");
+      if (servesIndexHtml(request.method ?? "GET", pathname)) {
+        request.url = "/index.html";
+      }
+      next();
+    });
   },
 });
 
@@ -74,18 +90,6 @@ const telemetryEnabledIn = (mode: string): boolean => {
   }
   return value === "true";
 };
-
-// CSP 違反の報告もブラウザのテレメトリなので、有効のときだけ report-to と、それが参照する endpoint を付ける（ADR-068）。
-// endpoint は default にしないので、CSP 以外の報告は送られない。
-const cspReportingFor = (
-  telemetryEnabled: boolean,
-): { directive: string; headers: Record<string, string> } =>
-  telemetryEnabled
-    ? {
-        directive: "; report-to csp-endpoint",
-        headers: { "Reporting-Endpoints": 'csp-endpoint="/csp-report"' },
-      }
-    : { directive: "", headers: {} };
 
 // src/lib/telemetry.ts が参照するビルド時の定数（ADR-068）。
 const telemetryDefine = (
@@ -132,29 +136,15 @@ export default defineConfig(({ mode }) => {
   const previewPort = portFromEnv(mode, "E2E_WEB_PORT", "5173");
   const faroPort = portFromEnv(mode, "OTEL_FARO_HTTP_PORT", "12347");
   const cspReportPort = portFromEnv(mode, "OTEL_CSP_REPORT_HTTP_PORT", "12348");
-  const cspReporting = cspReportingFor(telemetryEnabledIn(mode));
   const idpOrigin = new URL(
     loadEnv(mode, repositoryRoot, "OIDC_ISSUER_URI").OIDC_ISSUER_URI ?? "http://localhost:8080",
   ).origin;
-  // ログアウトのフォームはIdPへredirectされ、ChromeとSafariはredirect先にもform-actionを適用する。
-  // 開発専用の許可ではないため、本番の見本（production modeとpreview）にも入れる（build-and-delivery.md）。
-  const deliveredContentSecurityPolicy = `${contentSecurityPolicy.replace(
-    "form-action 'self'",
-    `form-action 'self' ${idpOrigin}`,
-  )}${cspReporting.directive}`;
+  // 本番と同じヘッダ。値の正本は配信の約束（@frontend/delivery）にある。
+  const securityHeaders = htmlHeaders({ idpOrigin, telemetryEnabled: telemetryEnabledIn(mode) });
+  const deliveredContentSecurityPolicy = String(securityHeaders["Content-Security-Policy"]);
   const developmentContentSecurityPolicy = deliveredContentSecurityPolicy
     .replace("script-src 'self'", `script-src 'self' 'nonce-${developmentCspNonce}'`)
     .replace("connect-src 'self'", "connect-src 'self' ws://localhost:*");
-  const securityHeaders = {
-    "Content-Security-Policy": deliveredContentSecurityPolicy,
-    "Referrer-Policy": "strict-origin-when-cross-origin",
-    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
-    "X-Content-Type-Options": "nosniff",
-    "X-Frame-Options": "DENY",
-    // ほかのオリジンのウィンドウと browsing context group を分ける（ADR-132）。
-    "Cross-Origin-Opener-Policy": "same-origin",
-    ...cspReporting.headers,
-  };
 
   return {
     ...(mode === "development" ? { html: { cspNonce: developmentCspNonce } } : {}),
@@ -164,6 +154,7 @@ export default defineConfig(({ mode }) => {
       react({ compiler: process.env.FRONTEND_REACT_COMPILER !== "false" }),
       tailwindcss(),
       hiddenSourcemapsOutsideBundle(),
+      deliveryIndexHtml(),
     ],
     define: telemetryDefine(mode),
     // エイリアスの正本は tsconfig.json の paths とする。
@@ -206,21 +197,21 @@ export default defineConfig(({ mode }) => {
             : deliveredContentSecurityPolicy,
       },
       proxy: {
-        "^/(api|oauth2|login|logout|error|actuator|v3/api-docs|swagger-ui)(/|$)": {
-          // 開発専用の転送先。本番はCloudFront等が振り分けるためこのproxyは効かない。
+        [backendProxyKey]: {
+          // 開発とpreviewだけの転送先。本番はCloudFrontが同じパスを振り分ける（ADR-148）。
           target: `http://localhost:${serverPort}`,
           changeOrigin: false,
         },
         // ブラウザのテレメトリ（ADR-068）。Collector の faro receiver へ転送し、Spring Boot を通さない。
         // 完全一致にし、将来の /collections のような画面の path を転送しない。
-        "^/collect$": {
+        [`^${telemetryPaths.collect}$`]: {
           target: `http://localhost:${faroPort}`,
           changeOrigin: false,
           configure: withoutCredentials,
         },
         // CSP 違反の報告（ADR-068）。ブラウザが Reporting API で送り、Collector の webhook_event receiver へ転送する。
         // 完全一致にし、画面の path を転送しない。
-        "^/csp-report$": {
+        [`^${telemetryPaths.cspReport}$`]: {
           target: `http://localhost:${cspReportPort}`,
           changeOrigin: false,
           configure: withoutCredentials,
