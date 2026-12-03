@@ -345,7 +345,7 @@ pre-push:
     - name: betterleaks-history-scan
       run: task scan-secrets-all
 
-    # frontend に変更があるpushのとき、テストと本番ビルドを実行する。
+    # frontend に変更があるpushのとき、テスト、本番ビルド、未使用コード検査、Storybookのbuildを実行する。
     # frontend-check と同じく Taskfile.yml は glob に入れない。
     # CI の fe-verify は FE_TEST_ARGS を渡さないため、この引数を足した経路の誤りは検出しない。
     - name: frontend-test-build
@@ -364,7 +364,10 @@ pre-push:
       run: |
         echo "{files}" >/dev/null
         task fe-test-build FE_TEST_ARGS="--reporter=dot --coverage.reporter=none"
-      fail_text: "Frontendのテストまたはビルドに失敗しました。task fe-test-buildで再実行してください。"
+        # fe-knip と fe-storybook-build は CI の fe-verify だけが流していたため、設定の誤りが push の後で見つかった。
+        task fe-knip
+        task fe-storybook-build
+      fail_text: "Frontendのテスト、ビルド、未使用コード検査、Storybookのbuildのいずれかに失敗しました。task fe-verifyで再実行してください。"
 
     # backend に変更がある push のときだけ Lint（Spotless + PMD + SpotBugs）
     # Gradle は重いため pre-commit ではなく pre-push で実行する。
