@@ -19,6 +19,7 @@ E2E テストは、複数画面にまたがる主要な利用者の流れだけ�
 - unit test と component test で確かめられる観点は E2E に書かない。
   観点の割り当ては[テスト観点の割り当て](../frontend/test-strategy.md)に従う。
 - 例外として、画面ごとのアクセシビリティの axe の検査を E2E に置く。jsdom は描画の色を計算できないためである（[アクセシビリティの検査](#アクセシビリティの検査)）。
+- 例外として、画面の幅ごとの横スクロールの検査を E2E に置く。jsdom は layout を計算できないためである（[画面の幅の検査](#画面の幅の検査)）。
 
 ## 配置と構成
 
@@ -175,15 +176,28 @@ Playwright では次のとおりである。
 
 ## アクセシビリティの検査
 
-`a11y.spec.ts` は、画面ごとに axe（`@axe-core/playwright`）を流し、違反が 1 件でもあれば失敗にする（[ADR-142](../adr/ADR-142-check-accessibility-with-axe-in-playwright-e2e.md)）。
+`a11y.spec.ts` は、`support/screens.ts` の画面の表 `screens` を使い、画面ごとに axe（`@axe-core/playwright`）を流し、違反が 1 件でもあれば失敗にする（[ADR-142](../adr/ADR-142-check-accessibility-with-axe-in-playwright-e2e.md)）。
 
 - 規則は、タグ `wcag2a`、`wcag2aa`、`wcag21a`、`wcag21aa`、`wcag22aa`、`best-practice` で選ぶ。`fixtures.ts` の `makeAxeBuilder` がこのタグの `AxeBuilder` を返す。
-- テストは、`a11y.spec.ts` の画面の表 `screens` と配色の表 `variants`（Playwright の `colorScheme`）の組ごとにできる。
-  画面を足すときは、`screens` に、`app` の fixture を受けて画面を開き見出しを待つ `open` を 1 行足す。配色や幅の組を足すときは、`variants` に 1 行足す。
+- テストは、`support/screens.ts` の画面の表 `screens` と `a11y.spec.ts` の配色の表 `variants`（Playwright の `colorScheme`）の組ごとにできる。
+  画面を足すときは、`screens` に、`app` の fixture を受けて画面を開き見出しを待つ `open` を 1 行足す。`mobile.spec.ts` も同じ表を使うので、足した画面は幅の検査にも入る。配色の組を足すときは、`variants` に 1 行足す。
 - Keycloak のログインの画面は、この repo の画面ではないので含めない。
 - 流れの中でしか届かない状態は、その流れの spec が `expectNoA11yViolations` を呼ぶ。[#647](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/647) が既存の spec の中での検査を求めたので、axe の違反はその流れのテストを失敗にする。
 - `expectNoA11yViolations` は、マウスを左上へ動かしてから流し、screenshot と `incomplete` を含む結果の JSON を HTML report に添付する。違反は、規則の id、対象の selector、`helpUrl` を失敗の文言に出す。
 - `incomplete`（axe が自動で決められなかった項目）は失敗にしない。report の JSON を読んで、人が確かめる。
+
+## 画面の幅の検査
+
+`mobile.spec.ts` は、`screens` の全画面とログアウト後の 2 画面を、幅 320px と 390px で開き、ページ全体が横にあふれないことを確かめる。
+jsdom は layout を計算せず、実ブラウザで確かめられる層は E2E だけだからである（[画面サイズとレスポンシブ対応](../frontend/screen-size-and-responsive.md#スマホの幅)）。
+
+- 幅は `playwright.config.ts` の `mobile-320` と `mobile-390` の project が決める。`viewport` と `hasTouch: true` だけを指定し、`devices` の端末のエミュレーションは使わない。`isMobile` は viewport の扱いを変え、WebKit は対象外だからである。
+- `mobile.spec.ts` は `chromium` project から `testIgnore` で外し、二重に流さない。
+- 検査は `fixtures.ts` の `expectNoHorizontalScroll` で、`document.documentElement.scrollWidth` が `window.innerWidth` 以下であることと、`html` と `body` の `overflow-x` が `visible` であることを確かめる。`hidden` や `clip` でのあふれの隠蔽を、`scrollWidth` は検出できないからである。
+- 表の領域の中の横スクロール（`Table` の `overflow-x-auto`）は、ページ全体のあふれではないので失敗にしない。
+- 画面の screenshot を、幅ごとに HTML report へ添付する。
+- 一覧や詳細の画面を開くために、`mobile.spec.ts` も注文を作るので、`task e2e` の所要時間が伸びる。
+- この検査は必須の check ではない（[ブランチ保護](../repository/branch-protection.md)）ので、merge を止めない。
 
 ## ページオブジェクト
 
