@@ -61,7 +61,7 @@ Spring Modulithのイベント出版テーブルのように、フレームワ�
 
 下書きや仮登録のように入力途中の状態を保存するためにNOT NULLを外したくなったら、入力途中のデータをワークテーブルへ分け、本体のテーブルをNOT NULLに保てないか先に検討する。
 
-NOT NULLでないカラムは、`SchemaTableConventionsTest`と`SchemaInspectionTest`が使う`SchemaTableConventions.nullableColumns`（規則T14）が検査する。
+NOT NULLでないカラムは、`SchemaNullabilityConventionsTest`と`SchemaInspectionTest`が使う`SchemaNullabilityConventions.nullableColumns`（規則T14）が検査する。
 NULLを許す共通カラム（`patched_at`、`patched_by`、`patched_id`）と、`modulith`と`liquibase`のスキーマのテーブルは除く。
 それ以外でNULLを許すときは、`SchemaConventions.ALLOWLIST`に理由を付けて載せる。
 

@@ -14,8 +14,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.example.demo.persistence.conventions.CatalogSnapshot.ColumnRow;
 import com.example.demo.persistence.conventions.CatalogSnapshot.ConstraintRow;
 import com.example.demo.persistence.conventions.CatalogSnapshot.IndexRow;
-import com.example.demo.persistence.conventions.CatalogSnapshot.LogicalName;
-import com.example.demo.persistence.conventions.CatalogSnapshot.Origin;
 import com.example.demo.persistence.conventions.CatalogSnapshot.RelationRow;
 import com.example.demo.persistence.conventions.CatalogSnapshot.TriggerRow;
 import com.example.demo.persistence.conventions.CatalogSnapshot.TypeRow;
@@ -314,57 +312,6 @@ class SchemaTableConventionsTest {
                   List.of(new TypeRow(MODULITH, "x", "d"), new TypeRow(LIQUIBASE, "y", "e")),
                   columns))
           .as("独自型")
-          .isEmpty();
-    }
-  }
-
-  /** NOT NULLでないカラム。 */
-  /* package */ @Nested
-  class NullableColumnRuleTest {
-
-    @Test
-    @DisplayName("T14：NOT NULLでないカラムを拒否する")
-    void rejectsNullableColumn() {
-      assertThat(
-              keys(SchemaTableConventions.nullableColumns(List.of(column(ITEM, "memo", "text")))))
-          .containsExactly("T14 item.m_item.memo");
-    }
-
-    @Test
-    @DisplayName("T14：NOT NULLのカラムと、NULLを許す共通カラムを許可する")
-    void allowsNotNullAndPatchedColumns() {
-      final List<ColumnRow> rows =
-          List.of(
-              new ColumnRow(ITEM, TABLE, "memo", "text", "b", "", "", null, true),
-              column(ITEM, "patched_at", "timestamptz"),
-              column(ITEM, "patched_by", "varchar(64)"),
-              column(ITEM, "patched_id", INTEGER));
-
-      assertThat(SchemaTableConventions.nullableColumns(rows)).isEmpty();
-    }
-
-    @Test
-    @DisplayName("T14：業務スキーマの外のカラムと、パーティションの子のカラムを判定しない")
-    void skipsFrameworkSchemasAndPartitionChildren() {
-      final ColumnRow partitionChild =
-          new ColumnRow(
-              ITEM,
-              "m_item_p1",
-              "memo",
-              "text",
-              "b",
-              "",
-              "",
-              null,
-              false,
-              new LogicalName("", Origin.PARTITION_CHILD));
-
-      assertThat(
-              SchemaTableConventions.nullableColumns(
-                  List.of(
-                      column(MODULITH, "status", "text"),
-                      column(LIQUIBASE, "status", "text"),
-                      partitionChild)))
           .isEmpty();
     }
   }

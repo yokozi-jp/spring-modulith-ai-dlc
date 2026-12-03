@@ -3,7 +3,6 @@ package com.example.demo.persistence.conventions;
 import com.example.demo.persistence.conventions.CatalogSnapshot.ColumnRow;
 import com.example.demo.persistence.conventions.CatalogSnapshot.ConstraintRow;
 import com.example.demo.persistence.conventions.CatalogSnapshot.IndexRow;
-import com.example.demo.persistence.conventions.CatalogSnapshot.Origin;
 import com.example.demo.persistence.conventions.CatalogSnapshot.RelationRow;
 import com.example.demo.persistence.conventions.CatalogSnapshot.TriggerRow;
 import java.util.ArrayList;
@@ -13,7 +12,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * 業務テーブルの制約、インデックス、主キー、カラムの規則（O2、K2、K3、K7、K8、K9、P1、P2、P3、P4、T1、T2、T11、T13、T14）を、カタログの行から判定する。
+ * 業務テーブルの制約、インデックス、主キー、カラムの規則（O2、K2、K3、K7、K8、K9、P1、P2、P3、P4、T1、T2、T11、T13）を、カタログの行から判定する。
  *
  * <p>DBに接続しない純粋な関数である。各関数は{@link SchemaConventions#isBusinessSchema(String)}で業務スキーマの行だけを判定する。
  */
@@ -278,31 +277,5 @@ final class SchemaTableConventions {
                       + PRIMARY_KEYS_DOC
                       + "）。"));
     }
-  }
-
-  /**
-   * T14：NOT NULLでないカラム。NULLを許す共通カラムは除く。
-   *
-   * <p>パーティションの子は、親がNOT NULLでなければ子もNOT NULLにできないため判定しない。
-   *
-   * <p>NOT VALIDのNOT NULL制約は、既存の行にNULLが残りうるためNOT NULLとみなさない（{@code SchemaCatalog}）。例外は{@link
-   * SchemaConventions#ALLOWLIST}に理由を付けて載せる。
-   *
-   * @param rows カラム
-   * @return 違反
-   */
-  /* package */ static List<ConventionViolation> nullableColumns(final List<ColumnRow> rows) {
-    return rows.stream()
-        .filter(row -> SchemaConventions.isBusinessSchema(row.schema()))
-        .filter(row -> row.logicalName().origin() == Origin.PLAIN)
-        .filter(row -> !row.notNull())
-        .filter(
-            row -> !ChangesetCommonColumnRules.NULLABLE_COMMON_COLUMN_NAMES.contains(row.column()))
-        .map(row ->
-            new ConventionViolation(
-                "T14",
-                row.schema() + "." + row.table() + "." + row.column(),
-                "カラムをNOT NULLにする。値がないことは区分値で表す。やむを得ないときは許可リストに理由を付けて載せる（" + CONSTRAINTS_DOC + "）。"))
-        .toList();
   }
 }

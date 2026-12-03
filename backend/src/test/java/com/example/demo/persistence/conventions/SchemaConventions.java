@@ -89,7 +89,7 @@ final class SchemaConventions {
             SchemaTenantConventions.policies(snapshot.relations(), snapshot.policies()),
             SchemaTenantConventions.uniqueIndexes(snapshot.indexes()),
             SchemaTableConventions.columns(snapshot.columns()),
-            SchemaTableConventions.nullableColumns(snapshot.columns()),
+            SchemaNullabilityConventions.nullableColumns(snapshot.columns()),
             functions(snapshot.functions()),
             viewDependencies(snapshot.viewDependencies()),
             inheritance(snapshot.relations()),

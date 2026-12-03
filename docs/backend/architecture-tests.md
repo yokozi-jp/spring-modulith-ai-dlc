@@ -556,7 +556,7 @@ INSERTとUPDATEの共通カラムは`TableWriter`が書く。Repositoryは`Commo
 DBの規約のほかの検査は`backend/src/test/java/com/example/demo/persistence/conventions/`に置く。
 
 - `ChangesetLintTest`は、Liquibaseのchangesetを、DBに接続せずに静的に検査する。changesetを順に適用してテーブルの最終形を組み立てる。違反を含むフィクスチャは`backend/src/test/resources/conventions/changeset-lint/`に置く。
-- `SchemaConventionsTest`と`SchemaTableConventionsTest`は、`pg_catalog`の行から違反を判定する関数を、違反を含む行で検証する。
+- `SchemaConventionsTest`、`SchemaTableConventionsTest`、`SchemaNullabilityConventionsTest`は、`pg_catalog`の行から違反を判定する関数を、違反を含む行で検証する。
 - `SchemaInspectionTest`は、マイグレーション後のテストDBの`pg_catalog`をアプリロールで読み、同じ関数で検査する。
   モジュールのロールは、Spring Modulithが見つけた機能モジュールの直接の依存先と照らして検査する。
   DBのテーブルが[保持期限と個人データの一覧](../database/table-retention-and-personal-data.md)に載っているかも検査する。
