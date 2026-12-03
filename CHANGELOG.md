@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.3.0](https://github.com/yokozi-jp/spring-modulith-ai-dlc/compare/v1.2.0...v1.3.0) (2026-12-03)
+
+
+### Features
+
+* **frontend:** 幅 320px から横スクロールなしで使えるようにし、E2E で止める ([#879](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/879)) ([d9c8fec](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/d9c8fecbca5327acf1d03aa96055d7b5b1d10075)), closes [#640](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/640)
+* **frontend:** 配信の約束を packages/delivery に置き、preview の振り分けを本番に揃える ([#875](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/875)) ([5341c54](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/5341c544726f045318e164bb5103978cab907b8c)), closes [#869](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/869)
+* **infrastructure:** s3 と cloudfront の配信を cdk で定義する ([#877](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/877)) ([f8ff2f7](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/f8ff2f7c4b9cf61263646e96357ddf938048afc4)), closes [#869](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/869)
+
+
+### Bug Fixes
+
+* **backend:** web のない起動でも手での 1 回の再投入が起動するようにする ([#871](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/871)) ([5aff1fc](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/5aff1fc5df1e0fda04e7a853b53bc903d061135f)), closes [#866](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/866)
+* **dast:** run the backend and zap jvms on ipv4 so local dast works on wsl2 ([#858](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/858)) ([a716b33](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/a716b338014cb25e6f57e353291f1e9d4961044d))
+* **frontend-observability:** csp 違反の報告をテレメトリの切り替えに従わせる ([#864](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/864)) ([abba85f](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/abba85f3953b458dfbf62be666927935d42ca5a8)), closes [#863](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/863)
+* **platform:** span の userinfo と検証エラーの漏れ、ずれを直す ([#872](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/872)) ([4462053](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/446205301495181e37e842f07ac08109fac69493))
+
 ## [1.2.0](https://github.com/yokozi-jp/spring-modulith-ai-dlc/compare/v1.1.0...v1.2.0) (2026-12-02)
 
 
