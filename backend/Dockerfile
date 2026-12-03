@@ -52,7 +52,7 @@ RUN java -Djarmode=tools -jar build/libs/app.jar \
 # -----------------------------------------------------------------------------
 # Stage 2: 実行（headless JRE）
 # -----------------------------------------------------------------------------
-FROM amazoncorretto:25-headless@sha256:03135c74260b73f04b55ee8f6fa7e8e4415348b43479ebfa4125ac6443ec9e71 AS runtime
+FROM amazoncorretto:25-headless@sha256:411162c79452155a12b81211dd0abeeef380f6903e4d0468c06c15c4908cfc9f AS runtime
 
 WORKDIR /app
 
