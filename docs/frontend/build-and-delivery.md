@@ -1,13 +1,14 @@
 ---
 type: Convention
 title: フロントエンドのビルドと配信
-description: レンダリング方式とrouting mode、配信点が満たす条件、静的ファイルのブラウザcache、minifyとsource mapの扱いを定める規約。配信基盤を選ぶとき、配信点のheaderやcacheを設定するとき、build設定を変えるときに読む。
+description: レンダリング方式とrouting mode、配信の基盤、配信点が満たす条件、静的ファイルのブラウザcache、minifyとsource mapの扱いを定める規約。配信点のheader、振り分け、cacheを設定するとき、build設定を変えるときに読む。
 tags: [convention, frontend, build, delivery, cache, future-arch-guidelines]
 ---
 
 # フロントエンドのビルドと配信
 
 フロントエンドはCSRのSPAとしてbuildし、ブラウザのhistory APIでroutingする。
+本番と検証環境はS3とCloudFrontで配信する（[ADR-148](../adr/ADR-148-deliver-frontend-with-s3-and-cloudfront.md)）。
 配信点は未知の画面pathに `index.html` を返し、任意のresponse headerを付けられる方式にする。
 本番と検証環境のbuildはminifyし、source mapを公開しない。
 
@@ -36,7 +37,6 @@ tags: [convention, frontend, build, delivery, cache, future-arch-guidelines]
   開発ではViteのproxyが同じheaderを消す。
 - ChromiumはHTTPSの配信でだけ報告を送り、HTTPの `localhost` では送らない。
 - 新旧の静的ファイルを並べて置き、切り替えられる方式にする。
-- インターネットに公開する場合はCDNとobject storage、閉域網で配信する場合はreverse proxyまたはweb serverを、基本の候補にする。
 - HTTPSとresponse headerを扱えない静的website hostingの機能だけで配信しない。
 
 ## 静的ファイルのcache

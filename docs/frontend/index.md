@@ -21,4 +21,4 @@
 - [画像とアイコン](images-and-icons.md)：画像、アイコン、ファビコン、OGP を追加または変更するとき
 - [テスト観点の割り当て](test-strategy.md)：テスト計画を立てるとき、ある観点をどのテストと道具で書くか決めるとき、custom Hook のテストを書くとき
 - [オフライン対応](offline-pwa.md)：オフラインで使える機能や PWA を検討するとき
-- [フロントエンドのビルドと配信](build-and-delivery.md)：配信基盤を選ぶとき、配信点の header や cache を設定するとき、build 設定を変えるとき
+- [フロントエンドのビルドと配信](build-and-delivery.md)：配信点の header、振り分け、cache を設定するとき、build 設定を変えるとき

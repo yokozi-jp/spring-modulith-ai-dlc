@@ -13,6 +13,8 @@ Accepted
 
 Amended by [ADR-132](ADR-132-add-corp-and-coop-to-delivered-security-headers.md)：SPA の HTML 応答に付けるヘッダーの一覧に `Cross-Origin-Opener-Policy: same-origin` を足し、API の応答に `Cross-Origin-Resource-Policy: same-origin` を付けること。
 
+Amended by [ADR-148](ADR-148-deliver-frontend-with-s3-and-cloudfront.md)：入口と Vite の proxy が `/error` をバックエンドへ振り分けず、`/logout` の下のパスも振り分けること。
+
 ## Date
 
 2026-09-14
