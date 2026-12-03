@@ -7,7 +7,8 @@ import { http } from "msw";
 import { describe, expect, expectTypeOf, it } from "vite-plus/test";
 
 import { server } from "@/testing/msw";
-import { orderId, orderSummary, problemResponse } from "@/testing/orders";
+import { orderId, orderSummary } from "@/testing/order-fixtures";
+import { problemResponse } from "@/testing/orders";
 import { renderRoute } from "@/testing/render-route";
 
 /** 一覧の要求の status を記録する。status がない要求は "(all)" とする。 */

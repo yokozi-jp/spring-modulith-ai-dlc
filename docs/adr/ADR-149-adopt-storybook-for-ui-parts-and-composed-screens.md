@@ -33,8 +33,13 @@ Storybook 10（`@storybook/react-vite`）を `apps/web/storybook/` に置く。
 - 合成した画面の story は `apps/web/storybook/screens.stories.tsx` に置く。
   本番と同じ route tree、`QueryClient`、i18n で描画し、backend は MSW の Service Worker（`storybook/public/mockServiceWorker.js`）が応える。
   story が使わない API は `onUnhandledRequest: "error"` で失敗にする。
-- story は部品の見本なので、`react/jsx-no-literals` を外し、default export（`meta`）を許す。
+- アプリの共有 component の story は、component と並べて `apps/web/src/components/` に置く。
+- story のデータは `src/testing/` の MSW の server に依存しない fixture（`order-fixtures.ts`、`tenancy.ts`）と共有する。
   story の補助（`storybook/**`）は、テストと同じく MSW とテスト用 mock を import してよい。
+- 書き方は `eslint-plugin-storybook` の廃止されていない規則を全部 error にして強制する。
+  story は部品の見本なので、`react/jsx-no-literals` を外し、default export（`meta`）を許す。
+- `packages/ui` の部品を story が使っていないと、`workspace-layout.test.js` が落ちる。
+  部品を足したら story も足す。
 - story は coverage の対象から外す。
 - addon は入れない。
 
@@ -47,7 +52,7 @@ Storybook 10（`@storybook/react-vite`）を `apps/web/storybook/` に置く。
 
 ### Negative
 
-- 開発依存が増える（`storybook`、`@storybook/react-vite` とその推移的依存、約 56 パッケージ）。
+- 開発依存が増える（`storybook`、`@storybook/react-vite`、`eslint-plugin-storybook` とその推移的依存、約 57 パッケージ）。
   Dependabot と脆弱性対応の対象が増える。
 - story と fixture（`storybook/fixtures.ts`）を、画面と API の変更に合わせて保つ必要がある。
 - 生成物の `mockServiceWorker.js` をリポジトリに置く。
@@ -57,8 +62,8 @@ Storybook 10（`@storybook/react-vite`）を `apps/web/storybook/` に置く。
 
 ### Neutral
 
-- Storybook の build（`task fe-storybook-build`）は `task fe-check` に含めない。
-  story の壊れを CI で検出するかは、後続で決める。
+- Storybook の build（`task fe-storybook-build`）は `task fe-verify` に含め、CI で走らせる。
+  build が見つけるのは import と bundle の壊れだけで、描画の失敗や handler の不足は見つからない。
 - a11y addon や interaction test は入れていない。
   必要になったときに別の判断にする。
 
@@ -79,4 +84,5 @@ Storybook 10（`@storybook/react-vite`）を `apps/web/storybook/` に置く。
 ## References
 
 - [ADR-025: shadcn/ui の Base UI 版と Tailwind CSS を採用する](ADR-025-adopt-shadcn-base-ui-and-tailwind.md)
+- [Storybook](../frontend/storybook.md)
 - [フロントエンドの UI とスタイル](../frontend/ui-and-style.md)

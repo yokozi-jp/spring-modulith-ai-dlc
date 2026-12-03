@@ -136,6 +136,39 @@ describe("workspace の層の規則", () => {
       expect(sources).toContain(path.join(frontendRoot, "packages/ui/src"));
     });
 
+    // 部品を足したら、Storybook に見本を足す（docs/frontend/ui-and-style.md の「Storybook」）。見本は、その部品を story の中で描画する（`<Name`）か、meta の component にする（`component: Name`）ことで数える。
+    it("packages/ui の部品を、どれかの story が使っている", () => {
+      const uiSource = path.join(frontendRoot, "packages/ui/src");
+      const files = readdirSync(uiSource, { recursive: true, encoding: "utf8" });
+      const stories = files
+        .filter((file) => file.endsWith(".stories.tsx"))
+        .map((file) => readFileSync(path.join(uiSource, file), "utf8"))
+        .join("\n");
+      const exported = files
+        .filter(
+          (file) =>
+            file.endsWith(".tsx") && !file.includes(".test.") && !file.includes(".stories."),
+        )
+        .flatMap((file) =>
+          [
+            ...readFileSync(path.join(uiSource, file), "utf8").matchAll(
+              /^export \{(?<names>[^}]*)\}/gmu,
+            ),
+          ]
+            .flatMap((match) => String(match.groups?.names).split(","))
+            .map((name) => name.trim())
+            .filter((name) => /^[A-Z]/u.test(name)),
+        );
+      const unused = exported.filter(
+        (name) => !new RegExp(`(<|component: )${name}\\b`, "u").test(stories),
+      );
+
+      expect(
+        unused,
+        "story に見本を足す。story は packages/ui/src/<部品>.stories.tsx に置く",
+      ).toStrictEqual([]);
+    });
+
     // 足し忘れた部品は、中身が空でも jsx-a11y が報告しない。素の要素を包まない部品を足したら、ここで除く。
     it("packages/ui の部品が jsx-a11y の components で素の要素に対応づいている", async () => {
       const uiSource = path.join(frontendRoot, "packages/ui/src");

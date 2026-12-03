@@ -34,6 +34,8 @@ Orval が生成する MSW handler（`packages/api/src/generated/mocks/<tag>/<tag
 - server は `src/testing/msw.ts` に置き、`server` の名前で export する。
   `apps/web` と `packages/api` は、それぞれ自分の `src/testing/msw.ts` を持つ。
 - 業務機能の fixture と handler は `apps/web/src/testing/<feature>.ts` に置き、ファイル名を `features/` の feature の名前と同じにする（`orders.ts`、`tenancy.ts`）。
+  Storybook も同じ値を使うので、固定の値と応答の値を作る関数は、MSW の server と Vitest に依存しないファイル（`order-fixtures.ts`、`tenancy.ts`）に分ける。
+  `serve` で始まる handler を足す関数は server に依存するので `orders.ts` に残す（[Storybook](../storybook.md#画面の-story)）。
 - 手書きの server、fixture、handler を `src/generated/` に置かない。
   Orval の `clean` が生成先を消して作り直す。
 - 生成 handler は `@frontend/api/mocks/<tag>/<tag>.msw` から import する。

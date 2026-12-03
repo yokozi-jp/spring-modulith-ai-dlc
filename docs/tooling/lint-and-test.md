@@ -92,7 +92,7 @@ PITのHTMLとXMLのレポートは、変異対象がある場合に`backend/buil
   ディレクトリが無いときも失敗する。
   E2Eは開発用のシーダーの代表データを読まず、各テストがデータを作る（[ADR-130](../adr/ADR-130-create-e2e-data-per-test-with-product-registration-api.md)）。
   検査の本体は`tooling/e2e-seed-lint/e2e-seed-lint.sh`で、検出の前に`tooling/e2e-seed-lint/test.sh`が、fixtureで終了コードと出力を確かめる。
-- **`task fe-storybook-build`**：Storybookをbuildし、部品と画面のstoryが壊れていないか検査する（[ADR-149](../adr/ADR-149-adopt-storybook-for-ui-parts-and-composed-screens.md)）。
+- **`task fe-storybook-build`**：Storybookをbuildし、storyのimportとbundleが壊れていないか検査する（`fe-verify`に含む）（[ADR-149](../adr/ADR-149-adopt-storybook-for-ui-parts-and-composed-screens.md)）。
 - **`task fe-knip`**：未参照ファイル、未使用export、未使用依存をKnipで検査する。
   `packages/ui`は`includeEntryExports: true`にし、`exports`で公開した部品の未使用exportも報告する。
 - **`task fe-coverage`**：React Compilerを有効にして、`vp run --recursive test`でルートのlint設定のテストと各packageのテストを実行する。

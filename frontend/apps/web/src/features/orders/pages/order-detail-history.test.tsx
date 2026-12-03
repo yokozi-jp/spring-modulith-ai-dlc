@@ -10,14 +10,8 @@ import { screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
 import { server } from "@/testing/msw";
-import {
-  draftOrder,
-  noContent,
-  notebookId,
-  orderId,
-  prepareOrderScreen,
-  serveUpdate,
-} from "@/testing/orders";
+import { draftOrder, notebookId, orderId } from "@/testing/order-fixtures";
+import { noContent, prepareOrderScreen, serveUpdate } from "@/testing/orders";
 import { renderRoute } from "@/testing/render-route";
 
 const otherOrderId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";

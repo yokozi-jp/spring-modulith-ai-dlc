@@ -52,6 +52,10 @@ feature固有styleは対象componentの近くへ置く。
 - **通知**：`<output>`の中身は文章の要素（`strong`と`span`）に限るので、`ProblemNotice`は`Alert`にしない。`Alert`の部品は`div`で、`output`に入れると内容モデルに反する。
 - **遷移のリンクの選択中の表示**：状態の絞り込みのようなリンクは、`buttonVariants`の`variant`と太字で選択中を表す（`OrderStatusFilter`）。
 - **空状態、確認dialog、skeleton**：shadcnの `Empty`、`AlertDialog`、`Skeleton` を、最初に使う時点でregistryから `packages/ui` へ追加する。
+  `Empty` は追加済みで、上流から1点変えている。
+  `EmptyTitle` は、`div` ではなく見出しの要素にし、`level`（1から3）で選ぶ。
+  `level` が 1 のときは文字も大きくする（`shadcn/no-restyle` が呼び出し側の `className` を禁じるため）。
+  `--diff` で上流と比べるときは、この差を残す。
 - **読み込み中の表示**：skeletonの装飾は `aria-hidden` にし、読み込み中の文言を一つだけ支援技術に伝える。
 - **live region**：状態の変化を読み上げる領域にはlintの推奨どおり `<output>` を使う（`components/route-pending.tsx`）。
 - **アプリの間隔、重なり、読み込み中の表示**：`apps/web` では、要素の間隔を親の `flex` か `grid` の `gap-*` で空け、重なりは `@frontend/ui` の部品に任せる。
@@ -91,19 +95,8 @@ feature固有styleは対象componentの近くへ置く。
 
 ## Storybook
 
-部品と、部品を組んだ画面は Storybook で見る（[ADR-149](../adr/ADR-149-adopt-storybook-for-ui-parts-and-composed-screens.md)）。
-
-```bash
-cd frontend/apps/web && vp run storybook         # http://localhost:6006
-task fe-storybook-build                          # 静的に build して story が壊れていないか確かめる
-```
-
-- **部品**：`packages/ui/src/<部品>.stories.tsx` に、部品と並べて置く。
-  部品を足したら story も足す。
-- **画面**：`apps/web/storybook/screens.stories.tsx` に `routeStory(path, handlers)` で足す。
-  backend の応答は `storybook/fixtures.ts` の MSW handler で作る。
-- story は coverage と `@frontend/ui` の export から外れる。
-  文言を直接書いてよい。
+部品と、部品を組んだ画面は Storybook で見る。
+部品を足したら、`packages/ui/src/<部品>.stories.tsx` に story も足す（[Storybook](storybook.md)）。
 
 ## shadcnの部品の更新
 

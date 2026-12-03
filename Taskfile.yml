@@ -676,7 +676,7 @@ tasks:
           node --input-type=module -e 'import { readdirSync } from "node:fs"; for (const dir of ["support", "page-objects"]) for (const file of readdirSync(`./apps/web/e2e/${dir}`)) await import(`./apps/web/e2e/${dir}/${file}`)'
 
   fe-storybook-build:
-    desc: Storybook を build し、部品と画面の story が壊れていないか検査
+    desc: Storybook を build し、story の import と bundle が壊れていないか検査
     dir: frontend/apps/web
     env:
       STORYBOOK_DISABLE_TELEMETRY: "1"
@@ -736,11 +736,12 @@ tasks:
       - node tooling/frontend-sourcemap-check/check.mjs frontend/apps/web/dist build/frontend-sourcemaps "#root element not found"
 
   fe-verify:
-    desc: フロントエンドの静的解析、未使用コード検査、テスト、ビルドを実行
+    desc: フロントエンドの静的解析、未使用コード検査、テスト、ビルド、Storybookのbuildを実行
     cmds:
       - task: fe-check
       - task: fe-knip
       - task: fe-test-build
+      - task: fe-storybook-build
 
   fe-route-tree-check:
     desc: ビルドで再生成したrouteTree.gen.tsがコミット済みの内容と一致するか検査

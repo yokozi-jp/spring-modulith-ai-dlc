@@ -1,5 +1,6 @@
 // oxlint-disable max-lines -- lint と fmt の設定を 1 つの defineConfig に集める正本のため、行数で分割しない。
 import playwright from "eslint-plugin-playwright";
+import { rules as storybookPluginRules } from "eslint-plugin-storybook";
 import { defineConfig } from "vite-plus";
 
 import { lintTestTimeoutMs } from "./lint/timeouts.js";
@@ -171,6 +172,12 @@ const telemetrySdkImports = {
 const playwrightRules = Object.fromEntries(
   Object.keys(playwright.rules).map((name): [string, "error"] => [`playwright/${name}`, "error"]),
 );
+// eslint-plugin-storybook も同じく全部 error にする。廃止された規則は外す。
+const storybookRules = Object.fromEntries(
+  Object.entries(storybookPluginRules)
+    .filter(([, rule]) => rule.meta?.deprecated !== true)
+    .map(([name]): [string, "error"] => [`storybook/${name}`, "error"]),
+);
 const pageObjectMessage =
   "A page object must not assert. Return a Locator and call expect in the spec (docs/e2e/testing-strategy.md#ページオブジェクト).";
 
@@ -286,6 +293,7 @@ export default defineConfig({
       { name: "test-queries", specifier: "./lint/test-queries.js" },
       { name: "testing-library", specifier: "eslint-plugin-testing-library" },
       { name: "playwright", specifier: "eslint-plugin-playwright" },
+      { name: "storybook", specifier: "eslint-plugin-storybook" },
       { name: "e2e", specifier: "./lint/e2e-rules.js" },
     ],
     rules: {
@@ -421,21 +429,21 @@ export default defineConfig({
         files: ["apps/*/src/testing/each-test.ts"],
         rules: { "testing-library/no-manual-cleanup": "off" },
       },
-      // default export を読む道具のファイル。Vite、Playwright、Orval は設定の default export を、Oxlint は jsPlugin の module の default export を、Storybook は story の meta と設定の default export を読む。
+      // default export を読む道具のファイル。Vite、Playwright、Orval は設定の default export を、Oxlint は jsPlugin の module の default export を読む。
       {
-        files: [
-          "**/*.config.ts",
-          "lint/*.js",
-          "**/*.stories.tsx",
-          "apps/web/storybook/main.ts",
-          "apps/web/storybook/preview.tsx",
-        ],
+        files: ["**/*.config.ts", "lint/*.js"],
         rules: { "import/no-default-export": "off" },
       },
-      // story は部品の見本を並べる開発用のファイルで、画面の文言ではない。meta を default export で渡し、文言を直接書く。
+      // Storybook は story の meta と、storybook/ の設定を default export で読む。
+      // story は部品の見本を並べる開発用のファイルで、画面の文言ではないので、文言を直接書く。
+      // 書き方は eslint-plugin-storybook の規則に任せる（docs/frontend/storybook.md）。
+      {
+        files: ["apps/*/storybook/{main,preview}.{ts,tsx}", "**/*.stories.tsx"],
+        rules: { "import/no-default-export": "off" },
+      },
       {
         files: ["**/*.stories.tsx"],
-        rules: { "react/jsx-no-literals": "off" },
+        rules: { "react/jsx-no-literals": "off", ...storybookRules },
       },
       {
         files: ["lint/**"],
