@@ -1,7 +1,7 @@
 /*
  * build.gradle の版つきプラグインを、marker を経ずに実装の module で解決する（#878）。
  * Gradle は既定では、先に marker（<id>:<id>.gradle.plugin:<版> の POM）を解決し、その依存から実装の module を知る。
- * marker のキャッシュが期限切れになると、実装の module がキャッシュにあっても marker を repository へ取りに行く。
+ * marker は POM だけを持つため、Gradle が記録した jar の欠落が 24 時間で期限切れになると repository へ取りに行く。
  * Gradle Plugin Portal の障害の影響を減らすため、repository は Maven Central を先に、Portal を後に探す。
  * Portal だけにある module は残るため、CI は Gradle cache の復元（ADR-063）と併用する。
  */
