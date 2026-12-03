@@ -88,7 +88,7 @@ IDをINSERTの前に確定し、イベントや子テーブルの外部キーに
 Javaの型は`java.util.UUID`にし、`String`にしない。
 jOOQは`uuid`を`UUID`に対応づける。
 
-`uuid`カラムの`DEFAULT`は、`SchemaConventionsTest`と`SchemaInspectionTest`が使う`SchemaTableConventions.columns`（規則T13）が検査する。
+`uuid`カラムの`DEFAULT`は、`SchemaTableConventionsTest`と`SchemaInspectionTest`が使う`SchemaTableConventions.columns`（規則T13）が検査する。
 T13は、RLSのスキーマの表の`tenant_public_id`の既定値が`current_setting('app.current_tenant')::uuid`のときだけ除く。
 Spring Modulithのイベント出版テーブルは対象にしない。
 
@@ -143,7 +143,7 @@ Javaでは、主キーの値をRepositoryの外に返さない。
 使い分けは次の検査が確かめる。
 ログとトレース、キャッシュのキーは機械で検査せず、レビューで確かめる。
 
-- **カタログの検査**：`SchemaConventionsTest`と`SchemaInspectionTest`が使う`SchemaTableConventions`が、業務スキーマを検査する。
+- **カタログの検査**：`SchemaTableConventionsTest`と`SchemaInspectionTest`が使う`SchemaTableConventions`が、業務スキーマを検査する。
   規則P3は、名前が`_id`で終わる列を、同じスキーマのテーブルの主キーと同じ名前の列か、`uuid`の`public_id`か`<対象>_public_id`に限る。
   共通カラムの`created_tx_id`、`updated_tx_id`、`patched_id`は行を指さないため対象にしない。
   外部のシステムの識別子を`_id`で終わる列に入れるとP3が拒否するため、`_code`で終わる名前にする。
