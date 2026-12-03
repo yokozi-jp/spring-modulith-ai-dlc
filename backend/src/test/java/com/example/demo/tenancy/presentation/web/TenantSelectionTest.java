@@ -90,7 +90,6 @@ import org.springframework.web.util.UriUtils;
 // ログインと Cookie とセッションの補助を、流れとセッションの期間を確かめるテストと同じクラスに置く。
 @SuppressWarnings({
   "PMD.AvoidDuplicateLiterals",
-  "PMD.CouplingBetweenObjects",
   "PMD.SignatureDeclareThrowsException",
   "PMD.TooManyMethods",
   "PMD.TooManyStaticImports",

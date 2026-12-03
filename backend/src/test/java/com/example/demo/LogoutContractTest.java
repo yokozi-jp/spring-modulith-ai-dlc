@@ -63,7 +63,6 @@ class LogoutContractTest {
   private Cookie sessionCookie;
 
   @BeforeEach
-  @SuppressWarnings("PMD.SignatureDeclareThrowsException") // MockMvc#perform が Exception を投げるため。
   void createSession() throws Exception {
     final OidcUser user = AppUsers.oidcUser();
     sessionId =

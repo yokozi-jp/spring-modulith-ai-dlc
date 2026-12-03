@@ -22,8 +22,6 @@ import org.springframework.modulith.events.CompletedEventPublications;
  * archive の行の保持期限の削除が、有効なときだけ {@code interval} の固定の遅延のタスクになり、保持期限が定期の再投入の archive
  * を読み戻す期間（ADR-079）以下なら起動に失敗し、削除の失敗を投げずに記録することを確かめる（ADR-120）。
  */
-// ApplicationContextRunner の run に渡す callback の中で assert するため、PMD はテストメソッドの assert を検出できない。
-@SuppressWarnings("PMD.UnitTestShouldIncludeAssert")
 @ExtendWith(OutputCaptureExtension.class)
 class EventPublicationArchiveRetentionConfigTest {
 

@@ -54,7 +54,7 @@ import org.springframework.web.server.ResponseStatusException;
   "PMD.TestClassWithoutTestCases",
   "PMD.TooManyMethods",
   "PMD.TooManyStaticImports",
-  "PMD.UseUtilityClass"
+  "PMD.InstantiableUtilityClass"
 })
 @AnalyzeClasses(packagesOf = DemoApplication.class, importOptions = ProductionCodeOnly.class)
 class PackageByFeatureOnionArchitectureTest {

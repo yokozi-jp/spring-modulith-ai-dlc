@@ -41,7 +41,7 @@ import org.springframework.scheduling.config.FixedDelayTask;
  * を検証する。
  */
 // ApplicationContextRunner の run に渡す callback の中で assert するため、PMD はテストメソッドの assert を検出できない。
-@SuppressWarnings({"PMD.UnitTestShouldIncludeAssert", "PMD.TooManyMethods"})
+@SuppressWarnings("PMD.TooManyMethods")
 class EventPublicationResubmissionConfigTest {
 
   /** 定期の実行の有効と無効のキー。 */

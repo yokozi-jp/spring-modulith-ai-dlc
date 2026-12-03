@@ -48,7 +48,7 @@ import org.springframework.web.client.RestClient;
 /** 決済代行の Client の HTTP の呼び出しと、URL の設定の検査を検証する。 */
 // 起動の確認は ApplicationContextRunner の run の中の AssertJ で書く。
 // 成功、拒否、4xx の分類、契約に合わない応答、5xx、タイムアウト、URL の設定を一つの HttpServer の文脈で確かめるため、メソッドが多い。
-@SuppressWarnings({"PMD.UnitTestShouldIncludeAssert", "PMD.TooManyMethods"})
+@SuppressWarnings("PMD.TooManyMethods")
 class PaymentGatewayClientTest {
 
   /** 請求する注文。 */

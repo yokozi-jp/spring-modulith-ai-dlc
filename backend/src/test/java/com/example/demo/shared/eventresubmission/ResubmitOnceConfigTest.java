@@ -26,8 +26,6 @@ import org.springframework.core.task.TaskExecutor;
 import org.springframework.mock.env.MockEnvironment;
 
 /** {@link ResubmitOnceConfig} の起動の条件、Web と定期の実行を止める設定、終了コード、終了の前のリスナーの完了待ちを検証する（ADR-079）。 */
-// ApplicationContextRunner の run に渡す callback の中で assert するため、PMD はテストメソッドの assert を検出できない。
-@SuppressWarnings("PMD.UnitTestShouldIncludeAssert")
 class ResubmitOnceConfigTest {
 
   /** 定期の再投入の有効と無効のキー。 */
