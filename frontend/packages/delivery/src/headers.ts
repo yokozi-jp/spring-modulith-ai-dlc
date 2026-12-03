@@ -11,6 +11,9 @@ export interface HtmlHeadersOptions {
 
 const reportGroup = "csp-endpoint";
 
+// scheme://host[:port] だけを許す。空白と ; と , を含む値は、CSP の別の directive や別のヘッダになりうる。呼び出し側は new URL(...).origin で作る。
+const origin = /^https?:\/\/[^\s;,/]+$/u;
+
 export interface HtmlHeaders {
   "Content-Security-Policy": string;
   "Referrer-Policy": string;
@@ -21,29 +24,34 @@ export interface HtmlHeaders {
   "Reporting-Endpoints"?: string;
 }
 
-export const htmlHeaders = ({ idpOrigin, telemetryEnabled }: HtmlHeadersOptions): HtmlHeaders => ({
-  "Content-Security-Policy": [
-    "default-src 'self'",
-    "base-uri 'self'",
-    "object-src 'none'",
-    "frame-ancestors 'none'",
-    `form-action 'self' ${idpOrigin}`,
-    "script-src 'self'",
-    "style-src 'self'",
-    "style-src-elem 'self' 'unsafe-inline'",
-    "style-src-attr 'none'",
-    "img-src 'self' data:",
-    "font-src 'self'",
-    "connect-src 'self'",
-    ...(telemetryEnabled ? [`report-to ${reportGroup}`] : []),
-  ].join("; "),
-  "Referrer-Policy": "strict-origin-when-cross-origin",
-  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
-  "X-Content-Type-Options": "nosniff",
-  "X-Frame-Options": "DENY",
-  // ほかのオリジンのウィンドウと browsing context group を分ける（ADR-132）。
-  "Cross-Origin-Opener-Policy": "same-origin",
-  ...(telemetryEnabled
-    ? { "Reporting-Endpoints": `${reportGroup}="${telemetryPaths.cspReport}"` }
-    : {}),
-});
+export const htmlHeaders = ({ idpOrigin, telemetryEnabled }: HtmlHeadersOptions): HtmlHeaders => {
+  if (!origin.test(idpOrigin)) {
+    throw new TypeError(`idpOrigin must be an origin: ${idpOrigin}`);
+  }
+  return {
+    "Content-Security-Policy": [
+      "default-src 'self'",
+      "base-uri 'self'",
+      "object-src 'none'",
+      "frame-ancestors 'none'",
+      `form-action 'self' ${idpOrigin}`,
+      "script-src 'self'",
+      "style-src 'self'",
+      "style-src-elem 'self' 'unsafe-inline'",
+      "style-src-attr 'none'",
+      "img-src 'self' data:",
+      "font-src 'self'",
+      "connect-src 'self'",
+      ...(telemetryEnabled ? [`report-to ${reportGroup}`] : []),
+    ].join("; "),
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    // ほかのオリジンのウィンドウと browsing context group を分ける（ADR-132）。
+    "Cross-Origin-Opener-Policy": "same-origin",
+    ...(telemetryEnabled
+      ? { "Reporting-Endpoints": `${reportGroup}="${telemetryPaths.cspReport}"` }
+      : {}),
+  };
+};

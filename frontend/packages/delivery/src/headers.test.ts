@@ -27,6 +27,29 @@ describe("htmlHeaders", () => {
     expect(disabled).not.toHaveProperty("Reporting-Endpoints");
   });
 
+  // idpOrigin は CSP の form-action に入る。別の directive を足せる値は、ヘッダにしない。
+  it.each([
+    "http://idp.example; script-src *",
+    "http://idp.example script-src",
+    "ftp://idp.example",
+    "http://idp.example/realms/x",
+    "null",
+    "",
+  ])("origin でない idpOrigin %j を拒否する", (invalid) => {
+    expect(() => htmlHeaders({ idpOrigin: invalid, telemetryEnabled: false })).toThrow(
+      "idpOrigin must be an origin",
+    );
+  });
+
+  it.each([
+    "http://localhost:8080",
+    "https://idp.example",
+    "http://127.0.0.1:8081",
+    "http://[::1]:8080",
+  ])("origin の idpOrigin %s を許可する", (valid) => {
+    expect(() => htmlHeaders({ idpOrigin: valid, telemetryEnabled: false })).not.toThrow();
+  });
+
   it("COOP と、clickjacking と MIME sniffing を止めるヘッダを付ける", () => {
     expect(htmlHeaders({ idpOrigin, telemetryEnabled: false })).toMatchObject({
       "Cross-Origin-Opener-Policy": "same-origin",
