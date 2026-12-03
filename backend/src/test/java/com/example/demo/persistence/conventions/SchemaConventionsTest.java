@@ -405,6 +405,36 @@ class SchemaConventionsTest {
     }
   }
 
+  /** NOT NULLでないカラム。 */
+  /* package */ @Nested
+  class NullableColumnRuleTest {
+
+    @Test
+    @DisplayName("T14：NOT NULLでないカラムを拒否する")
+    void rejectsNullableColumn() {
+      assertThat(keys(SchemaTableConventions.nullableColumns(List.of(nullable(ITEM, "memo")))))
+          .containsExactly("T14 item.m_item.memo");
+    }
+
+    @Test
+    @DisplayName("T14：NOT NULLのカラムと、NULLを許す共通カラムと、業務スキーマの外のカラムを許可する")
+    void allowsNotNullPatchedAndFrameworkColumns() {
+      final List<ColumnRow> rows =
+          List.of(
+              new ColumnRow(ITEM, TABLE, "memo", "text", "b", "", "", null, true),
+              nullable(ITEM, "patched_at"),
+              nullable(ITEM, "patched_by"),
+              nullable(ITEM, "patched_id"),
+              nullable(MODULITH, "status"));
+
+      assertThat(SchemaTableConventions.nullableColumns(rows)).isEmpty();
+    }
+
+    private static ColumnRow nullable(final String schema, final String name) {
+      return new ColumnRow(schema, TABLE, name, "text", "b", "", "", null, false);
+    }
+  }
+
   /** uuid カラムの DEFAULT。 */
   /* package */ @Nested
   class UuidDefaultRuleTest {

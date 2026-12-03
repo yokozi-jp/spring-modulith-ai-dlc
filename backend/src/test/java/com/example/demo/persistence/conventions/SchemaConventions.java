@@ -37,8 +37,16 @@ final class SchemaConventions {
   /* package */ static final Set<String> PERMITTED_EXTENSIONS =
       Set.of("plpgsql", "pg_stat_statements", "pg_hint_plan", "pgaudit", "pg_bigm", "btree_gist");
 
-  /** スキーマ検査の許可リスト。今は例外が要らないため空である。 */
-  /* package */ static final List<AllowlistEntry> ALLOWLIST = List.of();
+  /** 冪等キーの{@code result_json}を許可する理由。 */
+  private static final String RESULT_JSON_REASON =
+      "キーの行を先に確保し、業務の処理を終えたあと同じトランザクションでResultを書く（ADR-126）。commitした行は必ず値を持つ";
+
+  /** スキーマ検査の許可リスト。 */
+  /* package */ static final List<AllowlistEntry> ALLOWLIST =
+      List.of(
+          new AllowlistEntry("T14", "ordering.t_idempotency_key.result_json", RESULT_JSON_REASON),
+          new AllowlistEntry("T14", "tenancy.t_idempotency_key.result_json", RESULT_JSON_REASON),
+          new AllowlistEntry("T14", "product.t_idempotency_key.result_json", RESULT_JSON_REASON));
 
   /** DBオブジェクトの規約の文書。 */
   private static final String OBJECTS_DOC = "docs/database/postgresql-database-objects.md";
@@ -81,6 +89,7 @@ final class SchemaConventions {
             SchemaTenantConventions.policies(snapshot.relations(), snapshot.policies()),
             SchemaTenantConventions.uniqueIndexes(snapshot.indexes()),
             SchemaTableConventions.columns(snapshot.columns()),
+            SchemaTableConventions.nullableColumns(snapshot.columns()),
             functions(snapshot.functions()),
             viewDependencies(snapshot.viewDependencies()),
             inheritance(snapshot.relations()),

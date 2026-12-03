@@ -250,6 +250,28 @@ final class SchemaTableConventions {
     return violations;
   }
 
+  /**
+   * T14：NOT NULLでないカラム。NULLを許す共通カラムは除く。
+   *
+   * <p>例外は{@link SchemaConventions#ALLOWLIST}に理由を付けて載せる。
+   *
+   * @param rows カラム
+   * @return 違反
+   */
+  /* package */ static List<ConventionViolation> nullableColumns(final List<ColumnRow> rows) {
+    return rows.stream()
+        .filter(row -> SchemaConventions.isBusinessSchema(row.schema()))
+        .filter(row -> !row.notNull())
+        .filter(
+            row -> !ChangesetCommonColumnRules.NULLABLE_COMMON_COLUMN_NAMES.contains(row.column()))
+        .map(row ->
+            new ConventionViolation(
+                "T14",
+                row.schema() + "." + row.table() + "." + row.column(),
+                "カラムをNOT NULLにする。値がないことは区分値で表す。やむを得ないときは許可リストに理由を付けて載せる（" + CONSTRAINTS_DOC + "）。"))
+        .toList();
+  }
+
   /** T13：uuidのDEFAULT。RLSのスキーマの表のテナントの列の、トランザクションのテナントを入れる既定値はIDの採番ではないため除く。 */
   private static void uuidDefault(
       final ColumnRow row, final String target, final List<ConventionViolation> violations) {
