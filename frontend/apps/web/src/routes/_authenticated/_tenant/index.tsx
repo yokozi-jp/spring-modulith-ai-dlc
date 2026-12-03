@@ -40,7 +40,7 @@ const HomePage = (): ReactElement => {
             <h1 id="page-heading" className="text-4xl font-semibold tracking-tight sm:text-5xl">
               {t("heading")}
             </h1>
-            <p className="text-lg/8 text-muted-foreground">{t("intro")}</p>
+            <p className="text-lg/8 wrap-anywhere text-muted-foreground">{t("intro")}</p>
           </div>
           <Button
             type="button"

@@ -293,6 +293,7 @@ tasks:
       - task: iwe-mcp-check
       - task: iwe-tools-check
       - task: sentence-per-line-check
+      - task: lint-md
       - |
         iwe schema validate
         stats="$(iwe stats -f json)"

@@ -16,7 +16,7 @@ const TenantLayout = (): ReactElement => {
   return (
     <>
       <div className="flex items-center justify-between gap-4 border-b px-6 py-2 text-sm sm:px-10">
-        <p className="text-muted-foreground">
+        <p className="min-w-0 wrap-anywhere text-muted-foreground">
           {t("tenancy.currentTenant", { tenantName: data.data.tenantName })}
         </p>
         <Link to="/members" className="underline-offset-4 hover:underline">

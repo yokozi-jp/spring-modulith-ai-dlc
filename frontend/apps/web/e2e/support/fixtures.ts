@@ -81,6 +81,8 @@ export const test = base.extend<{
   makeAxeBuilder: () => AxeBuilder;
   // 今の画面の screenshot と、axe の結果の全体（incomplete を含む）を report に添付し、違反があれば失敗する。
   expectNoA11yViolations: (name: string) => Promise<void>;
+  // ページ全体が横にあふれないことを確かめる（WCAG 2.2 SC 1.4.10）。
+  expectNoHorizontalScroll: (name: string) => Promise<void>;
 }>({
   productFactory: async ({ page }, provide) => {
     await provide((options) => createProduct(page, options));
@@ -132,6 +134,17 @@ export const test = base.extend<{
           helpUrl,
         }));
         expect(violations, `${name} の axe の違反`).toStrictEqual([]);
+      }),
+    );
+  },
+  expectNoHorizontalScroll: async ({ page }, provide) => {
+    await provide((name) =>
+      base.step(`横スクロールがない: ${name}`, async () => {
+        const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+          scrollWidth: document.documentElement.scrollWidth,
+          clientWidth: document.documentElement.clientWidth,
+        }));
+        expect(scrollWidth, `${name} の scrollWidth`).toBeLessThanOrEqual(clientWidth);
       }),
     );
   },
