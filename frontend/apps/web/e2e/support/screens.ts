@@ -1,3 +1,4 @@
+import type { MembershipListResponse, TenantMembersDetailsResponse } from "@frontend/api/models";
 import type { Page, Route } from "@playwright/test";
 
 import { logIn } from "./environment.ts";
@@ -16,15 +17,27 @@ import {
 } from "./shared-screens.ts";
 
 // UUID の長い userId を持つ行。幅の狭い画面で表があふれるかを確かめるため、役割は ADMIN と MEMBER の両方にする。
-const memberItems = [
-  { userId: "0b6f2c1e-4d3a-4e5f-8a7b-9c0d1e2f3a4b", role: "ADMIN" },
-  { userId: "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b", role: "MEMBER" },
-];
+const members: TenantMembersDetailsResponse = {
+  lockNo: 1,
+  items: [
+    { userId: "0b6f2c1e-4d3a-4e5f-8a7b-9c0d1e2f3a4b", role: "ADMIN" },
+    { userId: "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b", role: "MEMBER" },
+  ],
+};
 
-const fulfillMembers = (route: Route): Promise<void> =>
-  route.fulfill({ json: { lockNo: 1, items: memberItems } });
+// tenant_name の上限（100 字）の名前。幅の狭い画面で一覧があふれるかを確かめる。
+const memberships: MembershipListResponse = {
+  items: [
+    { tenantId: "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b", tenantName: "あ".repeat(100) },
+    { tenantId: "0b6f2c1e-4d3a-4e5f-8a7b-9c0d1e2f3a4b", tenantName: "Tenant".repeat(16) },
+  ],
+};
 
-// open は画面を開き、開き終えるまで待つ。axe はその後に流す。
+const fulfillMembers = (route: Route): Promise<void> => route.fulfill({ json: members });
+
+const fulfillMemberships = (route: Route): Promise<void> => route.fulfill({ json: memberships });
+
+// open は画面を開き、開き終えるまで待つ。検査はその後に流す（a11y.spec.ts、mobile.spec.ts）。
 export const screens: { name: string; open: (app: App) => Promise<void> }[] = [
   {
     name: "トップ",
@@ -93,11 +106,20 @@ export const screens: { name: string; open: (app: App) => Promise<void> }[] = [
   },
   {
     // 表を検査するため、一覧の API を管理者の応答に置き換える。test-user は管理者でないので、実際の API では表を出せない。
+    // 自分の API を置き換えてよいのは、シーダーの利用者では届かない layout の状態へ着くときだけである（docs/e2e/testing-strategy.md）。
     name: "メンバーの表",
     open: async ({ page }) => {
       await page.route("**/api/v1/current-tenant/members", fulfillMembers);
       await page.goto("/members");
       await expect(membersHeading(page)).toBeVisible();
+    },
+  },
+  {
+    name: "テナントの選択の長い名前",
+    open: async ({ page }) => {
+      await page.route("**/api/v1/memberships", fulfillMemberships);
+      await page.goto("/tenants");
+      await expect(tenantsHeading(page)).toBeVisible();
     },
   },
   {
@@ -131,8 +153,21 @@ export const screens: { name: string; open: (app: App) => Promise<void> }[] = [
 ];
 
 // 専用の context でログインしてからログアウトし、ログアウト後の画面に着くまで待つ。
-export const prepareLoggedOut = async (page: Page): Promise<void> => {
+const prepareLoggedOut = async (page: Page): Promise<void> => {
   await logIn(page);
   await logoutButton(page).click();
   await expectLoggedOutPage(page);
 };
+
+// ログアウトした後の画面。共有の storageState のセッションを終わらせないよう、spec は空の storageState の describe の中で使う。
+export const loggedOutScreens: { name: string; open: (page: Page) => Promise<void> }[] = [
+  { name: "ログアウト後の画面", open: prepareLoggedOut },
+  {
+    name: "ログアウトした後の 404",
+    open: async (page) => {
+      await prepareLoggedOut(page);
+      await page.goto("/no-such-page");
+      await expect(notFoundHeading(page)).toBeVisible();
+    },
+  },
+];

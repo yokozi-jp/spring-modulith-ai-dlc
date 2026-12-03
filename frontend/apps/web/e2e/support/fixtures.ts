@@ -81,7 +81,7 @@ export const test = base.extend<{
   makeAxeBuilder: () => AxeBuilder;
   // 今の画面の screenshot と、axe の結果の全体（incomplete を含む）を report に添付し、違反があれば失敗する。
   expectNoA11yViolations: (name: string) => Promise<void>;
-  // 画面が横にあふれないことを確かめる（WCAG 2.2 SC 1.4.10）。screenshot を report に添付する。
+  // ページ全体が横にあふれないことを確かめる（WCAG 2.2 SC 1.4.10）。screenshot を report に添付する。
   expectNoHorizontalScroll: (name: string) => Promise<void>;
 }>({
   productFactory: async ({ page }, provide) => {
@@ -140,16 +140,16 @@ export const test = base.extend<{
   expectNoHorizontalScroll: async ({ page }, provide, testInfo) => {
     await provide((name) =>
       base.step(`横スクロールがない: ${name}`, async () => {
-        const { scrollWidth, innerWidth, rootOverflowX, bodyOverflowX } = await page.evaluate(
+        const { scrollWidth, clientWidth, rootOverflowX, bodyOverflowX } = await page.evaluate(
           () => ({
             scrollWidth: document.documentElement.scrollWidth,
-            innerWidth: window.innerWidth,
+            clientWidth: document.documentElement.clientWidth,
             rootOverflowX: getComputedStyle(document.documentElement).overflowX,
             bodyOverflowX: getComputedStyle(document.body).overflowX,
           }),
         );
         await testInfo.attach(name, { body: await page.screenshot(), contentType: "image/png" });
-        expect(scrollWidth, `${name} の scrollWidth`).toBeLessThanOrEqual(innerWidth);
+        expect(scrollWidth, `${name} の scrollWidth`).toBeLessThanOrEqual(clientWidth);
         // overflow-x を hidden や clip にすると scrollWidth に出ないので、あふれを隠していないことも確かめる。
         expect([rootOverflowX, bodyOverflowX], `${name} の overflow-x`).toStrictEqual([
           "visible",

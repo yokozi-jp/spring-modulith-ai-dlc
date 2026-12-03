@@ -52,6 +52,7 @@ E2E テストは、複数画面にまたがる主要な利用者の流れだけ�
 - `telemetry.ts`：`/collect` へ送られたテレメトリの本文を読み、待つ補助。
 - `payment-gateway.ts`：決済代行の WireMock の管理 API を呼ぶ補助。
   注文ごとの失敗のスタブ（`failChargesFor`）と、注文 ID を冪等性キーにした請求の回数（`chargeRequestCount`）である。
+- `screens.ts`：`a11y.spec.ts` と `mobile.spec.ts` が共有する画面の表 `screens` と、ログアウト後の画面の表 `loggedOutScreens`。
 - `fixtures.ts`：商品を登録する API（`POST /api/v1/products`）で商品を作る `productFactory`、画面で注文を作る `createOrder` と、axe で画面を検査する `makeAxeBuilder` と `expectNoA11yViolations`（[アクセシビリティの検査](#アクセシビリティの検査)）。
 - `each-test.ts`：全テストの前後の処理（[準備と後片付け](#準備と後片付け)）。
 - `api.ts`：公開 API の応答の本文を読む `readJson` と、注文の決済記録を読む `listPayments`。
@@ -69,20 +70,20 @@ E2E テストは、複数画面にまたがる主要な利用者の流れだけ�
   一覧の状態の絞り込み、取消済みの注文の詳細、作成の画面で販売終了の商品を出さないことも、自分で作った注文と商品で確かめる。
 - `order-conflict.spec.ts`：同じ注文を 2 つのタブで開き、楽観的ロックの競合と、画面が示す回復の選択肢ごとの結果を確かめる。
 
-画面ごとのアクセシビリティは `a11y.spec.ts` が確かめる（[アクセシビリティの検査](#アクセシビリティの検査)）。
+画面ごとのアクセシビリティは `a11y.spec.ts` が、画面の幅ごとの横スクロールは `mobile.spec.ts` が確かめる（[アクセシビリティの検査](#アクセシビリティの検査)、[画面の幅の検査](#画面の幅の検査)）。
 
 `frontend/apps/web/playwright.config.ts` の設定は次のとおりである。
 
-| 項目              | 値                                                                                  |
-| ----------------- | ----------------------------------------------------------------------------------- |
-| project           | `setup`（`*.setup.ts`）と、`setup` に依存する `chromium`（`*.spec.ts`）             |
-| locale            | `ja-JP`                                                                             |
-| retry             | ローカル 0 回、CI 2 回                                                              |
-| trace、screenshot | 失敗時だけ保存する                                                                  |
-| video             | 保存しない                                                                          |
-| `webServer`       | `vp preview --mode test` を `webOrigin` で起動し、既存の server を再利用しない      |
-| `fullyParallel`   | 有効（実行順への依存を早く見つけるため）                                            |
-| workers           | 指定しない（Playwright の既定値）                                                   |
+| 項目              | 値                                                                                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| project           | `setup`（`*.setup.ts`）と、`setup` に依存する `chromium`（`mobile.spec.ts` 以外の `*.spec.ts`）、`mobile-320` と `mobile-390`（`mobile.spec.ts` だけ） |
+| locale            | `ja-JP`                                                                                                                                                |
+| retry             | ローカル 0 回、CI 2 回                                                                                                                                 |
+| trace、screenshot | 失敗時だけ保存する                                                                                                                                     |
+| video             | 保存しない                                                                                                                                             |
+| `webServer`       | `vp preview --mode test` を `webOrigin` で起動し、既存の server を再利用しない                                                                         |
+| `fullyParallel`   | 有効（実行順への依存を早く見つけるため）                                                                                                               |
+| workers           | 指定しない（Playwright の既定値）                                                                                                                      |
 
 ## テストデータ
 
@@ -188,16 +189,23 @@ Playwright では次のとおりである。
 
 ## 画面の幅の検査
 
-`mobile.spec.ts` は、`screens` の全画面とログアウト後の 2 画面を、幅 320px と 390px で開き、ページ全体が横にあふれないことを確かめる。
-jsdom は layout を計算せず、実ブラウザで確かめられる層は E2E だけだからである（[画面サイズとレスポンシブ対応](../frontend/screen-size-and-responsive.md#スマホの幅)）。
+`mobile.spec.ts` は、`support/screens.ts` の `screens` と `loggedOutScreens` の全画面を、幅 320px と 390px で開き、ページ全体が横にあふれないことを確かめる。
+jsdom は layout を計算せず、実ブラウザで確かめられる層は E2E だけだからである（幅の方針は[画面サイズとレスポンシブ対応](../frontend/screen-size-and-responsive.md#スマホの幅)）。
 
-- 幅は `playwright.config.ts` の `mobile-320` と `mobile-390` の project が決める。`viewport` と `hasTouch: true` だけを指定し、`devices` の端末のエミュレーションは使わない。`isMobile` は viewport の扱いを変え、WebKit は対象外だからである。
+- 幅は `playwright.config.ts` の `mobile-320` と `mobile-390` の project が決める。Desktop Chrome の設定に `viewport` を上書きし、`hasTouch: true`（`pointer: coarse` の利用者に近づける）を足す。
+  `isMobile` と iPhone などの端末の設定は使わない。`isMobile` は viewport の扱いを変え、端末の設定は WebKit を使うが、CI は Chromium だけを入れるためである。
 - `mobile.spec.ts` は `chromium` project から `testIgnore` で外し、二重に流さない。
-- 検査は `fixtures.ts` の `expectNoHorizontalScroll` で、`document.documentElement.scrollWidth` が `window.innerWidth` 以下であることと、`html` と `body` の `overflow-x` が `visible` であることを確かめる。`hidden` や `clip` でのあふれの隠蔽を、`scrollWidth` は検出できないからである。
-- 表の領域の中の横スクロール（`Table` の `overflow-x-auto`）は、ページ全体のあふれではないので失敗にしない。
+- 検査は `fixtures.ts` の `expectNoHorizontalScroll` で、`document.documentElement.scrollWidth` が `clientWidth` 以下であることと、`html` と `body` の `overflow-x` が `visible` であることを確かめる。
+  `hidden` や `clip` でのあふれの隠蔽を、`scrollWidth` は検出できないからである。
+  確かめるのはページ全体のあふれだけで、部品の中で切り取られた内容（`Card` の `overflow-hidden` など）は、レビューで見る。
+- 表の領域の中の横スクロール（`Table` の `overflow-x-auto`）は、ページ全体のあふれではないので失敗にしない。領域がキーボードで操作できるかは、この検査では確かめない。
 - 画面の screenshot を、幅ごとに HTML report へ添付する。
 - 一覧や詳細の画面を開くために、`mobile.spec.ts` も注文を作るので、`task e2e` の所要時間が伸びる。
-- この検査は必須の check ではない（[ブランチ保護](../repository/branch-protection.md)）ので、merge を止めない。
+
+## 自分の API の置き換え
+
+E2E は、自分の backend の API を置き換えない。置き換えてよいのは、シーダーの利用者（`test-user`）では届かない layout の状態へ着くときだけで、`screens.ts` の `page.route` が例である（所属の管理の表は管理者でないと出ず、テナントの名前は長くできない）。
+置き換える応答は、`@frontend/api/models` の型を付ける。流れを確かめる spec では置き換えない。
 
 ## ページオブジェクト
 

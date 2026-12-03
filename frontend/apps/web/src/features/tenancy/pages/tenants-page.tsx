@@ -43,9 +43,10 @@ export const TenantsPage = (): ReactElement => {
       </div>
       <ul className="flex flex-col items-start gap-3">
         {items.map(({ tenantId, tenantName }) => (
-          <li key={tenantId}>
+          <li key={tenantId} className="max-w-full">
             <Button
               type="button"
+              className="h-auto min-h-8 max-w-full text-left wrap-anywhere whitespace-normal"
               disabled={selectTenant.isPending}
               onClick={() => {
                 selectTenant.mutate(
