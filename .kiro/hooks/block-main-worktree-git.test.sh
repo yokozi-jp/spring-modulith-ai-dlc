@@ -17,6 +17,7 @@ git init -q -b main "$main" && touch "$main/sub/a" && git -C "$main" add . && gi
 git -C "$main" worktree add -q -b wt "$linked" || exit 1
 git init -q -b main "$other" && git -C "$other" commit -q --allow-empty -m init || exit 1
 ln -s "$main" "$tmp/my main"
+echo wip >"$main/wip" # an uncommitted file makes main dirty, which is what the hook refuses in
 hook="$main/.kiro/hooks/block-main-worktree-git.sh"
 failures=0
 
@@ -119,6 +120,25 @@ printf '%s' '{not json' | bash "$hook" >/dev/null 2>&1 || fail "invalid json"
 # PATH without jq: only the tools the hook calls besides jq.
 for tool in bash cat grep awk git; do ln -s "$(command -v "$tool")" "$nojq/$tool"; done
 expect 0 "missing jq" "$main" 'git switch x' "$nojq"
+
+# A free main worktree (clean, on main) may switch branches. A clean one on a feature branch belongs to a session.
+rm "$main/wip"
+expect 0 "git switch -c in a clean main on main" "$main" 'git switch -c featA origin/main'
+git -C "$main" switch -q -c featA
+expect 2 "git switch -c in a clean main on a feature branch" "$main" 'git switch -c featB'
+expect 2 "git checkout --detach in a clean main on a feature branch" "$main" 'git checkout -q --detach origin/main'
+expect 2 "git reset in a clean main on a feature branch" "$main" 'git reset --hard HEAD~1'
+expect 0 "owner gives main back with git switch main" "$main" 'git switch main'
+expect 0 "owner gives main back with git checkout main" "$main" 'git checkout main'
+expect 2 "git clean in a clean main on main" "$main" 'git switch -q main; git clean -fdx'
+git -C "$main" switch -q main
+expect 2 "git clean in a clean main" "$main" 'git clean -fdx'
+echo wip >"$main/wip"
+expect 2 "git switch in a dirty main on main" "$main" 'git switch main'
+git -C "$main" switch -q -c featC
+expect 2 "git switch main in a dirty main on a feature branch" "$main" 'git switch main'
+git -C "$main" add wip
+expect 2 "staged change in main" "$main" 'git switch main'
 
 if [ "$failures" -gt 0 ]; then
   echo "$failures failure(s)"

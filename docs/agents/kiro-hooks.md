@@ -80,7 +80,7 @@ shell のツールが `git commit` か `git push` を直接実行しようとす
 
 ## block-main-worktree-git
 
-shell のツールが、このリポジトリの main の worktree でブランチや作業ツリーを変えるコマンドを実行しようとすると拒否し、`git worktree add -b <ブランチ> ../<ディレクトリ> origin/main` で自分の worktree を作るよう示す。
+shell のツールが、このリポジトリの main の worktree が空いていないとき（未 commit の変更があるか、`main` 以外のブランチにいる）、ブランチや作業ツリーを変えるコマンドを実行しようとすると拒否し、`git worktree add -b <ブランチ> ../<ディレクトリ> origin/main` で自分の worktree を作るよう示す。
 この規約の正文と理由は、[git worktreeで作業するとき](../tooling/dev-workflow.md#git-worktreeで作業するとき)にある。
 
 `.kiro/hooks/block-main-worktree-git.json` が shell のツールの呼び出しを `.kiro/hooks/block-main-worktree-git.sh` に渡す。
@@ -108,6 +108,13 @@ shell のツールが、このリポジトリの main の worktree でブラン�
 - 作業ツリーの中にある。
 - `git rev-parse --git-dir` と `--git-common-dir` が同じである。`git worktree add` で作った worktree では 2 つが異なるので、通す。
 - `--git-common-dir` が、フックのスクリプトを置いた checkout の `--git-common-dir` と同じである。別のリポジトリの main の worktree は通す。
+- 空いていない。
+  空いているのは、`git status --porcelain --untracked-files=normal` の出力が空で、`main` ブランチにいるときである。
+  空いていても、`git clean` は拒否する。
+  無視されたファイル（`node_modules`、`.env`）を消しうるためである。
+  持ち主が commit を終えて `main` 以外のブランチにいるときは、`git switch main` と `git checkout main` だけ通す。
+  持ち主が main の worktree を空けるためである。
+  コマンドより前の状態を見るので、`touch f && git checkout x` のように、同じコマンドの中で変更を作ってから切り替えるものと、2 つのセッションが同時に空きを確かめるものは通る。
 
 判定の範囲は次のとおり。
 
