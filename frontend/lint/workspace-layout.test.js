@@ -157,7 +157,7 @@ describe("workspace の層の規則", () => {
           ]
             .flatMap((match) => String(match.groups?.names).split(","))
             .map((name) => name.trim())
-            .filter((name) => /^[A-Z]/u.test(name)),
+            .filter((name) => /^[A-Z]\w*$/u.test(name)),
         );
       const unused = exported.filter(
         (name) => !new RegExp(`(<|component: )${name}\\b`, "u").test(stories),
