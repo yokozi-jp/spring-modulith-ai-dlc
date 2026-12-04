@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.4.0](https://github.com/yokozi-jp/spring-modulith-ai-dlc/compare/v1.3.0...v1.4.0) (2026-12-04)
+
+
+### Features
+
+* **agents:** use the main worktree for edits when no session is using it ([#891](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/891)) ([b642bb0](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/b642bb06b830d34980ca6adbc3a99fcdadbcc354))
+
+
+### Bug Fixes
+
+* **backend:** resolve gradle plugins without marker artifacts ([#886](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/886)) ([d0e9697](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/d0e969752930b1bb87fbd1e76bb94faafb755663)), closes [#878](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/878)
+
 ## [1.3.0](https://github.com/yokozi-jp/spring-modulith-ai-dlc/compare/v1.2.0...v1.3.0) (2026-12-03)
 
 
