@@ -33,6 +33,16 @@ class SchemaNullabilityConventionsTest {
   }
 
   @Test
+  @DisplayName("T14：複合の外部キーの、どちらの列にもNULLを許す表を拒否する")
+  void rejectsNullableForeignKeyColumns() {
+    final List<ColumnRow> foreignKeyColumns =
+        List.of(column(ITEM, "tenant_public_id", "uuid"), column(ITEM, "order_id", "bigint"));
+
+    assertThat(keys(SchemaNullabilityConventions.nullableColumns(foreignKeyColumns)))
+        .containsExactlyInAnyOrder("T14 item.m_item.tenant_public_id", "T14 item.m_item.order_id");
+  }
+
+  @Test
   @DisplayName("T14：NOT NULLのカラムと、NULLを許す共通カラムを許可する")
   void allowsNotNullAndPatchedColumns() {
     final List<ColumnRow> rows =
