@@ -79,12 +79,24 @@ package全体の6.8秒と差が小さいので、ファイルが少ないとき�
 
 ## git worktreeで作業するとき
 
-エージェントは、ファイルを変える作業を始める前に`origin/main`から自分のworktreeを作り、mainのworktreeで変更、commit、テストをしない。
-mainのworktreeは複数のセッションが同時に使うためである。
-別のセッションがブランチを切り替えると、未commitの変更がそのブランチへ移る。
+エージェントは、ファイルを変える作業を始める前に、mainのworktreeが空いているかを確かめる。
+空いているのは、未commitの変更（未追跡のファイルを含む）が無く、`main`ブランチにいるときである（`git status --porcelain`と`git branch --show-current`）。
+空いていれば、mainのworktreeで次のようにブランチを切って作業してよい。
+worktreeを作らないので、worktreeごとの`node_modules`と`npm ci`が要らない。
+
+```bash
+git fetch origin main && git switch -c <ブランチ> origin/main
+```
+
+空いていなければ、別のセッションが使っているので、`origin/main`から自分のworktreeを作り、mainのworktreeで変更、commit、テストをしない。
+commitを終えて作業ツリーがきれいでも、`main`以外のブランチにいるmainのworktreeは、そのブランチの持ち主が使っている。
+別のセッションがブランチを切り替えると、未commitの変更がそのブランチへ移り、持ち主の次のcommitとpushが別のブランチへ入る。
 同じ`backend/build`へ書くGradleのテストが重なると、クラスが見つからない失敗になる。
+mainのworktreeで作業を始めたセッションは、PRを作ったあと（または作業をやめるとき）に、作業ツリーをきれいにして`git switch main`でmainへ戻し、worktreeを空ける。
+作業の途中で別のセッションの変更が混ざったら、自分の変更を`git stash -u`などで退避し、自分のworktreeで適用する。
 調べるだけの作業はmainのworktreeで行ってよい。
-mainのworktreeでブランチや作業ツリーを変えるgit（`git checkout`や`git switch`など）は、PreToolUseフック`block-main-worktree-git`が拒否する（[Kiroのフック](../agents/kiro-hooks.md#block-main-worktree-git)）。
+mainのworktreeが空いていないとき、ブランチや作業ツリーを変えるgit（`git checkout`や`git switch`など）は、PreToolUseフック`block-main-worktree-git`が拒否する（[Kiroのフック](../agents/kiro-hooks.md#block-main-worktree-git)）。
+フックは、空いていても`git clean`を拒否する。
 
 worktreeを作る前に、mainのworktreeで`npm ci`を実行しておく。
 mainのworktreeは最初にcloneした作業ツリーで、`git worktree list`の1行目に出る。

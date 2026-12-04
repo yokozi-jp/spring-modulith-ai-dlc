@@ -82,7 +82,7 @@ Kiro Web では、tool call の最初に `source docs/local-env-setup/kiro-web.s
 commitとpushの前に、`docs/tooling/dev-workflow.md`の「エージェントがcommitとpushをするとき」を読む。
 pushはその文書のとおりbackgroundで実行する。
 実装が終わったら、Pull Requestを作る前に`/thermos`を実行して指摘をすべて直し、そのあとにPull RequestをDraftで作る（`docs/agents/rgdd.md`のフェーズ4）。
-ファイルを変える作業は自分のgit worktreeで行い、作り方と依存の入れ方は同じ文書の「git worktreeで作業するとき」に従う。
+ファイルを変える作業を始める前に、同じ文書の「git worktreeで作業するとき」に従って、mainのworktreeを使うか、自分のgit worktreeを作るかを決める。
 
 ### Commit messages
 
