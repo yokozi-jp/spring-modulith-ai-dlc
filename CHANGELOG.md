@@ -6,6 +6,7 @@
 ### Features
 
 * **agents:** use the main worktree for edits when no session is using it ([#891](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/891)) ([b642bb0](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/b642bb06b830d34980ca6adbc3a99fcdadbcc354))
+* **frontend:** add storybook and render status screens with empty ([#889](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/889)) ([9206db8](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/9206db840b84ce46b4a463a310aeca399338421e))
 
 
 ### Bug Fixes
