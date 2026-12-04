@@ -7,12 +7,9 @@ import { describe, expect, it } from "vite-plus/test";
 import { createGate } from "@/testing/gate";
 import { server } from "@/testing/msw";
 import { getFirstLineRow, getNotice, saveQuantity } from "@/testing/order-detail-screen";
+import { draftOrder, eraserId, orderId, penId } from "@/testing/order-fixtures";
 import {
-  draftOrder,
-  eraserId,
   noContent,
-  orderId,
-  penId,
   prepareOrderDetail,
   prepareOrderScreen,
   problemResponse,

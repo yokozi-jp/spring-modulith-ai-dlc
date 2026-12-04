@@ -29,7 +29,7 @@ packageの`vite.config.ts`に`lint`か`fmt`があると、`vp lint`をpackageで
 - **automatic JSX runtimeとReactの書き方**：`react/react-in-jsx-scope`、`react/forbid-component-props`、`react/jsx-max-depth`、`react/jsx-props-no-spreading`をoffにする。
 - **JSXのファイル**：`react/jsx-filename-extension`で`.jsx`と`.tsx`を許可する。
 - **exportの形**：`import/no-named-export`、`import/prefer-default-export`、`import/exports-last`、`import/group-exports`をoffにする。
-  `import/no-default-export`はerrorにし、default exportを読む道具のファイル（`**/*.config.ts`と`lint/*.js`）だけでoffにする。
+  `import/no-default-export`はerrorにし、default exportを読む道具のファイル（`**/*.config.ts`と`lint/*.js`）と、Storybookのファイル（`**/*.stories.tsx`と`apps/*/storybook/{main,preview}.{ts,tsx}`）だけでoffにする。
 - **CSSの読込**：`import/no-unassigned-import`で`**/*.css`を許可する。
 - **modernな構文**：`oxc/no-async-await`、`oxc/no-optional-chaining`、`oxc/no-rest-spread-properties`をoffにする。
 - **型の明示**：`typescript/explicit-module-boundary-types`、`typescript/prefer-readonly-parameter-types`、`typescript/promise-function-async`をoffにする。
@@ -74,8 +74,10 @@ packageの`vite.config.ts`に`lint`か`fmt`があると、`vp lint`をpackageで
   名前を変えたimport（`Link as RouterLink`）は`components`に載らず、検査されない。
 - **`apps/*/src/routes/**`**：`react/only-export-components`をoffにする。
 - **テストファイル**：`react/jsx-no-literals`と`import/max-dependencies`をoffにする。
+- **story（`**/*.stories.tsx`）**：`react/jsx-no-literals`をoffにし、`eslint-plugin-storybook`の廃止されていない規則を全部errorにする（[Storybook](storybook.md)）。
 
 生成物の`apps/*/src/routeTree.gen.ts`と`packages/api/src/generated/**`は、Lint、整形、coverageから外す。
+MSWが生成する`apps/*/storybook/public/mockServiceWorker.js`は、LintとKnipと整形から外す。
 `packages/api/src/generated/**`はjscpdとKnipの対象からも外す。
 違反を含むfixtureの`lint/fixtures/**`は、Lint、整形、Knipから外し、ルートのテストの`--exclude`でテストの収集からも外す。
 
@@ -106,6 +108,8 @@ packageの`vite.config.ts`に`lint`か`fmt`があると、`vp lint`をpackageで
 
 `apps/web/src/**`の`no-restricted-imports`は、後の層ごとのoverrideが置き換えるので、そのまま効くのは`routes/**`と`src`の直下のファイル（`main.tsx`、`router-defaults.ts`）である。
 `no-restricted-properties`のcacheの書き換えは、`src/api/**`の行だけが外す。
+`apps/*/storybook/**`は、テストファイルと`src/testing/**`の行と同じ制限にする。
+Storybookの画面のstoryがMSWとテスト用のmockを使うためである。
 
 各禁止の中身は次のとおりである。
 

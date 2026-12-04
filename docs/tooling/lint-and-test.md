@@ -92,6 +92,7 @@ PITのHTMLとXMLのレポートは、変異対象がある場合に`backend/buil
   ディレクトリが無いときも失敗する。
   E2Eは開発用のシーダーの代表データを読まず、各テストがデータを作る（[ADR-130](../adr/ADR-130-create-e2e-data-per-test-with-product-registration-api.md)）。
   検査の本体は`tooling/e2e-seed-lint/e2e-seed-lint.sh`で、検出の前に`tooling/e2e-seed-lint/test.sh`が、fixtureで終了コードと出力を確かめる。
+- **`task fe-storybook-build`**：Storybookをbuildし、storyのimportとbundleが壊れていないか検査する（`fe-verify`に含む）（[ADR-149](../adr/ADR-149-adopt-storybook-for-ui-parts-and-composed-screens.md)）。
 - **`task fe-knip`**：未参照ファイル、未使用export、未使用依存をKnipで検査する。
   `packages/ui`は`includeEntryExports: true`にし、`exports`で公開した部品の未使用exportも報告する。
 - **`task fe-coverage`**：React Compilerを有効にして、`vp run --recursive test`でルートのlint設定のテストと各packageのテストを実行する。
@@ -294,7 +295,7 @@ betterleaksの誤検知の除外の書き方は[betterleaksの誤検知の除外
 - **pre-commit（`backend/src/main/java/`、`backend/src/main/resources/db/`、`tooling/session-sql-lint/`、`tooling/db-clock-lint/`の変更）**：`lint-session-sql`と`lint-db-clock`を実行する。
 - **pre-push（すべて）**：`adr-check`、`test-weakening`、`scan-secrets-all`を実行する。
 - **pre-push（バックエンドのJavaまたはGradle変更）**：`be-lint`相当を実行する。全体のテスト（`task test`）はpre-pushでは実行せず、Backend CIが流す（[ADR-128](../adr/ADR-128-run-backend-tests-in-ci-not-in-pre-push.md)）。
-- **pre-push（フロントエンドの変更）**：`fe-test-build`を、Vitestのdot reporterと、報告を出さない`none`のcoverage reporterで実行する。
+- **pre-push（フロントエンドの変更）**：`fe-test-build`を、Vitestのdot reporterと、報告を出さない`none`のcoverage reporterで実行し、続けて`fe-knip`と`fe-storybook-build`を実行する。
   下限の検査は報告の形式によらず働く。
 - **pre-push（GitHub Actionsのワークフローかcomposite actionの変更）**：`lint-actions`相当と`lint-actions-security`相当を実行する。
 

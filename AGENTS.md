@@ -26,6 +26,9 @@
 - 集約を保存する Repository を足したのに、`formal-verify-aggregate-write` の「関わるか」の一覧へ足さない：`AggregateWriteSkillTest`
 - Web 専用の設定（`HttpSecurity` を要求する `SecurityConfig` など）が、Web のない起動（手での 1 回の再投入）で組み上がらない：［テスト で検査：ResubmitOnceStartupTest］
 - `apps/web` で、shadcn の部品がある素の要素（`input`、`select`、`label`、`fieldset`、表の要素）を書く：`ui-composition/no-raw-element`（`task fe-check`）
+- フロントエンドの設定を変えたのに、`fe-knip` と `fe-storybook-build` が CI の `fe-verify` だけで落ちる：pre-push の `frontend-test-build`（`lefthook.yml`）が `task fe-knip` と `task fe-storybook-build` も流す
+- `packages/ui` に部品を足したのに、story を足さない：`frontend/lint/workspace-layout.test.js`（部品を story が使っているか）
+- story の `meta` に `component` がない、`title` を書く、story 名が PascalCase でない：`eslint-plugin-storybook`（`task fe-check`、`frontend/lint/lint-config.test.js` の fixture）
 - lint の fixture を vitest が実行し、fixture の中身が書き換わる：`frontend/vite.config.ts` の `test.exclude`
 - frontend で `/// <reference types="node" />` を書き、手元ではルートの `node_modules` で通り CI で TS2688 になる：oxlint の `typescript/triple-slash-reference`
 

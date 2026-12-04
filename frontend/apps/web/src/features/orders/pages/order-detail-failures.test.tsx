@@ -9,11 +9,9 @@ import { describe, expect, it } from "vite-plus/test";
 import { recordKeysAndRespond } from "@/testing/idempotency-keys";
 import { server } from "@/testing/msw";
 import { getFirstLineRow, getNotice, saveQuantity } from "@/testing/order-detail-screen";
+import { draftOrder, orderId, penId } from "@/testing/order-fixtures";
 import {
-  draftOrder,
   noContent,
-  orderId,
-  penId,
   prepareOrderDetail,
   prepareOrderScreen,
   problemResponse,

@@ -52,6 +52,10 @@ feature固有styleは対象componentの近くへ置く。
 - **通知**：`<output>`の中身は文章の要素（`strong`と`span`）に限るので、`ProblemNotice`は`Alert`にしない。`Alert`の部品は`div`で、`output`に入れると内容モデルに反する。
 - **遷移のリンクの選択中の表示**：状態の絞り込みのようなリンクは、`buttonVariants`の`variant`と太字で選択中を表す（`OrderStatusFilter`）。
 - **空状態、確認dialog、skeleton**：shadcnの `Empty`、`AlertDialog`、`Skeleton` を、最初に使う時点でregistryから `packages/ui` へ追加する。
+  `Empty` は追加済みで、上流から1点変えている。
+  `EmptyTitle` は、`div` ではなく見出しの要素にし、`level`（1から3）で選ぶ。
+  `level` が 1 のときは文字も大きくする（`shadcn/no-restyle` が呼び出し側の `className` を禁じるため）。
+  `--diff` で上流と比べるときは、この差を残す。
 - **読み込み中の表示**：skeletonの装飾は `aria-hidden` にし、読み込み中の文言を一つだけ支援技術に伝える。
 - **live region**：状態の変化を読み上げる領域にはlintの推奨どおり `<output>` を使う（`components/route-pending.tsx`）。
 - **アプリの間隔、重なり、読み込み中の表示**：`apps/web` では、要素の間隔を親の `flex` か `grid` の `gap-*` で空け、重なりは `@frontend/ui` の部品に任せる。
@@ -88,6 +92,11 @@ feature固有styleは対象componentの近くへ置く。
 
 素の要素（`a`や`button`など）を包む部品を追加したら、ルートの`frontend/vite.config.ts`の`lint.settings["jsx-a11y"].components`に、JSXの名前と包む要素を足す。
 `packages/ui`に部品を足しても自動では増えないので、足し忘れは`frontend/lint/workspace-layout.test.js`が落ちて知らせる（[フロントエンドのLint設定](lint-config.md#例外と調整)）。素の要素を包まない部品を足したら、そのテストから除く。
+
+## Storybook
+
+部品と、部品を組んだ画面は Storybook で見る。
+部品を足したら、`packages/ui/src/<部品>.stories.tsx` に story も足す（[Storybook](storybook.md)）。
 
 ## shadcnの部品の更新
 

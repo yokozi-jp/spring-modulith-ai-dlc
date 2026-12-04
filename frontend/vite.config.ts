@@ -1,5 +1,6 @@
 // oxlint-disable max-lines -- lint と fmt の設定を 1 つの defineConfig に集める正本のため、行数で分割しない。
 import playwright from "eslint-plugin-playwright";
+import { rules as storybookPluginRules } from "eslint-plugin-storybook";
 import { defineConfig } from "vite-plus";
 
 import { lintTestTimeoutMs } from "./lint/timeouts.js";
@@ -171,6 +172,12 @@ const telemetrySdkImports = {
 const playwrightRules = Object.fromEntries(
   Object.keys(playwright.rules).map((name): [string, "error"] => [`playwright/${name}`, "error"]),
 );
+// eslint-plugin-storybook も同じく全部 error にする。廃止された規則は外す。
+const storybookRules = Object.fromEntries(
+  Object.entries(storybookPluginRules)
+    .filter(([, rule]) => rule.meta?.deprecated !== true)
+    .map(([name]): [string, "error"] => [`storybook/${name}`, "error"]),
+);
 const pageObjectMessage =
   "A page object must not assert. Return a Locator and call expect in the spec (docs/e2e/testing-strategy.md#ページオブジェクト).";
 
@@ -243,7 +250,8 @@ const tailwindRules = (entryPoint: string): Record<string, ["error", { entryPoin
 // 生成物。整形と静的解析から除外する。
 const generatedFiles = ["apps/*/src/routeTree.gen.ts", "packages/api/src/generated/**"];
 // lint 設定のテストが使う、違反を含む fixture。通常の整形、静的解析から外す。
-const lintFixtures = ["lint/fixtures/**"];
+// MSW が生成する Service Worker。手で書かない。
+const lintFixtures = ["lint/fixtures/**", "apps/*/storybook/public/mockServiceWorker.js"];
 
 export default defineConfig({
   test: { testTimeout: lintTestTimeoutMs, exclude: ["**/node_modules/**", "**/fixtures/**"] },
@@ -285,6 +293,7 @@ export default defineConfig({
       { name: "test-queries", specifier: "./lint/test-queries.js" },
       { name: "testing-library", specifier: "eslint-plugin-testing-library" },
       { name: "playwright", specifier: "eslint-plugin-playwright" },
+      { name: "storybook", specifier: "eslint-plugin-storybook" },
       { name: "e2e", specifier: "./lint/e2e-rules.js" },
     ],
     rules: {
@@ -424,6 +433,17 @@ export default defineConfig({
       {
         files: ["**/*.config.ts", "lint/*.js"],
         rules: { "import/no-default-export": "off" },
+      },
+      // Storybook は story の meta と、storybook/ の設定を default export で読む。
+      // story は部品の見本を並べる開発用のファイルで、画面の文言ではないので、文言を直接書く。
+      // 書き方は eslint-plugin-storybook の規則に任せる（docs/frontend/storybook.md）。
+      {
+        files: ["apps/*/storybook/{main,preview}.{ts,tsx}", "**/*.stories.tsx"],
+        rules: { "import/no-default-export": "off" },
+      },
+      {
+        files: ["**/*.stories.tsx"],
+        rules: { "react/jsx-no-literals": "off", ...storybookRules },
       },
       {
         files: ["lint/**"],
@@ -675,6 +695,7 @@ export default defineConfig({
         files: [
           "**/*.{test,spec}.{ts,tsx,js,jsx}",
           "apps/*/src/testing/**",
+          "apps/*/storybook/**",
           "packages/*/src/testing/**",
         ],
         rules: {
@@ -702,6 +723,11 @@ export default defineConfig({
           Badge: "span",
           Card: "div",
           CardContent: "div",
+          Empty: "div",
+          EmptyContent: "div",
+          EmptyDescription: "p",
+          EmptyHeader: "div",
+          EmptyTitle: "h2",
           Field: "div",
           FieldError: "div",
           FieldLabel: "label",

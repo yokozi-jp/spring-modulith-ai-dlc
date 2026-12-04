@@ -694,6 +694,21 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
   });
 });
 
+describe("fixture に適用した Storybook の lint 設定", () => {
+  it("story の meta に component と satisfies Meta を求め、title と小文字の story 名を禁止する", () => {
+    expect(codesIn("bad-meta.stories.tsx", uiDirectory).toSorted()).toStrictEqual([
+      "storybook(csf-component)",
+      "storybook(meta-satisfies-type)",
+      "storybook(no-title-property-in-meta)",
+      "storybook(prefer-pascal-case)",
+    ]);
+  });
+
+  it("story の default export と、文言の直書きを許可する", () => {
+    expect(codesIn("good-meta.stories.tsx", uiDirectory)).toStrictEqual([]);
+  });
+});
+
 /** @param {string} file アプリの e2e からの相対パス */
 const e2eCodes = (file) => codesIn(file, appDirectory, "e2e");
 

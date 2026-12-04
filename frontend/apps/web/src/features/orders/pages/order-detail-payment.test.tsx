@@ -6,7 +6,8 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { server } from "@/testing/msw";
-import { draftOrder, orderId, prepareOrderDetail } from "@/testing/orders";
+import { draftOrder, orderId } from "@/testing/order-fixtures";
+import { prepareOrderDetail } from "@/testing/orders";
 import { renderRoute } from "@/testing/render-route";
 
 const detailPath = `/orders/${orderId}`;

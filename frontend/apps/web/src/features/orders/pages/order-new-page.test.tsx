@@ -15,14 +15,8 @@ import { describe, expect, it } from "vite-plus/test";
 import { csrfCookieValue } from "@/testing/csrf-cookie";
 import { createGate } from "@/testing/gate";
 import { server } from "@/testing/msw";
-import {
-  draftOrder,
-  notebookId,
-  orderId,
-  penId,
-  prepareOrderScreen,
-  problemResponse,
-} from "@/testing/orders";
+import { draftOrder, notebookId, orderId, penId } from "@/testing/order-fixtures";
+import { prepareOrderScreen, problemResponse } from "@/testing/orders";
 import { renderRoute } from "@/testing/render-route";
 
 interface SentRequest {

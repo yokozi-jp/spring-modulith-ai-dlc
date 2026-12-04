@@ -148,3 +148,4 @@
 - [ADR-146: テストに hook を書かず、全テストの前後の処理を each-test.ts に、1 つのテストの準備を prepare の関数に置く](ADR-146-ban-test-hooks-and-share-setup-in-each-test-file.md)（Proposed, 2026-12-01）
 - [ADR-147: 集約の状態を sealed interface の record で持ち、遷移を集約ルートの switch 式に書く](ADR-147-hold-aggregate-state-in-sealed-records.md)（Proposed, 2026-12-02）
 - [ADR-148: フロントエンドを S3 と CloudFront で配信し、配信の約束を一つのパッケージから Vite と CDK へ渡す](ADR-148-deliver-frontend-with-s3-and-cloudfront.md)（Proposed, 2026-12-03）
+- [ADR-149: Storybook で部品と合成した画面を一覧する](ADR-149-adopt-storybook-for-ui-parts-and-composed-screens.md)（Proposed, 2026-12-04）

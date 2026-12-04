@@ -5,6 +5,7 @@
 - [フロントエンドのルーティングと状態管理](routing-and-state.md)：route や loader を追加するとき、状態の置き場所や custom Hook を作るかを決めるとき、Effect の代わりの書き方を確認するとき
 - [OrvalとAPI境界](api-client-orval.md)：業務 API を追加するとき、Orval の生成設定や OpenAPI の tag と operationId、API の呼び出し方を変えるとき
 - [フロントエンドのUIとスタイル](ui-and-style.md)：component、style、アクセシビリティを追加または変更するとき
+- [Storybook](storybook.md)：部品や画面の story を書くとき、部品を追加したとき、story の置き場所と検査を確認するとき
 - [フロントエンドの国際化](i18n.md)：表示文言、locale、数値表示を追加または変更するとき
 - [フロントエンドのLint設定](lint-config.md)：Lintの規則の例外や調整、ファイルの範囲ごとの制限を確かめるとき、Lintの規則を緩めるか判断するとき、Lintを通る書き方を確認するとき
 - [フロントエンドのテストと検証](testing.md)：テストを書くとき、クエリや待ち方や mock の範囲を決めるとき、生成物を更新するとき、変更を `task fe-verify` で検証するとき
