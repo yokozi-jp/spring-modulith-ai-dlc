@@ -222,16 +222,7 @@ final class SchemaTenantConventions {
                         + "の外部キーを作る（"
                         + CONSTRAINTS_DOC
                         + "）。"));
-    final Stream<ConventionViolation> nullable =
-        columns.stream()
-            .filter(row -> !row.notNull())
-            .filter(row -> foreignKeyColumns.contains(columnKey(row)))
-            .map(row ->
-                new ConventionViolation(
-                    "K1",
-                    columnKey(row),
-                    "外部キーの列をNOT NULLにする。列の一つがNULLだと、外部キーは検査しない（" + CONSTRAINTS_DOC + "）。"));
-    return Stream.of(misshaped, missing, nullable).flatMap(Function.identity()).toList();
+    return Stream.of(misshaped, missing).flatMap(Function.identity()).toList();
   }
 
   private static String columnKey(final ColumnRow row) {

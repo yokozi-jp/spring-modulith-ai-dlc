@@ -45,6 +45,13 @@ final class ChangesetCommonColumnRules {
   /* package */ static final Set<String> COMMON_COLUMN_NAMES =
       COMMON_COLUMNS.stream().map(Map.Entry::getKey).collect(Collectors.toUnmodifiableSet());
 
+  /** NULLを許す共通カラムの名前（データパッチのカラム）。 */
+  /* package */ static final Set<String> NULLABLE_COMMON_COLUMN_NAMES =
+      COMMON_COLUMNS.stream()
+          .filter(column -> column.getValue().nullable())
+          .map(Map.Entry::getKey)
+          .collect(Collectors.toUnmodifiableSet());
+
   /**
    * 追記だけのワークテーブル（{@code w_}）が、changesetの{@code comment}に理由を書いて省ける共通カラム。
    *

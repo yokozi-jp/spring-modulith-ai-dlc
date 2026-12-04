@@ -556,7 +556,7 @@ INSERTとUPDATEの共通カラムは`TableWriter`が書く。Repositoryは`Commo
 DBの規約のほかの検査は`backend/src/test/java/com/example/demo/persistence/conventions/`に置く。
 
 - `ChangesetLintTest`は、Liquibaseのchangesetを、DBに接続せずに静的に検査する。changesetを順に適用してテーブルの最終形を組み立てる。違反を含むフィクスチャは`backend/src/test/resources/conventions/changeset-lint/`に置く。
-- `SchemaConventionsTest`は、`pg_catalog`の行から違反を判定する関数を、違反を含む行で検証する。
+- `SchemaConventionsTest`、`SchemaTableConventionsTest`、`SchemaNullabilityConventionsTest`は、`pg_catalog`の行から違反を判定する関数を、違反を含む行で検証する。
 - `SchemaInspectionTest`は、マイグレーション後のテストDBの`pg_catalog`をアプリロールで読み、同じ関数で検査する。
   モジュールのロールは、Spring Modulithが見つけた機能モジュールの直接の依存先と照らして検査する。
   DBのテーブルが[保持期限と個人データの一覧](../database/table-retention-and-personal-data.md)に載っているかも検査する。
@@ -582,8 +582,16 @@ DBの規約のほかの検査は`backend/src/test/java/com/example/demo/persiste
 - S6：カタログのテナントで分ける業務テーブルの、主キー以外のユニークインデックスが`tenant_public_id`から始まる。
 - K1：カタログの同じスキーマのほかの表の主キーと同じ名前の列に、外部キーがある。
   外部キーは、テナントで分ける業務テーブルなら`(tenant_public_id, 参照先の主キー)`、`tenancy`の表なら参照先の主キーだけの形にし、形の違う外部キーも拒否する。
-  外部キーの列は、すべてNOT NULLにする。
 - K4：changesetの外部キーは`addForeignKeyConstraint`だけで作り、名前を`fk_{表}`か`fk_{連番}_{表}`にし、同じスキーマの表をK1と同じ列で参照し、`onDelete`、`onUpdate`、`deleteCascade`を付けない。
+
+カラムの規則は次のとおりである。
+
+- T13：uuidのカラムに`DEFAULT`を付けない。
+  テナントの列に、トランザクションのテナントを入れる既定値を付けるのは、テナントで分ける業務テーブルだけである。
+- T14：カタログの業務テーブルのカラムがNOT NULLである。
+  NULLを許す共通カラム（`patched_*`）、`modulith`と`liquibase`のスキーマ、パーティションの子テーブルは対象外にする。
+  NOT VALIDのNOT NULL制約は、NOT NULLとみなさない。
+  例外は`SchemaConventions.ALLOWLIST`に載せる。
 
 表と列の論理名の規則は次のとおりである。
 根拠は[PostgreSQLの命名規約](../database/postgresql-naming.md#論理名のコメント)にある。

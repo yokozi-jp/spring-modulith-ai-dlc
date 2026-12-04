@@ -197,7 +197,12 @@ final class SchemaCatalog {
                 SELECT n.nspname AS schema_name, c.relname AS table_name, a.attname AS object_name,
                        format_type(a.atttypid, a.atttypmod) AS type_name, t.typtype::text AS type_kind,
                        a.attidentity::text AS identity_kind, a.attgenerated::text AS generated_kind,
-                       pg_get_expr(d.adbin, d.adrelid) AS default_expression, a.attnotnull AS not_null,
+                       pg_get_expr(d.adbin, d.adrelid) AS default_expression,
+                       (a.attnotnull AND NOT EXISTS (
+                         SELECT 1 FROM pg_constraint k
+                         WHERE k.conrelid = a.attrelid AND k.contype = 'n'
+                           AND NOT k.convalidated AND a.attnum = ANY (k.conkey)
+                       )) AS not_null,
                        coalesce(col_description(a.attrelid, a.attnum), '') AS object_comment,
                        c.relispartition AS is_partition
                 FROM pg_attribute a
