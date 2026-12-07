@@ -18,6 +18,16 @@ import tempfile
 import tomllib
 
 CHECK = pathlib.Path(__file__).resolve().parent / "check.sh"
+# The cfg keywords, as check.sh's checked() reads them. A keyword's names run on its line and the lines up to the next keyword.
+KEYWORD = re.compile(r"CONSTANTS?|INIT|NEXT|SPECIFICATION|INVARIANTS?|PROPERT(Y|IES)|CONSTRAINTS?|ACTION_CONSTRAINTS?|SYMMETRY"
+                     r"|VIEW|ALIAS|POSTCONDITION|CHECK_DEADLOCK")
+CHECKS = re.compile(r"INVARIANTS?|PROPERT(Y|IES)")
+
+
+def keyword(line: str) -> str:
+    """The first word of a cfg line without its \\* comment, or "" for a blank line."""
+    words = re.sub(r"\\\*.*", "", line).split()
+    return words[0] if words else ""
 
 
 def tla_value(value) -> str:
@@ -30,22 +40,22 @@ def describe(name: str, overrides: dict) -> str:
 
 
 def config(base: str, overrides: dict, invariants: list, expect: str) -> str:
-    """The base cfg with its first line set to `expect`, the overrides applied, and its one INVARIANTS or
-    PROPERTY block replaced by `invariants` (property names, for a PROPERTY block)."""
+    """The base cfg with its first line set to `expect`, the overrides applied, and its one INVARIANT(S) or
+    PROPERTY/PROPERTIES block replaced by `invariants` (property names, for a PROPERTY block)."""
     lines = base.splitlines()[1:]
     for key, value in overrides.items():
         hits = [n for n, line in enumerate(lines) if re.fullmatch(rf"\s+{re.escape(key)} = .*", line)]
         if len(hits) != 1:
             raise ValueError(f"constant {key} is not set exactly once in the base cfg")
         lines[hits[0]] = re.sub(r"=.*", f"= {tla_value(value)}", lines[hits[0]])
-    starts = [n for n, line in enumerate(lines) if line in ("INVARIANTS", "PROPERTY")]
+    starts = [n for n, line in enumerate(lines) if CHECKS.fullmatch(keyword(line))]
     if len(starts) != 1:
-        raise ValueError("the base cfg does not have exactly one INVARIANTS or PROPERTY line")
+        raise ValueError(f"the base cfg lists its checks under {len(starts)} INVARIANT or PROPERTY keywords, not one")
     start = starts[0]
     end = start + 1
-    while end < len(lines) and lines[end].startswith((" ", "\t")):
+    while end < len(lines) and not KEYWORD.fullmatch(keyword(lines[end])):
         end += 1
-    lines[start:end] = [lines[start], *(f"  {name}" for name in invariants)]
+    lines[start:end] = [keyword(lines[start]), *(f"  {name}" for name in invariants)]
     return "\n".join([f"\\* expect: {expect}", *lines]) + "\n"
 
 

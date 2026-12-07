@@ -55,6 +55,29 @@ expect "check.sh fails when a cfg that expects pass lists no invariant or proper
   "FAIL holds: $tmp/counter/model/holds.cfg expects pass but lists no INVARIANT or PROPERTY" -- \
   "$dir/check.sh" "$tmp/counter" holds
 
+# 検査する名前の塊が二つ：mutants.py はどちらを変異の名前に置き換えるか決められない。
+cp -r "$fixture" "$tmp/two-blocks"
+printf 'INVARIANT\n  AtMostLimit\n' >>"$tmp/two-blocks/model/holds.cfg"
+expect "check.sh fails when a cfg that expects pass lists its checks under more than one keyword" 1 \
+  "FAIL holds: $tmp/two-blocks/model/holds.cfg expects pass but lists its checks under 2 INVARIANT or PROPERTY keywords" -- \
+  "$dir/check.sh" "$tmp/two-blocks" holds
+
+# 名前をキーワードと同じ行に書き、次のキーワードを続ける：check.sh と同じく mutants.py も読み、次のキーワードを残す。
+cp -r "$fixture" "$tmp/one-line"
+rm "$tmp/one-line/model/reaches.cfg"
+sed -i '/^CHECK_DEADLOCK/,$d' "$tmp/one-line/model/holds.cfg"
+printf 'INVARIANT AtMostLimit BelowThree\nCHECK_DEADLOCK FALSE\n' >>"$tmp/one-line/model/holds.cfg"
+sed -i '/^name = "vacuous"/,$d' "$tmp/one-line/model/mutants.toml"
+sed -i '$d' "$tmp/one-line/model/mutants.toml"
+expect "check.sh passes a cfg that lists the names on the keyword line" 0 \
+  "OK   holds: pass (expected)" -- \
+  "$dir/check.sh" "$tmp/one-line" holds
+expect "mutants.py replaces the names on the keyword line, up to the next keyword" 0 \
+  "control  off-by-one: the unmutated model passes holds with AtMostLimit" \
+  "caught   off-by-one -> AtMostLimit on holds" -- \
+  "$dir/mutants.py" "$tmp/one-line"
+grep -oP 'TLC output: \K\S+' "$out" | xargs -r -n 1 dirname | xargs -r rm -rf
+
 expect "mutants.py catches a real mutant and a broken property, and rejects a vacuous one" 1 \
   "control  off-by-one: the unmutated model passes holds with AtMostLimit" \
   "caught   off-by-one -> AtMostLimit on holds: the guard lets the counter pass Limit" \

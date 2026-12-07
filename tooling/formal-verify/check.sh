@@ -4,7 +4,8 @@
 # Checks <skill-dir>/model/<cfg>.cfg for each cfg named, or every model/*.cfg. The spec is the one .tla in model/.
 # A cfg's first line is "\* expect: pass" or "\* expect: <invariant TLC must report>".
 # For a temporal violation, which TLC does not name, the expected name is the cfg's one PROPERTY.
-# A cfg that expects pass must list an INVARIANT or a PROPERTY, because TLC passes a cfg that checks nothing.
+# A cfg that expects pass must list its checks under exactly one INVARIANT, INVARIANTS, PROPERTY or PROPERTIES keyword:
+# TLC passes a cfg that checks nothing, and mutants.py replaces that one block.
 # Exit 0 when every cfg gives its expected result. A run's TLC output is kept only when it does not.
 set -euo pipefail
 
@@ -63,6 +64,12 @@ for cfg in "${configs[@]}"; do
   # With nothing to check, TLC passes any model, so a pass would prove nothing.
   if [ "$expected" = pass ] && [ -z "$(checked "$file" '^(INVARIANTS?|PROPERT(Y|IES))$')" ]; then
     echo "FAIL $cfg: $file expects pass but lists no INVARIANT or PROPERTY, so TLC would pass without checking anything. List the invariants or properties it checks"
+    status=1
+    continue
+  fi
+  blocks="$(sed 's/\\\*.*//' "$file" | awk '$1 ~ /^(INVARIANTS?|PROPERT(Y|IES))$/' | wc -l)"
+  if [ "$expected" = pass ] && [ "$blocks" -ne 1 ]; then
+    echo "FAIL $cfg: $file expects pass but lists its checks under $blocks INVARIANT or PROPERTY keywords. List them under one, the block that mutants.py replaces"
     status=1
     continue
   fi
