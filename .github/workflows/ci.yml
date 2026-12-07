@@ -112,6 +112,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # formal-verify-sync は、検証スキルの同期コミットが HEAD の祖先かを確かめるため、全履歴が要る。
+          fetch-depth: 0
 
       - name: Set up mise tools
         uses: ./.github/actions/setup-mise
@@ -121,6 +123,10 @@ jobs:
 
       - name: Check that every mise.toml tool is in mise.lock
         run: task mise-lock-check
+
+      # モデルが写すコードの変更を、TLC を流す formal-verify.yml の paths: に頼らず、Pull Request ごとに見る。
+      - name: Check that formal verification skills are in sync with the code they model
+        run: task formal-verify-sync
 
   gate:
     name: CI gate

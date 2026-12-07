@@ -237,15 +237,17 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
   検査には一時のgitリポジトリと、lefthookの代わりのスクリプトを使う。
   `lefthook.yml`の`no_auto_install`も`lefthook dump`で確かめる。
   ケースは`tooling/lefthook-install/test.sh`が正である。
-- **`task formal-verify-test`**：検証スキルが使う`tooling/formal-verify/check.sh`と`tooling/formal-verify/mutants.py`を、`tooling/formal-verify/fixtures/counter/`の小さなTLA+のモデルで検査する。
+- **`task formal-verify-test`**：検証スキルが使う`tooling/formal-verify/check.sh`と`tooling/formal-verify/mutants.py`を`tooling/formal-verify/fixtures/counter/`の小さなTLA+のモデルで、`tooling/formal-verify/sync-check.sh`を一時のgitリポジトリで検査する。
   ケースは`tooling/formal-verify/test.sh`が正で、この文書には写さない。
   初回は、TLCの取得にネットワークが要る。
   Javaは`JAVA_HOME`か、なければPATHの`java`（通常は`mise.lock`の版を選ぶshims、[ADR-090](../adr/ADR-090-pin-cli-tools-with-mise-lock.md)）を使う。
-- **`task formal-verify`**：`.agents/skills/formal-verify-*`の全スキルについて、`sync-check.sh`で同期コミットが`HEAD`の祖先として解決できることを、`check.sh`で全設定を、`mutants.py`で全変異を検査する。
+- **`task formal-verify`**：`.agents/skills/formal-verify-*`の全スキルについて、`sync-check.sh`で同期を、`check.sh`で全設定を、`mutants.py`で全変異を検査する。
   数分かかる。
   CIの`formal-verify.yml`が`formal-verify-test`とともに実行する。
   対象のパスはworkflowが正である。
-  CIは、コードとモデルのずれを検出しない。
+- **`task formal-verify-sync`**：`.agents/skills/formal-verify-*`と`.agents/skills/exhaustive-verify-*`の全スキルについて、`sync-check.sh`で同期コミットが`HEAD`の祖先として解決できることと、`covered-files.txt`のハッシュが関わるファイルの今の内容と一致することを検査する。
+  CIの`ci.yml`の`check-gate`が、Pull Requestごとに実行する。
+  `sync-check.sh`が検出するのは`covered-files.txt`に書いたファイルの変化だけで、書いていないファイルがモデルの守る状態に触れる変化は検出しない。
   検証スキルの手順の正文は[形式検証スキルの使い方](../agents/formal-verification.md)である。
 - **`task lint-taskfile`**：Task本体でTaskfileのYAML構文とスキーマ構造を検証する。
   `tooling/taskfile-cleanup/`のfixtureで、後片付けの定型が本体の終了コードを優先し、前段が失敗しても後段の後片付けを走らせることを検査する。
@@ -358,7 +360,8 @@ pre-pushの「変更」は、`origin/main`とのmerge-baseからの差分で判�
 - **`depscan.yml`**：`scan-depscan-backend`と`scan-depscan-frontend`を実行し、backendはBackend CIのtestと同じGradle cacheをread-onlyで復元する。レポートをartifactにする。SARIFを出さないのでCode Scanningには送らない。
 - **`dast.yml`**：PRで`scan-dast`、週1回のscheduleと手動実行で`scan-dast-active`を実行し、Informationalを除いたSARIFをCode Scanningに送る。
 - **`actionlint.yml`**：`lint-actions`相当を実行する。
-- **`ci.yml`**：`pull_request`で動く検査を呼び出し、集約ジョブ`CI gate`が全ジョブの`success`を確かめる。`ci-gate-check`も実行する（[ADR-087](../adr/ADR-087-gate-required-checks-with-single-aggregate-job.md)）。
+- **`ci.yml`**：`pull_request`で動く検査を呼び出し、集約ジョブ`CI gate`が全ジョブの`success`を確かめる。
+  `ci-gate-check`と`formal-verify-sync`も実行する（[ADR-087](../adr/ADR-087-gate-required-checks-with-single-aggregate-job.md)）。
 - **`zizmor.yml`**：`lint-actions-security`相当を実行する。
 - **`hadolint.yml`**：`lint-docker`相当、`lint-docker-check`相当、バックエンドイメージのビルドと起動確認を実行する。
 - **`compose-config.yml`**：`lint-compose`相当を実行する。

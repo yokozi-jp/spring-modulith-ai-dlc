@@ -47,36 +47,12 @@ tooling/formal-verify/mutants.py .agents/skills/formal-verify-aggregate-write
 
 ## 変更がこの検証に関わるか
 
-次のコマンドが差分を出せば関わる。
+関わるファイルは `covered-files.txt` にあり、次のコマンドが `CHANGED` を出せば関わる。
+コマンドは、差分を読む `git diff` と、確かめた後に `covered-files.txt` に書く行も出す。
+`task formal-verify-sync` がすべての検証スキルでこのコマンドを流し、CI は Pull Request ごとに流す。
 
 ```bash
-skill=.agents/skills/formal-verify-aggregate-write/SKILL.md
-git diff --stat "$(sed -n 's/^同期コミット：`\([0-9a-f]*\)`.*/\1/p' "$skill")" -- \
-  backend/src/main/java/com/example/demo/shared/persistence/TableWriter.java \
-  backend/src/main/java/com/example/demo/shared/persistence/AggregateTable.java \
-  backend/src/main/java/com/example/demo/shared/persistence/ChildTable.java \
-  backend/src/main/java/com/example/demo/shared/persistence/ChildRows.java \
-  backend/src/main/java/com/example/demo/shared/persistence/ChildWriter.java \
-  backend/src/main/java/com/example/demo/shared/persistence/ConflictTranslator.java \
-  backend/src/main/java/com/example/demo/ordering/infrastructure/persistence/JooqOrderRepository.java \
-  backend/src/main/java/com/example/demo/tenancy/infrastructure/persistence/JooqTenantRepository.java \
-  backend/src/main/java/com/example/demo/tenancy/domain/model/Tenant.java \
-  backend/src/main/java/com/example/demo/tenancy/application/ChangeMemberRoleCommandHandler.java \
-  backend/src/main/java/com/example/demo/tenancy/application/RemoveMemberCommandHandler.java \
-  backend/src/main/java/com/example/demo/ordering/domain/model/Order.java \
-  backend/src/main/java/com/example/demo/ordering/application/ChangeOrderLinesCommandHandler.java \
-  backend/src/main/java/com/example/demo/ordering/application/ConfirmOrderCommandHandler.java \
-  backend/src/main/java/com/example/demo/ordering/application/CancelOrderCommandHandler.java \
-  backend/src/main/java/com/example/demo/platform/error/ApiExceptionHandler.java \
-  backend/src/main/java/com/example/demo/shared/persistence/ModuleRoleTransactionManager.java \
-  backend/src/main/java/com/example/demo/shared/persistence/ModuleRoles.java \
-  backend/src/main/resources/db/changelog/changesets/004-create-order-tables.yaml \
-  backend/src/main/resources/db/changelog/changesets/019-rebuild-order-tables-for-tenants.yaml \
-  backend/src/main/resources/db/changelog/changesets/016-create-tenant-and-membership-tables.yaml \
-  backend/src/main/resources/db/changelog/changesets/021-add-tenancy-foreign-keys.yaml \
-  backend/src/main/resources/db/changelog/changesets/035-create-history-tables.yaml \
-  backend/src/main/resources/application.yaml \
-  docs/database/postgresql-concurrency-control.md
+tooling/formal-verify/sync-check.sh .agents/skills/formal-verify-aggregate-write
 ```
 
 `application.yaml` は `connection-init-sql`（`lock_timeout` など）だけが関わる。
@@ -93,7 +69,7 @@ git diff --stat "$(sed -n 's/^同期コミット：`\([0-9a-f]*\)`.*/\1/p' "$ski
 grep -rn "tableWriter.update(" backend/src/main/java --include=*.java
 ```
 
-changeset は `includeAll` で読み込まれるため、新しい changeset は上の差分に出ない。
+changeset は `includeAll` で読み込まれるため、新しい changeset は `covered-files.txt` の検査に出ない。
 同期コミット以降に足した changeset が `t_order`、`t_order_line`、`m_membership`、`h_membership` を変えていないかを、次のコマンドで確かめる。
 出たら、その changeset の索引、外部キー、ポリシーが保存の順序の前提を変えないかを読む。
 
@@ -166,7 +142,17 @@ git diff --name-only --diff-filter=A "$(sed -n 's/^同期コミット：`\([0-9a
 
 ## 同期の記録
 
-同期コミット：`8041354b5357fd1b4f431266e1cbeaa3495066df`（main）
+同期コミット：`c5002fc926cc6b4c40e7591becdb9584f56844f3`（main）
+
+前の同期コミット（`9787a47d276a18204556ae7224ecf9401818d74a`）からの関わるファイルの変更を読み、`covered-files.txt` に今の内容のハッシュを書いた。
+#899 が、関わるファイルの `@SuppressWarnings` と、その理由のコメントを消した。差分は注釈とコメントだけで、コードの振る舞いは変わらず、モデルと設定は変えていない。
+#842 の `Order.java` と `JooqOrderRepository.java` の変更（状態を sealed interface の `OrderState` で持ち、遷移を switch 式に書く）を読んだ。
+`changeLines`、`confirm`、`cancel` は前と同じく下書きだけを受け付け、`ensureLockNo`、`findById`、`update`（`tableWriter.update` がルートの UPDATE の後に明細を入れ替える）は変わらない。
+モデルは状態を持たないため、モデルと設定は変えていない。
+#867 の `application.yaml` の変更はコメントだけで、`connection-init-sql` は変わらない。
+新しい changeset のうち `t_order`、`t_order_line`、`m_membership`、`h_membership` を変えるものはなく、`tableWriter.update` の呼び出し元は `JooqOrderRepository` と `JooqTenantRepository` のままである。
+
+前の同期（`8041354b5357fd1b4f431266e1cbeaa3495066df`）
 
 前の同期コミット（`f5ef3cf0937c45060d56e15451b18f71b414eef8`）から、「変更がこの検証に関わるか」の旧い一覧と、足したテナントのファイルと changeset のどちらにも差分はない。
 テナントの保存（`JooqTenantRepository.update`）を範囲に足した。

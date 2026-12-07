@@ -48,47 +48,22 @@ TLC は最初に見つけた違反で止まるため、この設定はほかの�
 
 ## 変更がこの検証に関わるか
 
-次のコマンドが差分を出せば関わる。
+関わるファイルは `covered-files.txt` にあり、次のコマンドが `CHANGED` を出せば関わる。
+コマンドは、差分を読む `git diff` と、確かめた後に `covered-files.txt` に書く行も出す。
+`task formal-verify-sync` がすべての検証スキルでこのコマンドを流し、CI は Pull Request ごとに流す。
 
 ```bash
-skill=.agents/skills/formal-verify-order-payment/SKILL.md
-git diff --stat "$(sed -n 's/^同期コミット：`\([0-9a-f]*\)`.*/\1/p' "$skill")" -- \
-  backend/src/main/java/com/example/demo/ordering/application/ConfirmOrderCommandHandler.java \
-  backend/src/main/java/com/example/demo/ordering/application/CancelOrderCommandHandler.java \
-  backend/src/main/java/com/example/demo/ordering/domain/model/Order.java \
-  backend/src/main/java/com/example/demo/ordering/domain/model/OrderState.java \
-  backend/src/main/java/com/example/demo/ordering/application/OrderQueryService.java \
-  backend/src/main/java/com/example/demo/payment/application/OrderConfirmedListener.java \
-  backend/src/main/java/com/example/demo/payment/application/ChargeOrderCommandHandler.java \
-  backend/src/main/java/com/example/demo/payment/domain/model/Payment.java \
-  backend/src/main/java/com/example/demo/payment/domain/model/ChargeOutcome.java \
-  backend/src/main/java/com/example/demo/payment/domain/model/PaymentGateway.java \
-  backend/src/main/java/com/example/demo/payment/domain/model/PaymentRepository.java \
-  backend/src/main/java/com/example/demo/payment/infrastructure/client/PaymentGatewayClient.java \
-  backend/src/main/java/com/example/demo/payment/infrastructure/persistence/JooqPaymentRepository.java \
-  backend/src/main/java/com/example/demo/shared/eventresubmission/EventPublicationResubmitter.java \
-  backend/src/main/java/com/example/demo/shared/eventresubmission/FailedPublicationSweep.java \
-  backend/src/main/java/com/example/demo/shared/eventresubmission/StalePublications.java \
-  backend/src/main/java/com/example/demo/shared/eventresubmission/EventPublicationResubmitOnce.java \
-  backend/src/main/java/com/example/demo/shared/persistence/TableWriter.java \
-  backend/src/main/java/com/example/demo/shared/persistence/AggregateTable.java \
-  backend/src/main/java/com/example/demo/shared/tenancy/TenantListenerAspect.java \
-  backend/src/main/java/com/example/demo/shared/persistence/ModuleRoleTransactionManager.java \
-  backend/src/main/java/com/example/demo/shared/persistence/ModuleRoles.java \
-  backend/src/main/resources/db/changelog/changesets/006-create-payment-tables.yaml \
-  backend/src/main/resources/db/changelog/changesets/020-rebuild-payment-tables-for-tenants.yaml \
-  backend/src/main/resources/application.yaml \
-  backend/build.gradle
+tooling/formal-verify/sync-check.sh .agents/skills/formal-verify-order-payment
 ```
 
 `TenantListenerAspect` は、リスナーの呼び出しにイベントのテナントを束縛することと、束縛できないときの拒否が関わる。
 `ModuleRoleTransactionManager` と `ModuleRoles` は、トランザクションの開始前の拒否と、その対象（どのトランザクションがテナントを要するか）が関わる。
 どれも、範囲と前提の「テナントは一つ」の項目に結びつく。
-`application.yaml` は `spring.modulith.events`（`completion-mode`、`staleness`）、`event-publication.resubmission`、`resilience4j.retry.instances.payment-gateway` の節だけ、`build.gradle` は `springModulithVersion` だけが関わる。
+`application.yaml` は `spring.modulith.events`（`completion-mode`、`staleness`）、`event-publication.resubmission`、`resilience4j.retry.configs.default`、`resilience4j.retry.instances.payment-gateway` の節だけ、`build.gradle` は `springModulithVersion` だけが関わり、`covered-files.txt` はその節と行だけを見る。
 モデルは 1 回の配信で決済代行に 1 回だけ請求する。
 `resilience4j.retry.instances.payment-gateway` が `default`（`max-attempts: 1`）を継承しているためで、再試行を足したら、1 回の配信が同じ冪等性キーで重ねて請求する経路をモデルに足す。
 
-changeset は `includeAll` で読み込まれるため、新しい changeset は上の差分に出ない。
+changeset は `includeAll` で読み込まれるため、新しい changeset は `covered-files.txt` の検査に出ない。
 同期コミット以降に足した changeset が `t_order` か `t_payment` を変えていないかを、次のコマンドで確かめる。
 出たら、その changeset の索引、外部キー、ポリシーが `AtMostOnePaymentRecord` などの前提を変えないかを読む。
 
@@ -173,7 +148,19 @@ git diff --name-only --diff-filter=A "$(sed -n 's/^同期コミット：`\([0-9a
 
 ## 同期の記録
 
-同期コミット：`f5ef3cf0937c45060d56e15451b18f71b414eef8`（main）
+同期コミット：`c5002fc926cc6b4c40e7591becdb9584f56844f3`（main）
+
+前の同期コミット（`9787a47d276a18204556ae7224ecf9401818d74a`）からの関わるファイルの変更を読み、`covered-files.txt` に今の内容のハッシュを書いた。
+#899 が、関わるファイルの `@SuppressWarnings` と、その理由のコメントを消した。差分は注釈とコメントだけで、コードの振る舞いは変わらず、モデルと設定は変えていない。
+#842 の変更（`Order`、`OrderState`、`OrderQueryService`、`Payment`、`ChargeOutcome`、`JooqPaymentRepository`）を読んだ。
+注文の状態は `OrderState` の record になったが、`order_status_typ` に書く値（`DRAFT`、`CONFIRMED`、`CANCELLED`）、下書きだけを受け付ける `confirm` と `cancel`、`details.confirmed()`（確定だけが真）は変わらない。
+`Payment` は `ChargeOutcome` を状態に持つようになったが、`t_payment` に書く状態と決済代行の識別子、`add` の `INSERT ... ON CONFLICT DO NOTHING` は変わらない。
+#842 は対応表とモデルのコメントを、状態の switch に合わせて直している。
+`build.gradle` の `springModulithVersion` は 2.2.0 のままで、`application.yaml` の変更（#867）はコメントだけである。
+新しい changeset のうち `t_order` か `t_payment` を変えるものはなかった。
+モデルと設定は変えていない。
+
+前の同期（`f5ef3cf0937c45060d56e15451b18f71b414eef8`）
 
 #742 の変更（`ConfirmOrderCommandHandler.handle` と `CancelOrderCommandHandler.handle` が `idempotency.execute` で包まれた後）を読んだ。
 同じ冪等性キーの再送は、保存した Result を返して `confirm` と `cancel` の本体を実行しない。そのため確定と取消の書き込みと `OrderConfirmed` の発行は 1 回のままで、モデルの `CmdRead` と `CmdWrite` は変わらない。

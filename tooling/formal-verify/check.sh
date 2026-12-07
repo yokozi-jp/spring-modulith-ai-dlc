@@ -3,6 +3,9 @@
 # Run: tooling/formal-verify/check.sh <skill-dir> [cfg...]
 # Checks <skill-dir>/model/<cfg>.cfg for each cfg named, or every model/*.cfg. The spec is the one .tla in model/.
 # A cfg's first line is "\* expect: pass" or "\* expect: <invariant TLC must report>".
+# For a temporal violation, which TLC does not name, the expected name is the cfg's one PROPERTY.
+# A cfg that expects pass must list its checks under exactly one INVARIANT, INVARIANTS, PROPERTY or PROPERTIES keyword:
+# TLC passes a cfg that checks nothing, and mutants.py replaces that one block.
 # Exit 0 when every cfg gives its expected result. A run's TLC output is kept only when it does not.
 set -euo pipefail
 
@@ -42,12 +45,31 @@ if [ ${#configs[@]} -eq 0 ]; then
   for f in "$model"/*.cfg; do configs+=("$(basename "$f" .cfg)"); done
 fi
 
+# checked <cfg> <keyword regex>: the names the cfg lists after the keywords that match, up to the next keyword.
+checked() {
+  sed 's/\\\*.*//' "$1" | awk -v want="$2" '
+    $1 ~ /^(CONSTANTS?|INIT|NEXT|SPECIFICATION|INVARIANTS?|PROPERT(Y|IES)|CONSTRAINTS?|ACTION_CONSTRAINTS?|SYMMETRY|VIEW|ALIAS|POSTCONDITION|CHECK_DEADLOCK)$/ { kw = $1; $1 = "" }
+    kw ~ want { for (i = 1; i <= NF; i++) if ($i != "") print $i }'
+}
+
 status=0
 for cfg in "${configs[@]}"; do
   file="$model/$cfg.cfg"
   expected="$( [ -f "$file" ] && sed -n '1s/^\\\* expect: //p' "$file" || true)"
   if [ -z "$expected" ]; then
     echo "FAIL $cfg: $file is missing or its first line is not '\\* expect: <pass or invariant>'"
+    status=1
+    continue
+  fi
+  # With nothing to check, TLC passes any model, so a pass would prove nothing.
+  if [ "$expected" = pass ] && [ -z "$(checked "$file" '^(INVARIANTS?|PROPERT(Y|IES))$')" ]; then
+    echo "FAIL $cfg: $file expects pass but lists no INVARIANT or PROPERTY, so TLC would pass without checking anything. List the invariants or properties it checks"
+    status=1
+    continue
+  fi
+  blocks="$(sed 's/\\\*.*//' "$file" | awk '$1 ~ /^(INVARIANTS?|PROPERT(Y|IES))$/' | wc -l)"
+  if [ "$expected" = pass ] && [ "$blocks" -ne 1 ]; then
+    echo "FAIL $cfg: $file expects pass but lists its checks under $blocks INVARIANT or PROPERTY keywords. List them under one, the block that mutants.py replaces"
     status=1
     continue
   fi
@@ -61,6 +83,10 @@ for cfg in "${configs[@]}"; do
     got=pass
   elif [ -n "$violated" ]; then
     got="$violated"
+  elif grep -q '^Error: Temporal properties were violated' "$out/tlc.out"; then
+    # TLC does not name the property, so the name is known only when the cfg lists one.
+    mapfile -t properties < <(checked "$file" '^PROPERT(Y|IES)$')
+    if [ ${#properties[@]} -eq 1 ]; then got="${properties[0]}"; else got=temporal; fi
   elif grep -q '^Error: Deadlock reached' "$out/tlc.out"; then
     got=deadlock
   else
