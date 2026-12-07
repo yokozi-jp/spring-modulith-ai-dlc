@@ -49,7 +49,7 @@ Issue、PR、コメント、web のページ、依存のファイルを読む前
 
 機能を作り始める前と、外部から入れたスキルの記述が docs の規約や ADR と食い違うときは、`docs/agents/rgdd.md` を読む。
 スキルを導入、更新する前に `docs/agents/skill-sources.md` を読む。
-`.kiro/.kiro-plugins-installed` に載るファイル（pstack と thermos）は編集しない。
+`.kiro/.kiro-plugins-installed` に載るファイル（cursor-plugins の `kiro/install.sh` が入れたもの）は編集しない。
 
 ### 検証スキル
 
