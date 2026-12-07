@@ -364,7 +364,7 @@ tasks:
       - bash tooling/iwe-tools/test.sh
       - bash tooling/iwe-tools/check.sh
 
-  # docs のリンクと参照の定義の、相対パスの宛先が実在するかを検査する。
+  # docs のリンクと参照の定義の、相対パスの宛先が実在するかと、.kiro/ を指していないかを検査する。
   docs-links-check:
     internal: true
     silent: true
@@ -407,6 +407,7 @@ tasks:
 
   # steering → docs の一方向依存、frontmatter、文書責務の見直し合図を検査する（ADR-038）。
   # 依存方向、frontmatter、パスの実在は失敗、変更した docs の250行超とsteeringの行数超過は警告にとどめる。
+  # docs から .kiro/ へのリンクは docs-links-check が見る。
   docs-boundary-check:
     internal: true
     silent: true
@@ -414,14 +415,6 @@ tasks:
       - bash tooling/steering-check/test.sh
       - |
         fail=0
-        if grep -rnE '\]\([^)]*\.kiro/' --include='*.md' docs >&2; then
-          echo "✗ docs/ から .kiro/ 配下へリンクしています。依存は steering → docs の一方向にしてください。" >&2
-          fail=1
-        fi
-        if grep -nE '#\[\[file:docs/' .kiro/steering/*.md >&2; then
-          echo "✗ steering が #[[file:docs/...]] で docs を展開しています。パスを文字列で書いてください。" >&2
-          fail=1
-        fi
         if ! node tooling/steering-check/steering-check.mjs; then fail=1; fi
         # 250行超は、今回の変更で触れた文書だけを警告する。触れていない文書の警告は毎回出ても見直せないため。
         # 比較起点が無いときは、すべての文書を対象にする。

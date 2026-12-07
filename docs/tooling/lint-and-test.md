@@ -193,10 +193,10 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
 - **`task ruleset-apply`**：`main.json`をGitHub上のrulesetへ反映する。`CONFIRM_RULESET=yes`が要る。手順は[mainブランチの保護設定](../repository/branch-protection.md)にある。
 - **`task okf-check`**：OKF適合、内部リンク、`docs/`の外を指すリンクの宛先の実在（`docs-links-check`）、孤立文書、変更した文書の責務の見直し合図（250行超の警告）、steering境界、ADRの整合（`adr-lint`）、削除した識別子が残っていないこと（`removed-names-check`）、READMEの技術スタック表のBackendの版が`backend/build.gradle`と一致すること（`readme-versions-check`）、rulesetの必須チェックとdocsの一覧とworkflowの名前の一致（`ruleset-check`）、iweのMCPサーバーの起動コマンドが選ぶ`iwe-mcp.sh`（`iwe-mcp-check`）、iweのMCPサーバーの全ツールが`disabledTools`か残す一覧に入っていること（`iwe-tools-check`）、docsの地の文が、句点の後に空白を挟んで次の文を同じ行に続けていないこと（docsの全体）と、空白なしで続けていないこと（このbranchが足した行だけ）（`sentence-per-line-check`）、Markdownがmarkdownlintを通ること（`lint-md`、pre-commitとCIの`markdownlint`と同じ検査）、Taskfile文書同期候補を検査する。
   `docs-links-check`は内部タスクで、`tooling/docs-links/test.sh`の後に`docs-links.mjs`が、`docs/`のリンクと参照の定義の相対パスを、書いた文書から解決して実在を確かめる。
-  iweのリンク切れの検査は`../`で始まる宛先を除き（理由は[docs文書の作成と変更](../knowledge/documentation-authoring.md#作成後の警告)）、その宛先の実在は`docs-links-check`が確かめる。
+  `.kiro/`を指すリンクと参照の定義は、URLでも失敗にする（steeringからdocsへの一方向の依存）。
   フェンスのコードブロック（内側に別のフェンスを持つものを含む）とインラインコードの中は見ず、宛先の`#`以降の見出しは確かめない。
   字下げのコードブロックは、リストの続きの段落と見分けないため、地の文として読む。
-  steering境界の検査（`docs-boundary-check`）では、`tooling/steering-check/test.sh`の後に`steering-check.mjs`が、steeringが指す`docs/`のパスの実在とfrontmatterを検査する。
+  steering境界の検査（`docs-boundary-check`）では、`tooling/steering-check/test.sh`の後に`steering-check.mjs`が、steeringが指す`docs/`のパスの実在、`#[[file:docs/...]]`での展開、frontmatterを検査する。
   パスは、日本語などの非ASCIIの文字を含めて、空白、記号、句読点の手前までを読む。
   `removed-names-check`は内部タスクで、`tooling/removed-names/names.txt`に書いた削除した識別子が、`docs/`、`.agents/`、`AGENTS.md`、`.kiro/steering/`、`backend/src/`に残っていないことを確かめる。
   `frontend/`は、`names.txt`の識別子と同じ名前を別の意味で使う部品があるため見ない。

@@ -1,4 +1,4 @@
-// steering-check.mjs: .kiro/steering の docs/ への参照の実在と、frontmatter の inclusion と必須の項目を検査する（ADR-038）。
+// steering-check.mjs: .kiro/steering の docs/ への参照の実在、#[[file:docs/...]] での展開、frontmatter の inclusion と必須の項目を検査する（ADR-038）。
 // 使い方: node tooling/steering-check/steering-check.mjs [リポジトリのルート]（既定は .）。task okf-check の docs-boundary-check が呼ぶ。
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -10,6 +10,7 @@ const root = process.argv[2] ?? ".";
 const docsPath = /(?<![\w./-])(?:\.\.\/)*(docs\/(?:[\w./-]|[^\p{ASCII}\p{P}\p{S}\s])*)/gu;
 const allowed = new Set(["always", "fileMatch", "manual", "auto"]);
 const missing = new Set();
+const expanded = [];
 const errors = [];
 for (const file of readdirSync(join(root, ".kiro/steering")).filter((name) => name.endsWith(".md")).sort()) {
   const path = `.kiro/steering/${file}`;
@@ -19,6 +20,9 @@ for (const file of readdirSync(join(root, ".kiro/steering")).filter((name) => na
     if (!existsSync(join(root, docs))) missing.add(`${path}: ${docs}`);
   }
   const lines = text.split("\n");
+  lines.forEach((line, index) => {
+    if (line.includes("#[[file:docs/")) expanded.push(`${path}:${index + 1}: ${line.trim()}`);
+  });
   if (lines[0] !== "---") continue;
   const end = lines.indexOf("---", 1);
   if (end < 0) {
@@ -68,7 +72,11 @@ for (const file of readdirSync(join(root, ".kiro/steering")).filter((name) => na
   }
 }
 if (missing.size > 0) {
-  console.error(`✗ steering が存在しない docs/ のパスを指しています。\n${[...missing].map((entry) => `    - ${entry}`).join("\n")}`);
+  console.error(`✗ steering が存在しない docs/ のパスを指しています。パスの直後に日本語を続けると、日本語までをパスとして読みます。パスをバッククォートで囲むか、パスの後に空白を置いてください。\n${[...missing].map((entry) => `    - ${entry}`).join("\n")}`);
+  process.exitCode = 1;
+}
+if (expanded.length > 0) {
+  console.error(`✗ steering が #[[file:docs/...]] で docs を展開しています。パスを文字列で書いてください。\n${expanded.map((entry) => `    - ${entry}`).join("\n")}`);
   process.exitCode = 1;
 }
 if (errors.length > 0) {

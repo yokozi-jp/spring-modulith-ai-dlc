@@ -22,7 +22,8 @@
 - スキルを変えたのに `skills-lock.json` の hash が古い：`task skills-check`
 - 適用した Liquibase の changeset を書き換える（コメントだけでも）：`task applied-changesets-check`（pre-push と Backend CI）
 - docs の 「PMD で検査：<規則>」 が ruleset に無い規則を指す：`DocsReferenceTest`
-- 検査が、確かめる対象に届く前に通る（書き出しなし、受け口の起動前、`../` のリンクの除外、非 ASCII で切れるパス）：検査ごとに `tooling/<検査>/test.sh` が壊した入力で落ちることを確かめる（`tooling/openapi-drift/test.sh`、`tooling/otel-collector-check/test.sh`、`tooling/docs-links/test.sh`、`tooling/steering-check/test.sh`）
+- 検査が、確かめる対象に届く前に通る（書き出しなし、受け口の起動前、非 ASCII で切れるパス）：検査ごとに `tooling/<検査>/test.sh` が壊した入力で落ちることを確かめる（`tooling/openapi-drift/test.sh`、`tooling/otel-collector-check/test.sh`、`tooling/steering-check/test.sh`）
+- docs のリンクが `docs/` の外の存在しないファイルを指す（宛先を改名、削除した Pull Request を含む）：`task okf-check` の `docs-links-check`（`static-analysis.yml` でも毎回動く）
 - 集約を保存する Repository を足したのに、`formal-verify-aggregate-write` の「関わるか」の一覧へ足さない：`AggregateWriteSkillTest`
 - Web 専用の設定（`HttpSecurity` を要求する `SecurityConfig` など）が、Web のない起動（手での 1 回の再投入）で組み上がらない：［テスト で検査：ResubmitOnceStartupTest］
 - `apps/web` で、shadcn の部品がある素の要素（`input`、`select`、`label`、`fieldset`、表の要素）を書く：`ui-composition/no-raw-element`（`task fe-check`）

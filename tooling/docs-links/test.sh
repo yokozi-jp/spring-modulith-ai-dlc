@@ -77,6 +77,13 @@ write area/broken.md '````markdown
 [文書](missing.md)'
 expect "内側に別のフェンスを持つコードブロックの後のリンクも見る" 1 "docs/area/broken.md:5 -> missing.md"
 
+mkdir -p "$tmp/repo/.kiro/steering"
+: >"$tmp/repo/.kiro/steering/area.md"
+write area/broken.md '[steering](../../.kiro/steering/area.md)
+[s]: https://example.com/.kiro/steering/area.md'
+expect "実在しても .kiro/ へのリンクは失敗にする" 1 "docs/area/broken.md:1 -> ../../.kiro/steering/area.md"
+expect "参照の定義の URL で .kiro/ を指しても失敗にする" 1 "docs/area/broken.md:2 -> https://example.com/.kiro/steering/area.md"
+
 if [ "$failures" -gt 0 ]; then
   echo "$failures failure(s)"
   exit 1
