@@ -52,8 +52,9 @@ while IFS= read -r line || [ -n "$line" ]; do
       continue 2
     fi
     hits=$((hits + 1))
-    [ -z "${seen[$group:$file:$lineno]:-}" ] || continue
-    seen[$group:$file:$lineno]=1
+    key="$group"$'\t'"$file"$'\t'"$lineno"
+    [ -z "${seen[$key]:-}" ] || continue
+    seen[$key]=1
     count[$group]=$((${count[$group]} + 1))
     values[$group]+="${BASH_REMATCH[1]}"$'\n'
     places[$group]+="    $file:$lineno: ${BASH_REMATCH[1]}"$'\n'

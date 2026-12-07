@@ -143,9 +143,12 @@ expect "実際のリポジトリは通る" 0 "$dir/pins.tsv" "$root" "OK   pinne
 # 実際の pins.tsv とファイルの写しに、過去の誤りを戻す。
 # check.sh は場所の一覧を出さないので、写すファイルは pins.tsv の2列目から取る。
 real="$tmp/real"
-cut -s -f2 "$dir/pins.tsv" | sort -u | while IFS= read -r file; do
-  mkdir -p "$real/$(dirname "$file")" && cp "$root/$file" "$real/$file"
-done
+while IFS= read -r file; do
+  mkdir -p "$real/$(dirname "$file")" && cp "$root/$file" "$real/$file" || {
+    echo "FAIL: pins.tsv の $file を写せない"
+    failures=$((failures + 1))
+  }
+done < <(cut -s -f2 "$dir/pins.tsv" | sort -u)
 
 # #501 の前の trivy.yml は Trivy 本体の版を書かず、trivy-action の既定（v0.70.0）で動き、Taskfile の 0.74.0 とずれていた。
 sed -i '/SCAN_TRIVY_VERSION: v/d' "$real/.github/workflows/trivy.yml"
