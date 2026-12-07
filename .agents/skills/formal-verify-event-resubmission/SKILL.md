@@ -114,6 +114,10 @@ Spring Modulith が最初の配信と 1 回目の再投入の失敗に同じ 1 �
 Java では `StalePublicationsTest` が、更新の条件（完了の日時、状態、最後の再投入の時刻）を確かめる。
 古い出版を `FAILED` に戻す処理がロックの外へ戻る退行は、更新が単独で正しいため、モデルの不変条件を破らない。
 Java では `EventPublicationResubmitterStalenessTest` の `stalePublicationsAreMarkedFailedOnlyWhileTheJobHoldsTheLock` が、ロックを取れなかった回が古い出版に触れないことを確かめる。
+`in-flight-by-wait-age` は、`StalePublications.markFailed` が処理中の出版も `wait-age` で比べる退行で、`wait-age` より長い配信（`listener-up-to-lock.cfg`）を処理中のまま `FAILED` に戻す。
+`staleness-from-publication-date-in-fast-runs` は、`staleness-from-publication-date` と同じ退行を `in-flight-fast-runs.cfg` に当てる。
+`in-flight-fast-runs.cfg` は `in-flight-slow-runs.cfg` と実行の上限の `RunMax`（1 と 2）だけが違い、その振る舞いは `in-flight-slow-runs.cfg` の振る舞いに含まれる。
+そのため `in-flight-slow-runs.cfg` が通れば `in-flight-fast-runs.cfg` も通り、この設定だけが捕まえる退行はない。
 `policy-one-resubmits-once` は、`abandon-after-attempts: 1` のリスナーにも 1 回の再投入を許す退行で、停止で処理中のまま残った最初の配信を、古い出版として `FAILED` に戻した後にジョブが再投入する。
 Java では `ResubmissionPoliciesTest` の `abandonAndDueFollowListenerLimit` と、`EventPublicationResubmitterAbandonPolicyTest` の `restoredPublicationIsResubmittedOnlyByHand` が捕まえる。
 

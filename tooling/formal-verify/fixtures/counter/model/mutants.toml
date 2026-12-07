@@ -1,4 +1,4 @@
-# A mutant that the control passes and TLC catches, and one whose control already fails.
+# A mutant that the control passes and TLC catches, one whose control already fails, and one that breaks a property.
 
 [[mutant]]
 name = "off-by-one"
@@ -20,3 +20,13 @@ invariants = ["BelowThree"]
 [[mutant.edits]]
 old = '''Next == n < Limit'''
 new = '''Next == n <= Limit'''
+
+[[mutant]]
+name = "stops-early"
+change = "the guard stops the counter one short of Limit"
+config = "reaches"
+invariants = ["ReachesLimit"]
+
+[[mutant.edits]]
+old = '''Next == n < Limit'''
+new = '''Next == n < Limit - 1'''

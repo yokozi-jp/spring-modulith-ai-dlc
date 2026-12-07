@@ -3,6 +3,7 @@
 # Run: tooling/formal-verify/check.sh <skill-dir> [cfg...]
 # Checks <skill-dir>/model/<cfg>.cfg for each cfg named, or every model/*.cfg. The spec is the one .tla in model/.
 # A cfg's first line is "\* expect: pass" or "\* expect: <invariant TLC must report>".
+# For a temporal violation, which TLC does not name, the expected name is the cfg's one PROPERTY.
 # A cfg that expects pass must list an INVARIANT or a PROPERTY, because TLC passes a cfg that checks nothing.
 # Exit 0 when every cfg gives its expected result. A run's TLC output is kept only when it does not.
 set -euo pipefail
@@ -75,6 +76,10 @@ for cfg in "${configs[@]}"; do
     got=pass
   elif [ -n "$violated" ]; then
     got="$violated"
+  elif grep -q '^Error: Temporal properties were violated' "$out/tlc.out"; then
+    # TLC does not name the property, so the name is known only when the cfg lists one.
+    mapfile -t properties < <(checked "$file" '^PROPERT(Y|IES)$')
+    if [ ${#properties[@]} -eq 1 ]; then got="${properties[0]}"; else got=temporal; fi
   elif grep -q '^Error: Deadlock reached' "$out/tlc.out"; then
     got=deadlock
   else

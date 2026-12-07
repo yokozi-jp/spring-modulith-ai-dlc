@@ -79,3 +79,25 @@ invariants = ["PurgeDeleteFindsRow"]
 [[mutant.edits]]
 old = '''       THEN /\ pend' = [h |-> PurgeHolder(k), kind |-> "del", p |-> 0, exp |-> 0, ex |-> 0]'''
 new = '''       THEN /\ pend' = pend'''
+
+# three-requests-and-purge.cfg checks the same invariants with a third request, so it starts from the same regression.
+[[mutant]]
+name = "overwrite-valid-key-in-three-requests"
+change = "IdempotencyKeyWriter.claim loses its WHERE expires_at <= now, so DO UPDATE takes a valid key again, with three requests"
+config = "three-requests-and-purge"
+invariants = ["AtMostOnce"]
+
+[[mutant.edits]]
+old = '''  /\ row.exp <= req[i].now
+  /\ pend' = [h |-> i, kind |-> "upd"'''
+new = '''  /\ pend' = [h |-> i, kind |-> "upd"'''
+
+[[mutant]]
+name = "no-lock-timeout"
+change = "connection-init-sql drops SET lock_timeout, so claim waits for as long as another transaction holds the key, such as a purge run that stops before its commit"
+config = "requests-terminate"
+invariants = ["RequestsTerminate"]
+
+[[mutant.edits]]
+old = '''  /\ pend.h \notin {NoHolder, i}'''
+new = '''  /\ FALSE'''

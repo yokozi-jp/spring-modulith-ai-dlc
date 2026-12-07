@@ -6,8 +6,9 @@ Run: tooling/formal-verify/mutants.py <skill-dir>
 Each [[mutant]] in <skill-dir>/model/mutants.toml mirrors one code regression. First the unmutated model must
 pass the mutant's config with all of its invariants (the control); a mutant whose control fails would be caught
 without its edits, so it proves nothing and fails the run. Then the edits go into a copy of the model, and TLC
-must report each listed invariant when it checks that invariant alone. Exit 0 when every control passes and
-every invariant is caught.
+must report each listed invariant when it checks that invariant alone. For a config with a PROPERTY block, the
+listed names are properties. Every config that expects pass must be the config of at least one mutant. Exit 0
+when every pass config has a mutant, every control passes, and every invariant is caught.
 """
 import pathlib
 import re
@@ -29,18 +30,22 @@ def describe(name: str, overrides: dict) -> str:
 
 
 def config(base: str, overrides: dict, invariants: list, expect: str) -> str:
-    """The base cfg with its first line set to `expect`, the overrides applied, and INVARIANTS replaced."""
+    """The base cfg with its first line set to `expect`, the overrides applied, and its one INVARIANTS or
+    PROPERTY block replaced by `invariants` (property names, for a PROPERTY block)."""
     lines = base.splitlines()[1:]
     for key, value in overrides.items():
         hits = [n for n, line in enumerate(lines) if re.fullmatch(rf"\s+{re.escape(key)} = .*", line)]
         if len(hits) != 1:
             raise ValueError(f"constant {key} is not set exactly once in the base cfg")
         lines[hits[0]] = re.sub(r"=.*", f"= {tla_value(value)}", lines[hits[0]])
-    start = lines.index("INVARIANTS")
+    starts = [n for n, line in enumerate(lines) if line in ("INVARIANTS", "PROPERTY")]
+    if len(starts) != 1:
+        raise ValueError("the base cfg does not have exactly one INVARIANTS or PROPERTY line")
+    start = starts[0]
     end = start + 1
     while end < len(lines) and lines[end].startswith((" ", "\t")):
         end += 1
-    lines[start:end] = ["INVARIANTS", *(f"  {name}" for name in invariants)]
+    lines[start:end] = [lines[start], *(f"  {name}" for name in invariants)]
     return "\n".join([f"\\* expect: {expect}", *lines]) + "\n"
 
 
@@ -81,6 +86,12 @@ def main() -> int:
     source = specs[0].read_text()
     mutants = tomllib.loads((model / "mutants.toml").read_text())["mutant"]
     failed = 0
+    # A pass config that no mutant starts from has never been shown to fail, so its pass may prove nothing.
+    used = {m["config"] for m in mutants}
+    for cfg in sorted(model.glob("*.cfg")):
+        if cfg.read_text().split("\n", 1)[0] == "\\* expect: pass" and cfg.stem not in used:
+            print(f"UNTESTED {cfg.stem}: no mutant has config = \"{cfg.stem}\", so nothing shows it can fail")
+            failed += 1
     for m in mutants:
         name, invariants = m["name"], m["invariants"]
         base = (model / f"{m['config']}.cfg").read_text()

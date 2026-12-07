@@ -120,6 +120,12 @@ grep -rn "idempotency.execute(" backend/src/main/java --include=*.java
 | `purge-without-row-lock`        | `PurgeDeletesOnlyExpired` |
 | `purge-ignores-expiry`          | `PurgeDeletesOnlyExpired` |
 | `overlapping-purges-without-row-lock` | `PurgeDeleteFindsRow` |
+| `overwrite-valid-key-in-three-requests` | `AtMostOnce`            |
+| `no-lock-timeout`               | `RequestsTerminate`       |
+
+`no-lock-timeout` は、`claim` が `lock_timeout` で打ち切られなくなる退行で、`SELECT ... FOR UPDATE SKIP LOCKED` の後に止まった掃除の回が行を持つ間、要求が終わらない（`requests-terminate.cfg` の性質）。
+`overwrite-valid-key-in-three-requests` は、`overwrite-valid-key` と同じ退行を `three-requests-and-purge.cfg` に当てる。
+三つの要求で初めて破れ、二つの要求では破れない変異は見つかっていない。
 
 ## 範囲と前提
 

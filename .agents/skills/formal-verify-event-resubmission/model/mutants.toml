@@ -45,6 +45,27 @@ invariants = ["InFlightNeverMarkedStale"]
 old = '''  /\ now > row.lastAttempt + Threshold(row.status)'''
 new = '''  /\ now > Threshold(row.status)'''
 
+# in-flight-fast-runs.cfg is in-flight-slow-runs.cfg with shorter runs, so the same regression shows it can fail.
+[[mutant]]
+name = "staleness-from-publication-date-in-fast-runs"
+change = "Spring Modulith back to 2.1.1: markStalePublicationsFailed measures from publication_date, even when each run reaches the row within the time budget"
+config = "in-flight-fast-runs"
+invariants = ["InFlightNeverMarkedStale"]
+
+[[mutant.edits]]
+old = '''  /\ now > row.lastAttempt + Threshold(row.status)'''
+new = '''  /\ now > Threshold(row.status)'''
+
+[[mutant]]
+name = "in-flight-by-wait-age"
+change = "StalePublications.markFailed compares PROCESSING and RESUBMITTED rows with wait-age instead of in-flight-staleness, so a listener run longer than wait-age is marked FAILED"
+config = "listener-up-to-lock"
+invariants = ["InFlightNeverMarkedStale"]
+
+[[mutant.edits]]
+old = '''Threshold(st) == IF st = "PUBLISHED" THEN WaitAge ELSE InFlightStaleness'''
+new = '''Threshold(st) == WaitAge'''
+
 # The real startup check rejects in-flight-staleness = 5, so the control keeps the base config's 7,
 # the smallest value the check accepts. Only that constant differs between the control and the mutant.
 [[mutant]]

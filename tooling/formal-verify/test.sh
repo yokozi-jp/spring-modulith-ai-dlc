@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# test.sh: runs check.sh and mutants.py on the counter fixture and checks the exit codes and output lines.
+# test.sh: runs check.sh, mutants.py, and sync-check.sh on the counter fixture and scratch repositories, and checks the exit codes and output lines.
 # Run: bash tooling/formal-verify/test.sh (task formal-verify-test runs it). TLC comes as check.sh fetches it, and Java from JAVA_HOME or PATH.
 
 set -u
@@ -37,7 +37,7 @@ kept_runs() { find "$runs" -maxdepth 1 -name "$1.*" 2>/dev/null | wc -l; }
 
 before="$(kept_runs holds)"
 expect "check.sh passes when every cfg gives its expected result" 0 \
-  "OK   breaks: BelowThree (expected)" "OK   holds: pass (expected)" -- \
+  "OK   breaks: BelowThree (expected)" "OK   holds: pass (expected)" "OK   reaches: pass (expected)" -- \
   "$dir/check.sh" "$fixture"
 [ "$(kept_runs holds)" = "$before" ] || { echo "FAIL: check.sh kept the TLC output of a run that gave its expected result"; failures=$((failures + 1)); }
 
@@ -55,11 +55,20 @@ expect "check.sh fails when a cfg that expects pass lists no invariant or proper
   "FAIL holds: $tmp/counter/model/holds.cfg expects pass but lists no INVARIANT or PROPERTY" -- \
   "$dir/check.sh" "$tmp/counter" holds
 
-expect "mutants.py catches a real mutant and rejects a vacuous one" 1 \
+expect "mutants.py catches a real mutant and a broken property, and rejects a vacuous one" 1 \
   "control  off-by-one: the unmutated model passes holds with AtMostLimit" \
   "caught   off-by-one -> AtMostLimit on holds: the guard lets the counter pass Limit" \
-  "VACUOUS  vacuous: the unmutated model does not pass holds (Limit = 3) with BelowThree" -- \
+  "VACUOUS  vacuous: the unmutated model does not pass holds (Limit = 3) with BelowThree" \
+  "caught   stops-early -> ReachesLimit on reaches: the guard stops the counter one short of Limit" -- \
   "$dir/mutants.py" "$fixture"
+grep -oP 'TLC output: \K\S+' "$out" | xargs -r -n 1 dirname | xargs -r rm -rf
+
+# A pass cfg that no mutant uses: its pass has never been shown to fail.
+cp -r "$fixture" "$tmp/untested"
+cp "$tmp/untested/model/holds.cfg" "$tmp/untested/model/unused.cfg"
+expect "mutants.py fails when no mutant uses a cfg that expects pass" 1 \
+  "UNTESTED unused: no mutant has config = \"unused\"" -- \
+  "$dir/mutants.py" "$tmp/untested"
 grep -oP 'TLC output: \K\S+' "$out" | xargs -r -n 1 dirname | xargs -r rm -rf
 
 # sync-check.sh: 一時のリポジトリで、同期コミットの 4 つの場合を確かめる。
