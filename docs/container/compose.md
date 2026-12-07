@@ -23,7 +23,8 @@ Compose ファイルを作成、編集するときは、以下に従う。
 
 ## イメージの固定
 
-- `image:` はタグを明示し、再現性が要るなら digest も pin する（`postgres:18-alpine@sha256:...`）。
+- `image:` はタグと digest で固定する（`postgres:18-alpine@sha256:...`）。
+  このリポジトリで `build` するイメージ（`docker/compose-test.yml` の `backend`）は、レジストリから取らないので digest を持たない。
 - 更新は Dependabot（`package-ecosystem: docker-compose`）などで追う。
 
 アンチパターン：`image: postgres`（タグなし）や `:latest` で、起動ごとに中身が変わりうる状態にする。
