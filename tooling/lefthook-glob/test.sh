@@ -82,6 +82,8 @@ expect pre-commit tooling/db-clock-lint/test.sh "lint-scratch-git lint-backend-s
 expect pre-push backend/build.gradle "be-lint"
 expect pre-push backend/settings.gradle "be-lint"
 expect pre-push backend/src/main/java/App.java "be-lint"
+expect pre-push backend/config/pmd/ruleset.xml "be-lint"
+expect pre-push backend/config/spotbugs/exclusion-filter.xml "be-lint"
 expect pre-push frontend/package.json "frontend-test-build"
 expect pre-push .github/workflows/ci.yml "actionlint zizmor"
 

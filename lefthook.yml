@@ -373,10 +373,11 @@ pre-push:
     # Gradle は重いため pre-commit ではなく pre-push で実行する。
     - name: be-lint
       # lefthook の既定の照合では ** が 1 階層以上にしか一致しないため、backend 直下の build.gradle と
-      # settings.gradle を別のパターンで拾う。
+      # settings.gradle を別のパターンで拾う。PMD と SpotBugs の設定（backend/config）だけを変えた push も拾う。
       glob:
         - "backend/*.gradle"
         - "backend/**/*.{java,gradle}"
+        - "backend/config/**/*.xml"
       files: *push-files
       run: |
         echo "{files}" >/dev/null
