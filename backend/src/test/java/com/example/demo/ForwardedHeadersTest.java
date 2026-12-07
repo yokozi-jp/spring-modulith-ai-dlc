@@ -20,7 +20,6 @@ import org.springframework.test.web.servlet.MockMvc;
  * <p>{@code server.request.header.forwarded.strategy} のキーを誤ると、既定の none に戻り、redirect_uri が内部の http
  * のホストになるのに、ほかのテストは失敗しない。
  */
-@SuppressWarnings("PMD.UnitTestShouldIncludeAssert")
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(SharedTestConfiguration.class)

@@ -60,13 +60,6 @@ import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.server.ResponseStatusException;
 
 /** 例外を Problem Details へ変換し、ログを 1 か所で出し、切断とコミット済みの応答、楽観的ロックの競合の 409、子の行がない更新の 422 を扱うことを検証する。 */
-// 例外の種類ごとの変換とログを 1 つのクラスのテストに分けるため、メソッドの数と結合の上限を外す。
-@SuppressWarnings({
-  "PMD.AvoidDuplicateLiterals",
-  "PMD.CouplingBetweenObjects",
-  "PMD.TooManyStaticImports",
-  "PMD.TooManyMethods"
-})
 @ExtendWith(OutputCaptureExtension.class)
 class ApiExceptionHandlerTest {
 

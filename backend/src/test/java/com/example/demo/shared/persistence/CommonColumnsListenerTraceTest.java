@@ -114,7 +114,6 @@ class CommonColumnsListenerTraceTest {
 
   /** モジュールのイベントリスナーで共通カラムを組み立て、trace ID、pgm_cd、作成者か例外を記録する。 */
   // 非同期とトランザクションのプロキシを作れるよう、final にしない。
-  @SuppressWarnings({"PMD.ShortMethodName", "PMD.PublicMemberInNonPublicType"})
   /* package */ static class TraceProbeListener {
 
     /** 検証対象の共通処理。 */

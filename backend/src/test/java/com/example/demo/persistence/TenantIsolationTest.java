@@ -52,7 +52,6 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 業務の表の RLS が、別のテナントの行の読み書きと、テナントを設定し忘れた読み書きを DB で止めることと、汎用の実行計画では DB の防御だけに頼れないことを確かめる（ADR-107）。
  */
-@SuppressWarnings("PMD.TooManyStaticImports")
 @DatabaseTest
 class TenantIsolationTest {
 

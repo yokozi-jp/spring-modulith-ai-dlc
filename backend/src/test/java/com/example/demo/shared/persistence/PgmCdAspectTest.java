@@ -11,7 +11,6 @@ import org.springframework.aop.aspectj.annotation.AspectJProxyFactory;
 
 /** CommandHandler と Listener の呼び出しの間だけ、pgm_cd が束縛されることを検証する。 */
 // fixture の CommandHandler と Listener は、pointcut の対象にするためメソッドを public にする。
-@SuppressWarnings("PMD.PublicMemberInNonPublicType")
 class PgmCdAspectTest {
 
   @Test
@@ -101,7 +100,6 @@ class PgmCdAspectTest {
   }
 
   /** pointcut の対象になる Listener。ADR-050 のとおり、on から CommandHandler を一つ呼ぶ。 */
-  @SuppressWarnings("PMD.ShortMethodName")
   /* package */ static class OrderConfirmedListener {
 
     /** on の中で呼ぶ CommandHandler。 */
@@ -129,7 +127,6 @@ class PgmCdAspectTest {
   }
 
   /** on から {@link ProbeCommandHandler} を呼ぶ Listener。 */
-  @SuppressWarnings("PMD.ShortMethodName")
   /* package */ static class ProbeListener {
 
     /** on の中で呼ぶ CommandHandler。 */

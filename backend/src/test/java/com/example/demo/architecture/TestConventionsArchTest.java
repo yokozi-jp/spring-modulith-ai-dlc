@@ -40,11 +40,6 @@ import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequ
  *
  * <p>解析対象は手書きのテストコードだけに {@link TestCodeOnly} で限定する。生成コードは対象外にする。
  */
-@SuppressWarnings({
-  "PMD.TestClassWithoutTestCases",
-  "PMD.TooManyStaticImports",
-  "PMD.InstantiableUtilityClass"
-})
 @AnalyzeClasses(packagesOf = DemoApplication.class, importOptions = TestCodeOnly.class)
 class TestConventionsArchTest {
 
@@ -65,8 +60,6 @@ class TestConventionsArchTest {
           + TESTING_CODE_STYLE_DOC;
 
   /** 固定時間の待機を表す、{@code Thread} と {@code TimeUnit} の {@code sleep}。 */
-  // 禁止する API の所有クラスとして Thread を参照する。
-  @SuppressWarnings("PMD.DoNotUseThreads")
   private static final DescribedPredicate<JavaAccess<?>> FIXED_TIME_SLEEP =
       DescribedPredicate.describe(
           "Thread.sleep か TimeUnit.sleep",

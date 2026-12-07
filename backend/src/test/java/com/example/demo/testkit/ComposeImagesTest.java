@@ -17,8 +17,6 @@ import org.yaml.snakeyaml.Yaml;
  *
  * <p>compose-test のイメージは Gradle のテストと E2E の正本である（ADR-085）。開発用が別の版へ進むと、手元で動くものと CI
  * で確かめるものが食い違う。Dependabot は digest と major を別の Pull Request にするため、片方だけ更新されうる。
- *
- * <p>YAML は {@link InfrastructureContainers} に頼らず、ここで読む。あちらは PMD の TooManyMethods の上限に達している。
  */
 class ComposeImagesTest {
 

@@ -122,7 +122,6 @@ class SesV2ClientConfigTest {
   @Test
   @DisplayName("応答を返さない相手には、readTimeout の上限で SdkClientException を投げる")
   // 応答を止める間に割り込まれたら、割り込みの状態を戻す。
-  @SuppressWarnings("PMD.DoNotUseThreads")
   void readTimesOut() throws IOException {
     final CountDownLatch release = new CountDownLatch(1);
     final LoopbackHttpServer server =

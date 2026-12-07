@@ -44,15 +44,8 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.web.bind.annotation.RequestMethod;
 
 /** 注文の API のステータスコード、Location、Problem Details を HTTP の形で検証する。 */
-// MockMvc の期待値は andExpect で書く。一つの API の契約を一つのクラスで確かめるため、メソッドと static import が多い。
-// 補助のメソッドは、Exception を宣言する MockMvc.perform を呼ぶ。
-@SuppressWarnings({
-  "PMD.AvoidDuplicateLiterals",
-  "PMD.SignatureDeclareThrowsException",
-  "PMD.TooManyMethods",
-  "PMD.TooManyStaticImports",
-  "PMD.UnitTestShouldIncludeAssert"
-})
+// 一部のテストは、補助のメソッド expectProblem の中の andExpect で確かめ、テストのメソッドに assert がない。
+@SuppressWarnings("PMD.UnitTestShouldIncludeAssert")
 @SpringBootTest
 @AutoConfigureMockMvc
 @RecordApplicationEvents

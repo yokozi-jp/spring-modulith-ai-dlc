@@ -14,8 +14,6 @@ import java.util.UUID;
 import org.jooq.DSLContext;
 
 /** 確定や参照のテストが使う下書きの注文を、公開の CommandHandler で作る補助。 */
-// テストの補助であり、テストケースを持たない。
-@SuppressWarnings("PMD.TestClassWithoutTestCases")
 public final class TestOrders {
 
   private TestOrders() {}

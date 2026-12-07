@@ -13,7 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
  * 違反：proxiedMethodsAreNotCalledFromSameClass（プロキシで動くアノテーションを付けたメソッドを、同じクラスの中から直接、ラムダの中から、
  * 継承したメソッドとして呼ぶ。{@code @ApplicationModuleListener} の {@code on} も同じクラスから呼ぶ）。
  */
-@SuppressWarnings("PMD.ShortMethodName")
 public class OrderReprocessor extends OrderReprocessorBase {
 
   /** 再処理した注文 ID。 */

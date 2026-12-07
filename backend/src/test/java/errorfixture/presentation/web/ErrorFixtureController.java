@@ -20,8 +20,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** エラー応答の検証用の HTTP API。例外を起こすためだけに使う。 */
-// 1 つの入口が 1 つの例外を投げる形にそろえるため、メソッドの数の上限を外す。
-@SuppressWarnings("PMD.TooManyMethods")
 @RestController
 @RequestMapping(path = "/api/v{version}/error-fixture", version = "1")
 class ErrorFixtureController {

@@ -10,6 +10,23 @@
         <exclude name="ExhaustiveSwitchHasDefault"/>
         <!-- テストでは複数アサーションが自然なため無効化 -->
         <exclude name="UnitTestContainsTooManyAsserts"/>
+        <!-- メソッドが一つの interface は外部システム、参照、Command と集約の印、enum が実装する型であり、ラムダで実装しないため無効化 -->
+        <exclude name="ImplicitFunctionalInterface"/>
+        <!-- 設定を変えて下で読み込む -->
+        <exclude name="LooseCoupling"/>
+        <exclude name="UnitTestShouldIncludeAssert"/>
+    </rule>
+    <!-- ArchUnit の JavaClasses、MetricsComponents、MetricsComponent は ArchUnit の API が受け渡す型であり、インタフェースに置き換えられないため許す -->
+    <rule ref="category/java/bestpractices.xml/LooseCoupling">
+        <properties>
+            <property name="allowedTypes" value="java.util.Properties,com.tngtech.archunit.core.domain.JavaClasses,com.tngtech.archunit.library.metrics.MetricsComponents,com.tngtech.archunit.library.metrics.MetricsComponent"/>
+        </properties>
+    </rule>
+    <!-- MockMvc の期待値は andExpect で書くため、andExpect を assert として数える -->
+    <rule ref="category/java/bestpractices.xml/UnitTestShouldIncludeAssert">
+        <properties>
+            <property name="extraAssertMethodNames" value="andExpect"/>
+        </properties>
     </rule>
     <rule ref="category/java/codestyle.xml">
         <!-- ラムダ式とメソッド参照を意図に応じて選択できるようにする -->
@@ -28,19 +45,58 @@
         <exclude name="FieldNamingConventions"/>
         <!-- 変数を使う直前で宣言する書き方を採るため無効化（PMD 7.29 で追加され、374 件が該当した） -->
         <exclude name="LocalVariableDeclarationShouldBeAtStartOfBlock"/>
+        <!-- 設定を変えて下で読み込む -->
+        <exclude name="ShortMethodName"/>
+    </rule>
+    <!-- 受信メソッドの on、アクセサの id、static factory の of のように、2 文字の名前を規約で使うため、1 文字の名前だけを止める -->
+    <rule ref="category/java/codestyle.xml/ShortMethodName">
+        <properties>
+            <property name="minimum" value="2"/>
+        </properties>
     </rule>
     <rule ref="category/java/design.xml">
         <!-- メソッドチェーン・Optional チェーン等、流暢 API では不可避なため無効化 -->
         <exclude name="LawOfDemeter"/>
         <!-- CRUD Controller は Command/DTO/Request/Response 等で import が多くなるため無効化 -->
         <exclude name="ExcessiveImports"/>
+        <!-- Spring のプロキシ、pointcut、データの束縛はメソッドの public を見るため、package-private のクラスの public メソッドにも意味がある。無効化 -->
+        <exclude name="PublicMemberInNonPublicType"/>
+        <!-- 設定を変えて下で読み込む -->
+        <exclude name="InstantiableUtilityClass"/>
+    </rule>
+    <!-- Spring の @Configuration と ArchUnit のテストのクラスは、フレームワークが生成するため、ユーティリティクラスとして扱わない -->
+    <rule ref="category/java/design.xml/InstantiableUtilityClass">
+        <properties>
+            <property name="violationSuppressXPath" value=".[pmd-java:hasAnnotation('org.springframework.context.annotation.Configuration') or ClassBody/(FieldDeclaration|MethodDeclaration)[pmd-java:hasAnnotation('com.tngtech.archunit.junit.ArchTest')]]"/>
+        </properties>
     </rule>
     <rule ref="category/java/documentation.xml">
         <!-- Javadoc の行数・行長制限は Google Java Format に委ねるため無効化 -->
         <exclude name="CommentSize"/>
     </rule>
-    <rule ref="category/java/errorprone.xml"/>
-    <rule ref="category/java/multithreading.xml"/>
+    <rule ref="category/java/errorprone.xml">
+        <!-- アクセサを record と同じ形（id() など）にし、フィールドと同じ名前にするため無効化 -->
+        <exclude name="AvoidFieldNameMatchingMethodName"/>
+        <!-- 設定を変えて下で読み込む -->
+        <exclude name="TestClassWithoutTestCases"/>
+    </rule>
+    <!-- PMD の既定は、名前が Test で始まるクラスも疑う。Test で始まる補助のクラスがあるため、名前が Test、Tests、TestCase で終わるクラスだけを疑う。ArchUnit のテストのクラスは @ArchTest の規則をテストに持つ -->
+    <rule ref="category/java/errorprone.xml/TestClassWithoutTestCases">
+        <properties>
+            <property name="testClassPattern" value="Tests?$|TestCase$"/>
+            <property name="violationSuppressXPath" value=".[ClassBody/(FieldDeclaration|MethodDeclaration)[pmd-java:hasAnnotation('com.tngtech.archunit.junit.ArchTest')]]"/>
+        </properties>
+    </rule>
+    <rule ref="category/java/multithreading.xml">
+        <!-- 設定を変えて下で読み込む -->
+        <exclude name="UseConcurrentHashMap"/>
+    </rule>
+    <!-- ローカル変数の Map は、作ったスレッドだけが使うため、フィールドの Map だけを検査する -->
+    <rule ref="category/java/multithreading.xml/UseConcurrentHashMap">
+        <properties>
+            <property name="violationSuppressXPath" value="./ancestor::LocalVariableDeclaration"/>
+        </properties>
+    </rule>
     <rule ref="category/java/performance.xml"/>
     <rule ref="category/java/security.xml"/>
 

@@ -18,7 +18,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** Actuator の health のうち、liveness と readiness だけを未認証で公開することを検証する（ADR-061）。 */
-@SuppressWarnings("PMD.UnitTestShouldIncludeAssert")
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(SharedTestConfiguration.class)

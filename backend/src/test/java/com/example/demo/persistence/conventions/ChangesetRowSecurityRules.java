@@ -73,7 +73,6 @@ final class ChangesetRowSecurityRules {
    * @param changeset 判定する changeset
    * @return 違反
    */
-  @SuppressWarnings("PMD.UseConcurrentHashMap")
   /* package */ static List<ConventionViolation> check(final Changeset changeset) {
     final String id = changeset.changesetId();
     final List<ConventionViolation> violations = new ArrayList<>();

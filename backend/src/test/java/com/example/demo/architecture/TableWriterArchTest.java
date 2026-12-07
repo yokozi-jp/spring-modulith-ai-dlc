@@ -71,8 +71,6 @@ import org.junit.jupiter.api.Test;
  * <p>ponytail: 値の流れは追わない。{@code ensureLockNo} を別の集約のインスタンスに呼ぶ実装、業務の検査や外部の呼び出しの後に呼ぶ実装、 {@code
  * command.expectedLockNo()} 以外の値を渡す実装は検出できない。追うなら ArchUnit ではなく CommandHandler のテストで確かめる。
  */
-// 規則のファクトリと、規則が使う判定を一つのクラスにまとめるため、メソッドの数の上限を外す。
-@SuppressWarnings("PMD.TooManyMethods")
 @AnalyzeClasses(packagesOf = DemoApplication.class, importOptions = ProductionCodeOnly.class)
 class TableWriterArchTest {
 

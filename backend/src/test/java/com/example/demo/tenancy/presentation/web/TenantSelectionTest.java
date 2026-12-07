@@ -85,16 +85,6 @@ import org.springframework.web.util.UriUtils;
 @AutoConfigureMockMvc
 @Import({SharedTestConfiguration.class, TenantSelectionTest.FakeIdp.class})
 @ExtendWith(CleanGeneratedTablesExtension.class)
-// MockMvc の期待値は andExpect で書き、AssertJ の assert を使わないテストがある。
-// 補助のメソッドは、Exception を宣言する MockMvc.perform を呼ぶ。
-// ログインと Cookie とセッションの補助を、流れとセッションの期間を確かめるテストと同じクラスに置く。
-@SuppressWarnings({
-  "PMD.AvoidDuplicateLiterals",
-  "PMD.SignatureDeclareThrowsException",
-  "PMD.TooManyMethods",
-  "PMD.TooManyStaticImports",
-  "PMD.UnitTestShouldIncludeAssert"
-})
 class TenantSelectionTest {
 
   /** ID トークンの発行者。 */

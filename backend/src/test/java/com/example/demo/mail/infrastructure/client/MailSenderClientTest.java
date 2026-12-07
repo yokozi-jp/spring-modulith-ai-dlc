@@ -47,9 +47,6 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>Client は本番と同じ {@link SesV2ClientConfig} の試行 1 回の SDK の Client
  * で呼び、接続先とダミーの資格情報を設定の値として渡す。Spring を起動しないため、circuit breaker と retry は働かない（WireMock の結合テストで確かめる）。
  */
-// 成功、拒否、契約に合わない応答、スロットリング、5xx、403、タイムアウト、設定を一つの HttpServer の文脈で確かめるため、メソッドが多い。
-// 起動の確認は ApplicationContextRunner の run の中の AssertJ で書く。
-@SuppressWarnings("PMD.TooManyMethods")
 @ExtendWith(OutputCaptureExtension.class)
 class MailSenderClientTest {
 
@@ -241,7 +238,6 @@ class MailSenderClientTest {
   @Test
   @DisplayName("応答が上限の 2 秒を超えれば、SdkClientException（呼び出しのタイムアウトか読み取りのタイムアウト）を投げる")
   // 応答を止める間に割り込まれたら、割り込みの状態を戻す。
-  @SuppressWarnings("PMD.DoNotUseThreads")
   void slowReplyTimesOut() throws IOException {
     final CountDownLatch release = new CountDownLatch(1);
     final MailSenderClient client =

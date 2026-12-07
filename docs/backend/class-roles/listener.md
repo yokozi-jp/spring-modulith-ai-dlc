@@ -52,7 +52,6 @@ Listener は Infrastructure の Adapter でもない。
   `@ApplicationModuleListener` がトランザクションを開く。
 - 依存は呼ぶ CommandHandler 一つだけにし、package-private のコンストラクタで受け取る。
   フィールド名は CommandHandler の動詞にする（`reserveStock`）。
-- `on` は短い名前であり、package-private のクラスの public メソッドでもあるため、クラスに `@SuppressWarnings({"PMD.ShortMethodName", "PMD.PublicMemberInNonPublicType"})` を理由のコメントと一緒に付ける。
 - 同じイベントを二回以上受けても結果が変わらないよう、呼ぶ CommandHandler を冪等にする。
   冪等にする方法と重複の判定の書き方は[順序保証と冪等性](../../integration/async-ordering-and-idempotency.md)に従う。
 - イベントの値で状態を決めず、呼ぶ CommandHandler が処理のときに今の状態を読んで判定する。
@@ -85,8 +84,6 @@ import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Service;
 
 /** 注文の受付を受け取り、在庫の引き当てを始める。 */
-// 受信メソッドは on と命名し、トランザクション境界として public にする規約のため。
-@SuppressWarnings({"PMD.ShortMethodName", "PMD.PublicMemberInNonPublicType"})
 @Service
 class OrderPlacedListener {
 
@@ -287,7 +284,6 @@ private ResponseEntity<ChargeReply> post(final String key, final Money amount) {
 - [ ] Runbook の[リスナーごとの失敗の原因と直し方](../../observability/runbook-event-publication-resubmission.md#リスナーごとの失敗の原因と直し方)の表に、このリスナーの行を足す。［自分で点検］
 - [ ] 冪等キーを持たない外部システムを呼ぶなら、`@ResubmissionPolicy` の方針に `abandon-after-attempts: 1` を書くか決める。［自分で点検］
 - [ ] 入力例の前提が、Listener の業務の本筋の処理を通る（脇の道で 1 行だけ変えて通していない）。［自分で点検］
-- [ ] PMD の抑止を理由のコメントと一緒に付ける。［自分で点検］
 - [ ] クラス、フィールド、コンストラクタ、`on` に Javadoc を書く。［自分で点検］
 - [ ] `Scenario` の `publish` で受信を確かめるテストを書く。［自分で点検］
 - [ ] 受信する側の `application` のパッケージに `@NullMarked` の `package-info.java` がある。［Error Prone で検査：RequireExplicitNullMarking］

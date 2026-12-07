@@ -50,10 +50,6 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /** {@link TableWriter} の SQL と件数の判定を、テスト専用のテーブルと実 PostgreSQL で確かめる。各テストはロールバックする。 */
-// 入口ごとの成功と失敗の条件をテストに分けるため、メソッドの数の上限を外す。
-// 行の値はテストごとに読み下せるよう、定数にせず文字列のまま書く。
-// 共有の集約の宣言と版の作成を static import するため、static import の数の上限を外す。
-@SuppressWarnings({"PMD.TooManyMethods", "PMD.AvoidDuplicateLiterals", "PMD.TooManyStaticImports"})
 @DatabaseTest
 @ExtendWith(FixtureTablesExtension.class)
 class TableWriterTest {

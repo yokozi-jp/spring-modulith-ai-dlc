@@ -60,8 +60,6 @@ import org.springframework.web.client.HttpServerErrorException;
  * 件になることと、同じイベントの再配送で請求しないことを、本番の Client を通してここで確かめる（E2E は画面に見える状態だけを確かめる）。URL の設定の違いで {@link
  * OrderConfirmedListenerTest} とは別の Spring のコンテキストになる。
  */
-// 成功、拒否、契約に合わない応答、5xx、4xx、429、タイムアウト、接続の切断、遅延、circuit breaker を一つの WireMock の文脈で確かめるため、メソッドが多い。
-@SuppressWarnings("PMD.TooManyMethods")
 @ApplicationModuleTest(mode = BootstrapMode.ALL_DEPENDENCIES)
 @Import({SharedTestConfiguration.class, OrderConfirmedFixture.class})
 @ExtendWith({CleanGeneratedTablesExtension.class, BindTestTenantExtension.class})

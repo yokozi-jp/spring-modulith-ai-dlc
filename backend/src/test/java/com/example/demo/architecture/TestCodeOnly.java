@@ -4,7 +4,6 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.core.importer.Location;
 
 /** ArchUnit の解析対象を手書きのテストコードに限定する（{@link ProductionCodeOnly} の対）。 */
-@SuppressWarnings("PMD.TestClassWithoutTestCases")
 public final class TestCodeOnly implements ImportOption {
 
   /** テストクラスの出力先を除外する ArchUnit 標準オプション。判定を反転して使う。 */

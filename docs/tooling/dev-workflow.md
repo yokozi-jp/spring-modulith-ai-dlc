@@ -421,7 +421,8 @@ backendの起動の前に`task be-migrate`でマイグレーションを適用�
 ```bash
 task compose-ps
 task oidc-check
-task keycloak-logs
+task compose-logs   # すべてのサービスのログを追う
+task keycloak-logs  # Keycloakのログだけを追う
 ```
 
 ## ローカルサービスを停止するとき

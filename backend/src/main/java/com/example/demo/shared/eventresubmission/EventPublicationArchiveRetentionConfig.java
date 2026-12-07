@@ -22,7 +22,6 @@ import org.springframework.validation.annotation.Validated;
  */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(EventPublicationArchiveRetentionConfig.Properties.class)
-@SuppressWarnings("PMD.InstantiableUtilityClass")
 class EventPublicationArchiveRetentionConfig {
 
   /**

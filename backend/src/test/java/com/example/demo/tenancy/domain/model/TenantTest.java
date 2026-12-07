@@ -14,8 +14,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /** テナントの所属の変更が、管理者を 1 人以上残す規則と、所属にない利用者を拒む規則を守ることを検証する。 */
-// 規則ごとに成功と拒否のケースを分けるため、メソッドが多い。メッセージの検証が同じ項目名を繰り返す。
-@SuppressWarnings({"PMD.AvoidDuplicateLiterals", "PMD.TooManyMethods"})
 class TenantTest {
 
   /** 管理者の利用者。 */

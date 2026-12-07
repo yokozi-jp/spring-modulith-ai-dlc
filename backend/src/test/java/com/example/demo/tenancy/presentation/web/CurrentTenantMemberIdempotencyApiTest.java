@@ -38,14 +38,6 @@ import org.springframework.test.web.servlet.result.JsonPathResultMatchers;
  * <p>{@code tenancy} のキーの表は RLS の外にあるので、別のテナントの同じキーに当たらないことも確かめる。CurrentTenantMemberApiTest
  * と同じ構成にして、Spring のコンテキストを共有する。
  */
-// MockMvc の期待値は andExpect で書く。補助のメソッドは、Exception を宣言する MockMvc.perform を呼ぶ。
-// 2 つの操作の再送、ペイロードの不一致、テナントの分離を一つのクラスで確かめるため、static import が多い。
-@SuppressWarnings({
-  "PMD.AvoidDuplicateLiterals",
-  "PMD.SignatureDeclareThrowsException",
-  "PMD.TooManyStaticImports",
-  "PMD.UnitTestShouldIncludeAssert"
-})
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(SharedTestConfiguration.class)

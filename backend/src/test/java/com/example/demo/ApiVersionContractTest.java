@@ -23,7 +23,6 @@ import org.springframework.test.web.servlet.MockMvc;
  * {@code /api/v{version}/...} のバージョンが、対応するバージョンだけを通し、それ以外を 400 の Problem Details
  * にすることを確かめる（ADR-138）。
  */
-@SuppressWarnings({"PMD.TooManyStaticImports", "PMD.UnitTestShouldIncludeAssert"})
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(SharedTestConfiguration.class)

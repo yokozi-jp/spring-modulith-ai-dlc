@@ -18,8 +18,6 @@ import org.jooq.impl.DSL;
  * <p>利用者は、ログイン（{@code SignInOidcUserService}）か {@link TenancySeeds} が作る。ID を決めた利用者は {@link #member}
  * が作る。
  */
-// テストの補助であり、テストケースを持たない。
-@SuppressWarnings("PMD.TestClassWithoutTestCases")
 public final class TestTenancy {
 
   /** 共通カラムに登録する時刻。 */

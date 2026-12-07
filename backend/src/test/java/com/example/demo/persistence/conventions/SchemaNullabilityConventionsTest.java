@@ -14,8 +14,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /** NOT NULLの規則（{@link SchemaNullabilityConventions}）を、違反を含む行のデータで検証する。 */
-// 共有の行と定数（CatalogRows）を static import で読む。
-@SuppressWarnings("PMD.TooManyStaticImports")
 class SchemaNullabilityConventionsTest {
 
   /** textの型名。 */

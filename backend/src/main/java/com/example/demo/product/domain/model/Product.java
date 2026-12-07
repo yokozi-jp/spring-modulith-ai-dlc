@@ -8,8 +8,6 @@ import java.math.BigDecimal;
 import java.util.UUID;
 
 /** 商品の集約ルート。登録した後に状態を変える操作はない。 */
-// record と同じ形のアクセサ（id() など）にそろえるため、フィールド名と同名の短いメソッドを許す。
-@SuppressWarnings({"PMD.AvoidFieldNameMatchingMethodName", "PMD.ShortMethodName"})
 public final class Product implements Versioned {
 
   /** 単価の下限（円）。商品を登録する API の本文の検証と同じ値にする。 */

@@ -43,7 +43,6 @@ import org.springframework.web.util.UriUtils;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(SharedTestConfiguration.class)
-@SuppressWarnings("PMD.TooManyStaticImports")
 class LoginFailureContractTest {
 
   /** ログインのコールバック。 */

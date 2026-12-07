@@ -9,8 +9,6 @@ import java.util.UUID;
  *
  * <p>IdP を移るときは、対応づけだけを書き換える。利用者 ID は変わらない。
  */
-// record と同じ形のアクセサ（id() など）にそろえるため、フィールド名と同名の短いメソッドを許す。
-@SuppressWarnings({"PMD.AvoidFieldNameMatchingMethodName", "PMD.ShortMethodName"})
 public final class User implements Versioned {
 
   /** 利用者 ID。 */

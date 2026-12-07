@@ -73,17 +73,6 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
  *
  * <p>OrderApiTest と同じ構成にして、Spring のコンテキストを共有する。
  */
-// MockMvc の期待値は andExpect で書く。補助のメソッドは、Exception を宣言する MockMvc.perform を呼ぶ。
-// 同じキーの 2 つの要求を並行に動かすため、テストのスレッドとは別のスレッドを使う。
-// HTTP、DB、ログ、observation を 1 つの要求の流れで確かめるため、結合するクラスの数の上限を外す。
-@SuppressWarnings({
-  "PMD.AvoidDuplicateLiterals",
-  "PMD.DoNotUseThreads",
-  "PMD.SignatureDeclareThrowsException",
-  "PMD.TooManyMethods",
-  "PMD.TooManyStaticImports",
-  "PMD.UnitTestShouldIncludeAssert"
-})
 @ExtendWith(ReinstallLogAppenderExtension.class)
 @SpringBootTest
 @AutoConfigureMockMvc

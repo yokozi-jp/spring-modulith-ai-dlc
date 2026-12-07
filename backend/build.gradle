@@ -275,8 +275,13 @@ tasks.named('test') {
     inputs.dir(layout.projectDirectory.dir('../docker/wiremock')).withPropertyName('wiremockStubs')
     // MailAddressTest はフロントエンドと共有する入力の表を読むため、表を変えたらテストをやり直す。
     inputs.file(layout.projectDirectory.file('../openapi/mail-address-cases.json')).withPropertyName('mailAddressCases')
-    // NoNullableFieldInDomainModelTest は PMD の規則を、ArchitectureRuleMessageTest は message を ruleset から読むため、ruleset を変えたらテストをやり直す。
+    // NoNullableFieldInDomainModelTest は PMD の規則を、ArchitectureRuleMessageTest は message を、PmdRulesetTest は ref を ruleset から読むため、
+    // ruleset を変えたらテストをやり直す。
     inputs.dir(layout.projectDirectory.dir('config/pmd')).withPropertyName('pmdRulesets')
+    // PmdSuppressionLimitTest は Java のソースの PMD の抑止を数えるため、ソースを変えたらテストをやり直す。
+    // @SuppressWarnings と NOPMD はバイトコードに残らないので、テストのクラスパスの変更だけでは抑止の追加を見逃す。
+    inputs.files(fileTree(layout.projectDirectory.dir('src/main/java')), fileTree(layout.projectDirectory.dir('src/test/java')))
+        .withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('pmdSuppressionSources')
     // SchemaInspectionTest は保持期限の一覧を、DocsReferenceTest と ArchitectureRuleMessageTest は docs、スキル、steering の
     // Markdown を、AggregateWriteSkillTest はスキルの covered-files.txt を読むため、それらを変えたらテストをやり直す。
     inputs.files(fileTree(layout.projectDirectory.dir('..')) {
@@ -454,10 +459,12 @@ tasks.named('pmdMain') {
     exclude '**/jooq/**'
 }
 
-// テスト固有の診断性と待機方法は、プロダクションコード向け規則と分けて検査する。
+// test-ruleset.xml は ruleset.xml を読み込み、テストの書き方と合わない規則を除き、テスト固有の規則を足す。
 // 生成コードを模すテスト用のjOOQテーブルも、生成コードと同じく除外する。
 tasks.named('pmdTest') {
-    ruleSetFiles = files("config/pmd/ruleset.xml", "config/pmd/test-ruleset.xml")
+    ruleSetFiles = files("config/pmd/test-ruleset.xml")
+    // ruleset.xml は ref で読むため ruleSetFiles に入らない。変えたら pmdTest をやり直す。
+    inputs.file('config/pmd/ruleset.xml').withPropertyName('mainRuleset')
     exclude '**/jooq/**'
 }
 

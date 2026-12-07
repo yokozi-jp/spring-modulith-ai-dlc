@@ -25,7 +25,6 @@ class PollingTest {
   }
 
   // 割り込みの扱いを確かめるため、テストのスレッド自身を割り込む。
-  @SuppressWarnings("PMD.DoNotUseThreads")
   @Test
   @DisplayName("待っている間に割り込まれたら、割り込みを戻して失敗する")
   void sleepRestoresInterruptAndFails() {

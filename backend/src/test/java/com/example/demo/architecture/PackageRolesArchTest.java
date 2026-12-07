@@ -30,13 +30,6 @@ import org.springframework.stereotype.Component;
  * は型を表のパッケージに閉じ、{@code packagesHoldOnlyTheirRoles} は行ごとに名前を縛る。基底パッケージを含む規則は {@code
  * xxxRule(basePackage)} のファクトリで組み立て、{@link ArchitectureRuleFixtureTest} がフィクスチャのパッケージで同じ規則を再利用する。
  */
-// ArchUnit の JUnit 5 エンジンが @ArchTest フィールドを読むため、規則ファクトリだけを持つクラスでもユーティリティクラスにしない。
-// 表の行は名前の述語を並べるため、述語の組み立てを静的 import で読む。
-@SuppressWarnings({
-  "PMD.TestClassWithoutTestCases",
-  "PMD.TooManyStaticImports",
-  "PMD.InstantiableUtilityClass"
-})
 @AnalyzeClasses(packagesOf = DemoApplication.class, importOptions = ProductionCodeOnly.class)
 class PackageRolesArchTest {
 

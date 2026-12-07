@@ -22,8 +22,9 @@ import org.springframework.modulith.events.ApplicationModuleListener;
  *
  * <p>全件のテストの文脈に載せないため、自己検査だけが {@code @Import} する。
  */
-// 受信メソッドは on と命名する規約のため。
-@SuppressWarnings({"PMD.ShortMethodName", "PMD.InstantiableUtilityClass"})
+// 入れ子のリスナーを並べる入れ物で、static のメンバーを持たない。private のコンストラクタを置くと
+// MissingStaticMethodInNonInstantiatableClass になるため、ユーティリティクラスにしない。
+@SuppressWarnings("PMD.InstantiableUtilityClass")
 /* package */ final class SerializingProbes {
 
   /**
@@ -58,7 +59,6 @@ import org.springframework.modulith.events.ApplicationModuleListener;
      */
     // PgmCdAspect が TableWriter の書く *_pgm_cd を束縛するのは public のメソッドだけのため、本番の Listener と同じく public
     // にする。
-    @SuppressWarnings("PMD.PublicMemberInNonPublicType")
     @ApplicationModuleListener
     public void on(final LockNoUpdate event) {
       final PaymentVersion read = read(event.paymentId());
