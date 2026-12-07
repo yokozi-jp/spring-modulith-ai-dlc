@@ -94,6 +94,14 @@ expect "mutants.py fails when no mutant uses a cfg that expects pass" 1 \
   "$dir/mutants.py" "$tmp/untested"
 grep -oP 'TLC output: \K\S+' "$out" | xargs -r -n 1 dirname | xargs -r rm -rf
 
+# mutants.toml が [[mutant]] を 1 つも持たないとき、KeyError ではなく、すべての pass の cfg を UNTESTED にして失敗する。
+cp -r "$fixture" "$tmp/nomutants"
+printf '# no mutants yet\n' >"$tmp/nomutants/model/mutants.toml"
+expect "mutants.py fails cleanly when mutants.toml has no mutant" 1 \
+  "UNTESTED holds: no mutant has config = \"holds\"" -- \
+  "$dir/mutants.py" "$tmp/nomutants"
+grep -oP 'TLC output: \K\S+' "$out" | xargs -r -n 1 dirname | xargs -r rm -rf
+
 # sync-check.sh: 一時のリポジトリで、同期コミットの 4 つの場合と、モデルが写す内容の変化を確かめる。
 repo="$tmp/sync-repo"
 mkdir -p "$repo/skill" "$repo/code/dir"

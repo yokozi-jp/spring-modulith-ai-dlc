@@ -94,7 +94,7 @@ def main() -> int:
         print(f"FAIL {model} must hold exactly one .tla, found {len(specs)}", file=sys.stderr)
         return 2
     source = specs[0].read_text()
-    mutants = tomllib.loads((model / "mutants.toml").read_text())["mutant"]
+    mutants = tomllib.loads((model / "mutants.toml").read_text()).get("mutant", [])
     failed = 0
     # A pass config that no mutant starts from has never been shown to fail, so its pass may prove nothing.
     used = {m["config"] for m in mutants}
