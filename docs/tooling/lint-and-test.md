@@ -191,7 +191,7 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
 - **`task lint-md-fix`**：markdownlint-cli2で安全に修正できるMarkdownの問題を修正する。
 - **`task ruleset-diff`**：GitHub上のrulesetと`.github/rulesets/main.json`の差分を表示する。認証済みの`gh`が要るため、CIでは動かさず、管理者が手元で使う。
 - **`task ruleset-apply`**：`main.json`をGitHub上のrulesetへ反映する。`CONFIRM_RULESET=yes`が要る。手順は[mainブランチの保護設定](../repository/branch-protection.md)にある。
-- **`task okf-check`**：OKF適合、内部リンク、孤立文書、変更した文書の責務の見直し合図（250行超の警告）、steering境界、ADRの整合（`adr-lint`）、削除した識別子が残っていないこと（`removed-names-check`）、READMEの技術スタック表のBackendの版が`backend/build.gradle`と一致すること（`readme-versions-check`）、rulesetの必須チェックとdocsの一覧とworkflowの名前の一致（`ruleset-check`）、iweのMCPサーバーの起動コマンドが選ぶ`iwe-mcp.sh`（`iwe-mcp-check`）、iweのMCPサーバーの全ツールが`disabledTools`か残す一覧に入っていること（`iwe-tools-check`）、docsの地の文が、句点の後に空白を挟んで次の文を同じ行に続けていないこと（docsの全体）と、空白なしで続けていないこと（このbranchが足した行だけ）（`sentence-per-line-check`）、Markdownがmarkdownlintを通ること（`lint-md`、pre-commitとCIの`markdownlint`と同じ検査）、Taskfile文書同期候補を検査する。
+- **`task okf-check`**：OKF適合、内部リンク、孤立文書、変更した文書の責務の見直し合図（250行超の警告）、steering境界、ADRの整合（`adr-lint`）、削除した識別子が残っていないこと（`removed-names-check`）、rulesetの必須チェックとdocsの一覧とworkflowの名前の一致（`ruleset-check`）、iweのMCPサーバーの起動コマンドが選ぶ`iwe-mcp.sh`（`iwe-mcp-check`）、iweのMCPサーバーの全ツールが`disabledTools`か残す一覧に入っていること（`iwe-tools-check`）、docsの地の文が、句点の後に空白を挟んで次の文を同じ行に続けていないこと（docsの全体）と、空白なしで続けていないこと（このbranchが足した行だけ）（`sentence-per-line-check`）、Markdownがmarkdownlintを通ること（`lint-md`、pre-commitとCIの`markdownlint`と同じ検査）、Taskfile文書同期候補を検査する。
   `removed-names-check`は内部タスクで、`tooling/removed-names/names.txt`に書いた削除した識別子が、`docs/`、`.agents/`、`backend/src/`に残っていないことを確かめる。
   生成コードとLiquibaseのchangesetは見ない。適用したchangesetは書き換えない履歴である（[DBマイグレーション規約](../database/migrations.md)）。
   `be-lint`と`skills-check`からも動く。`backend-ci`のlintジョブは`be-lint`を呼ばないので、`check.sh`を直接実行する。
@@ -253,16 +253,10 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
 - **`task lint-scratch-git`**：自己検査の`tooling/*/test.sh`と`.kiro/hooks/*.test.sh`が、gitを実行する前に[`tooling/scratch-git/scratch-git.sh`](../../tooling/scratch-git/scratch-git.sh)を`source`しているかを検査する（`source`しないファイルでは、どの行のgitも失敗にする）。
   失敗にする書き方は`tooling/scratch-git/test.sh`のケースが正で、この文書には写さない。
   見落とす書き方は、`tooling/scratch-git/scratch-git-check.sh`の`ponytail:`の注記にある。
-- **`task lint-pinned-versions`**：同じ道具やイメージの版を手で書いた場所が、組ごとに同じ値を指すかを検査する。
-  組と場所は[`tooling/pinned-versions/pins.tsv`](../../tooling/pinned-versions/pins.tsv)が正で、行は組、ファイル、capture groupを1つ持つ正規表現である。
-  ファイルの中で正規表現に一致した行のすべてが、その組の場所になる。
-  組の中で値が食い違うとき、または場所を読めないとき（ファイルが無い、一致する行が無い）に失敗する。
-  失敗にする状態は`tooling/pinned-versions/test.sh`のケースが正で、この文書には写さない。
+- **`task lint-pinned-versions`**：同じ道具やイメージの版と、READMEの技術スタック表のBackendの版を手で書いた場所が、組ごとに同じ値を指すかを検査する。
+  組、場所、入れない場所は[`tooling/pinned-versions/pins.tsv`](../../tooling/pinned-versions/pins.tsv)が正で、失敗にする状態は`tooling/pinned-versions/test.sh`のケースが正である。
   同じ版を書く場所を足したら、同じ変更で`pins.tsv`に行を足す。
-  版を1か所から読む仕組みがある場所（composeのimageの`ComposeImagesTest`、READMEのBackendの版の`readme-versions-check`）は入れない。
-  Lefthookのjobはglobを持たず、毎回のcommitで動く。
-  場所は`pins.tsv`が決めるので、globに写すと`pins.tsv`とずれるためである。
-  CIでは、pathsの条件を持たない`static-analysis.yml`が実行する。
+  場所は`pins.tsv`が決めるので、Lefthookのjobはglobを持たずに毎回のcommitで動き、CIではpathsの条件を持たない`static-analysis.yml`が実行する。
 - **`task adr-check`**：判断が絡む変更にADRが伴うかを確認する。
   `frontend/`の変更のうち、テストファイル（`*.test.*`、`*.spec.*`）、`frontend/apps/*/e2e/`、`frontend/lint/fixtures/`、`frontend/apps/*/src/testing/`は対象から外す。
   警告は止めず、`ADR_STRICT=1`で失敗にし、`ADR_ACK=1`で抑制する。
@@ -290,7 +284,7 @@ betterleaksの誤検知の除外の書き方は[betterleaksの誤検知の除外
 - **pre-commit（Dockerfileの変更）**：`lint-docker`相当と`lint-docker-check`相当を実行する。
 - **pre-commit（Composeファイルの変更）**：`lint-compose`相当を実行する。
 - **pre-commit（Markdownの変更）**：変更ファイルへ`lint-md`相当を実行する。
-- **pre-commit（docs、steering、Taskfile、README、`tooling/adr-lint/`、`tooling/removed-names/`、`tooling/readme-versions/`、`backend/build.gradle`、`.kiro/settings/mcp.json`、`tooling/iwe-mcp/`、`tooling/iwe-tools/`、`tooling/sentence-per-line/`、`.github/rulesets/`、`.github/workflows/`、`tooling/ruleset-check/`、`tooling/ruleset-sync/`の変更）**：`okf-check`を実行する。
+- **pre-commit（docs、steering、Taskfile、README、`tooling/adr-lint/`、`tooling/removed-names/`、`.kiro/settings/mcp.json`、`tooling/iwe-mcp/`、`tooling/iwe-tools/`、`tooling/sentence-per-line/`、`.github/rulesets/`、`.github/workflows/`、`tooling/ruleset-check/`、`tooling/ruleset-sync/`の変更）**：`okf-check`を実行する。
 - **pre-commit（`.agents/skills/`、`.kiro/`、`skills-lock.json`、`tooling/skills-check/`の変更）**：`skills-check`を実行する。
 - **pre-commit（Taskfile、`lefthook.yml`、GitHub Actionsワークフロー、`tooling/taskfile-cleanup/`、`tooling/task-calls/`、`tooling/openapi-drift/`の変更）**：`lint-taskfile`を実行する。
 - **pre-commit（`tooling/agent-git/`の変更）**：`agent-git-test`を実行する。

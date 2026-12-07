@@ -336,7 +336,7 @@ Docker Compose の操作（サービスの起動、停止、状態確認、Keycl
 
 ### 道具とイメージの版の一致
 
-- `task lint-pinned-versions`は、同じ道具やイメージの版を手で書いた場所（[`tooling/pinned-versions/pins.tsv`](tooling/pinned-versions/pins.tsv)）が、組ごとに同じ版を指すことを検査します。
+- `task lint-pinned-versions`は、同じ道具やイメージの版と、技術スタック表のBackendの版を手で書いた場所（[`tooling/pinned-versions/pins.tsv`](tooling/pinned-versions/pins.tsv)）が、組ごとに同じ版を指すことを検査します。
   同じ版を書く場所を足したら、同じ変更で`pins.tsv`に行を足します。
   LefthookとCIで実行する条件は[Lintとテストのリファレンス](docs/tooling/lint-and-test.md)にあります。
 
