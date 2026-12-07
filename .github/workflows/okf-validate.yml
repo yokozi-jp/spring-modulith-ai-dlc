@@ -20,6 +20,7 @@ on:
       - "tooling/iwe-mcp/**"
       - "tooling/iwe-tools/**"
       - "tooling/sentence-per-line/**"
+      - "tooling/task-docs/**"
       - ".github/rulesets/**"
       - "tooling/ruleset-check/**"
       - "tooling/ruleset-sync/**"
@@ -72,6 +73,7 @@ jobs:
             'tooling/iwe-mcp/**' \
             'tooling/iwe-tools/**' \
             'tooling/sentence-per-line/**' \
+            'tooling/task-docs/**' \
             '.github/rulesets/**' \
             'tooling/ruleset-check/**' \
             'tooling/ruleset-sync/**' \

@@ -160,7 +160,7 @@ pre-commit:
       run: npx --yes markdownlint-cli2 {staged_files}
 
     # docs、steering、Taskfile、README、adr-lint、ruleset、workflow にステージ済み変更があるとき、OKF v0.2 バンドルの適合、
-    # 内部リンク、steering → docs の境界、ADR の整合、ruleset の必須チェックと workflow の名前の一致、Taskfile と利用文書の同期候補を検証（task okf-check）。
+    # 内部リンク、steering → docs の境界、ADR の整合、ruleset の必須チェックと workflow の名前の一致、公開タスクの文書、Taskfile と利用文書の同期候補を検証（task okf-check）。
     # iwe と jq が無い環境ではタスクが失敗する（mise install --locked で入れる）。
     - name: okf-check
       glob:
@@ -178,6 +178,7 @@ pre-commit:
         - "tooling/iwe-mcp/**"
         - "tooling/iwe-tools/**"
         - "tooling/sentence-per-line/**"
+        - "tooling/task-docs/**"
         - ".github/rulesets/**"
         - "tooling/ruleset-check/**"
         - "tooling/ruleset-sync/**"

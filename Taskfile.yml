@@ -248,11 +248,14 @@ tasks:
         echo "" >&2
         if [ "${ADR_STRICT:-}" = "1" ]; then exit 1; fi
 
-  # docs と Taskfile の同期候補を警告する。
+  # 公開タスクが README と docs に書かれていなければ失敗にし（tooling/task-docs/）、docs と Taskfile の同期候補を警告する。
+  # 同期候補は止めない。内部タスクや実装だけを変えても Taskfile.yml は変わり、文書の更新が要るかを差分から決められないためである（docs/tooling/taskfile.md）。
   lint-docs-sync:
     internal: true
     silent: true
     cmds:
+      - bash tooling/task-docs/test.sh
+      - bash tooling/task-docs/check.sh
       - |
         base="${DOCS_DIFF_BASE:-origin/main}"
         if ! git rev-parse --verify --quiet "$base" >/dev/null; then

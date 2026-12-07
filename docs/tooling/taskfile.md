@@ -163,6 +163,8 @@ Taskfileを変更したら、CIのpaths条件に`Taskfile.yml`が含まれてい
 
 `task okf-check`は`Taskfile.yml`の変更を検出すると、README、`docs/tooling/dev-workflow.md`、`docs/tooling/lint-and-test.md`が同じ差分に含まれるかを警告する。
 内部タスクや実装だけの変更では文書更新を要求しないため、警告を確認して対応不要と判断してよい。
+公開タスク（`task --list-all`）の名前がREADMEにもdocsの文書（`docs/adr/`を除く）にもなければ、`task okf-check`が失敗する（`tooling/task-docs/`）。
+内部の部品なら、文書に書かずに`internal: true`にする。
 
 変更後は`task --list`、対象タスク、`task lint-md`を実行する。
 順序、環境分離、確認ゲート、後片付けに触れた場合は、その失敗経路も検証する。
