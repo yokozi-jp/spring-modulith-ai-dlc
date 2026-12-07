@@ -74,7 +74,11 @@ class PmdSuppressionLimitTest {
 
   @Test
   @DisplayName(
-      "一つの PMD の規則を抑止する場所は " + LIMIT + " か所までで、ABOVE_LIMIT の規則は書いた上限ちょうどで、その上限は " + LIMIT + " か所を超えている")
+      "一つの PMD の規則を抑止する場所は "
+          + LIMIT
+          + " か所までで、ABOVE_LIMIT の規則は書いた上限ちょうどで、その上限は "
+          + LIMIT
+          + " か所を超えている")
   void eachRuleIsSuppressedWithinItsLimit() {
     assertThat(
             problems(SOURCES.stream().flatMap(root -> read(root).stream()).toList(), ABOVE_LIMIT))
