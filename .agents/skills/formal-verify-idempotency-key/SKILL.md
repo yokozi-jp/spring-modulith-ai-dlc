@@ -158,9 +158,10 @@ grep -rn "idempotency.execute(" backend/src/main/java --include=*.java
 
 ## 同期の記録
 
-同期コミット：`9787a47d276a18204556ae7224ecf9401818d74a`（main）
+同期コミット：`c5002fc926cc6b4c40e7591becdb9584f56844f3`（main）
 
-前の同期コミット（`015cb07b10d550d6d1ab350a4b3126ab73986ba2`）からの関わるファイルの変更を読み、`covered-files.txt` に今の内容のハッシュを書いた。
+前の同期コミット（`9787a47d276a18204556ae7224ecf9401818d74a`）からの関わるファイルの変更を読み、`covered-files.txt` に今の内容のハッシュを書いた。
+#899 が、関わるファイルの `@SuppressWarnings` と、その理由のコメントを消した。差分は注釈とコメントだけで、コードの振る舞いは変わらず、モデルと設定は変えていない。
 `IdempotencyKeyPurgeConfig` の変更（#883）は `@SuppressWarnings` の追加だけで、`application.yaml` の変更（#867）はコメントだけである。
 キーの表を変える changeset はなく、`idempotency.execute` の呼び出しは CommandHandler の `handle` の中だけのままである。
 モデルと設定は変えていない。

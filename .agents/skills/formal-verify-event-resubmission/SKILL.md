@@ -154,9 +154,10 @@ Java では `ResubmissionPoliciesTest` の `abandonAndDueFollowListenerLimit` �
 
 ## 同期の記録
 
-同期コミット：`9787a47d276a18204556ae7224ecf9401818d74a`（main）
+同期コミット：`c5002fc926cc6b4c40e7591becdb9584f56844f3`（main）
 
-前の同期コミット（`f5ef3cf0937c45060d56e15451b18f71b414eef8`）からの関わるファイルの変更を読み、`covered-files.txt` に今の内容のハッシュを書いた。
+前の同期コミット（`9787a47d276a18204556ae7224ecf9401818d74a`）からの関わるファイルの変更を読み、`covered-files.txt` に今の内容のハッシュを書いた。
+#899 が、関わるファイルの `@SuppressWarnings` と、その理由のコメントを消した。差分は注釈とコメントだけで、コードの振る舞いは変わらず、モデルと設定は変えていない。
 `EventPublicationResubmissionConfig` の変更（#883）は `@SuppressWarnings` の追加だけで、`application.yaml` の変更（#867）はコメントだけである。
 `build.gradle` の変更（#883、#842、リリースの版）は Spotless、PMD、springdoc、AWS SDK、テストの heap の版と設定で、Spring Boot 4.2.0、Spring Modulith 2.2.0、ShedLock 7.11.0 は変わらないため、ライブラリは読み直していない。
 モデルと設定は変えていない。

@@ -142,9 +142,10 @@ git diff --name-only --diff-filter=A "$(sed -n 's/^同期コミット：`\([0-9a
 
 ## 同期の記録
 
-同期コミット：`9787a47d276a18204556ae7224ecf9401818d74a`（main）
+同期コミット：`c5002fc926cc6b4c40e7591becdb9584f56844f3`（main）
 
-前の同期コミット（`8041354b5357fd1b4f431266e1cbeaa3495066df`）からの関わるファイルの変更を読み、`covered-files.txt` に今の内容のハッシュを書いた。
+前の同期コミット（`9787a47d276a18204556ae7224ecf9401818d74a`）からの関わるファイルの変更を読み、`covered-files.txt` に今の内容のハッシュを書いた。
+#899 が、関わるファイルの `@SuppressWarnings` と、その理由のコメントを消した。差分は注釈とコメントだけで、コードの振る舞いは変わらず、モデルと設定は変えていない。
 #842 の `Order.java` と `JooqOrderRepository.java` の変更（状態を sealed interface の `OrderState` で持ち、遷移を switch 式に書く）を読んだ。
 `changeLines`、`confirm`、`cancel` は前と同じく下書きだけを受け付け、`ensureLockNo`、`findById`、`update`（`tableWriter.update` がルートの UPDATE の後に明細を入れ替える）は変わらない。
 モデルは状態を持たないため、モデルと設定は変えていない。

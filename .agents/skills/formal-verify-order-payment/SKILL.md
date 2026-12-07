@@ -148,9 +148,10 @@ git diff --name-only --diff-filter=A "$(sed -n 's/^同期コミット：`\([0-9a
 
 ## 同期の記録
 
-同期コミット：`9787a47d276a18204556ae7224ecf9401818d74a`（main）
+同期コミット：`c5002fc926cc6b4c40e7591becdb9584f56844f3`（main）
 
-前の同期コミット（`f5ef3cf0937c45060d56e15451b18f71b414eef8`）からの関わるファイルの変更を読み、`covered-files.txt` に今の内容のハッシュを書いた。
+前の同期コミット（`9787a47d276a18204556ae7224ecf9401818d74a`）からの関わるファイルの変更を読み、`covered-files.txt` に今の内容のハッシュを書いた。
+#899 が、関わるファイルの `@SuppressWarnings` と、その理由のコメントを消した。差分は注釈とコメントだけで、コードの振る舞いは変わらず、モデルと設定は変えていない。
 #842 の変更（`Order`、`OrderState`、`OrderQueryService`、`Payment`、`ChargeOutcome`、`JooqPaymentRepository`）を読んだ。
 注文の状態は `OrderState` の record になったが、`order_status_typ` に書く値（`DRAFT`、`CONFIRMED`、`CANCELLED`）、下書きだけを受け付ける `confirm` と `cancel`、`details.confirmed()`（確定だけが真）は変わらない。
 `Payment` は `ChargeOutcome` を状態に持つようになったが、`t_payment` に書く状態と決済代行の識別子、`add` の `INSERT ... ON CONFLICT DO NOTHING` は変わらない。
