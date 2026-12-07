@@ -434,6 +434,12 @@ export default defineConfig({
         files: ["**/*.config.ts", "lint/*.js"],
         rules: { "import/no-default-export": "off" },
       },
+      // 道具の設定は Node で読まれ、配信物に入らない。src の下の *.config.ts は配信物に入るので外さない。
+      {
+        files: ["**/*.config.ts"],
+        excludeFiles: ["**/src/**"],
+        rules: { "import/no-nodejs-modules": "off" },
+      },
       // Storybook は story の meta と、storybook/ の設定を default export で読む。
       // story は部品の見本を並べる開発用のファイルで、画面の文言ではないので、文言を直接書く。
       // 書き方は eslint-plugin-storybook の規則に任せる（docs/frontend/storybook.md）。
@@ -589,11 +595,21 @@ export default defineConfig({
           "react/only-export-components": "off",
         },
       },
+      // zod の schema の型は入れ子が深く書き下せない。推論なら生成した契約の変更に追随する。
+      {
+        files: ["apps/*/src/features/*/schemas.ts"],
+        rules: { "typescript/explicit-function-return-type": "off" },
+      },
+      // テストは Node で動き、配信物に入らない。契約のファイルを読み、偽の受け口を立てる。
+      // 偽物は、null を返す API（Storage.getItem、204 の Response の本文、ZAP の Java の API）をまねる。
+      // src/testing の補助は Storybook がブラウザで読むので、Node の module と null を外さない。
       {
         files: ["**/*.{test,spec}.{ts,tsx,js,jsx}"],
         rules: {
           "react/jsx-no-literals": "off",
           "import/max-dependencies": "off",
+          "import/no-nodejs-modules": "off",
+          "unicorn/no-null": "off",
         },
       },
       // 全テストの前後の処理は each-test.ts に、1 つのテストの準備は prepare の関数に置く（docs/frontend/testing.md）。
@@ -605,9 +621,14 @@ export default defineConfig({
         ],
         rules: { "vitest/no-hooks": "error", "vitest/require-hook": "error" },
       },
+      // setupFiles の hook は全テストに効かせるため、describe の外に置く。
       {
         files: ["apps/*/src/testing/each-test.ts", "packages/*/src/testing/each-test.ts"],
-        rules: { "vitest/no-hooks": "off", "vitest/require-hook": "off" },
+        rules: {
+          "vitest/no-hooks": "off",
+          "vitest/require-hook": "off",
+          "vitest/require-top-level-describe": "off",
+        },
       },
       // Playwright Test の API に vitest plugin の規則が当たるため。
       {
