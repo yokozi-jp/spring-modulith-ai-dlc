@@ -77,7 +77,7 @@ jobs:
           category: .github/workflows/static-analysis.yml:semgrep
 
   duplicates:
-    name: Check duplicate code, lefthook globs and lefthook install
+    name: Check duplicate code, lefthook globs, lefthook install and docs links
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -109,6 +109,11 @@ jobs:
       # npm の prepare（prepare.mjs）が main の worktree の lefthook で hook を入れることを、一時の git リポジトリで検査する。
       - name: Test lefthook install from worktrees
         run: task lefthook-install-test
+
+      # docs の外のファイルの改名や削除でも docs のリンクは切れるため、okf-validate の paths で絞らずに毎回見る。
+      # Node.js は mise で入れないので、setup-node を持つこの job で動かす（ADR-090）。
+      - name: Check docs links
+        run: node tooling/docs-links/docs-links.mjs
 
   taskfile:
     name: Check Taskfile and scratch-git sourcing

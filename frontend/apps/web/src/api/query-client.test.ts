@@ -29,7 +29,6 @@ const respondToUpdate = (status: 204 | 409): HttpResponse<JsonBodyType> => {
       headers: { "Content-Type": "application/problem+json" },
     });
   }
-  // oxlint-disable-next-line unicorn/no-null -- 204 は本文を持てない。
   return new HttpResponse(null, { status });
 };
 
@@ -103,7 +102,6 @@ const unauthorized = (): HttpResponse<JsonBodyType> =>
 const serveUnauthorizedItems = (): void => {
   server.use(
     http.get(okUrl, () => HttpResponse.json({ ok: true })),
-    // oxlint-disable-next-line unicorn/no-null -- 204 は本文を持てない。
     http.post(okUrl, () => new HttpResponse(null, { status: 204 })),
     http.get(itemsUrl, unauthorized),
     http.post(itemsUrl, unauthorized),
@@ -132,7 +130,6 @@ const prepareBrowserGlobals = (): { assign: Mock<(url: string) => void> } => {
   // ログインへの遷移の 30 秒の抑止は sessionStorage に記録するので、テストごとに空の storage にする。
   const items = new Map<string, string>();
   vi.stubGlobal("sessionStorage", {
-    // oxlint-disable-next-line unicorn/no-null -- Storage.getItem の仕様どおり、値がなければ null を返す。
     getItem: (key: string) => items.get(key) ?? null,
     setItem: (key: string, value: string) => items.set(key, value),
     removeItem: (key: string) => items.delete(key),
