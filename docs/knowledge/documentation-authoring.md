@@ -132,11 +132,11 @@ ADRのキーは`adr/ADR-013-standardize-http-api-contracts`のように、`adr/`
 新しい文書が孤立した場合は、親となる`index.md`または本文からリンクする。
 ADRを作成した場合は`docs/adr/index.md`の一覧へ加える。
 
-`docs/`外のソースコードや設定ファイルへの相対リンクは、実在していてもiweがリンク切れとして報告する。
-宛先が`../`で始まる`dangling-link`は、この既知の警告であり、既存の文書の分だけ毎回多数出る。
-`task okf-check`も同じ宛先を除外するため、確認するのは`orphan`と、宛先が`../`で始まらない`dangling-link`だけにする。
-`../`で始まる宛先の警告は、パスが実在することを確認できれば解消対象から除いてよい。
-iwe 0.29.2には警告を抑える設定がない。
+iweは、`.md`か拡張子のない宛先を文書として読み、`docs/`の外にあれば実在していても`dangling-link`として報告する（`README.md`、`backend/Dockerfile`など）。
+`.sh`や`.yml`などのほかの拡張子を持つ宛先は、実在しなくても報告しない。
+そのため、宛先が`../`で始まる`dangling-link`は解消対象から除き、確認するのは`orphan`と、宛先が`../`で始まらない`dangling-link`だけにする。
+`task okf-check`は、iweの報告から同じ宛先を除き、すべての相対パスの宛先の実在を`docs-links-check`で確かめる。
+iweの設定（`iwe docs config`）には、この警告を抑える項目がない。
 
 ## 破壊的操作
 

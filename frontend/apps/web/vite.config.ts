@@ -1,6 +1,4 @@
-// oxlint-disable-next-line import/no-nodejs-modules -- service.version の正本の version.txt を、ビルド時に一度だけ読む。
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-// oxlint-disable-next-line import/no-nodejs-modules -- 配信物の外へ出す source map の置き場の path を作る。
 import path from "node:path";
 
 import { htmlHeaders } from "@frontend/delivery/headers";

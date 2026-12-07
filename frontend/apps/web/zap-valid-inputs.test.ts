@@ -1,6 +1,4 @@
-// oxlint-disable-next-line import/no-nodejs-modules -- ZAP の script と plan と OpenAPI の契約を、ZAP と同じファイルから読む。
 import { readFileSync } from "node:fs";
-// oxlint-disable-next-line import/no-nodejs-modules -- ZAP の httpsender script を、ZAP の Java の型の代わりを入れた文脈で評価する。
 import { runInNewContext } from "node:vm";
 
 import { describe, expect, it } from "vite-plus/test";
@@ -45,7 +43,6 @@ const isScript = (context: object): context is Script =>
   "sendingRequest" in context && "responseReceived" in context && "ID_SOURCES" in context;
 
 // ZAP の HttpMessage のうち、script が使うメソッドだけを持つ偽物。送った URL と header を読み返せる。
-// oxlint-disable unicorn/no-null -- 値の無い query と header は、ZAP の Java の API と同じく null を返す。
 const fakeMessage = ({
   method = "GET",
   url,
@@ -101,7 +98,6 @@ const loadScript = (): {
     },
     "java.util.UUID": { randomUUID: () => ({ toString: () => crypto.randomUUID() }) },
   };
-  // oxlint-enable unicorn/no-null
   const context = { Java: { type: (name: string) => javaTypes[name] } };
   runInNewContext(readRepoFile("docker/zap/scripts/httpsender/valid-inputs.js"), context);
   if (!isScript(context)) {
