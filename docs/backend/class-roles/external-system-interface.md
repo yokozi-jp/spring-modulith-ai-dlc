@@ -35,8 +35,6 @@ tags: [convention, backend, class-role]
 ## 必須の記述
 
 - `public interface` にする。
-- メソッドが一つのインタフェースには、`@SuppressWarnings("PMD.ImplicitFunctionalInterface")` を理由のコメントと一緒に付ける。
-  PMD が、メソッドが一つのインタフェースを関数型インタフェースとして報告するためである。
 - 引数と戻り値は、値オブジェクトと Java の標準型にする。
 - 副作用のある操作は、重複を防ぐ冪等性キーを引数に持ち、Javadoc にそう書く（`charge` は `OrderId` を冪等性キーにする）。
   冪等性キーの扱いは[順序保証と冪等性](../../integration/async-ordering-and-idempotency.md)に従う。
@@ -58,8 +56,6 @@ tags: [convention, backend, class-role]
 package com.example.demo.payment.domain.model;
 
 /** 外部の決済代行。 */
-// 外部システムの interface であり、ラムダで実装する関数型 interface ではない。
-@SuppressWarnings("PMD.ImplicitFunctionalInterface")
 public interface PaymentGateway {
 
   /**
@@ -134,5 +130,5 @@ class PaymentGatewayClient implements PaymentGateway {
 - [ ] Domain の外の実装は `infrastructure` に置く。［ArchUnit で検査：PackageByFeatureOnionArchitectureTest.domainInterfacesAreImplementedInInfrastructure］
 - [ ] 呼び出しは、イベントを受けた Listener から呼ばれる `<UseCase>CommandHandler` から行い、画面から呼ばれる CommandHandler、集約、Domain Service から呼ばない。［ArchUnit で検査：ClassRoleArchTest.externalSystemInterfacesAreUsedOnlyByCommandHandlersAndClients、ClassRoleArchTest.externalSystemCommandHandlersAreDependedOnlyByListeners］
 - [ ] 副作用のある操作は冪等性キーを引数に持ち、Javadoc に書く。［自分で点検］
-- [ ] `@SuppressWarnings("PMD.ImplicitFunctionalInterface")` に理由のコメントを付け、インタフェースと各メソッドに Javadoc を書く。［自分で点検］
+- [ ] インタフェースと各メソッドに Javadoc を書く。［自分で点検］
 - [ ] `domain.model` のパッケージに `@NullMarked` の `package-info.java` がある。［Error Prone で検査：RequireExplicitNullMarking］

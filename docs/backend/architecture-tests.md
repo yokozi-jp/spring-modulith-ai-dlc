@@ -33,6 +33,7 @@ backend/src/test/java/com/example/demo/architecture/
 ├── NoNullableFieldInDomainModelTest.java
 ├── PackageByFeatureOnionArchitectureTest.java
 ├── PackageRolesArchTest.java
+├── PmdSuppressionLimitTest.java
 ├── ProxyRulesArchTest.java
 ├── PublicIdArchTest.java
 ├── TableWriterArchTest.java
@@ -625,8 +626,10 @@ changesetの検査は`modulith`スキーマを、スキーマ検査は`modulith`
 
 ## PMD
 
-PMDはmainに`ruleset.xml`を、testに`ruleset.xml`と`test-ruleset.xml`の両方を適用し、Lombokの`@Data`と`@Setter`、手書きのLoggerフィールド、`LoggerFactory`の直接参照、`getLogger`のstatic import、`@Autowired`を付けた通常メソッド、enum、型パターン、recordパターンのswitchの`default`（`NoDefaultInPatternOrEnumSwitch`）、`domain.model`のフィールドとrecordのcomponentの`@Nullable`（`NoNullableFieldInDomainModel`）などを検査する。
-PMDの設定は[`ruleset.xml`](../../backend/config/pmd/ruleset.xml)と[`test-ruleset.xml`](../../backend/config/pmd/test-ruleset.xml)を正とする。
+PMDはmainに`ruleset.xml`と`main-ruleset.xml`を、testに`ruleset.xml`と`test-ruleset.xml`を適用し、Lombokの`@Data`と`@Setter`、手書きのLoggerフィールド、`LoggerFactory`の直接参照、`getLogger`のstatic import、`@Autowired`を付けた通常メソッド、enum、型パターン、recordパターンのswitchの`default`（`NoDefaultInPatternOrEnumSwitch`）、`domain.model`のフィールドとrecordのcomponentの`@Nullable`（`NoNullableFieldInDomainModel`）などを検査する。
+PMDの設定は[`ruleset.xml`](../../backend/config/pmd/ruleset.xml)、[`main-ruleset.xml`](../../backend/config/pmd/main-ruleset.xml)、[`test-ruleset.xml`](../../backend/config/pmd/test-ruleset.xml)を正とする。
+`main-ruleset.xml`は、テストのコードの書き方と合わない規則（メソッドの数、static import の数、同じ文字列、`throws Exception`、スレッド）を、本番のコードだけに当てる。
+一つの規則を抑止する場所が5か所を超えると、`PmdSuppressionLimitTest`が失敗する（[警告の抑制](java-coding.md#警告の抑制)）。
 
 `NoNullableFieldInDomainModel`は、パッケージ名が`.domain.model`で終わるか`.domain.model.`を含むファイルの、フィールドとrecordのcomponentの`@Nullable`を報告する（[ADR-147](../adr/ADR-147-hold-aggregate-state-in-sealed-records.md)）。
 配列は、配列そのものの`@Nullable`（`String @Nullable []`）を報告し、要素の`@Nullable`（`@Nullable String[]`）を報告しない。
@@ -638,7 +641,6 @@ PMDの設定は[`ruleset.xml`](../../backend/config/pmd/ruleset.xml)と[`test-ru
 カスタム規則が報告する書き方と報告しない書き方は、pmd-testの`PmdRuleTst`を継承したテストで確かめられる。
 テストは規則をビルドと同じ`config/pmd/ruleset.xml`から読み、書き方ごとのコードと期待する違反の数を、テストのクラスのパッケージの`xml/<規則名>.xml`に書く。
 `NoNullableFieldInDomainModelTest`は、`backend/src/test/resources/com/example/demo/architecture/xml/NoNullableFieldInDomainModel.xml`の書き方で`NoNullableFieldInDomainModel`を確かめる。
-pmd-testのテストのクラスはテストのメソッドを持たないため、`TestClassWithoutTestCases`を理由を書いて抑える。
 
 ## 失敗したときの読み方と直し方
 

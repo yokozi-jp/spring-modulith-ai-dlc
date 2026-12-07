@@ -11,7 +11,7 @@ Lombok の `@Data` と `@Setter` を使わず、データキャリアは record 
 ロギングは SLF4J facade と Lombok の `@Slf4j` に統一し、依存はコンストラクタで受け取り、具体的な例外を投げ、`assert` に詳細を書き、非推奨の API を使わない。
 プロキシで動くアノテーションを付けたメソッドは、同じクラスの中から呼ばず、`private`、`final`、`static` にしない。
 `@Async` のメソッドは `void` か `Future` を返し、`@Scheduled` のメソッドは引数のない `void` のメソッドにする。
-`@SuppressWarnings` には、警告を出すツールごとのトークンを書く。
+`@SuppressWarnings` には、警告を出すツールごとのトークンを書き、一つの PMD の規則を 5 か所を超えて抑止しない。
 これらの規則の検査方法は [バックエンドのアーキテクチャテスト](architecture-tests.md) に示す。
 
 ## 規約
@@ -155,6 +155,13 @@ ArchUnit の規則が検出しない書き方とその理由は、[バックエ�
 
 PMD は `"unused"` を `PMD.UnusedPrivateMethod` の抑制として扱う。
 `"unused"` と `"PMD.UnusedPrivateMethod"` を両方書くと、PMD の `UnnecessaryWarningSuppression` が後者を不要として失敗させる。
+
+PMD の規則を抑止するときは、`@SuppressWarnings("PMD.<規則>")` の上に理由のコメントを書く。
+何も抑えていない PMD の抑止は、`UnnecessaryWarningSuppression` が失敗させる。
+一つの規則を抑止する場所は 5 か所までにする。［テスト で検査：PmdSuppressionLimitTest］
+同じ理由の抑止が増えるのは、規則か設定がこのコードの書き方に合っていないためである。
+抑止を足さず、規則の除外、property、`violationSuppressXPath` を `backend/config/pmd/ruleset.xml` に書き、理由をコメントに残す。
+テストのコードの書き方だけに合わない規則は、`ruleset.xml` で除外し、`main-ruleset.xml` で本番のコードだけに当てる。
 
 型引数のない型（raw type）を返すメソッドをチェーンでつなぐと、javac は `[unchecked]` を警告する（`-Xlint:rawtypes,unchecked`）。
 警告を抑制せず、戻り値を型引数付きの変数に受けて、セッターで設定する。
