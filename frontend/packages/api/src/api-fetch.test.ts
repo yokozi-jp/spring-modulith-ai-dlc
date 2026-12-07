@@ -1,7 +1,4 @@
 // oxlint-disable max-lines -- apiFetch の応答、CSRF の header、401 の遷移、再試行の判定を 1 つの module の test に集めるため、行数で分割しない。
-// oxlint-disable-next-line import/no-nodejs-modules -- 再送の発火条件の type を、コミット済みの OpenAPI 契約と突き合わせる。
-import { readFileSync } from "node:fs";
-
 import { http, HttpResponse } from "msw";
 import type { JsonBodyType } from "msw";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -9,6 +6,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { ApiProblemError } from "./api-error";
 import { apiFetch } from "./api-fetch";
 import { server } from "./testing/msw";
+import { readOpenApiContract } from "./testing/openapi-contract";
 
 // Node の fetch は相対 URL を解決しないため、絶対 URL にする。
 const baseUrl = "http://localhost";
@@ -29,7 +27,6 @@ const prepareCsrfHeader = (): ((
     // 別の origin への要求も受けるよう、origin を問わない path にする。
     http.all("*/api/echo", ({ request }) => {
       received.push(request.headers);
-      // oxlint-disable-next-line unicorn/no-null -- 204 は本文を持てない。
       return new HttpResponse(null, { status: 204 });
     }),
   );
@@ -298,10 +295,7 @@ describe("api-fetch", () => {
 
     it("再送の発火条件の type は、コミット済みの OpenAPI 契約にある", () => {
       // 契約の type と食い違うと再送が静かに止まる。上の再送のテストは、同じ定数で本体の発火を確かめている。
-      const contract = readFileSync(
-        new URL("../../../../openapi/openapi.yaml", import.meta.url),
-        "utf8",
-      );
+      const contract = readOpenApiContract();
 
       expect(contract).toContain(csrfTokenInvalidType);
     });

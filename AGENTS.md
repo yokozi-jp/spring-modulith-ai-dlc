@@ -31,6 +31,7 @@
 - story の `meta` に `component` がない、`title` を書く、story 名が PascalCase でない：`eslint-plugin-storybook`（`task fe-check`、`frontend/lint/lint-config.test.js` の fixture）
 - lint の fixture を vitest が実行し、fixture の中身が書き換わる：`frontend/vite.config.ts` の `test.exclude`
 - frontend で `/// <reference types="node" />` を書き、手元ではルートの `node_modules` で通り CI で TS2688 になる：oxlint の `typescript/triple-slash-reference`
+- frontend で、同じ種類のファイルが同じ理由で同じ規則を行単位で止め続け、`vite.config.ts` の override にしない：`frontend/lint/disable-reason.test.js`
 
 ## テスト
 

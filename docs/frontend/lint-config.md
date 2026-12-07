@@ -61,6 +61,9 @@ packageの`vite.config.ts`に`lint`か`fmt`があると、`vp lint`をpackageで
   理由を前の行や、ブロックコメントの次の行に書いても、規則は報告する。
   生成物（`routeTree.gen.ts`と`packages/api/src/generated/**`）は、Lintの対象外なので検査しない。
   `reportUnusedDisableDirectives`は、使われていないコメントを止める別の検査である。
+  1つの規則を行単位で止めるコメントは、frontend全体で`frontend/lint/disable-reason.js`の`inlineDisableLimit`の個数までにする。
+  `frontend/lint/disable-reason.test.js`が、Lintの対象のファイル（`ignorePatterns`を除く）のコメントを規則ごとに数え、上限を超えた規則を名前と数とともに報告する。
+  同じ種類のファイルが同じ理由で同じ規則を止めているときは、範囲を絞ったoverrideへ移し、production sourceでは規則が効くことをfixtureで確かめる。
 - **`lint/**`**：`import/no-nodejs-modules`、`new-cap`、`typescript/no-unsafe-assignment`、`typescript/no-unsafe-call`、`typescript/no-unsafe-member-access`をoffにし、Nodeのglobalを許した`no-undef`を有効にする。
   `lint/**`のJSDocの型の注釈は消さない。
 - **`packages/ui/**`**：`shadcn/no-restyle`、`shadcn/no-arbitrary-values`、`shadcn/require-static-classes`、`react/only-export-components`、`react/no-multi-comp`をoffにする（`Table`と`TableRow`のように、1つのfileに組みの部品を並べるため）。
@@ -74,6 +77,11 @@ packageの`vite.config.ts`に`lint`か`fmt`があると、`vp lint`をpackageで
   名前を変えたimport（`Link as RouterLink`）は`components`に載らず、検査されない。
 - **`apps/*/src/routes/**`**：`react/only-export-components`をoffにする。
 - **テストファイル**：`react/jsx-no-literals`と`import/max-dependencies`をoffにする。
+- **テストとテスト用の補助**（テストファイル、`apps/*/src/testing/**`、`packages/*/src/testing/**`）：`import/no-nodejs-modules`と`unicorn/no-null`をoffにする。
+  Nodeで動いて配信物に入らず、偽物が`null`を返すAPI（`Storage.getItem`、204の`Response`の本文、ZAPのJavaのAPI）をまねるためである。
+  production sourceでは、どちらの規則も有効のままである。
+- **道具の設定**（`src`の外の`**/*.config.ts`）：`import/no-nodejs-modules`をoffにする。
+  `src`の下の`*.config.ts`は配信物に入るので外さない。
 - **story（`**/*.stories.tsx`）**：`react/jsx-no-literals`をoffにし、`eslint-plugin-storybook`の廃止されていない規則を全部errorにする（[Storybook](storybook.md)）。
 
 生成物の`apps/*/src/routeTree.gen.ts`と`packages/api/src/generated/**`は、Lint、整形、coverageから外す。
@@ -165,6 +173,7 @@ cacheの書き換えの禁止は外れない。
 
 `vitest/no-hooks`と`vitest/require-hook`は、テストのファイルと`src/testing/`の補助でerrorにし、`each-test.ts`だけ外す。
 `apps/*/e2e/**`ではPlaywrightの`test.use`を知らないためこの2つを外し、`playwright/no-hooks`と`playwright/require-hook`が代わりに当たる（[フロントエンドのテスト](testing.md#準備と後片付け)）。
+`each-test.ts`は全テストに効かせるhookを`describe`の外に置くので、`vitest/require-top-level-describe`も外す。
 
 次のjsPluginの規則のうち、範囲を書いていないものはすべてのファイルに効く。
 関数の名前は、関数宣言と名前付きの関数式では自身の名前、変数に代入したアロー関数と関数式では変数の名前とする（`as`と`satisfies`は外して見る）。
