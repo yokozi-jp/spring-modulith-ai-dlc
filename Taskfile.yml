@@ -2004,6 +2004,13 @@ tasks:
       - bash tooling/scratch-git/test.sh
       - bash tooling/scratch-git/scratch-git-check.sh
 
+  lint-pinned-versions:
+    desc: 同じ道具やイメージの版を手で書いた場所（tooling/pinned-versions/pins.tsv）が、組ごとに同じ版を指すか検証
+    silent: true
+    cmds:
+      - bash tooling/pinned-versions/test.sh
+      - bash tooling/pinned-versions/check.sh
+
   lint-semgrep:
     desc: Semgrep OSSで静的解析
     cmds:

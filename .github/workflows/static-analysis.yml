@@ -111,7 +111,7 @@ jobs:
         run: task lefthook-install-test
 
   taskfile:
-    name: Check Taskfile and scratch-git sourcing
+    name: Check Taskfile, scratch-git sourcing and pinned versions
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -126,6 +126,10 @@ jobs:
 
       - name: Check Taskfile
         run: task lint-taskfile
+
+      # 同じ道具やイメージの版を書いた場所（tooling/pinned-versions/pins.tsv）を、変更のパスによらず毎回比べる。
+      - name: Check pinned versions
+        run: task lint-pinned-versions
 
       - name: Check scratch-git sourcing in self-tests
         run: task lint-scratch-git

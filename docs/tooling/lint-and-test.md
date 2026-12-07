@@ -253,6 +253,16 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
 - **`task lint-scratch-git`**：自己検査の`tooling/*/test.sh`と`.kiro/hooks/*.test.sh`が、gitを実行する前に[`tooling/scratch-git/scratch-git.sh`](../../tooling/scratch-git/scratch-git.sh)を`source`しているかを検査する（`source`しないファイルでは、どの行のgitも失敗にする）。
   失敗にする書き方は`tooling/scratch-git/test.sh`のケースが正で、この文書には写さない。
   見落とす書き方は、`tooling/scratch-git/scratch-git-check.sh`の`ponytail:`の注記にある。
+- **`task lint-pinned-versions`**：同じ道具やイメージの版を手で書いた場所が、組ごとに同じ値を指すかを検査する。
+  組と場所は[`tooling/pinned-versions/pins.tsv`](../../tooling/pinned-versions/pins.tsv)が正で、行は組、ファイル、capture groupを1つ持つ正規表現である。
+  ファイルの中で正規表現に一致した行のすべてが、その組の場所になる。
+  組の中で値が食い違うとき、または場所を読めないとき（ファイルが無い、一致する行が無い）に失敗する。
+  失敗にする状態は`tooling/pinned-versions/test.sh`のケースが正で、この文書には写さない。
+  同じ版を書く場所を足したら、同じ変更で`pins.tsv`に行を足す。
+  版を1か所から読む仕組みがある場所（composeのimageの`ComposeImagesTest`、READMEのBackendの版の`readme-versions-check`）は入れない。
+  Lefthookのjobはglobを持たず、毎回のcommitで動く。
+  場所は`pins.tsv`が決めるので、globに写すと`pins.tsv`とずれるためである。
+  CIでは、pathsの条件を持たない`static-analysis.yml`が実行する。
 - **`task adr-check`**：判断が絡む変更にADRが伴うかを確認する。
   `frontend/`の変更のうち、テストファイル（`*.test.*`、`*.spec.*`）、`frontend/apps/*/e2e/`、`frontend/lint/fixtures/`、`frontend/apps/*/src/testing/`は対象から外す。
   警告は止めず、`ADR_STRICT=1`で失敗にし、`ADR_ACK=1`で抑制する。
@@ -273,7 +283,7 @@ betterleaksの誤検知の除外の書き方は[betterleaksの誤検知の除外
 ## Gitフック対応
 
 - **commit-msg（すべて）**：commitlintを実行する。
-- **pre-commit（すべて）**：`scan-secrets`を実行する。
+- **pre-commit（すべて）**：`scan-secrets`と`lint-pinned-versions`を実行する。
 - **pre-commit（OpenAPI契約、`.spectral.yaml`、Orvalの設定、`frontend/apps/web/package.json`、生成物の変更）**：`api-lint`（`docker info`が失敗すればスキップ）と`api-client-check`を実行する。
 - **pre-commit（フロントエンドか`tooling/e2e-seed-lint/`の変更）**：`fe-check`を実行する。
   前項と同じgroupで順に実行し、Orvalの再生成と型検査を同時に走らせない。
@@ -334,10 +344,13 @@ pre-pushの「変更」は、`origin/main`とのmerge-baseからの差分で判�
 - **`api-contract.yml`**：`api-lint`、`api-lint-rules-test`、`api-breaking`、`api-docs`を実行し、設計書をartifactにする。
   mainへのpushでは設計書をGitHub Pagesに公開する。
 - **`betterleaks.yml`**：`lint-betterleaks`と`scan-secrets-all`を実行する。PRでは`BETTERLEAKS_LOG_OPTS`にbaseからheadまでの範囲を渡す。
-- **`static-analysis.yml`**：`lint-semgrep`相当、`lint-duplicates`、`lint-taskfile`、`lint-lefthook`、`agent-git-test`、`lefthook-install-test`、`lint-scratch-git`、`test-slot-test`を実行する。
+- **`static-analysis.yml`**：`lint-semgrep`相当、`lint-duplicates`、`lint-taskfile`、`lint-lefthook`、`agent-git-test`、`lefthook-install-test`、`lint-scratch-git`、`lint-pinned-versions`、`test-slot-test`を実行する。
   `test-slot-test`は振る舞いのテストだが、常に動くこのworkflowに置く（[ADR-087](../adr/ADR-087-gate-required-checks-with-single-aggregate-job.md)）。
   Code ScanningはSARIFの`suppressions`を読まないため、`nosemgrep`で抑止した検出をSARIFから除いてから送る。
-- **`trivy.yml`**：`scan-vulns`相当を実行する。Trivy本体の版は`SCAN_TRIVY_VERSION`で明示し、Taskfileの`aquasec/trivy`の版とそろえる（[ADR-097](../adr/ADR-097-keep-trivy-and-align-its-version.md)）。SBOM生成の前にBackend CIのtestと同じGradle cacheをread-onlyで復元する。
+- **`trivy.yml`**：`scan-vulns`相当を実行する。
+  Trivy本体の版は`SCAN_TRIVY_VERSION`で明示し、Taskfileの`aquasec/trivy`の版とそろえる（[ADR-097](../adr/ADR-097-keep-trivy-and-align-its-version.md)）。
+  2つの版の一致は`lint-pinned-versions`が検査する。
+  SBOM生成の前にBackend CIのtestと同じGradle cacheをread-onlyで復元する。
 - **`depscan.yml`**：`scan-depscan-backend`と`scan-depscan-frontend`を実行し、backendはBackend CIのtestと同じGradle cacheをread-onlyで復元する。レポートをartifactにする。SARIFを出さないのでCode Scanningには送らない。
 - **`dast.yml`**：PRで`scan-dast`、週1回のscheduleと手動実行で`scan-dast-active`を実行し、Informationalを除いたSARIFをCode Scanningに送る。
 - **`actionlint.yml`**：`lint-actions`相当を実行する。

@@ -1,0 +1,41 @@
+# 同じ道具やイメージの版を手で書いた場所。check.sh が、組ごとにすべての場所が同じ値を指すことを確かめる。
+# 行は「組<TAB>ファイル（リポジトリの根からの相対）<TAB>正規表現」。正規表現は bash の ERE で、capture group を1つだけ持つ。
+# ファイルの中で正規表現に一致した行のすべてが、その組の場所になる。一致する行が無い行は失敗にする。
+# 版を1か所から読む仕組みがある場所は入れない（compose の image は ComposeImagesTest、Node.js は node-version-file、WireMock の jar は build.gradle が読む）。
+
+# Trivy 本体。trivy.yml は trivy-action の version に渡す（ADR-097、#501）。
+trivy	.github/workflows/trivy.yml	SCAN_TRIVY_VERSION: v([0-9.]+)
+trivy	Taskfile.yml	aquasec/trivy:([0-9.]+)@
+
+# Semgrep。CI は pip で、手元は Docker のイメージで入れる。
+semgrep	.github/workflows/static-analysis.yml	pip install semgrep==([0-9.]+)
+semgrep	Taskfile.yml	semgrep/semgrep:([0-9.]+)@
+
+# actionlint のイメージ。tag と digest を比べる。
+actionlint	.github/workflows/actionlint.yml	docker://rhysd/actionlint:([0-9.]+@sha256:[0-9a-f]+)
+actionlint	Taskfile.yml	rhysd/actionlint:([0-9.]+@sha256:[0-9a-f]+)
+
+# hadolint のイメージ。tag と digest を比べる。
+hadolint	.github/workflows/hadolint.yml	hadolint/hadolint:(v[0-9.]+@sha256:[0-9a-f]+)
+hadolint	Taskfile.yml	hadolint/hadolint:(v[0-9.]+@sha256:[0-9a-f]+)
+hadolint	lefthook.yml	hadolint/hadolint:(v[0-9.]+@sha256:[0-9a-f]+)
+
+# pnpm。workflow は pnpm/action-setup の version、package.json は devEngines の packageManager。
+# ponytail: workflow の行は version しか持たない。同じ workflow で別の action が version: "<版>" を書くと、この組の食い違いとして落ちる（#126 から #457 までの go-task/setup-task）。
+#   そうなったら、pnpm/action-setup が package.json から版を読むようにして workflow の行を消すか、check.sh で前の行も見る。
+pnpm	.github/workflows/dast.yml	^ +version: "([0-9.]+)"$
+pnpm	.github/workflows/e2e.yml	^ +version: "([0-9.]+)"$
+pnpm	.github/workflows/frontend-ci.yml	^ +version: "([0-9.]+)"$
+pnpm	.github/workflows/trivy.yml	^ +version: "([0-9.]+)"$
+pnpm	frontend/package.json	^      "version": "([0-9.]+)",$
+pnpm	frontend/apps/web/package.json	^      "version": "([0-9.]+)",$
+pnpm	frontend/packages/api/package.json	^      "version": "([0-9.]+)",$
+
+# zizmor。Renovate の zizmor の組が2か所を一緒に上げる（renovate.jsonc）が、手で片方だけ変えるとずれる（#424、#516）。
+zizmor	mise.toml	^zizmor = "([0-9.]+)"$
+zizmor	.github/workflows/zizmor.yml	^ +version: ([0-9.]+)$
+
+# Java の major。手元の JDK、実行のイメージ、toolchain を同じ系にする（ADR-090）。README の版は readme-versions が build.gradle と比べる。
+java	mise.toml	^java = "corretto-([0-9]+)\.
+java	backend/Dockerfile	^FROM amazoncorretto:([0-9]+)-
+java	backend/build.gradle	JavaLanguageVersion\.of\(([0-9]+)\)

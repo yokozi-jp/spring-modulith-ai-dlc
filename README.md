@@ -334,6 +334,12 @@ Docker Compose の操作（サービスの起動、停止、状態確認、Keycl
 - `task lint-scratch-git`は、自己検査がgitを実行する前に[`tooling/scratch-git/scratch-git.sh`](tooling/scratch-git/scratch-git.sh)を`source`していることを検査します。
   検査の範囲と、LefthookとCIで実行する条件は[Lintとテストのリファレンス](docs/tooling/lint-and-test.md)にあります。
 
+### 道具とイメージの版の一致
+
+- `task lint-pinned-versions`は、同じ道具やイメージの版を手で書いた場所（[`tooling/pinned-versions/pins.tsv`](tooling/pinned-versions/pins.tsv)）が、組ごとに同じ版を指すことを検査します。
+  同じ版を書く場所を足したら、同じ変更で`pins.tsv`に行を足します。
+  LefthookとCIで実行する条件は[Lintとテストのリファレンス](docs/tooling/lint-and-test.md)にあります。
+
 ### `npm ci` の `prepare` が入れるフック
 
 - `task lefthook-install-test`は、`npm ci`の`prepare`（`tooling/lefthook-install/prepare.mjs`）が、linked worktreeからもmainのworktreeのlefthookでフックを入れることを、一時のgitリポジトリで検査します。
