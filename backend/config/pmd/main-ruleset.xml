@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<ruleset name="pmd java main rules"
+         xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+    <description>PMD ruleset for Java production code only. ruleset.xml excludes these rules so that pmdTest does not apply them.</description>
+
+    <!-- テストは場合ごとに一つのメソッドを置き、一つの文脈で多くの型を組み立てるため、クラスの大きさの上限は本番のコードだけに当てる -->
+    <rule ref="category/java/design.xml/TooManyMethods"/>
+    <rule ref="category/java/design.xml/CouplingBetweenObjects"/>
+    <!-- テストは AssertJ と MockMvc の builder と matcher を static import で読むため、本番のコードだけに当てる -->
+    <rule ref="category/java/codestyle.xml/TooManyStaticImports"/>
+    <!-- テストは値を読み下せるよう、定数にせず文字列のまま書くため、本番のコードだけに当てる -->
+    <rule ref="category/java/errorprone.xml/AvoidDuplicateLiterals"/>
+    <!-- テストの補助のメソッドは、Exception を宣言する MockMvc.perform などを呼ぶため、本番のコードだけに当てる -->
+    <rule ref="category/java/design.xml/SignatureDeclareThrowsException"/>
+    <!-- テストは並行の再現と割り込みの確認にスレッドを使うため、本番のコードだけに当てる。テストの固定時間の sleep は TestConventionsArchTest が止める -->
+    <rule ref="category/java/multithreading.xml/DoNotUseThreads"/>
+</ruleset>

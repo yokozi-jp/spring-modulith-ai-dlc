@@ -40,8 +40,6 @@ import org.springframework.scheduling.config.FixedDelayTask;
  * {@link EventPublicationResubmissionConfig} の有効と無効の条件、設定値の検証、方針の待ち時間、{@code @Async} の executor
  * を検証する。
  */
-// ApplicationContextRunner の run に渡す callback の中で assert するため、PMD はテストメソッドの assert を検出できない。
-@SuppressWarnings("PMD.TooManyMethods")
 class EventPublicationResubmissionConfigTest {
 
   /** 定期の実行の有効と無効のキー。 */
@@ -395,8 +393,6 @@ class EventPublicationResubmissionConfigTest {
   }
 
   /** 設定にない方針の名前を指定したリスナー。 */
-  // 受信メソッドは on と命名する規約のため。
-  @SuppressWarnings("PMD.ShortMethodName")
   /* package */ static class UnknownPolicyListener {
 
     @ApplicationModuleListener

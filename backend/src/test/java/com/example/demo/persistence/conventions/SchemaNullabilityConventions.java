@@ -8,8 +8,6 @@ import java.util.List;
  * カラムのNOT NULLの規則（T14）を、カタログの行から判定する。
  *
  * <p>DBに接続しない純粋な関数である。{@link SchemaConventions#isBusinessSchema(String)}で業務スキーマの行だけを判定する。
- *
- * <p>T14は、{@link SchemaTableConventions}のメソッドの数がPMDのTooManyMethodsの上限を超えないよう、別のファイルに置く。
  */
 final class SchemaNullabilityConventions {
 

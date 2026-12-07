@@ -37,7 +37,6 @@ import org.springframework.web.client.RestClientResponseException;
  * QueryFreeClientRequestObservationConvention} が落とすことを確かめる。 応答は 401 にして、例外を記録する span の event と
  * status の説明も調べる。
  */
-@SuppressWarnings("PMD.TooManyStaticImports")
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(SharedTestConfiguration.class)

@@ -140,8 +140,6 @@ class DateTimeConventionsArchTest {
   /** システム {@code Clock} は {@code com.example.demo.DemoApplication.clock()} だけで生成する。 */
   @Test
   @DisplayName("システム Clock 生成を DemoApplication.clock() 以外で拒否する")
-  // JavaClasses は ArchUnit の import 結果を表す公開 API 型であり、インタフェースへ置き換えられない。
-  @SuppressWarnings("PMD.LooseCoupling")
   void systemClockFactoriesAreRejectedOutsideDemoApplicationClockBeanMethod() {
     // フィクスチャを実際に呼び出してIDEにも使用済みと認識させる。拒否判定は続くArchUnitの検査が担う。
     assertThat(SystemClockFactoryBypass.createForbiddenClocks()).hasSize(7);
@@ -163,8 +161,6 @@ class DateTimeConventionsArchTest {
   /** {@code Clock} を受け取らない {@code now(...)} と、{@code Instant} 以外の {@code now(Clock)} を拒否する。 */
   @Test
   @DisplayName("Clock を受け取らない now(...) と Instant 以外の now(Clock) を拒否する")
-  // JavaClasses は ArchUnit の import 結果を表す公開 API 型であり、インタフェースへ置き換えられない。
-  @SuppressWarnings("PMD.LooseCoupling")
   void nowWithoutInjectedClockAndZoneDependentNowClockAreRejected() {
     // フィクスチャを実際に呼び出してIDEにも使用済みと認識させる。拒否判定は続くArchUnitの検査が担う。
     assertThat(
@@ -233,8 +229,6 @@ class DateTimeConventionsArchTest {
   /** 述語が広すぎて許可経路まで拒否しないことを確かめる。 */
   @Test
   @DisplayName("Instant.now(clock) と ofInstant による日付の導出を許可する")
-  // JavaClasses は ArchUnit の import 結果を表す公開 API 型であり、インタフェースへ置き換えられない。
-  @SuppressWarnings("PMD.LooseCoupling")
   void instantNowClockAndOfInstantAreAllowed() {
     assertThat(
             InjectedClockUsage.useInjectedClock(

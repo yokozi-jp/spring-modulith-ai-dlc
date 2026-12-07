@@ -46,12 +46,6 @@ import org.springframework.test.web.servlet.ResultMatcher;
  *
  * <p>指定するのは、{@code -PopenapiExport=true} を付けた {@code test} である。
  */
-// MockMvc.perform が Exception を宣言するため、補助メソッドも Exception を宣言する。
-@SuppressWarnings({
-  "PMD.SignatureDeclareThrowsException",
-  "PMD.TooManyStaticImports",
-  "PMD.UnitTestShouldIncludeAssert"
-})
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(SharedTestConfiguration.class)

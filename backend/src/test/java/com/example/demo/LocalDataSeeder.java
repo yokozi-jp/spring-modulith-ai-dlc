@@ -48,8 +48,6 @@ import org.jooq.impl.DSL;
  * を起動せず、Bean にもしないので、ほかのテストのコンテキストでは動かない。環境の確認、「空」の判定、reset の削除を 1 つのトランザクションで行う。
  */
 @Slf4j
-// 表ごとのモジュールのロールへの切り替えで、生成した型とシーダーの型への依存と、表の static import が増える。
-@SuppressWarnings({"PMD.TooManyMethods", "PMD.CouplingBetweenObjects", "PMD.TooManyStaticImports"})
 public final class LocalDataSeeder {
 
   /** 実行のモード。 */

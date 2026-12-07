@@ -43,7 +43,7 @@ import org.springframework.jdbc.object.SqlUpdate;
  * <p>規則がバイトコードを読むだけで、実行しない。
  */
 // 規則が検出する呼び出しを一つずつ確かめるため、禁止する API ごとに一つのメソッドを置く。
-@SuppressWarnings({"PMD.TooManyMethods", "PMD.CouplingBetweenObjects", "PMD.ExcessivePublicCount"})
+@SuppressWarnings("PMD.ExcessivePublicCount")
 public final class DirectOrderWriter {
 
   /** 注文のテーブル。 */

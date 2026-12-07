@@ -29,8 +29,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /** 履歴の表を宣言した子の削除が、削除前の行と削除の共通カラムを同じ呼び出しで残すことを、実 PostgreSQL で確かめる。各テストはロールバックする。 */
-// 履歴の表の列を static import で読み、場合ごとにテストを分け、同じ文言の子の行を何度も作るため、PMD の上限を外す。
-@SuppressWarnings({"PMD.AvoidDuplicateLiterals", "PMD.TooManyStaticImports"})
 @DatabaseTest
 @ExtendWith(FixtureTablesExtension.class)
 class TableWriterArchiveTest {

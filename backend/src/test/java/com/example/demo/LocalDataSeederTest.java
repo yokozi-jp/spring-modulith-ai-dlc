@@ -44,9 +44,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 /** 開発用の代表データのシーダーの、件数、再実行、reset、環境の判定、ID の形を確かめる。 */
 @DatabaseTest
-// 生成したテーブルと AssertJ を static import で読みやすくする。
-// 読み取りの補助メソッドが増えるため、メソッド数の上限も外す。
-@SuppressWarnings({"PMD.TooManyStaticImports", "PMD.TooManyMethods", "PMD.CouplingBetweenObjects"})
 class LocalDataSeederTest {
 
   /** test-user と test-admin を所属させる発行者。 */

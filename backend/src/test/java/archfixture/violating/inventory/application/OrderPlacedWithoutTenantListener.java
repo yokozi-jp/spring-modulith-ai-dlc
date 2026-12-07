@@ -7,8 +7,6 @@ import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Service;
 
 /** 違反：moduleListenerEventsAreTenantScoped（引数のイベントが TenantScoped を実装しない）。 */
-// 受信メソッドは on と命名し、トランザクション境界として public にする規約のため。
-@SuppressWarnings({"PMD.ShortMethodName", "PMD.PublicMemberInNonPublicType"})
 @Service
 class OrderPlacedWithoutTenantListener {
 

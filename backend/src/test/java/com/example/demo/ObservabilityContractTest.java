@@ -48,7 +48,6 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * <p>契約ごとに分けると、同じ Bean の注入と appender の準備を重ねるので、1 つの class にまとめる。
  */
-@SuppressWarnings("PMD.TooManyMethods")
 @Slf4j
 @ExtendWith(ReinstallLogAppenderExtension.class)
 @SpringBootTest

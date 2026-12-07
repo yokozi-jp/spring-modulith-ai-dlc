@@ -27,8 +27,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /** テナントの所属の読み出しと、所属の変更の保存を検証する。 */
-// 所属の保存の場合ごとにテストを分けるため、メソッド数の上限を外す。
-@SuppressWarnings("PMD.TooManyMethods")
 @DatabaseTest
 class JooqTenantRepositoryTest {
 

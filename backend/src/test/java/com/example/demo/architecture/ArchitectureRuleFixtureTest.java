@@ -49,9 +49,6 @@ import org.springframework.transaction.annotation.Transactional;
  * com.example.demo} の外に置いたテスト専用のフィクスチャを import し、規約どおりの {@code archfixture.conforming}
  * がすべての規則を満たすこと、{@code archfixture.violating} の各クラスが対応する規則で検出されることを確かめる。
  */
-// JavaClasses は ArchUnit の import 結果を表す公開 API 型であり、インタフェースへ置き換えられない。
-// ViolatingFixtures の定数と row は、行の宣言のたびに使うため静的 import で読む。
-@SuppressWarnings({"PMD.LooseCoupling", "PMD.TooManyStaticImports"})
 class ArchitectureRuleFixtureTest {
 
   /** 規約どおりのフィクスチャの基底パッケージ。 */

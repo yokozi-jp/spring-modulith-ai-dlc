@@ -56,8 +56,8 @@ import org.springframework.core.env.Environment;
     }
   }
 
-  // 1 つのスレッドで読み切ってから不変にするため並行の Map は要らず、表とテナントの組ごとに鍵を作るため、ループの中で作る。
-  @SuppressWarnings({"PMD.UseConcurrentHashMap", "PMD.AvoidInstantiatingObjectsInLoops"})
+  // 表とテナントの組ごとに鍵を作るため、ループの中で作る。
+  @SuppressWarnings("PMD.AvoidInstantiatingObjectsInLoops")
   private static TableRows read(final Connection connection, final DSLContext owner) {
     final List<TenantId> tenants =
         owner

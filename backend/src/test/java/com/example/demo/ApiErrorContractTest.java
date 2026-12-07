@@ -48,12 +48,6 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /** テスト専用の Controller で、入力検証、未処理例外、Spring MVC の標準例外の Problem Details とログを検証する。 */
-@SuppressWarnings({
-  "PMD.AvoidDuplicateLiterals",
-  "PMD.TooManyMethods",
-  "PMD.TooManyStaticImports",
-  "PMD.UnitTestShouldIncludeAssert"
-})
 @ExtendWith(ReinstallLogAppenderExtension.class)
 @SpringBootTest
 @AutoConfigureMockMvc

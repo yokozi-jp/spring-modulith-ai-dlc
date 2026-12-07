@@ -38,8 +38,6 @@ import org.springframework.modulith.events.ResubmissionOptions;
  *
  * <p>古い出版を FAILED に戻す処理は、ふつうは何もしないモックにし、その処理が戻した出版の数え方を確かめるテストだけ本物にする。
  */
-// 行の準備、リスナーの完了と再失敗の再現、Counter の読み出しを同じ文脈で扱うため、メソッドの数が多い。
-@SuppressWarnings("PMD.TooManyMethods")
 @ResubmissionTestSupport.SharedContext
 class EventPublicationResubmitterOutcomesTest {
 

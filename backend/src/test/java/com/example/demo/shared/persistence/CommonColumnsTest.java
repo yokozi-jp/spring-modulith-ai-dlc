@@ -33,8 +33,6 @@ import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 
 /** 共通カラムへ登録する値の組み立てを検証する。 */
-// 共通カラムの規則ごとにテストを分けるため、メソッドの数の上限を外す。
-@SuppressWarnings("PMD.TooManyMethods")
 class CommonColumnsTest {
 
   /** 固定した現在時刻。 */

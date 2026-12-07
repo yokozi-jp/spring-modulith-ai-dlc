@@ -6,8 +6,6 @@ import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Service;
 
 /** 注文の確定を受け取り、その注文の代金の請求を始める。 */
-// 受信メソッドは on と命名し、トランザクション境界として public にする規約のため。
-@SuppressWarnings({"PMD.ShortMethodName", "PMD.PublicMemberInNonPublicType"})
 @Service
 class OrderConfirmedListener {
 

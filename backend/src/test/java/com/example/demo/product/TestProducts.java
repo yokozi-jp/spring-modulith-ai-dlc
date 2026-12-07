@@ -12,8 +12,6 @@ import java.util.UUID;
 import org.jooq.DSLContext;
 
 /** 商品の行をテストで登録する補助。product のロールで DSLContext から直接 INSERT する。 */
-// テストの補助であり、テストケースを持たない。
-@SuppressWarnings("PMD.TestClassWithoutTestCases")
 public final class TestProducts {
 
   /** 共通カラムに登録する時刻。 */

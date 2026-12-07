@@ -8,8 +8,6 @@ import java.util.function.Supplier;
  *
  * <p>キーはモジュールのスキーマのキーの表に、業務の更新と同じトランザクションで書く。業務の処理が例外で終わったら rollback し、キーの行を残さない。
  */
-// CommandHandler が handle の中で呼ぶ入口であり、ラムダで実装する関数型ではないため、@FunctionalInterface にしない。
-@SuppressWarnings("PMD.ImplicitFunctionalInterface")
 public interface Idempotency {
 
   /**

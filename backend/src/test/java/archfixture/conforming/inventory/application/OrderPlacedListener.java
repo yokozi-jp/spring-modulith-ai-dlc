@@ -5,8 +5,6 @@ import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Service;
 
 /** 注文の受付を受け取り、在庫の引き当てを始める。 */
-// 受信メソッドは on と命名し、トランザクション境界として public にする規約のため。
-@SuppressWarnings({"PMD.ShortMethodName", "PMD.PublicMemberInNonPublicType"})
 @Service
 class OrderPlacedListener {
 

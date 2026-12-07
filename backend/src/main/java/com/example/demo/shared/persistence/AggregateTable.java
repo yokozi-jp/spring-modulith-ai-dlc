@@ -22,8 +22,6 @@ import org.jooq.TableField;
  * @param <K> ルートを一つに決める一意の列の値の型
  * @param <A> 集約ルートのクラス。{@link TableWriter#update} が受け取る版の持ち主で、このクラスを指定すると、版の数値を返すラムダを渡せない
  */
-// 宣言を読むアクセサ（table()、key() など）はフィールドと同名にし、宣言の static factory の名前を of にする。
-@SuppressWarnings({"PMD.AvoidFieldNameMatchingMethodName", "PMD.ShortMethodName"})
 public final class AggregateTable<R extends Record, K, A extends Versioned> {
 
   /** 集約ルートのテーブル。 */

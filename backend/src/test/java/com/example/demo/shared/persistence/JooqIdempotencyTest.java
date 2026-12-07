@@ -34,9 +34,6 @@ import org.springframework.beans.factory.annotation.Autowired;
  *
  * <p>各テストはロールバックする。同じトランザクションの中で呼ぶので、自分の入れた行は待たずに見える。テナントの分け方は、RLS のない tenancy のキーの表でも確かめる。
  */
-// 処理ごとの値と失敗の説明は、テストごとに読み下せるよう、定数にせず文字列のまま書く。
-// 呼び出しの束縛（テナント、ロール、利用者、操作の名前）を補助のメソッドにまとめるため、メソッドの数の上限を外す。
-@SuppressWarnings({"PMD.AvoidDuplicateLiterals", "PMD.TooManyMethods"})
 @DatabaseTest
 class JooqIdempotencyTest {
 

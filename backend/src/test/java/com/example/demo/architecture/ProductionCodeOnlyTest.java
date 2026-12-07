@@ -54,8 +54,6 @@ class ProductionCodeOnlyTest {
    */
   @Test
   @DisplayName("jOOQ の生成先のパッケージの本番のクラスは、すべて src/generated/jooq の生成コードである")
-  // JavaClasses は ArchUnit の import 結果を表す公開 API 型であり、インタフェースへ置き換えられない。
-  @SuppressWarnings("PMD.LooseCoupling")
   void generatedJooqPackageHoldsOnlyGeneratedCode() throws URISyntaxException {
     final Path generatedSources = backendDirectory().resolve(GENERATED_SOURCES);
     final JavaClasses classes =

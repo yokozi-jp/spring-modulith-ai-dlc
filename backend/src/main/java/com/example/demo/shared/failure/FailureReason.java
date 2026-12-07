@@ -10,8 +10,6 @@ import java.io.Serializable;
  *
  * <p>例外とともに直列化されるため {@link Serializable} を継承する。enum は直列化できる。
  */
-// enum が実装する interface で、ラムダで作らない。
-@SuppressWarnings("PMD.ImplicitFunctionalInterface")
 public interface FailureReason extends Serializable {
 
   /**

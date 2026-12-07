@@ -450,7 +450,9 @@ spotbugs {
 }
 
 // jOOQ生成コードは生成器の責任範囲なので、手書きコード向けの静的解析から除外する。
+// テストの書き方と衝突する規則は、main-ruleset.xml でプロダクションコードだけに当てる。
 tasks.named('pmdMain') {
+    ruleSetFiles = files("config/pmd/ruleset.xml", "config/pmd/main-ruleset.xml")
     exclude '**/jooq/**'
 }
 

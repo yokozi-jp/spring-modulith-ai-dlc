@@ -31,8 +31,6 @@ import org.springframework.modulith.events.core.TargetEventPublication;
  *
  * <p>DB と Spring の文脈は使わず、{@link DefaultListableBeanFactory} に bean の定義だけを登録して作る。
  */
-// テストのリスナーの受信メソッドは on と命名する規約のため。
-@SuppressWarnings("PMD.ShortMethodName")
 class ResubmissionPoliciesTest {
 
   /** 型を解決できない bean のクラス名。 */

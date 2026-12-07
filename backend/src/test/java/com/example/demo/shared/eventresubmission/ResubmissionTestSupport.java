@@ -45,8 +45,6 @@ import org.springframework.modulith.test.Scenario;
 import org.springframework.test.context.TestPropertySource;
 
 /** 再投入のテストで使う、Spring の文脈の設定、設定値、ジョブの組み立て、ロックの期限、出版の行と archive の行、条件の関数に渡す出版、上限到達の ERROR の操作。 */
-// 再投入のテストが共有する組み立て、ロック、行の操作を一か所に集めるため、メソッドと型の数が多い。
-@SuppressWarnings({"PMD.CouplingBetweenObjects", "PMD.TooManyMethods"})
 final class ResubmissionTestSupport {
 
   /** 他のインスタンスの代わりにロックを持つ時間。lock-at-most-for（3 秒）の待ちと、ロックを持つ間の 3 秒の待ちより長くする。 */
@@ -80,7 +78,6 @@ final class ResubmissionTestSupport {
 
   /** 処理を仮想スレッドで呼び、その結果を返す。 */
   // テストのスレッドが待たずに、別のスレッドの処理の途中を操作するため。
-  @SuppressWarnings("PMD.DoNotUseThreads")
   /* package */ static <T> CompletableFuture<T> onVirtualThread(final Supplier<T> task) {
     return CompletableFuture.supplyAsync(task, runnable -> Thread.ofVirtual().start(runnable));
   }
