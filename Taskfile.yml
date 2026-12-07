@@ -248,14 +248,11 @@ tasks:
         echo "" >&2
         if [ "${ADR_STRICT:-}" = "1" ]; then exit 1; fi
 
-  # 公開タスクが README と docs に書かれていなければ失敗にし（tooling/task-docs/）、docs と Taskfile の同期候補を警告する。
-  # 同期候補は止めない。内部タスクや実装だけを変えても Taskfile.yml は変わり、文書の更新が要るかを差分から決められないためである（docs/tooling/taskfile.md）。
+  # docs と Taskfile の同期候補を警告する。
   lint-docs-sync:
     internal: true
     silent: true
     cmds:
-      - bash tooling/task-docs/test.sh
-      - bash tooling/task-docs/check.sh
       - |
         base="${DOCS_DIFF_BASE:-origin/main}"
         if ! git rev-parse --verify --quiet "$base" >/dev/null; then
@@ -287,6 +284,7 @@ tasks:
         msg: jq が無い。mise install --locked を実行する。
     cmds:
       - task: lint-docs-sync
+      - task: task-docs-check
       - task: docs-boundary-check
       - task: adr-lint
       - task: removed-names-test
@@ -334,6 +332,14 @@ tasks:
     cmds:
       - bash tooling/readme-versions/test.sh
       - bash tooling/readme-versions/check.sh
+
+  # 公開タスクが `task <名前>` の形で README.md か docs（docs/adr を除く）に書かれているかを検査する。自己検査も同じタスクで実行する。
+  task-docs-check:
+    internal: true
+    silent: true
+    cmds:
+      - bash tooling/task-docs/test.sh
+      - bash tooling/task-docs/check.sh
 
   # 削除した識別子（tooling/removed-names/names.txt）が docs、.agents、backend/src に残っていないかを検査する。
   # 規約や skill に旧名が残ると、エージェントが写して、削除した API を呼ぶ。自己検査（test.sh）は removed-names-test が実行する。

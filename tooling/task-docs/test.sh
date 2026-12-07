@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # test.sh: 小さな Taskfile と文書の木を作り、check.sh の終了コードとメッセージを確かめる。
-# Run: bash tooling/task-docs/test.sh (task okf-check が lint-docs-sync で本検査の前に実行する)
+# Run: bash tooling/task-docs/test.sh (task task-docs-check が本検査の前に実行する)
 
 set -u
 
@@ -21,9 +21,10 @@ tree() {
 }
 
 # expect <名前> <終了コード> <標準エラーの断片。空なら標準エラーも空>
+# 木の中で実行し、名前のワイルドカードが木のファイルに展開されれば見つける。
 expect() {
   local code err
-  err="$(bash "$dir/check.sh" "$tmp/$1" 2>&1 >/dev/null)"
+  err="$(cd "$tmp/$1" && bash "$dir/check.sh" "$tmp/$1" 2>&1 >/dev/null)"
   code=$?
   if [ "$code" != "$2" ] || { [ -n "$3" ] && ! grep -qF -- "$3" <<<"$err"; } || { [ -z "$3" ] && [ -n "$err" ]; }; then
     echo "FAIL: $1 (exit $code, want $2; fragment '$3')"
@@ -32,26 +33,37 @@ expect() {
   fi
 }
 
-# README と docs のどこかに名前があれば通す。内部タスクは書かなくてよい。
-tree ok build ns:x be-rollback-check
+# README と docs のどこかに `task <名前>` があれば通す。内部タスクと default は書かなくてよい。
+tree ok default build ns:x be-rollback-check
 echo '`task build` で作る。' >"$tmp/ok/README.md"
-printf '```bash\ntask ns:x\n```\n\n- be-rollback-check：確かめる\n' >"$tmp/ok/docs/tooling/dev.md"
+printf '```bash\ntask ns:x\n```\n\n- `task be-rollback-check`：確かめる\n' >"$tmp/ok/docs/tooling/dev.md"
 expect ok 0 ""
 
 # compose-logs は、Make から Task へ移したとき（2309516a）から、どの文書にも書かれないまま公開されていた。
 # ADR に名前があっても、使い方の文書ではないので数えない。
 tree undocumented compose-logs
+echo '`task compose-ps` で見る。' >"$tmp/undocumented/README.md"
 echo '`task compose-logs` を足す。' >"$tmp/undocumented/docs/adr/ADR-001.md"
-expect undocumented 1 "task compose-logs が README.md にも docs の文書（docs/adr を除く）にもありません"
+expect undocumented 1 "「task compose-logs」が README.md"
 
 # 長い名前の一部は、短い名前の記述と読まない。
 tree prefix be-rollback be-rollback-check
 echo '`task be-rollback-check`' >"$tmp/prefix/README.md"
-expect prefix 1 "task be-rollback が README.md"
+expect prefix 1 "「task be-rollback」が README.md"
 
-# 文書が 1 つもなくても、標準入力を待たずに失敗する。
-tree nodocs build
-expect nodocs 1 "task build が README.md"
+# 名前が地の文やパスの語に紛れても、タスクの記述と読まない。
+tree prose test
+echo 'unit test を足す。frontend/apps/web/test/ に置く。' >"$tmp/prose/README.md"
+expect prose 1 "「task test」が README.md"
+
+# ワイルドカードの名前を、木のファイル名へ展開せず、正規表現としても読まない（gen-* は gen に合う）。
+tree wildcard 'gen-*'
+touch "$tmp/wildcard/gen-x"
+echo '`task gen` で作る。' >"$tmp/wildcard/README.md"
+expect wildcard 1 "「task gen-*」が README.md"
+tree wildcard-ok 'gen-*'
+echo '`task gen-*` で作る。' >"$tmp/wildcard-ok/README.md"
+expect wildcard-ok 0 ""
 
 # Taskfile が壊れていれば、task のエラーを出して失敗する。
 mkdir -p "$tmp/broken" && echo 'version: [' >"$tmp/broken/Taskfile.yml"
