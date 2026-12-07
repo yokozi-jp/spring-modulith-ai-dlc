@@ -44,8 +44,19 @@ write area/rule.md '# 規約
 
 ```markdown
 - [書式の例](file.md)：いつ読むか
-```'
-expect "実在する相対パス、URL、見出し、コードの中の例は通す" 0 "docs-links OK: 相対パスのリンク 7 件"
+```
+
+````markdown
+```shell
+[入れ子の例](no-such-nested.md)
+```
+````
+
+~~~markdown
+```text
+[チルダの中の例](no-such-tilde.md)
+~~~'
+expect "実在する相対パス、URL、見出し、コードの中の例、入れ子のコードの中の例は通す" 0 "docs-links OK: 相対パスのリンク 7 件"
 
 write area/broken.md '[検査](../../tooling/no-such-tool/check.sh)'
 expect "docs の外の存在しない .sh への ../ のリンクは失敗にする" 1 "docs/area/broken.md:1 -> ../../tooling/no-such-tool/check.sh"
@@ -58,6 +69,13 @@ expect "docs の中の存在しない文書へのリンクも失敗にする" 1 
 
 write area/broken.md '[ref]: ../../tooling/no-such/'
 expect "参照の定義の存在しない宛先も失敗にする" 1 "docs/area/broken.md:1 -> ../../tooling/no-such/"
+
+write area/broken.md '````markdown
+```text
+````
+
+[文書](missing.md)'
+expect "内側に別のフェンスを持つコードブロックの後のリンクも見る" 1 "docs/area/broken.md:5 -> missing.md"
 
 if [ "$failures" -gt 0 ]; then
   echo "$failures failure(s)"

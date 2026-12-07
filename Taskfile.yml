@@ -298,7 +298,7 @@ tasks:
       - |
         iwe schema validate
         stats="$(iwe stats -f json)"
-        # iwe は docs/ の外の宛先を、実在してもリンク切れと報告する。../ で始まる宛先の実在は docs-links-check が確かめる。
+        # ../ の宛先を除く理由は docs/knowledge/documentation-authoring.md の「作成後の警告」にある。
         broken="$(printf '%s' "$stats" | jq '[.brokenLinks[]? | select((.targetKey | startswith("../")) | not)] | length')"
         if [ "$broken" != "0" ]; then
           echo "" >&2
@@ -364,7 +364,7 @@ tasks:
       - bash tooling/iwe-tools/test.sh
       - bash tooling/iwe-tools/check.sh
 
-  # docs のリンクと参照の定義の、相対パスの宛先が実在するかを検査する。iwe が実在を確かめない docs/ の外の宛先と、.md 以外の拡張子を持つ宛先も見る。
+  # docs のリンクと参照の定義の、相対パスの宛先が実在するかを検査する。
   docs-links-check:
     internal: true
     silent: true

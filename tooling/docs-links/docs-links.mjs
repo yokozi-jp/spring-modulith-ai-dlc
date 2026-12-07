@@ -1,8 +1,8 @@
 // docs-links.mjs: docs の Markdown のリンクと参照の定義のうち、相対パスの宛先が実在するかを検査する。
 // 使い方: node tooling/docs-links/docs-links.mjs [docs のディレクトリ]（既定は docs）。task okf-check が呼ぶ。
-// iwe は docs/ の外の宛先を、実在してもリンク切れと報告し、.sh などの .md 以外の拡張子を持つ宛先は報告しない。
-// そのため okf-check の iwe の段は ../ で始まる宛先を除き、その宛先の実在はここで確かめる。
-// コードブロックとインラインコードの中は、リンクとして描かれないので見ない。宛先の # 以降（見出し）は見ない。
+// iwe が確かめない宛先も見る（docs/knowledge/documentation-authoring.md の「作成後の警告」）。
+// フェンスのコードブロックとインラインコードの中は、リンクとして描かれないので見ない。宛先の # 以降（見出し）は見ない。
+// ponytail: 字下げ（4 文字）のコードブロックは地の文として読む。リストの続きの段落と見分けるには、リストの構造を読む必要がある。
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
@@ -19,13 +19,18 @@ const files = readdirSync(docs, { recursive: true, withFileTypes: true })
 let checked = 0;
 const missing = [];
 for (const file of files) {
-  let fenced = false;
+  // 開いているフェンス（``` や ~~~~ など）。CommonMark と同じく、同じ文字で同じ長さ以上の、info string のない行だけが閉じる。
+  let fence;
   readFileSync(file, "utf8").split(/\r?\n/).forEach((line, index) => {
-    if (/^\s*(```|~~~)/.test(line)) {
-      fenced = !fenced;
+    const marker = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
+    if (fence) {
+      if (marker?.[1][0] === fence[0] && marker[1].length >= fence.length && !marker[2].trim()) fence = undefined;
       return;
     }
-    if (fenced) return;
+    if (marker) {
+      fence = marker[1];
+      return;
+    }
     const text = line.replace(/`[^`]*`/g, "");
     const targets = [...text.matchAll(inlineLink)].map((match) => match[1]);
     const defined = definition.exec(text)?.[1];
