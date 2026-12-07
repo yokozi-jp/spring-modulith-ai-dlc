@@ -48,6 +48,15 @@ printf '# 規約\nOldWriterXY は別の名前なので、語の境界で一致�
 git -C "$tmp/repo" add -A
 expect "別の識別子の一部は一致させない" 0 "OK   removed-names"
 
+for file in AGENTS.md .kiro/steering/area.md .agents/skills/area/SKILL.md; do
+  mkdir -p "$(dirname "$tmp/repo/$file")"
+  printf 'OldWriter を使う。\n' >"$tmp/repo/$file"
+  git -C "$tmp/repo" add -A
+  expect "エージェントが読む $file に残った旧名も失敗にする" 1 "$file:1"
+  git -C "$tmp/repo" rm -q --cached "$file"
+  rm "$tmp/repo/$file"
+done
+
 printf 'OldWriter ^docs/adr/ADR-001-\n' >"$tmp/names.txt"
 expect "区切りがタブでない行は失敗にする" 1 "names.txt の行が"
 
