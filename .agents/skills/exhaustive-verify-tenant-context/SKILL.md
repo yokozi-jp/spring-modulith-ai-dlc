@@ -27,7 +27,7 @@ Java の検証器（JBMC など）は、`ScopedValue` と SLF4J の MDC を持�
 同じテストは `task be-test` でも流れるため、テストが捕まえる退行は通常の CI でも落ちる。
 `mutants.py` は CI で流れないため、手で流す。
 `check.sh` と `mutants.py` の実行は `.env.test`（`task be-test` が作る）を要する。
-「変更がこの検証に関わるか」の `sync-check.sh` は、`task formal-verify` と CI の `formal-verify.yml` が流す。
+「変更がこの検証に関わるか」の `sync-check.sh` は、`task formal-verify-sync` が流し、CI は Pull Request ごとに流す。
 `mutants.py` は、`mutants.toml` の変異を本物の `TenantContext.java` に一つずつ当て、テストが落ちることを確かめ、ソースを元に戻す（約 3 分。変異ごとに Gradle を流す）。
 `mutants.py` は、`TenantContext.java` に未コミットの変更があると、何も書き換えずに止まる。
 終了、Ctrl-C、SIGTERM、SIGHUP では実行前の内容に書き戻す。SIGKILL で止めたら `git checkout -- backend/src/main/java/com/example/demo/shared/tenancy/TenantContext.java` で戻す。
@@ -85,7 +85,7 @@ Java の検証器（JBMC など）は、`ScopedValue` と SLF4J の MDC を持�
 
 関わるファイルは `covered-files.txt` にあり、次のコマンドが `CHANGED` を出せば関わる。
 コマンドは、差分を読む `git diff` と、確かめた後に `covered-files.txt` に書く行も出す。
-CI の `formal-verify.yml` も、関わるファイルの変更でこのコマンドを流す。
+`task formal-verify-sync` がすべての検証スキルでこのコマンドを流し、CI は Pull Request ごとに流す。
 
 ```bash
 tooling/formal-verify/sync-check.sh .agents/skills/exhaustive-verify-tenant-context

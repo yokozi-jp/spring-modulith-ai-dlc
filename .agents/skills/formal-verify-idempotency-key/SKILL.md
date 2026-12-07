@@ -54,7 +54,7 @@ tooling/formal-verify/mutants.py .agents/skills/formal-verify-idempotency-key
 
 関わるファイルは `covered-files.txt` にあり、次のコマンドが `CHANGED` を出せば関わる。
 コマンドは、差分を読む `git diff` と、確かめた後に `covered-files.txt` に書く行も出す。
-CI の `formal-verify.yml` も、関わるファイルの変更でこのコマンドを流す。
+`task formal-verify-sync` がすべての検証スキルでこのコマンドを流し、CI は Pull Request ごとに流す。
 
 ```bash
 tooling/formal-verify/sync-check.sh .agents/skills/formal-verify-idempotency-key

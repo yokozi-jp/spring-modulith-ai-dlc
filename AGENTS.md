@@ -24,7 +24,7 @@
 - docs の 「PMD で検査：<規則>」 が ruleset に無い規則を指す：`DocsReferenceTest`
 - 検査が、確かめる対象に届く前に通る（書き出しなし、受け口の起動前）：検査ごとに `tooling/<検査>/test.sh` が壊した入力で落ちることを確かめる（`tooling/openapi-drift/test.sh`、`tooling/otel-collector-check/test.sh`）
 - 集約を保存する Repository を足したのに、`formal-verify-aggregate-write` の `covered-files.txt` へ足さない：`AggregateWriteSkillTest`
-- 検証スキルのモデルが写すコードを変えたのに、モデルを読み直さず同期の記録を古いまま残す（#842、#883）：`tooling/formal-verify/sync-check.sh`（各スキルの `covered-files.txt`、`task formal-verify`）
+- 検証スキルのモデルが写すコードを変えたのに、モデルを読み直さず同期の記録を古いまま残す（#842、#883）：`tooling/formal-verify/sync-check.sh`（各スキルの `covered-files.txt`、`task formal-verify-sync`）
 - pass を期待する TLC の設定が、何も検査しないか、どの変異にも使われない：`tooling/formal-verify/check.sh` と `mutants.py` の `UNTESTED`（`task formal-verify`）
 - Web 専用の設定（`HttpSecurity` を要求する `SecurityConfig` など）が、Web のない起動（手での 1 回の再投入）で組み上がらない：［テスト で検査：ResubmitOnceStartupTest］
 - `apps/web` で、shadcn の部品がある素の要素（`input`、`select`、`label`、`fieldset`、表の要素）を書く：`ui-composition/no-raw-element`（`task fe-check`）

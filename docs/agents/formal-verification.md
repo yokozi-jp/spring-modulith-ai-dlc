@@ -128,7 +128,8 @@ TLC の結果は `/statechart` スキルで読む。
 キーの名前を変えたら、節も直す。
 
 行を足すときは、ハッシュの代わりに `-` を書いて `sync-check.sh` を流し、出た行を写す。
-`covered-files.txt` のパスは、`.github/workflows/formal-verify.yml` の push の `paths:`（`changed.sh` の引数と同じ一覧）のどれかに当たる必要があり、当たらないと `task formal-verify-test` が失敗する。
+ディレクトリは、git が追跡するファイルだけを見る。
+足したファイルは、`git add` するまで内容に入らない。
 
 ## 同期コミットを進める
 
@@ -149,7 +150,11 @@ TLC の結果は `/statechart` スキルで読む。
 7. スキルを直したら、[スキルの取得元と更新](skill-sources.md)の「このリポジトリで書くスキルを記録する」に従って `skills-lock.json` の `computedHash` を直す。
 
 `sync-check.sh` は、同期コミットが `HEAD` の祖先として解決できることと、`covered-files.txt` のハッシュが今の内容と一致することを確かめる。
-`task formal-verify` はすべての `formal-verify-*` と `exhaustive-verify-*` のスキルでこれを流し、CI の `formal-verify.yml` は関わるファイルの変更でも `task formal-verify` を流す。
+`task formal-verify-sync` はすべての `formal-verify-*` と `exhaustive-verify-*` のスキルでこれを流し、CI の `ci.yml` の `check-gate` が Pull Request ごとに流す。
+`task formal-verify` も、`formal-verify-*` のスキルでこれを流す。
+
+Dependabot の Pull Request が `covered-files.txt` の節にある版（`backend/build.gradle` の Spring Boot、Spring Modulith、ShedLock）を上げると、`task formal-verify-sync` が失敗し、CI gate が通らないため auto-merge も merge しない。
+持ち主は、その Pull Request のブランチで上の手順をたどり、新しい版のクラスを読み直して `task formal-verify` を流してから、`covered-files.txt` の行と同期コミットを直したコミットを同じブランチに push する。
 
 `sync-check.sh` が見るのは、`covered-files.txt` に書いたファイルの変化だけである。
 新しい呼び出し元や新しい changeset のように、書いていないファイルがモデルの守る状態に触れる変化は、各スキルの「変更がこの検証に関わるか」の残りのコマンドで探す。
@@ -202,7 +207,7 @@ new = '''Next == n <= Limit'''
 - `tooling/formal-verify/check.sh` と `mutants.py` を使わず、スキルの `scripts/check.sh` と `scripts/mutants.py` を使う。
 - 変異は `model/mutants.toml` ではなくスキルの直下の `mutants.toml` に置く。項目は `name`、`change`、`edits`（`old` と `new`）だけで、本物のソースへ当てる。
 - 変異は CI で流れない。
-  列挙のテストは `task be-test` で流れ、`sync-check.sh` は `task formal-verify` で流れる。
+  列挙のテストは `task be-test` で流れ、`sync-check.sh` は `task formal-verify-sync` で流れる。
 
 同期コミットを進める手順は「同期コミットを進める」に従う。
 今ある例は `.agents/skills/exhaustive-verify-tenant-context` である。

@@ -605,15 +605,15 @@ tasks:
     cmds:
       - bash tooling/lefthook-install/test.sh
 
-  # 検証スキルの check.sh と mutants.py の自己検査。手順の正文は docs/agents/formal-verification.md にある。
+  # 検証スキルの check.sh、mutants.py、sync-check.sh の自己検査。手順の正文は docs/agents/formal-verification.md にある。
   formal-verify-test:
-    desc: 検証スキルの check.sh と mutants.py を、小さな TLA+ のモデルで自己検査
+    desc: 検証スキルの check.sh、mutants.py、sync-check.sh を、小さな TLA+ のモデルと一時の git リポジトリで自己検査
     silent: true
     cmds:
       - bash tooling/formal-verify/test.sh
 
   formal-verify:
-    desc: 検証スキル（.agents/skills/formal-verify-*）の同期、全設定、全変異と、exhaustive-verify-* の同期を検査（数分かかる）
+    desc: 検証スキル（.agents/skills/formal-verify-*）の同期、全設定、全変異を検査（数分かかる）
     silent: true
     cmds:
       - |
@@ -624,10 +624,17 @@ tasks:
           tooling/formal-verify/check.sh "$skill" || status=1
           tooling/formal-verify/mutants.py "$skill" || status=1
         done
-        # exhaustive-verify-* の列挙のテストは task be-test が流すため、ここでは同期だけを見る。
-        for skill in .agents/skills/exhaustive-verify-*/; do
-          echo "== $skill"
-          tooling/formal-verify/sync-check.sh "$skill" || status=1
+        exit "$status"
+
+  # 数秒で終わるため、CI の check-gate が Pull Request ごとに流す。TLC を流す formal-verify.yml は、モデルと道具の変更でだけ動く。
+  formal-verify-sync:
+    desc: 検証スキル（formal-verify-* と exhaustive-verify-*）の同期コミットと、covered-files.txt のハッシュを検査
+    silent: true
+    cmds:
+      - |
+        status=0
+        for skill in .agents/skills/formal-verify-*/ .agents/skills/exhaustive-verify-*/; do
+          tooling/formal-verify/sync-check.sh "${skill%/}" || status=1
         done
         exit "$status"
 

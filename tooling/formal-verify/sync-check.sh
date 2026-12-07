@@ -38,11 +38,12 @@ if [ ! -f "$covered" ]; then
 fi
 
 # content <path> <selector>: the text of one covered-files.txt line, which the line's hash is taken of.
-# A directory is the sorted list of its files with their SHA-256. With a selector, a .yaml or .yml file gives the
-# block at the dotted key path without comment and blank lines, and any other file the lines the extended regex matches.
+# A directory is the sorted list of the files git tracks under it with their SHA-256, because a CI checkout has only those.
+# With a selector, a .yaml or .yml file gives the block at the dotted key path without comment and blank lines,
+# and any other file the lines the extended regex matches.
 content() {
   if [ -d "$1" ]; then
-    find "$1" -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum
+    git ls-files -z -- "$1" | LC_ALL=C sort -z | xargs -0 -r sha256sum
   elif [ -z "$2" ]; then
     cat "$1"
   elif [[ "$1" == *.yaml || "$1" == *.yml ]]; then
@@ -68,7 +69,8 @@ status=0
 entries=0
 changed=()
 updated=()
-while read -r want path selector; do
+# The || reads a last line that has no newline, which read alone would drop.
+while read -r want path selector || [ -n "$want" ]; do
   case "$want" in '' | '#'*) continue ;; esac
   entries=$((entries + 1))
   label="$path${selector:+ [$selector]}"
