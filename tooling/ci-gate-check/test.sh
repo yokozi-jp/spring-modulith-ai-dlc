@@ -119,7 +119,7 @@ tasks:
       - task: b-step
       - echo "task c-only を実行してください"
 YAML
-printf 'version: "3"\ntasks:\n  b-step:\n    aliases: [b-alias]\n    cmds:\n      - echo hi\n' > "$tmp/tf/taskfile/b.yml"
+printf 'version: "3"\ntasks:\n  b-step:\n    aliases: [b-alias]\n    cmds:\n      - echo hi\n      - bash tooling/example/check.sh\n' > "$tmp/tf/taskfile/b.yml"
 printf 'version: "3"\ntasks:\n  c-only:\n    cmds:\n      - echo hi\n' > "$tmp/tf/taskfile/c.yml"
 check() { python3 "$dir/ci-gate-check.py" "$1" "${2:-$tmp/excluded.tsv}" "${3:-$tmp/tf/Taskfile.yml}"; }
 
@@ -289,11 +289,25 @@ YAML
 }
 
 d="$(case_dir task-in-paths)"
+backend_with a-run Taskfile.yml taskfile/a.yml taskfile/b.yml 'tooling/example/**' > "$d/backend.yml"
+expect "呼ぶ task の定義と道具が paths と changed.sh にあれば通る。echo の文字列と desc の中の task c-only は呼び出しと数えない" 0 "ci-gate-check OK" check "$d"
+
+d="$(case_dir task-missing-tool)"
 backend_with a-run Taskfile.yml taskfile/a.yml taskfile/b.yml > "$d/backend.yml"
-expect "呼ぶ task の定義ファイルが paths と changed.sh にあれば通る。echo の文字列と desc の中の task c-only は呼び出しと数えない" 0 "ci-gate-check OK" check "$d"
+expect "task が呼ぶ task の tooling の下の道具が paths にないと失敗" 1 "backend.yml の test が実行する道具 tooling/example/** がpush の paths:にありません" check "$d"
+
+d="$(case_dir task-missing-tool-args)"
+backend_with a-run Taskfile.yml taskfile/a.yml taskfile/b.yml > "$d/backend.yml"
+sed -i "/^  workflow_call:/i\      - 'tooling/example/**'" "$d/backend.yml"
+expect "task が使う tooling の下の道具が changed.sh の引数にないと失敗" 1 "backend.yml の test が実行する道具 tooling/example/** がchanged.sh の引数（test）にありません" check "$d"
+
+d="$(case_dir direct-tool-missing)"
+backend_with c-only Taskfile.yml taskfile/c.yml > "$d/backend.yml"
+sed -i 's|run: task c-only|run: bash tooling/direct/check.sh|' "$d/backend.yml"
+expect "job が直接使う tooling の下の道具が paths と changed.sh にないと失敗" 1 "backend.yml の test が実行する道具 tooling/direct/** がpush の paths:にありません" check "$d"
 
 d="$(case_dir task-glob)"
-backend_with a-run Taskfile.yml 'taskfile/*.yml' > "$d/backend.yml"
+backend_with a-run Taskfile.yml 'taskfile/*.yml' 'tooling/example/**' > "$d/backend.yml"
 expect "taskfile/*.yml でまとめて指しても通る" 0 "ci-gate-check OK" check "$d"
 
 d="$(case_dir task-missing-callee)"
