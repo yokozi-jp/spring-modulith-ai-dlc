@@ -22,7 +22,7 @@ for (const file of files) {
   // 開いているフェンス（``` や ~~~~ など）。CommonMark と同じく、同じ文字で同じ長さ以上の、info string のない行だけが閉じる。
   let fence;
   readFileSync(file, "utf8").split(/\r?\n/).forEach((line, index) => {
-    const marker = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
+    const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
     if (fence) {
       if (marker?.[1][0] === fence[0] && marker[1].length >= fence.length && !marker[2].trim()) fence = undefined;
       return;

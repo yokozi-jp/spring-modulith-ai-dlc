@@ -83,4 +83,4 @@ if (errors.length > 0) {
   console.error(`✗ steering の frontmatter が不正です。\n${errors.map((error) => `    - ${error}`).join("\n")}`);
   process.exitCode = 1;
 }
-if (!process.exitCode) console.log("steering-check OK: steering の docs/ への参照と frontmatter に誤りはない");
+if (process.exitCode === undefined) console.log("steering-check OK: steering の docs/ への参照と frontmatter に誤りはない");

@@ -77,6 +77,11 @@ write area/broken.md '````markdown
 [文書](missing.md)'
 expect "内側に別のフェンスを持つコードブロックの後のリンクも見る" 1 "docs/area/broken.md:5 -> missing.md"
 
+write area/broken.md '    ```text
+
+[文書](missing.md)'
+expect "4 つ以上の空白で字下げしたフェンス記号はフェンスではないので、その後のリンクも見る" 1 "docs/area/broken.md:3 -> missing.md"
+
 mkdir -p "$tmp/repo/.kiro/steering"
 : >"$tmp/repo/.kiro/steering/area.md"
 write area/broken.md '[steering](../../.kiro/steering/area.md)
