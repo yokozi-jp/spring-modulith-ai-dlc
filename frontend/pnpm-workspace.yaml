@@ -33,9 +33,9 @@ overrides:
   # cross-spawn 7.0.6 に Windows のコマンド注入（CVE-2026-137197、137198、137199）がある。
   # ponytail: 上流が7.1.1以上を要求したら削除する。
   "cross-spawn@<7.1.1": 7.1.1
-  # glob 13.0.7 に脆弱性がある（Dependabot 67、71）。
+  # glob 13.0.7 に脆弱性がある（CVE-2026-137196、CVE-2026-144291）。13系に修正版がないので14系へ上げる。
   # ponytail: 上流が14.0.6以上を要求したら削除する。
-  "glob@<14.0.6": 14.0.6
+  "glob@>=13 <14.0.6": 14.0.6
 peerDependencyRules:
   allowAny:
     - vite

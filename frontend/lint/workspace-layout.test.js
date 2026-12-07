@@ -160,8 +160,8 @@ describe("workspace の層の規則", () => {
             .filter((name) => /^[A-Z]\w*$/u.test(name)),
         );
       const used = new Set(
-        [...stories.matchAll(/(?:<|component: )(?<name>[A-Z]\w*)/gu)].map(
-          (match) => match.groups?.name,
+        [...stories.matchAll(/(?:<|component: )(?<name>[A-Z]\w*)/gu)].map((match) =>
+          String(match.groups?.name),
         ),
       );
       const unused = exported.filter((name) => !used.has(name));
