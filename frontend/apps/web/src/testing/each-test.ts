@@ -22,7 +22,6 @@ const resetJsdom = async (): Promise<void> => {
   }
 };
 
-// oxlint-disable vitest/require-top-level-describe -- setupFiles の hook は全テストに効かせるため、describe の外に置く。
 beforeAll(() => {
   server.listen({ onUnhandledRequest: "error" });
 });

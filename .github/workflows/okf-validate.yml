@@ -7,12 +7,15 @@ on:
       - "docs/**/*.md"
       - "docs/.iwe/**"
       - ".kiro/steering/**"
+      - "AGENTS.md"
       - "Taskfile.yml"
       - "mise.toml"
       - "mise.lock"
       - ".github/actions/setup-mise/**"
       - "README.md"
       - "tooling/adr-lint/**"
+      - "tooling/docs-links/**"
+      - "tooling/steering-check/**"
       - "tooling/removed-names/**"
       - ".kiro/settings/mcp.json"
       - "tooling/iwe-mcp/**"
@@ -57,12 +60,15 @@ jobs:
             'docs/**/*.md' \
             'docs/.iwe/**' \
             '.kiro/steering/**' \
+            'AGENTS.md' \
             'Taskfile.yml' \
             'mise.toml' \
             'mise.lock' \
             '.github/actions/setup-mise/**' \
             'README.md' \
             'tooling/adr-lint/**' \
+            'tooling/docs-links/**' \
+            'tooling/steering-check/**' \
             'tooling/removed-names/**' \
             '.kiro/settings/mcp.json' \
             'tooling/iwe-mcp/**' \

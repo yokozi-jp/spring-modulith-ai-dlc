@@ -55,6 +55,8 @@ React の state を使わない処理は Hook にせず、[feature の module](f
 - 文言は `useTranslation` の `t` で catalog から引く。
 - 戻り値は object literal にし、event handler に渡す関数を `handle<操作>` と名付ける（`handleConfirm`、`handleDiscard`）。生成 Hook の結果と配列をそのまま返さない。
 - Hook の中だけで使う純粋な関数は、export せずに同じファイルに置く（`createdOrderId`、`linesValues`）。
+- TanStack Form の `form` を返す Hook は、戻り値の型を書き下せないので、`typescript/explicit-function-return-type` を理由付きのコメントで止める（`use-order-detail.ts`）。
+  1 つの規則をコメントで止める数には frontend 全体で上限があり、超えると `frontend/lint/disable-reason.test.js` が落ちる（[例外と調整](../lint-config.md#例外と調整)）。
 
 ## 依存してよいもの、してはいけないもの
 

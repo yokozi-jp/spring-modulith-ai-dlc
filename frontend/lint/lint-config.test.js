@@ -680,6 +680,13 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
       it("型注釈を付けた arrow function と、callback の arrow function を許可する", () => {
         expect(codesIn("lib/typed-arrow-function.ts")).toStrictEqual([]);
       });
+
+      it("feature の schemas.ts だけ、戻り値の型がない arrow function を許可する", () => {
+        expect(codesIn("features/order/schemas.ts")).toStrictEqual([]);
+        expect(codesIn("features/order/hooks/use-order-form.ts")).toStrictEqual([
+          "typescript(explicit-function-return-type)",
+        ]);
+      });
     });
   });
 
@@ -691,6 +698,23 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
     it("kebab-case のファイル名を許可する", () => {
       expect(codesIn("features/order/order-summary.tsx")).toStrictEqual([]);
     });
+  });
+});
+
+// 配信物に入るファイルは、名前が *.config.ts でも Node の module を使えない。src/testing の補助は Storybook がブラウザで読む。
+describe("fixture に適用した、Node の module と null の lint 設定", () => {
+  it("production source と src/testing の補助では、Node の module の import と null を禁止する", () => {
+    for (const file of ["features/order/node-and-null.ts", "testing/contract.ts"]) {
+      expect(codesIn(file).toSorted()).toStrictEqual([
+        "import(no-nodejs-modules)",
+        "unicorn(no-null)",
+      ]);
+    }
+    expect(countIn("lib/node-import.config.ts", "import(no-nodejs-modules)")).toBe(1);
+  });
+
+  it("テストファイルでは、Node の module の import と null を許可する", () => {
+    expect(codesIn("features/order/node-and-null.test.ts")).toStrictEqual([]);
   });
 });
 

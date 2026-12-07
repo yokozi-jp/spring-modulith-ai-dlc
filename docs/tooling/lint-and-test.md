@@ -191,8 +191,15 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
 - **`task lint-md-fix`**：markdownlint-cli2で安全に修正できるMarkdownの問題を修正する。
 - **`task ruleset-diff`**：GitHub上のrulesetと`.github/rulesets/main.json`の差分を表示する。認証済みの`gh`が要るため、CIでは動かさず、管理者が手元で使う。
 - **`task ruleset-apply`**：`main.json`をGitHub上のrulesetへ反映する。`CONFIRM_RULESET=yes`が要る。手順は[mainブランチの保護設定](../repository/branch-protection.md)にある。
-- **`task okf-check`**：OKF適合、内部リンク、孤立文書、変更した文書の責務の見直し合図（250行超の警告）、steering境界、ADRの整合（`adr-lint`）、削除した識別子が残っていないこと（`removed-names-check`）、rulesetの必須チェックとdocsの一覧とworkflowの名前の一致（`ruleset-check`）、iweのMCPサーバーの起動コマンドが選ぶ`iwe-mcp.sh`（`iwe-mcp-check`）、iweのMCPサーバーの全ツールが`disabledTools`か残す一覧に入っていること（`iwe-tools-check`）、docsの地の文が、句点の後に空白を挟んで次の文を同じ行に続けていないこと（docsの全体）と、空白なしで続けていないこと（このbranchが足した行だけ）（`sentence-per-line-check`）、Markdownがmarkdownlintを通ること（`lint-md`、pre-commitとCIの`markdownlint`と同じ検査）、Taskfile文書同期候補を検査する。
-  `removed-names-check`は内部タスクで、`tooling/removed-names/names.txt`に書いた削除した識別子が、`docs/`、`.agents/`、`backend/src/`に残っていないことを確かめる。
+- **`task okf-check`**：OKF適合、内部リンク、`docs/`の外を指すリンクの宛先の実在（`docs-links-check`）、孤立文書、変更した文書の責務の見直し合図（250行超の警告）、steering境界、ADRの整合（`adr-lint`）、削除した識別子が残っていないこと（`removed-names-check`）、rulesetの必須チェックとdocsの一覧とworkflowの名前の一致（`ruleset-check`）、iweのMCPサーバーの起動コマンドが選ぶ`iwe-mcp.sh`（`iwe-mcp-check`）、iweのMCPサーバーの全ツールが`disabledTools`か残す一覧に入っていること（`iwe-tools-check`）、docsの地の文が、句点の後に空白を挟んで次の文を同じ行に続けていないこと（docsの全体）と、空白なしで続けていないこと（このbranchが足した行だけ）（`sentence-per-line-check`）、Markdownがmarkdownlintを通ること（`lint-md`、pre-commitとCIの`markdownlint`と同じ検査）、Taskfile文書同期候補を検査する。
+  `docs-links-check`は内部タスクで、`tooling/docs-links/test.sh`の後に`docs-links.mjs`が、`docs/`のリンクと参照の定義の相対パスを、書いた文書から解決して実在を確かめる。
+  `.kiro/`を指すリンクと参照の定義は、URLでも失敗にする（steeringからdocsへの一方向の依存）。
+  フェンスのコードブロック（内側に別のフェンスを持つものを含む）とインラインコードの中は見ず、宛先の`#`以降の見出しは確かめない。
+  字下げのコードブロックは、リストの続きの段落と見分けないため、地の文として読む。
+  steering境界の検査（`docs-boundary-check`）では、`tooling/steering-check/test.sh`の後に`steering-check.mjs`が、steeringが指す`docs/`のパスの実在、`#[[file:docs/...]]`での展開、frontmatterを検査する。
+  パスは、日本語などの非ASCIIの文字を含めて、空白、記号、句読点の手前までを読む。
+  `removed-names-check`は内部タスクで、`tooling/removed-names/names.txt`に書いた削除した識別子が、`docs/`、`.agents/`、`AGENTS.md`、`.kiro/steering/`、`backend/src/`に残っていないことを確かめる。
+  `frontend/`は、`names.txt`の識別子と同じ名前を別の意味で使う部品があるため見ない。
   生成コードとLiquibaseのchangesetは見ない。適用したchangesetは書き換えない履歴である（[DBマイグレーション規約](../database/migrations.md)）。
   `be-lint`と`skills-check`からも動く。`backend-ci`のlintジョブは`be-lint`を呼ばないので、`check.sh`を直接実行する。
   `check.sh`の自己検査（`tooling/removed-names/test.sh`）は`okf-check`だけが実行する。
@@ -284,7 +291,7 @@ betterleaksの誤検知の除外の書き方は[betterleaksの誤検知の除外
 - **pre-commit（Dockerfileの変更）**：`lint-docker`相当と`lint-docker-check`相当を実行する。
 - **pre-commit（Composeファイルの変更）**：`lint-compose`相当を実行する。
 - **pre-commit（Markdownの変更）**：変更ファイルへ`lint-md`相当を実行する。
-- **pre-commit（docs、steering、Taskfile、README、`tooling/adr-lint/`、`tooling/removed-names/`、`.kiro/settings/mcp.json`、`tooling/iwe-mcp/`、`tooling/iwe-tools/`、`tooling/sentence-per-line/`、`.github/rulesets/`、`.github/workflows/`、`tooling/ruleset-check/`、`tooling/ruleset-sync/`の変更）**：`okf-check`を実行する。
+- **pre-commit（docs、steering、`AGENTS.md`、Taskfile、README、`tooling/adr-lint/`、`tooling/docs-links/`、`tooling/steering-check/`、`tooling/removed-names/`、`backend/build.gradle`、`.kiro/settings/mcp.json`、`tooling/iwe-mcp/`、`tooling/iwe-tools/`、`tooling/sentence-per-line/`、`.github/rulesets/`、`.github/workflows/`、`tooling/ruleset-check/`、`tooling/ruleset-sync/`の変更）**：`okf-check`を実行する。
 - **pre-commit（`.agents/skills/`、`.kiro/`、`skills-lock.json`、`tooling/skills-check/`の変更）**：`skills-check`を実行する。
 - **pre-commit（Taskfile、`lefthook.yml`、GitHub Actionsワークフロー、`tooling/taskfile-cleanup/`、`tooling/task-calls/`、`tooling/openapi-drift/`の変更）**：`lint-taskfile`を実行する。
 - **pre-commit（`tooling/agent-git/`の変更）**：`agent-git-test`を実行する。
@@ -338,7 +345,8 @@ pre-pushの「変更」は、`origin/main`とのmerge-baseからの差分で判�
 - **`api-contract.yml`**：`api-lint`、`api-lint-rules-test`、`api-breaking`、`api-docs`を実行し、設計書をartifactにする。
   mainへのpushでは設計書をGitHub Pagesに公開する。
 - **`betterleaks.yml`**：`lint-betterleaks`と`scan-secrets-all`を実行する。PRでは`BETTERLEAKS_LOG_OPTS`にbaseからheadまでの範囲を渡す。
-- **`static-analysis.yml`**：`lint-semgrep`相当、`lint-duplicates`、`lint-taskfile`、`lint-lefthook`、`agent-git-test`、`lefthook-install-test`、`lint-scratch-git`、`lint-pinned-versions`、`test-slot-test`を実行する。
+- **`static-analysis.yml`**：`lint-semgrep`相当、`lint-duplicates`、`lint-taskfile`、`lint-lefthook`、`agent-git-test`、`lefthook-install-test`、`lint-scratch-git`、`lint-pinned-versions`、`test-slot-test`、`docs-links-check`の`docs-links.mjs`を実行する。
+  `docs-links.mjs`は、`docs/`の外のファイルの改名や削除でもdocsのリンクが切れるため、`okf-validate.yml`の`paths`で絞らずにこのworkflowでも動かす。
   `test-slot-test`は振る舞いのテストだが、常に動くこのworkflowに置く（[ADR-087](../adr/ADR-087-gate-required-checks-with-single-aggregate-job.md)）。
   Code ScanningはSARIFの`suppressions`を読まないため、`nosemgrep`で抑止した検出をSARIFから除いてから送る。
 - **`trivy.yml`**：`scan-vulns`相当を実行する。

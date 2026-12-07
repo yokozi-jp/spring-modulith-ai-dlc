@@ -1,5 +1,4 @@
 // oxlint-disable max-lines -- apiFetch の応答、CSRF の header、401 の遷移、再試行の判定を 1 つの module の test に集めるため、行数で分割しない。
-// oxlint-disable-next-line import/no-nodejs-modules -- 再送の発火条件の type を、コミット済みの OpenAPI 契約と突き合わせる。
 import { readFileSync } from "node:fs";
 
 import { http, HttpResponse } from "msw";
@@ -29,7 +28,6 @@ const prepareCsrfHeader = (): ((
     // 別の origin への要求も受けるよう、origin を問わない path にする。
     http.all("*/api/echo", ({ request }) => {
       received.push(request.headers);
-      // oxlint-disable-next-line unicorn/no-null -- 204 は本文を持てない。
       return new HttpResponse(null, { status: 204 });
     }),
   );

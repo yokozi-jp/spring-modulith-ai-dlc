@@ -1,4 +1,3 @@
-// oxlint-disable-next-line import/no-nodejs-modules -- 判定に使う type を、コミット済みの OpenAPI 契約と突き合わせる。
 import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vite-plus/test";

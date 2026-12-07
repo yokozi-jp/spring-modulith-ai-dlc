@@ -42,6 +42,9 @@ input の値は文字列なので、form の値の型は input の値のまま�
 - 画面の中だけの値（React の key の `rowKey`）と文字列の数量は、`transform` で request の形にする。
   Hook は `schema.parse(value)` の結果を mutation の本文に渡す。
 - 生成 schema に条件を重ねる理由を、コメントに書く。
+- schema を作る関数は、戻り値の型を書かずに推論させる。
+  zod の型は入れ子が深く書き下せず、推論なら生成した契約の変更に追随する。
+  `frontend/vite.config.ts` の override が `apps/*/src/features/*/schemas.ts` の `typescript/explicit-function-return-type` を外すので、規則を止めるコメントを書かない（[例外と調整](../lint-config.md#例外と調整)）。
 - 表示している入力の条件と同じ条件だけを検証し、緩くも厳しくもしない。
 
 schema は、[feature の Hook](feature-hook.md) が TanStack Form の `validators: { onSubmit: schema }` に渡す。
@@ -58,7 +61,6 @@ schema は、[feature の Hook](feature-hook.md) が TanStack Form の `validato
 
 ```ts
 /** 明細の変更の送信時の検証。lockNo は form の値に持たず、送るときに足す。 */
-// oxlint-disable-next-line typescript/explicit-function-return-type -- zod の型は入れ子が深く書き下せない。推論なら生成した契約の変更に追随する。
 export const changeOrderLinesFormSchema = (t: TFunction) =>
   ChangeOrderLinesBody.pick({ lines: true }).extend({
     lines: orderLinesSchema(t, changeOrderLinesBodyLinesMax),
@@ -107,7 +109,6 @@ export const quantityMax = draftOrderBodyLinesItemQuantityMax;
 export const customerOrderCodeMax = draftOrderBodyCustomerOrderCodeMax;
 
 // 生成 Zod は明細の件数を min(0)、数量を任意としているため、画面の入力条件（1 行以上、数量は必須）を重ねる。
-// oxlint-disable-next-line typescript/explicit-function-return-type -- zod の型は入れ子が深く書き下せない。推論なら生成した契約の変更に追随する。
 const orderLinesSchema = (t: TFunction, max: number) => {
   const quantityRange = t("orders.form.errors.quantityRange", {
     min: quantityMin,
@@ -139,7 +140,6 @@ const orderLinesSchema = (t: TFunction, max: number) => {
 };
 
 /** 作成の送信時の検証。客先注文番号は前後の空白を除いて 1 文字以上 30 文字以下にする。 */
-// oxlint-disable-next-line typescript/explicit-function-return-type -- zod の型は入れ子が深く書き下せない。推論なら生成した契約の変更に追随する。
 export const draftOrderFormSchema = (t: TFunction) =>
   DraftOrderBody.extend({
     customerOrderCode: zod
