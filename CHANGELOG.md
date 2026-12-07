@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.4.2](https://github.com/yokozi-jp/spring-modulith-ai-dlc/compare/v1.4.1...v1.4.2) (2026-12-07)
+
+
+### Bug Fixes
+
+* **ci:** tooling の変更で検査を起動する ([#904](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/904)) ([45615f6](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/45615f6f0c8753b90011c69eac6287e6c244b085))
+* **frontend:** resolve cross-spawn and glob advisories and a dynamic regexp alert ([#906](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/906)) ([03eb6ee](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/03eb6ee41d0faf72ae0fe4f873a2d44714376a82))
+
 ## [1.4.1](https://github.com/yokozi-jp/spring-modulith-ai-dlc/compare/v1.4.0...v1.4.1) (2026-12-07)
 
 
