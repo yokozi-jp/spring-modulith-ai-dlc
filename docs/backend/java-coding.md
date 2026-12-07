@@ -166,7 +166,7 @@ PMD の規則を抑止するときは、`@SuppressWarnings("PMD.<規則>")` の�
 5 か所を超えてよいのは、`PmdSuppressionLimitTest` の `ABOVE_LIMIT` に、上限の数と理由のコメントを書いた規則だけである（今は `PMD.AvoidCatchingGenericException`）。
 `ABOVE_LIMIT` に足すのは、ruleset で除くか設定すると止めたい書き方まで通り、抑止ごとに理由が違う規則だけにする。
 上限は足した時点の抑止の数にする。
-抑止が上限を超えたとき、または 5 か所以下に減って `ABOVE_LIMIT` の行が要らなくなったときも、`PmdSuppressionLimitTest` が失敗する。
+抑止が上限を超えたとき、上限より減ったとき（上限を下げる）、5 か所以下に減って `ABOVE_LIMIT` の行が要らなくなったときも、`PmdSuppressionLimitTest` が失敗する。
 
 型引数のない型（raw type）を返すメソッドをチェーンでつなぐと、javac は `[unchecked]` を警告する（`-Xlint:rawtypes,unchecked`）。
 警告を抑制せず、戻り値を型引数付きの変数に受けて、セッターで設定する。

@@ -636,7 +636,7 @@ Gradleの`pmdTest`は、`ref`を解決できないと「Cannot load ruleset」�
 `PmdRulesetTest`は、`test-ruleset.xml`をPMDのrulesetの読み込みで読み、`ruleset.xml`のカスタム規則がすべて入ることを確かめる。
 
 一つの規則を抑止する場所が5か所を超えると、`PmdSuppressionLimitTest`が失敗する（[警告の抑制](java-coding.md#警告の抑制)）。
-例外は、`PmdSuppressionLimitTest`の`ABOVE_LIMIT`に上限の数と理由を書いた規則で、その上限を超えると失敗する。
+例外は、`PmdSuppressionLimitTest`の`ABOVE_LIMIT`に上限の数と理由を書いた規則で、その上限を超えても、上限より減っても失敗する。
 `PmdSuppressionLimitTest`は、PMDが抑止として扱うものを数える。
 数えるのは、`@SuppressWarnings`（`@java.lang.SuppressWarnings`を含む）の`"PMD.<規則>"`、すべての規則を抑える`"PMD"`と`"all"`、`//`のコメントのどこかにある`NOPMD`である。
 コメント（Javadocを含む）の中の`@SuppressWarnings`、文字列の中の`NOPMD`、ブロックのコメントの`NOPMD`は、PMDが抑止として扱わないため数えない。

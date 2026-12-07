@@ -74,7 +74,7 @@ class PmdSuppressionLimitTest {
 
   @Test
   @DisplayName(
-      "一つの PMD の規則を抑止する場所は " + LIMIT + " か所までで、ABOVE_LIMIT の規則は書いた上限までで、今も " + LIMIT + " か所を超えている")
+      "一つの PMD の規則を抑止する場所は " + LIMIT + " か所までで、ABOVE_LIMIT の規則は書いた上限ちょうどで、その上限は " + LIMIT + " か所を超えている")
   void eachRuleIsSuppressedWithinItsLimit() {
     assertThat(
             problems(SOURCES.stream().flatMap(root -> read(root).stream()).toList(), ABOVE_LIMIT))
@@ -121,6 +121,19 @@ class PmdSuppressionLimitTest {
         .singleElement()
         .asString()
         .startsWith("PMD.DataClass：1 か所しか抑止していない");
+  }
+
+  @Test
+  @DisplayName("上限を超えてよい規則の抑止が上限より減ったら、上限を下げるよう報告する")
+  void reportsAllowanceHigherThanCount() {
+    assertThat(
+            problems(
+                inFiles(LIMIT + 1, "@SuppressWarnings(\"PMD.DataClass\")"),
+                Map.of("PMD.DataClass", LIMIT + 3)))
+        .singleElement()
+        .asString()
+        .startsWith("PMD.DataClass：" + (LIMIT + 1) + " か所に減ったのに、上限が " + (LIMIT + 3) + " か所のまま")
+        .endsWith("ABOVE_LIMIT の上限を " + (LIMIT + 1) + " に下げる");
   }
 
   @Test
@@ -195,6 +208,17 @@ class PmdSuppressionLimitTest {
                     + count
                     + " か所しか抑止していない。上限を超えてよい規則を残すと、次に増えた抑止を見逃すため。"
                     + "直し方：PmdSuppressionLimitTest の ABOVE_LIMIT から消す");
+          } else if (count < cap) {
+            problems.add(
+                token
+                    + "："
+                    + count
+                    + " か所に減ったのに、上限が "
+                    + cap
+                    + " か所のまま。上限が残ると、減らした分の抑止が、気付かれずに戻るため。"
+                    + "直し方：PmdSuppressionLimitTest の ABOVE_LIMIT の上限を "
+                    + count
+                    + " に下げる");
           }
         });
     return problems;
