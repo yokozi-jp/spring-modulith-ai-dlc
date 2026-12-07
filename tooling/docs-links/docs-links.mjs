@@ -1,5 +1,5 @@
 // docs-links.mjs: docs の Markdown のリンクと参照の定義のうち、相対パスの宛先が実在するかを検査する。
-// 使い方: node tooling/docs-links/docs-links.mjs [docs のディレクトリ]（既定は docs）。task okf-check が呼ぶ。
+// 使い方: node tooling/docs-links/docs-links.mjs [docs のディレクトリ]（既定は docs）。task okf-check と static-analysis.yml が呼ぶ。
 // iwe が確かめない宛先も見る（docs/knowledge/documentation-authoring.md の「作成後の警告」）。
 // フェンスのコードブロックとインラインコードの中は、リンクとして描かれないので見ない。宛先の # 以降（見出し）は見ない。
 // ponytail: 字下げ（4 文字）のコードブロックは地の文として読む。リストの続きの段落と見分けるには、リストの構造を読む必要がある。
