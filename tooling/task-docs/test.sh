@@ -46,6 +46,10 @@ echo '`task compose-ps` で見る。' >"$tmp/undocumented/README.md"
 echo '`task compose-logs` を足す。' >"$tmp/undocumented/docs/adr/ADR-001.md"
 expect undocumented 1 "「task compose-logs」が README.md"
 
+# 文書が 1 つもない木は、公開タスクごとの報告ではなく、1 回の失敗にする（grep がタスク名を食わない）。
+tree nodocs a b
+expect nodocs 1 "README.md も docs/ の文書"
+
 # 長い名前の一部は、短い名前の記述と読まない。
 tree prefix be-rollback be-rollback-check
 echo '`task be-rollback-check`' >"$tmp/prefix/README.md"

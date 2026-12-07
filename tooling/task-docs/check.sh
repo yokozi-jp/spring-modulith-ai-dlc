@@ -20,6 +20,12 @@ mapfile -t docs < <(
   [ -d "$root/docs" ] && find "$root/docs" -name '*.md' -not -path "$root/docs/adr/*"
 )
 
+# 文書が 1 つもなければ、grep はファイルの引数なしで、ループの標準入力（タスク名）を読んで残りの名前を食う。
+if [ "${#docs[@]}" -eq 0 ]; then
+  echo "README.md も docs/ の文書（docs/adr を除く）も見つかりません。ルート $root を確かめてください。" >&2
+  exit 1
+fi
+
 status=0
 while IFS= read -r name; do
   # default は引数のない task が実行するので、名前を書かなくてよい。
