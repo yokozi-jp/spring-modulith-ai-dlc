@@ -1,17 +1,10 @@
 // oxlint-disable max-lines -- Vite の設定の契約（port、proxy、CSP、テレメトリ）を 1 つの設定ファイルの test に集めるため、行数で分割しない。
-// oxlint-disable-next-line import/no-nodejs-modules -- Vite の proxy の hop を通すため、listen と応答を event で待つ。
 import { once } from "node:events";
-// oxlint-disable-next-line import/no-nodejs-modules -- 設定が読む version.txt と ZAP の設定を、テストでも同じ場所から読んで比べる。preview が配る dist の見立ても作る。
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-// oxlint-disable-next-line import/no-nodejs-modules -- Vite の proxy の hop を通すため、偽の受け口と request を node:http で作る（fetch は lint で禁止）。
 import { createServer as createHttpServer, request } from "node:http";
-// oxlint-disable-next-line import/no-nodejs-modules -- 偽の受け口が受けた header の型。
 import type { IncomingHttpHeaders, RequestListener, Server } from "node:http";
-// oxlint-disable-next-line import/no-nodejs-modules -- listen した server のポートを型で取り出す。
 import type { AddressInfo } from "node:net";
-// oxlint-disable-next-line import/no-nodejs-modules -- preview が配る dist の見立てを、一時ディレクトリへ作る。
 import { tmpdir } from "node:os";
-// oxlint-disable-next-line import/no-nodejs-modules -- preview が配る dist の見立ての path を作る。
 import nodePath from "node:path";
 
 import { backendPrefixes } from "@frontend/delivery/routes";

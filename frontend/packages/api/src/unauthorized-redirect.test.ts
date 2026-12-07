@@ -15,7 +15,6 @@ const prepareRedirect = async (): Promise<{
   vi.stubGlobal("location", { assign, href: "http://localhost/", origin: "http://localhost" });
   const items = new Map<string, string>();
   vi.stubGlobal("sessionStorage", {
-    // oxlint-disable-next-line unicorn/no-null -- Storage.getItem の仕様どおり、値がなければ null を返す。
     getItem: (key: string) => items.get(key) ?? null,
     setItem: (key: string, value: string) => items.set(key, value),
     removeItem: (key: string) => items.delete(key),

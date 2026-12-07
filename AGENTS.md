@@ -16,13 +16,14 @@
 - ファイルを移したのに、docs、スキル、検査が古い `e2e/` のパスを指す：`frontend/lint/docs-e2e-paths.test.js`
 - `frontend/apps/web/e2e/` の直下にファイルを置く、役割と違うディレクトリへ置く、逆向きに import する：`frontend/lint/e2e-layout.test.js`
 - docs の文を、句点の後に空白を挟んで（iwe create が作る形。docs の全体）、または空白なしで続けて（このbranchが足した行だけ）、同じ行に書く：`task okf-check` の `sentence-per-line-check`
-- 削除した識別子が docs やスキルに残る：`tooling/removed-names/check.sh`（消した名前は `names.txt` に足す）
+- 削除した識別子が docs、スキル、steering、`AGENTS.md` に残る：`tooling/removed-names/check.sh`（消した名前は `names.txt` に足す）
 - `task okf-check` が通るのに、commit の markdownlint（表の列の幅、リストの前後の空行）で落ちる：`task okf-check` が `lint-md` を含む
 - ADR の番号の重複、索引の欠落：`task okf-check` の `adr-lint`
 - スキルを変えたのに `skills-lock.json` の hash が古い：`task skills-check`
 - 適用した Liquibase の changeset を書き換える（コメントだけでも）：`task applied-changesets-check`（pre-push と Backend CI）
 - docs の 「PMD で検査：<規則>」 が ruleset に無い規則を指す：`DocsReferenceTest`
-- 検査が、確かめる対象に届く前に通る（書き出しなし、受け口の起動前）：検査ごとに `tooling/<検査>/test.sh` が壊した入力で落ちることを確かめる（`tooling/openapi-drift/test.sh`、`tooling/otel-collector-check/test.sh`）
+- 検査が、確かめる対象に届く前に通る（書き出しなし、受け口の起動前、非 ASCII で切れるパス）：検査ごとに `tooling/<検査>/test.sh` が壊した入力で落ちることを確かめる（`tooling/openapi-drift/test.sh`、`tooling/otel-collector-check/test.sh`、`tooling/steering-check/test.sh`）
+- docs のリンクが `docs/` の外の存在しないファイルを指す（宛先を改名、削除した Pull Request を含む）：`task okf-check` の `docs-links-check`（`static-analysis.yml` でも毎回動く）
 - 集約を保存する Repository を足したのに、`formal-verify-aggregate-write` の「関わるか」の一覧へ足さない：`AggregateWriteSkillTest`
 - Web 専用の設定（`HttpSecurity` を要求する `SecurityConfig` など）が、Web のない起動（手での 1 回の再投入）で組み上がらない：［テスト で検査：ResubmitOnceStartupTest］
 - `apps/web` で、shadcn の部品がある素の要素（`input`、`select`、`label`、`fieldset`、表の要素）を書く：`ui-composition/no-raw-element`（`task fe-check`）
@@ -31,6 +32,7 @@
 - story の `meta` に `component` がない、`title` を書く、story 名が PascalCase でない：`eslint-plugin-storybook`（`task fe-check`、`frontend/lint/lint-config.test.js` の fixture）
 - lint の fixture を vitest が実行し、fixture の中身が書き換わる：`frontend/vite.config.ts` の `test.exclude`
 - frontend で `/// <reference types="node" />` を書き、手元ではルートの `node_modules` で通り CI で TS2688 になる：oxlint の `typescript/triple-slash-reference`
+- frontend で、同じ種類のファイルが同じ理由で同じ規則をコメントで止め続け、`vite.config.ts` の override にしない：`frontend/lint/disable-reason.test.js`
 
 ## テスト
 
