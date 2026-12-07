@@ -16,6 +16,8 @@ on:
       - "docker/keycloak/**"
       - ".env.test.example"
       - "Taskfile.yml"
+      - "taskfile/backend.yml"
+      - "taskfile/e2e.yml"
       - "mise.toml"
       - "mise.lock"
       - ".github/actions/setup-mise/**"

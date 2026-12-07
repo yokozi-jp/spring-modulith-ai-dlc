@@ -9,6 +9,8 @@ on:
       - "skills-lock.json"
       - "tooling/skills-check/**"
       - "Taskfile.yml"
+      - "taskfile/docs.yml"
+      - "taskfile/skills.yml"
       - "mise.toml"
       - "mise.lock"
       - ".github/actions/setup-mise/**"
@@ -48,6 +50,8 @@ jobs:
             'skills-lock.json' \
             'tooling/skills-check/**' \
             'Taskfile.yml' \
+            'taskfile/docs.yml' \
+            'taskfile/skills.yml' \
             'mise.toml' \
             'mise.lock' \
             '.github/actions/setup-mise/**'

@@ -176,6 +176,7 @@ pre-commit:
         - ".kiro/steering/**"
         - "AGENTS.md"
         - "Taskfile.yml"
+        - "taskfile/*.yml"
         - "README.md"
         - "tooling/adr-lint/**"
         - "tooling/docs-links/**"
@@ -263,6 +264,7 @@ pre-commit:
     - name: lint-taskfile
       glob:
         - "Taskfile.yml"
+        - "taskfile/*.yml"
         - "lefthook.yml"
         - ".github/workflows/*.{yml,yaml}"
         - "tooling/taskfile-cleanup/**"

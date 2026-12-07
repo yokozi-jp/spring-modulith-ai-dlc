@@ -266,7 +266,7 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
 - **`task lint-pinned-versions`**：同じ道具やイメージの版と、READMEの技術スタック表のBackendの版を手で書いた場所が、組ごとに同じ値を指すかを検査する。
   組、場所、入れない場所は[`tooling/pinned-versions/pins.tsv`](../../tooling/pinned-versions/pins.tsv)が正で、失敗にする状態は`tooling/pinned-versions/test.sh`のケースが正である。
   同じ版を書く場所を足したら、同じ変更で`pins.tsv`に行を足す。
-  場所は`pins.tsv`が決めるので、Lefthookのjobはglobを持たずに毎回のcommitで動き、CIではpathsの条件を持たない`static-analysis.yml`が実行する。
+  場所は`pins.tsv`が決めるので、Lefthookのjobはglobを持たずに毎回のcommitで動き、CIでは`static-analysis.yml`の`taskfile`のjobが、変更のパスによらず毎回実行する。
 - **`task adr-check`**：判断が絡む変更にADRが伴うかを確認する。
   `frontend/`の変更のうち、テストファイル（`*.test.*`、`*.spec.*`）、`frontend/apps/*/e2e/`、`frontend/lint/fixtures/`、`frontend/apps/*/src/testing/`は対象から外す。
   警告は止めず、`ADR_STRICT=1`で失敗にし、`ADR_ACK=1`で抑制する。
@@ -343,6 +343,9 @@ pre-pushの「変更」は、`origin/main`とのmerge-baseからの差分で判�
   必須チェックにしない（[ADR-076](../adr/ADR-076-run-mutation-tests-per-change-and-tighten-coverage-gates.md)）。
 - **`codeql.yml`**：actions、java-kotlin（autobuild）、javascript-typescriptを解析する（[ADR-083](../adr/ADR-083-manage-codeql-as-advanced-setup-with-explicit-build-mode.md)）。
   PRでは`docs/**`と`**/*.md`だけの変更では動かない。mainへのpushでは動かさず、週次のscheduleで解析する（[ADR-143](../adr/ADR-143-cut-github-actions-minutes-by-skipping-redundant-runs.md)）。
+  PRでは、言語ごとに入力が変わったときだけ解析する。
+  `changes`のjobが言語の一覧のmatrixを作り、空なら`analyze`を飛ばす。
+  scheduleでは全言語を解析する（[ADR-150](../adr/ADR-150-narrow-ci-triggers-to-the-inputs-each-check-reads.md)）。
   java-kotlinはBackend CIのtestと同じGradle cacheをread-onlyで復元し、Plugin Portalからのプラグイン取得で落ちないようにする。
 - **`frontend-ci.yml`**：`fe-verify`、`fe-route-tree-check`、`api-client-check`を実行する。
   `fe-verify`の`fe-check`が`lint-e2e-seed`を実行するため、`tooling/e2e-seed-lint/`の変更でも動く。
@@ -351,18 +354,25 @@ pre-pushの「変更」は、`origin/main`とのmerge-baseからの差分で判�
 - **`betterleaks.yml`**：`lint-betterleaks`と`scan-secrets-all`を実行する。PRでは`BETTERLEAKS_LOG_OPTS`にbaseからheadまでの範囲を渡す。
 - **`static-analysis.yml`**：`lint-semgrep`相当、`lint-duplicates`、`lint-taskfile`、`lint-lefthook`、`agent-git-test`、`lefthook-install-test`、`lint-scratch-git`、`lint-pinned-versions`、`test-slot-test`、`docs-links-check`の`docs-links.mjs`を実行する。
   `docs-links.mjs`は、`docs/`の外のファイルの改名や削除でもdocsのリンクが切れるため、`okf-validate.yml`の`paths`で絞らずにこのworkflowでも動かす。
-  `test-slot-test`は振る舞いのテストだが、常に動くこのworkflowに置く（[ADR-087](../adr/ADR-087-gate-required-checks-with-single-aggregate-job.md)）。
+  PRでは、`semgrep`は`docs/**`と`**/*.md`だけの変更で、`agent-git-test`と`test-slot-test`は`tooling/agent-git/`、`tooling/test-slot/`、`docker/compose-test.yml`、`docker/keycloak/realm.json`などの入力が変わらない変更で、動かない。
+  `duplicates`（docsのリンク）と`taskfile`（`lint-pinned-versions`）は毎回動く。
+  mainへのpushでは全ジョブが動く（[ADR-150](../adr/ADR-150-narrow-ci-triggers-to-the-inputs-each-check-reads.md)）。
   Code ScanningはSARIFの`suppressions`を読まないため、`nosemgrep`で抑止した検出をSARIFから除いてから送る。
 - **`trivy.yml`**：`scan-vulns`相当を実行する。
   Trivy本体の版は`SCAN_TRIVY_VERSION`で明示し、Taskfileの`aquasec/trivy`の版とそろえる（[ADR-097](../adr/ADR-097-keep-trivy-and-align-its-version.md)）。
   2つの版の一致は`lint-pinned-versions`が検査する。
   SBOM生成の前にBackend CIのtestと同じGradle cacheをread-onlyで復元する。
+  PRでは、frontendは`frontend/`の`package.json`と`pnpm-lock.yaml`、backendは`backend/`のGradleのファイルが変わったときだけ動く。
+  mainへのpushと、週1回のscheduleでは両方動く（[ADR-150](../adr/ADR-150-narrow-ci-triggers-to-the-inputs-each-check-reads.md)）。
 - **`depscan.yml`**：`scan-depscan-backend`と`scan-depscan-frontend`を実行し、backendはBackend CIのtestと同じGradle cacheをread-onlyで復元する。レポートをartifactにする。SARIFを出さないのでCode Scanningには送らない。
+  PRでは、依存のファイルと`taskfile/security.yml`が変わったときだけ動く（trivy.ymlと同じ。
+  [ADR-150](../adr/ADR-150-narrow-ci-triggers-to-the-inputs-each-check-reads.md)）。
 - **`dast.yml`**：PRで`scan-dast`、週1回のscheduleと手動実行で`scan-dast-active`を実行し、Informationalを除いたSARIFをCode Scanningに送る。
 - **`actionlint.yml`**：`lint-actions`相当を実行する。
 - **`ci.yml`**：`pull_request`で動く検査を呼び出し、集約ジョブ`CI gate`が全ジョブの`success`を確かめる。
   `ci-gate-check`と`formal-verify-sync`も実行する（[ADR-087](../adr/ADR-087-gate-required-checks-with-single-aggregate-job.md)）。
 - **`zizmor.yml`**：`lint-actions-security`相当を実行する。
+  PRでは`.github/`と`mise.toml`が変わったときだけ動く（[ADR-150](../adr/ADR-150-narrow-ci-triggers-to-the-inputs-each-check-reads.md)）。
 - **`hadolint.yml`**：`lint-docker`相当、`lint-docker-check`相当、バックエンドイメージのビルドと起動確認を実行する。
 - **`compose-config.yml`**：`lint-compose`相当を実行する。
 - **`otel-collector.yml`**：`otel-collector-check`を実行し、`tooling/otel-collector-check/test.sh`で、設定の分割が崩れたときに検査が落ちることを確かめる。

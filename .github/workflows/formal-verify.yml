@@ -7,6 +7,7 @@ on:
       - ".agents/skills/formal-verify-*/**"
       - "tooling/formal-verify/**"
       - "Taskfile.yml"
+      - "taskfile/formal-verify.yml"
       - "mise.toml"
       - "mise.lock"
       - ".github/actions/setup-mise/**"
@@ -45,6 +46,7 @@ jobs:
             '.agents/skills/formal-verify-*/**' \
             'tooling/formal-verify/**' \
             'Taskfile.yml' \
+            'taskfile/formal-verify.yml' \
             'mise.toml' \
             'mise.lock' \
             '.github/actions/setup-mise/**' \

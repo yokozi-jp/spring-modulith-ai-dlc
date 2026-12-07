@@ -47,6 +47,8 @@ jobs:
             'openapi/**' \
             '.env.test.example' \
             'Taskfile.yml' \
+            'taskfile/backend.yml' \
+            'taskfile/dast.yml' \
             'mise.toml' \
             'mise.lock' \
             '.github/actions/setup-mise/**' \

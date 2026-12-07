@@ -162,11 +162,11 @@ expect "#424 のように手元の zizmor だけ版が違えば失敗する" 1 "
   "組 zizmor の版が食い違う" "mise.toml:$(grep -n '^zizmor = ' "$root/mise.toml" | cut -d: -f1): 1.29.0"
 cp "$root/mise.toml" "$real/mise.toml"
 
-# Taskfile の2つ目の aquasec/trivy だけ digest を変える。tag は同じなので、trivy の組では見つからない。
-sed -i -E '0,/aquasec\/trivy:/! s/(aquasec\/trivy:[0-9.]+@sha256:)[0-9a-f]+/\1'"$(printf '0%.0s' {1..64})"'/' "$real/Taskfile.yml"
-expect "Taskfile の aquasec/trivy の digest が1か所だけ違えば失敗する" 1 "$dir/pins.tsv" "$real" \
+# taskfile/security.yml の2つ目の aquasec/trivy だけ digest を変える。tag は同じなので、trivy の組では見つからない。
+sed -i -E '0,/aquasec\/trivy:/! s/(aquasec\/trivy:[0-9.]+@sha256:)[0-9a-f]+/\1'"$(printf '0%.0s' {1..64})"'/' "$real/taskfile/security.yml"
+expect "taskfile/security.yml の aquasec/trivy の digest が1か所だけ違えば失敗する" 1 "$dir/pins.tsv" "$real" \
   "組 trivy-image の版が食い違う" "@sha256:$(printf '0%.0s' {1..64})"
-cp "$root/Taskfile.yml" "$real/Taskfile.yml"
+cp "$root/taskfile/security.yml" "$real/taskfile/security.yml"
 
 if [ "$failures" -gt 0 ]; then
   echo "$failures failure(s)"

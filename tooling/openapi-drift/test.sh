@@ -16,7 +16,7 @@ export DOCKER=true
 
 git init -q "$tmp/repo" -b main
 cd "$tmp/repo" || exit 1
-cp "$root/Taskfile.yml" "$root/.env.test.example" .
+cp -r "$root/Taskfile.yml" "$root/taskfile" "$root/.env.test.example" .
 mkdir openapi backend
 echo "openapi: 3.1.0" > openapi/openapi.yaml
 # 印と契約の mtime が同じ刻みに入ると -nt が偽になるため、書く前に待つ。

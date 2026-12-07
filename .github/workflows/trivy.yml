@@ -3,6 +3,10 @@ name: Vulnerability Scan (Trivy) 🛡️
 on:
   push:
     branches: ["main"]
+  # 依存を変えない PR では動かさないので、新しく公開された脆弱性は週次で Code Scanning に出す（docs/adr/ADR-150）。
+  # 毎時 0 分は GitHub の負荷が高いので、分をずらす。
+  schedule:
+    - cron: "41 3 * * 2"
   # PR の検査は ci.yml から呼ばれて動く（docs/adr/ADR-087）。
   workflow_call:
 
@@ -25,10 +29,60 @@ env:
   TRIVY_JAVA_DB_REPOSITORY: mirror.gcr.io/aquasec/trivy-java-db:1
 
 jobs:
+  # Trivy は依存の宣言と lockfile が変わった PR だけで動かす。push（main）と schedule では常に動く（docs/adr/ADR-150）。
+  changes:
+    name: Detect dependency changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      frontend: ${{ steps.frontend.outputs.frontend }}
+      backend: ${{ steps.backend.outputs.backend }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Detect changed paths (frontend)
+        id: frontend
+        env:
+          OUTPUT_NAME: frontend
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          bash tooling/ci-changes/changed.sh \
+            'frontend/pnpm-lock.yaml' \
+            'frontend/pnpm-workspace.yaml' \
+            'frontend/package.json' \
+            'frontend/**/package.json' \
+            'infrastructure/package.json' \
+            'frontend/.node-version' \
+            '.github/workflows/trivy.yml'
+
+      - name: Detect changed paths (backend)
+        id: backend
+        env:
+          OUTPUT_NAME: backend
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          bash tooling/ci-changes/changed.sh \
+            'backend/**/*.gradle' \
+            'backend/gradle/**' \
+            'backend/gradle.properties' \
+            'backend/buildSrc/**' \
+            'mise.toml' \
+            'mise.lock' \
+            '.github/actions/setup-mise/**' \
+            '.github/workflows/trivy.yml'
+
   # フロントエンド（pnpm）の依存脆弱性スキャン。
   # 依存を実際に解決（node_modules を生成）してからスキャンする。
   frontend:
     name: Trivy scan (frontend) 🛡️
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -79,6 +133,8 @@ jobs:
   # Gradle が解決した正確なバージョンを CycloneDX SBOM に書き出し、それをスキャンする。
   backend:
     name: Trivy scan (backend) 🛡️
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read

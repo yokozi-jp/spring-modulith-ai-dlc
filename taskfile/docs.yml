@@ -1,0 +1,238 @@
+version: "3"
+
+# ADR、OKF の docs の検査と Markdown の lint のタスク。
+# 公開タスクの名前は変わらない（ルートの Taskfile.yml が flatten で取り込む）。
+
+tasks:
+  # ADR
+  adr-check:
+    desc: 判断が絡む変更にADRが伴うかを確認
+    silent: true
+    cmds:
+      - |
+        base="${ADR_DIFF_BASE:-origin/main}"
+        if ! git rev-parse --verify --quiet "$base" >/dev/null; then
+          echo "ADR check: 比較起点 $base が無いためスキップします。" >&2
+          exit 0
+        fi
+        changed="$(git diff --name-only "$base"...HEAD)"
+        if [ -z "$changed" ]; then exit 0; fi
+        sig="$(printf '%s\n' "$changed" | grep -E '^(frontend/|backend/build\.gradle|backend/buildSrc/|backend/gradle/[^/]+\.gradle|backend/src/main/resources/application(-[^/]+)?\.yaml|backend/src/main/resources/db/changelog/|backend/src/main/java/com/example/demo/platform/security/SecurityConfig\.java|docker/|infrastructure/|\.github/workflows/)' || true)"
+        # テスト、E2E、lint の fixture は判断を含まないので、frontend の変更から外す。
+        sig="$(printf '%s\n' "$sig" | grep -vE '^frontend/(apps/[^/]+/(e2e|src/testing)/|lint/fixtures/|.*\.(test|spec)\.[cm]?[jt]sx?$)' || true)"
+        if [ -z "$sig" ]; then exit 0; fi
+        adr="$(printf '%s\n' "$changed" | grep -E '^docs/adr/ADR-[0-9]+.*\.md$' || true)"
+        if [ -n "$adr" ]; then exit 0; fi
+        if [ "${ADR_ACK:-}" = "1" ]; then
+          echo "ADR check: ADR_ACK=1 のため警告を抑制しました。" >&2
+          exit 0
+        fi
+        echo "" >&2
+        echo "⚠ ADR 未追加の可能性: 判断が絡む変更が含まれますが docs/adr/ の更新がありません。" >&2
+        echo "  対象の変更:" >&2
+        printf '    - %s\n' $sig >&2
+        echo "  重要な設計判断なら docs/adr/ に ADR を追加してください（規約: docs/adr/conventions.md）。" >&2
+        echo "  日常的な実装選択、コード整形、自明に可逆な決定は ADR にしません（同じ規約の「ADR を作らないもの」）。" >&2
+        echo "  該当しない場合は ADR_ACK=1 を付けて再実行できます（例: ADR_ACK=1 git push）。" >&2
+        echo "" >&2
+        if [ "${ADR_STRICT:-}" = "1" ]; then exit 1; fi
+
+  # docs と Taskfile の同期候補を警告する。
+  lint-docs-sync:
+    internal: true
+    silent: true
+    cmds:
+      - |
+        base="${DOCS_DIFF_BASE:-origin/main}"
+        if ! git rev-parse --verify --quiet "$base" >/dev/null; then
+          echo "Docs sync check: 比較起点 $base が無いためスキップします。" >&2
+          exit 0
+        fi
+        changed="$({ git diff --name-only "$base"...HEAD; git diff --name-only; git diff --cached --name-only; } | sort -u)"
+        if ! printf '%s\n' "$changed" | grep -qxE 'Taskfile\.yml|taskfile/[a-z-]+\.yml'; then exit 0; fi
+        missing=""
+        for doc in README.md docs/tooling/dev-workflow.md docs/tooling/lint-and-test.md; do
+          if ! printf '%s\n' "$changed" | grep -qx "$doc"; then missing="${missing}    - ${doc}\n"; fi
+        done
+        if [ -z "$missing" ]; then exit 0; fi
+        echo "" >&2
+        echo "⚠ Taskfile.yml か taskfile/*.yml が変更されています。公開タスクの変更なら次の文書も同じ変更で更新してください。" >&2
+        printf '%b' "$missing" >&2
+        echo "  内部実装だけの変更なら対応は不要です（規約: docs/tooling/taskfile.md）。" >&2
+        echo "" >&2
+
+  # OKF（docs/ を Open Knowledge Format v0.2 バンドルとして検証）
+  okf-check:
+    desc: docs の OKF 適合、内部リンク、孤立ドキュメント、責務混在の見直し合図、steering との境界を検証
+    silent: true
+    dir: docs
+    preconditions:
+      - sh: command -v iwe
+        msg: iwe が無い。mise install --locked を実行する。
+      - sh: command -v jq
+        msg: jq が無い。mise install --locked を実行する。
+    cmds:
+      - task: lint-docs-sync
+      - task: task-docs-check
+      - task: docs-boundary-check
+      - task: adr-lint
+      - task: removed-names-test
+      - task: removed-names-check
+      - task: ruleset-check
+      - task: iwe-mcp-check
+      - task: iwe-tools-check
+      - task: sentence-per-line-check
+      - task: docs-links-check
+      - task: lint-md
+      - |
+        iwe schema validate
+        stats="$(iwe stats -f json)"
+        # ../ の宛先を除く理由は docs/knowledge/documentation-authoring.md の「作成後の警告」にある。
+        broken="$(printf '%s' "$stats" | jq '[.brokenLinks[]? | select((.targetKey | startswith("../")) | not)] | length')"
+        if [ "$broken" != "0" ]; then
+          echo "" >&2
+          echo "✗ docs/ 内のリンク切れが $broken 件あります。" >&2
+          printf '%s' "$stats" | jq -r '.brokenLinks[]? | select((.targetKey | startswith("../")) | not) | "    - " + .sourceKey + " -> " + .targetKey' >&2
+          exit 1
+        fi
+        orphans="$(printf '%s' "$stats" | jq '.orphans | length')"
+        if [ "$orphans" != "0" ]; then
+          echo "" >&2
+          echo "⚠ 孤立ドキュメントが $orphans 件あります（どこからも参照されていません）。" >&2
+          echo "  index.md などの目次からリンクして、グラフに接続してください。" >&2
+          printf '%s' "$stats" | jq -r '.orphans[] | "    - " + .' >&2
+          exit 1
+        fi
+
+  # ADR の番号の重複、索引の行、索引と本文の状態と日付、リンクのラベルと宛先の番号を検査する（docs/adr/conventions.md）。
+  # 検査の本体は tooling/adr-lint/adr-lint.mjs に置き、壊れた fixture に対する自己検査（test.sh）を先に実行する。
+  # ponytail: okf-validate の paths は backend/src/** を含まないため、バックエンドの Javadoc だけを変える PR では CI が動かない。
+  # 限界に当たったら paths に backend/src/** を足す。
+  adr-lint:
+    internal: true
+    silent: true
+    cmds:
+      - bash tooling/adr-lint/test.sh
+      - node tooling/adr-lint/adr-lint.mjs
+
+  # 公開タスクが `task <名前>` の形で README.md か docs（docs/adr を除く）に書かれているかを検査する。自己検査も同じタスクで実行する。
+  task-docs-check:
+    internal: true
+    silent: true
+    cmds:
+      - bash tooling/task-docs/test.sh
+      - bash tooling/task-docs/check.sh
+
+  # 削除した識別子（tooling/removed-names/names.txt）が docs、.agents、AGENTS.md、.kiro/steering、backend/src に残っていないかを検査する。
+  # 規約や skill に旧名が残ると、エージェントが写して、削除した API を呼ぶ。自己検査（test.sh）は removed-names-test が実行する。
+  removed-names-check:
+    internal: true
+    silent: true
+    cmds:
+      - bash tooling/removed-names/check.sh
+
+  # check.sh の自己検査。検査の道具を変える okf-check だけが実行する。
+  removed-names-test:
+    internal: true
+    silent: true
+    cmds:
+      - bash tooling/removed-names/test.sh
+
+  # .kiro/settings/mcp.json の iwe の起動コマンドが、作業ディレクトリごとに正しい iwe-mcp.sh を選ぶかを検査する（ADR-093）。
+  iwe-mcp-check:
+    internal: true
+    silent: true
+    cmds:
+      - bash tooling/iwe-mcp/test.sh
+
+  # iwec の全ツールが、残す読み取り系か mcp.json の disabledTools に入っているかを検査する。
+  iwe-tools-check:
+    internal: true
+    silent: true
+    cmds:
+      - bash tooling/iwe-tools/test.sh
+      - bash tooling/iwe-tools/check.sh
+
+  # docs のリンクと参照の定義の、相対パスの宛先が実在するかと、.kiro/ を指していないかを検査する。
+  docs-links-check:
+    internal: true
+    silent: true
+    cmds:
+      - bash tooling/docs-links/test.sh
+      - node tooling/docs-links/docs-links.mjs
+
+  # docs の地の文で、句点の後に空白を挟んで次の文を同じ行に続けた行を検査する（iwe create が文をつないだ形）。
+  sentence-per-line-check:
+    internal: true
+    silent: true
+    cmds:
+      - bash tooling/sentence-per-line/test.sh
+      - bash tooling/sentence-per-line/check.sh
+      - bash tooling/sentence-per-line/check-added.sh
+
+  # .github/rulesets/main.json の必須チェックを、branch-protection.md の一覧と workflow の name に突き合わせる。
+  # ponytail: GitHub 上の ruleset との一致は CI で見ない。認証が要るため、比べるのは手元の task ruleset-diff で、限界に当たったら CI で API と比べる。
+  ruleset-check:
+    internal: true
+    silent: true
+    cmds:
+      - bash tooling/ruleset-check/test.sh
+      - bash tooling/ruleset-sync/test.sh
+      - node tooling/ruleset-check/ruleset-check.mjs
+
+  ruleset-diff:
+    desc: GitHub 上の ruleset と .github/rulesets/main.json の差分を表示（認証済みの gh が必要）
+    silent: true
+    cmds:
+      - node tooling/ruleset-sync/ruleset-sync.mjs diff
+
+  ruleset-apply:
+    desc: .github/rulesets/main.json を GitHub の ruleset へ反映（管理者の gh と CONFIRM_RULESET=yes が必要。反映前の控えを build/ruleset-backup/ に保存）
+    silent: true
+    env:
+      CONFIRM_RULESET: '{{.CONFIRM_RULESET}}'
+    cmds:
+      - node tooling/ruleset-sync/ruleset-sync.mjs apply
+
+  # steering → docs の一方向依存、frontmatter、文書責務の見直し合図を検査する（ADR-038）。
+  # 依存方向、frontmatter、パスの実在は失敗、変更した docs の250行超とsteeringの行数超過は警告にとどめる。
+  # docs から .kiro/ へのリンクは docs-links-check が見る。
+  docs-boundary-check:
+    internal: true
+    silent: true
+    cmds:
+      - bash tooling/steering-check/test.sh
+      - |
+        fail=0
+        if ! node tooling/steering-check/steering-check.mjs; then fail=1; fi
+        # 250行超は、今回の変更で触れた文書だけを警告する。触れていない文書の警告は毎回出ても見直せないため。
+        # 比較起点が無いときは、すべての文書を対象にする。
+        base="${DOCS_DIFF_BASE:-origin/main}"
+        changed=""
+        if git rev-parse --verify --quiet "$base" >/dev/null; then
+          changed="$({ git diff --name-only "$base"...HEAD; git diff --name-only; git diff --cached --name-only; } | sort -u)"
+        fi
+        for f in $(find docs -name '*.md' ! -name 'index.md' -not -path '*/node_modules/*'); do
+          if [ -n "$changed" ] && ! printf '%s\n' "$changed" | grep -qx "$f"; then continue; fi
+          n="$(wc -l < "$f")"
+          if [ "$n" -gt 250 ]; then echo "⚠ $f は $n 行です（250行超）。行数だけで分割せず、1ファイル1責務とtypeと本文の一致を見直してください。" >&2; fi
+        done
+        total=0
+        for f in .kiro/steering/*.md; do
+          n="$(wc -l < "$f")"
+          total=$((total + n))
+          if [ "$n" -gt 150 ]; then echo "⚠ $f は $n 行です（目安 150 行以内）。" >&2; fi
+        done
+        if [ "$total" -gt 500 ]; then echo "⚠ steering の合計は $total 行です（目安 500 行以内）。" >&2; fi
+        exit "$fail"
+
+
+  lint-md:
+    desc: Markdownをmarkdownlint-cli2で検査
+    cmds:
+      - npx --yes markdownlint-cli2 "**/*.md"
+
+  lint-md-fix:
+    desc: Markdownlintで安全に修正できる問題を修正
+    cmds:
+      - npx --yes markdownlint-cli2 --fix "**/*.md"

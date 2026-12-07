@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """ci.yml の集約ジョブが、pull_request で動く検査を取りこぼしていないか確かめる（docs/adr/ADR-087）。
 あわせて、workflow の paths 条件の食い違いと、mise を使わない道具の入れ方を止める（docs/adr/ADR-090）。
+workflow が呼ぶ task（呼び先を含む）を定義した Taskfile のファイルが paths に無いことも止める（docs/adr/ADR-150）。
 
-使い方: ci-gate-check.py [workflows のディレクトリ] [excluded.tsv]
+使い方: ci-gate-check.py [workflows のディレクトリ] [excluded.tsv] [ルートの Taskfile.yml]
 """
 
+import fnmatch
 import re
 import shlex
 import sys
@@ -20,8 +22,11 @@ SETUP_MISE = "./.github/actions/setup-mise"
 TOOLCHAIN = {"mise.toml", "mise.lock", ".github/actions/setup-mise/**"}
 # Draft、release-please の PR、Kiro CLI の版を上げる Renovate の PR で動かさず、Ready for review で動かす workflow。全 job にこの if を付ける（docs/adr/ADR-143）。
 # push、schedule、workflow_dispatch では draft が null なので、!= true は真になり動く。
+# job はこの if に ` && ...` で条件を足してよい（codeql の analyze は、解析する言語がなければ飛ばす）。
 DRAFT_SKIP = {"e2e.yml", "mutation-test.yml", "codeql.yml"}
 DRAFT_SKIP_IF = "github.event.pull_request.draft != true && !startsWith(github.head_ref, 'release-please--') && !startsWith(github.head_ref, 'renovate/kiro-cli-')"
+# run の中の task <名前>。-x のようなフラグと VAR=値 は名前ではない。
+TASK_CALL = re.compile(r"(?<![\w./-])task(?:\s+(?:-\S+|[A-Za-z_]\w*=\S*))*\s+([A-Za-z_][\w:-]*\w)")
 # mise.lock を通さずに道具を入れる action。
 BANNED_USES = ("go-task/setup-task@", "actions/setup-go@", "actions/setup-java@")
 
@@ -79,12 +84,13 @@ def check_called(name, workflow):
 
 
 def changed_sh_globs(workflow):
-    # changes ジョブが changed.sh に渡す glob。呼んでいなければ None。
+    # changes ジョブが changed.sh に渡す glob。changed.sh を複数回呼ぶ workflow（OUTPUT_NAME で出力を分ける）は、すべての引数の和集合を返す。呼んでいなければ None。
+    globs = None
     for step in (workflow.get("jobs", {}).get("changes") or {}).get("steps", []):
         run = str(step.get("run", ""))
         if "changed.sh" in run:
-            return set(shlex.split(run.replace("\\\n", " "))) - {"bash", "tooling/ci-changes/changed.sh"}
-    return None
+            globs = (globs or set()) | (set(shlex.split(run.replace("\\\n", " "))) - {"bash", "tooling/ci-changes/changed.sh"})
+    return globs
 
 
 def check_paths(name, workflow):
@@ -113,6 +119,72 @@ def check_toolchain(name, workflow):
     ]
 
 
+def read_taskfiles(root_taskfile):
+    # タスクの名前と別名から、定義したファイル（リポジトリの根からの相対）と、そのタスクが呼ぶタスクの名前を引く。
+    base = root_taskfile.parent
+    root = yaml.safe_load(root_taskfile.read_text(encoding="utf-8"))
+    docs = {root_taskfile.name: root}
+    for include in (root.get("includes") or {}).values():
+        relative = include["taskfile"] if isinstance(include, dict) else include
+        docs[relative] = yaml.safe_load((base / relative).read_text(encoding="utf-8"))
+    defined, bodies = {}, {}
+    for relative, doc in docs.items():
+        for task_name, task in (doc.get("tasks") or {}).items():
+            body = task if isinstance(task, dict) else {}
+            for alias in [task_name, *(body.get("aliases") or [])]:
+                defined[alias] = relative
+                bodies[alias] = body
+    return defined, bodies
+
+
+def names_in(node):
+    # task: と deps: と、シェルの中の task <名前>。
+    if isinstance(node, str):
+        yield from TASK_CALL.findall(node)
+    elif isinstance(node, list):
+        for item in node:
+            yield from names_in(item)
+    elif isinstance(node, dict):
+        for key, value in node.items():
+            if key == "task" and isinstance(value, str):
+                yield value
+            elif key == "deps":
+                for dep in value or []:
+                    yield from [dep] if isinstance(dep, str) else names_in(dep)
+            else:
+                yield from names_in(value)
+
+
+def check_taskfile_paths(name, workflow, taskfiles):
+    # workflow が呼ぶ task と、その task が呼ぶ task を定義したファイルは、paths と changed.sh の引数にも要る。
+    # さもないと、そのファイルだけを変えた PR で、検査が動かない。
+    defined, bodies = taskfiles
+    runs = [str(step.get("run", "")) for job in (workflow.get("jobs") or {}).values() for step in job.get("steps", [])]
+    pending = [n for run in runs for n in TASK_CALL.findall(run) if n in defined]
+    seen = {}
+    while pending:
+        task_name = pending.pop()
+        if task_name in seen:
+            continue
+        seen[task_name] = defined[task_name]
+        pending += [n for n in names_in(bodies[task_name]) if n in defined]
+    lists = {f"{event} の paths:": (triggers(workflow).get(event) or {}).get("paths") for event in ("push", "pull_request")}
+    lists["changed.sh の引数"] = changed_sh_globs(workflow)
+    errors = []
+    for label, globs in lists.items():
+        if globs is None:
+            continue
+        for file in sorted(set(seen.values())):
+            if file not in globs and not any(fnmatch.fnmatch(file, g.replace("**", "*")) for g in globs):
+                tasks = ", ".join(sorted(t for t, f in seen.items() if f == file)[:3])
+                errors.append(f"{name} は task（{tasks}）を呼びますが、その定義がある {file} が{label}にありません。")
+    return errors
+
+
+def skips_draft(condition):
+    return condition == DRAFT_SKIP_IF or condition.startswith(DRAFT_SKIP_IF + " && ")
+
+
 def check_draft_skip(name, workflow):
     if name not in DRAFT_SKIP:
         return []
@@ -122,7 +194,7 @@ def check_draft_skip(name, workflow):
     errors += [
         f"{name} の {job_id} の if が {DRAFT_SKIP_IF!r} ではありません。Draft と release-please の PR でも動いてしまいます。"
         for job_id, job in (workflow.get("jobs") or {}).items()
-        if str(job.get("if", "")).strip() != DRAFT_SKIP_IF
+        if not skips_draft(str(job.get("if", "")).strip())
     ]
     return errors
 
@@ -131,6 +203,8 @@ def main():
     directory = Path(sys.argv[1] if len(sys.argv) > 1 else ".github/workflows")
     excluded = read_excluded(Path(sys.argv[2] if len(sys.argv) > 2 else Path(__file__).with_name("excluded.tsv")))
     workflows = {p.name: yaml.safe_load(p.read_text(encoding="utf-8")) for p in sorted(directory.glob("*.y*ml"))}
+    root_taskfile = Path(sys.argv[3] if len(sys.argv) > 3 else "Taskfile.yml")
+    taskfiles = read_taskfiles(root_taskfile) if root_taskfile.exists() else ({}, {})
 
     ci = workflows.get("ci.yml")
     if not ci or not ci.get("jobs"):
@@ -150,7 +224,7 @@ def main():
         errors += check_called(name, workflows[name]) + check_paths(name, workflows[name]) if name in workflows else [f"ci.yml が呼ぶ {name} がありません。"]
 
     for name, workflow in workflows.items():
-        errors += check_toolchain(name, workflow) + check_draft_skip(name, workflow)
+        errors += check_toolchain(name, workflow) + check_draft_skip(name, workflow) + check_taskfile_paths(name, workflow, taskfiles)
         if name != "ci.yml" and "pull_request" in triggers(workflow) and name not in called | excluded.keys():
             errors.append(f"{name} は pull_request で動きますが、ci.yml から呼ばれておらず、除外の一覧にもありません。")
 

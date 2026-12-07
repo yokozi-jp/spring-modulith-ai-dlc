@@ -8,6 +8,7 @@ on:
       - "openapi/**"
       - ".spectral.yaml"
       - "Taskfile.yml"
+      - "taskfile/api.yml"
       - "mise.toml"
       - "mise.lock"
       - ".github/actions/setup-mise/**"
@@ -59,7 +60,7 @@ jobs:
             exit 0
           fi
           # api-contract.yml の push パスフィルタと同じ集合で判定する。
-          if grep -Eq '^(openapi/|\.spectral\.yaml$|Taskfile\.yml$|mise\.(toml|lock)$|\.github/actions/setup-mise/|\.github/workflows/api-contract\.yml$)' \
+          if grep -Eq '^(openapi/|\.spectral\.yaml$|Taskfile\.yml$|taskfile/api\.yml$|mise\.(toml|lock)$|\.github/actions/setup-mise/|\.github/workflows/api-contract\.yml$)' \
             <<< "$changed_files"; then
             echo "api=true" >> "$GITHUB_OUTPUT"
           else

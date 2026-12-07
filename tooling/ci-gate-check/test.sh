@@ -158,6 +158,14 @@ d="$(case_dir no-draft-guard)"
 sed -i '/^    if: /d' "$d/e2e.yml"
 expect "Draft を飛ばす workflow の job に if がないと失敗" 1 "e2e.yml の e2e の if が" check "$d"
 
+d="$(case_dir draft-guard-extended)"
+sed -i "s|^    if: \(github.event.pull_request.draft != true .*\)\$|    if: \1 \&\& needs.changes.outputs.matrix != '[]'|" "$d/e2e.yml"
+expect "Draft を飛ばす if に ' && ...' で条件を足しても通る" 0 "ci-gate-check OK" check "$d"
+
+d="$(case_dir draft-guard-or)"
+sed -i "s|^    if: \(github.event.pull_request.draft != true .*\)\$|    if: \1 \|\| true|" "$d/e2e.yml"
+expect "Draft を飛ばす if に ' || ...' を足すと失敗" 1 "e2e.yml の e2e の if が" check "$d"
+
 d="$(case_dir no-ready-for-review)"
 sed -i 's/, ready_for_review//' "$d/e2e.yml"
 expect "Draft を飛ばす workflow に ready_for_review がないと失敗" 1 "e2e.yml の pull_request の types に ready_for_review がありません" check "$d"
@@ -165,6 +173,78 @@ expect "Draft を飛ばす workflow に ready_for_review がないと失敗" 1 "
 d="$(case_dir no-pull-request)"
 sed -i '/^  pull_request:/d; s/^on:/on: {push: }/' "$d/ci.yml"
 expect "ci.yml が pull_request で動かないと失敗" 1 "ci.yml が pull_request で動きません" check "$d"
+
+# changed.sh を複数回呼ぶ workflow（OUTPUT_NAME で出力を分ける）は、引数の和集合で道具の版のファイルを見る。
+multi_changes() {
+  cat <<YAML
+name: Backend
+on:
+  workflow_call:
+concurrency:
+  group: backend-\${{ github.workflow }}-\${{ github.ref }}
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    steps:
+      - run: bash tooling/ci-changes/changed.sh 'a/**'
+$1
+  test:
+    needs: changes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ./.github/actions/setup-mise
+YAML
+}
+d="$(case_dir multi-changes)"
+multi_changes "      - run: bash tooling/ci-changes/changed.sh 'mise.toml' 'mise.lock' '.github/actions/setup-mise/**'" > "$d/backend.yml"
+expect "changed.sh を複数回呼ぶ workflow は、引数の和集合で道具の版のファイルを見て通る" 0 "ci-gate-check OK" check "$d"
+multi_changes "      - run: bash tooling/ci-changes/changed.sh 'b/**'" > "$d/backend.yml"
+expect "changed.sh を複数回呼んでも、どの呼び出しにも道具の版のファイルがなければ失敗" 1 "changed.sh の引数に" check "$d"
+
+# タスクの定義ファイルが paths にあることの検査。a-run が b-step を呼ぶので、a-run を呼ぶ workflow は a.yml と b.yml の両方で動く。
+mkdir -p "$tmp/tf/taskfile"
+cat > "$tmp/tf/Taskfile.yml" <<'YAML'
+version: "3"
+includes:
+  a: {taskfile: taskfile/a.yml, flatten: true, dir: .}
+  b: {taskfile: taskfile/b.yml, flatten: true, dir: .}
+tasks:
+  top:
+    cmds: ["true"]
+YAML
+printf 'version: "3"\ntasks:\n  a-run:\n    cmds:\n      - task: b-step\n' > "$tmp/tf/taskfile/a.yml"
+printf 'version: "3"\ntasks:\n  b-step:\n    aliases: [b-alias]\n    cmds:\n      - echo hi\n' > "$tmp/tf/taskfile/b.yml"
+tf() { python3 "$dir/ci-gate-check.py" "$1" "$tmp/excluded.tsv" "$tmp/tf/Taskfile.yml"; }
+
+# backend_with <呼ぶ task> <paths に入れる Taskfile のファイル>...: base の backend.yml の paths と changed.sh の引数に、同じファイルを足す。
+backend_with() {
+  local task_name="$1" push="" args="" f i=0 n=$(($# - 1))
+  shift
+  for f in "$@"; do
+    i=$((i + 1))
+    push="$push      - '$f'"$'\n'
+    if [ "$i" -lt "$n" ]; then args="$args            '$f' \\"$'\n'; else args="$args            '$f'"$'\n'; fi
+  done
+  awk -v push="$push" -v args="$args" -v task_name="$task_name" '
+    /^      - .b.yml.$/ { print; printf "%s", push; next }
+    /^            .b.yml.$/ { print $0 " \\"; printf "%s", args; next }
+    /^      - run: "true"$/ { print "      - run: task " task_name; next }
+    { print }
+  ' "$base/backend.yml"
+}
+
+d="$(case_dir task-in-paths)"
+backend_with a-run taskfile/a.yml taskfile/b.yml > "$d/backend.yml"
+expect "呼ぶ task の定義ファイルが paths と changed.sh にあれば通る" 0 "ci-gate-check OK" tf "$d"
+
+d="$(case_dir task-missing-callee)"
+backend_with a-run taskfile/a.yml > "$d/backend.yml"
+expect "task が呼ぶ task の定義ファイルが paths にないと失敗" 1 "taskfile/b.yml がpush の paths:にありません" tf "$d"
+expect "task が呼ぶ task の定義ファイルが changed.sh の引数にないと失敗" 1 "taskfile/b.yml がchanged.sh の引数にありません" tf "$d"
+
+d="$(case_dir task-alias)"
+backend_with b-alias taskfile/a.yml > "$d/backend.yml"
+expect "別名で呼んでも定義ファイルを要求する" 1 "taskfile/b.yml がpush の paths:にありません" tf "$d"
 
 printf 'e2e.yml\t必須にしない\nbackend.yml\t呼ばれているのに除外\n' > "$tmp/stale.tsv"
 expect "呼ばれている workflow が除外にあると失敗" 1 "backend.yml は ci.yml から呼ばれている" check "$base" "$tmp/stale.tsv"

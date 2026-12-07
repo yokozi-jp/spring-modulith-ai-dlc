@@ -1,0 +1,125 @@
+version: "3"
+
+# 秘密情報、依存の脆弱性、Semgrep のスキャンのタスク。
+# 公開タスクの名前は変わらない（ルートの Taskfile.yml が flatten で取り込む）。
+
+tasks:
+  # Security
+  # betterleaks v1.10.0 以降は .betterleaks.toml を自動で読み込まないため、-c で渡す。
+  scan-secrets:
+    desc: ステージ済みの変更をbetterleaksでスキャン
+    cmds:
+      - betterleaks git --staged -c .betterleaks.toml --no-banner --redact
+
+  lint-betterleaks:
+    desc: .betterleaks.tomlの除外したファイルに置いた秘密情報が、本物のbetterleaksで検出されることを検証
+    silent: true
+    cmds:
+      - bash tooling/betterleaks/test.sh
+
+  # --log-opts を渡すと betterleaks は Git 履歴を単一ワーカーで読むため、--git-workers は付けない。
+  # --diff-merges=first-parent は merge commit の差分も走査する（既定では走査しない）。コンフリクトの解消だけで入った token を見逃さない。
+  scan-secrets-all:
+    desc: 現在のブランチから辿れる履歴（BETTERLEAKS_LOG_OPTSで範囲を変更可）をbetterleaksでスキャン
+    cmds:
+      - betterleaks git . -c .betterleaks.toml --no-banner --redact --log-opts="--diff-merges=first-parent ${BETTERLEAKS_LOG_OPTS:-HEAD}"
+
+  lint-semgrep:
+    desc: Semgrep OSSで静的解析
+    cmds:
+      - |
+        docker run --rm -e SEMGREP_SEND_METRICS=off -v "$PWD":/src -w /src \
+          semgrep/semgrep:1.175.0@sha256:b94b53d02fd4a022f9eac4e2af1380f5c3c4c21400e79d3336bdff1d1db5e796 \
+          semgrep scan \
+            --config p/default \
+            --config p/java \
+            --config p/typescript \
+            --config p/dockerfile \
+            --config p/secrets \
+            --exclude .kiro \
+            --error \
+            --metrics off \
+            --disable-version-check
+
+  # Vulnerability scanning
+  scan-vulns:
+    desc: backendとfrontendの依存関係脆弱性をTrivyで検査
+    cmds:
+      - task: scan-vulns-backend
+      - task: scan-vulns-frontend
+
+  scan-vulns-backend:
+    desc: backendのCycloneDX SBOMをTrivyで検査
+    cmds:
+      - |
+        (cd backend && ./gradlew cyclonedxBom)
+        docker run --rm -v "$PWD/backend":/src -w /src \
+          -e TRIVY_DB_REPOSITORY=mirror.gcr.io/aquasec/trivy-db:2 \
+          -e TRIVY_JAVA_DB_REPOSITORY=mirror.gcr.io/aquasec/trivy-java-db:1 \
+          aquasec/trivy:0.74.0@sha256:62b1e65e8869bc4b4c6aa4fa2b21595256c7c2f6018a9d9ad61caf87187c1969 \
+          sbom build/reports/cyclonedx/application.cdx.json \
+            --ignore-unfixed
+
+  scan-vulns-frontend:
+    desc: frontendの解決済み依存関係をTrivyで検査
+    cmds:
+      - |
+        (cd frontend && pnpm install --frozen-lockfile)
+        docker run --rm -v "$PWD/frontend":/src -w /src \
+          -e TRIVY_DB_REPOSITORY=mirror.gcr.io/aquasec/trivy-db:2 \
+          -e TRIVY_JAVA_DB_REPOSITORY=mirror.gcr.io/aquasec/trivy-java-db:1 \
+          aquasec/trivy:0.74.0@sha256:62b1e65e8869bc4b4c6aa4fa2b21595256c7c2f6018a9d9ad61caf87187c1969 \
+          fs . \
+            --scanners vuln \
+            --ignore-unfixed
+
+  # dep-scan（ADR-095）。Trivyと並べて動かし、VDRとHTMLをbuild/depscan/に出す。
+  scan-depscan:
+    desc: backendとfrontendの依存関係をdep-scanで検査
+    cmds:
+      - task: scan-depscan-backend
+      - task: scan-depscan-frontend
+
+  be-sbom:
+    desc: バックエンドのCycloneDX SBOMを生成
+    dir: backend
+    cmds:
+      - ./gradlew cyclonedxBom
+
+  scan-depscan-backend:
+    desc: backendのCycloneDX SBOMをdep-scanで検査
+    cmds:
+      - task: be-sbom
+      - task: _depscan
+        vars:
+          TARGET: backend
+          SBOM: backend/build/reports/cyclonedx/application.cdx.json
+          ARGS: -t java --bom /app/build/reports/cyclonedx/application.cdx.json
+
+  scan-depscan-frontend:
+    desc: frontendのロックファイルをdep-scanで検査
+    cmds:
+      - task: _depscan
+        vars:
+          TARGET: frontend
+          SBOM: build/depscan/frontend/sbom-js.cdx.json
+          ARGS: -t js
+
+  # 脆弱性DBは展開後に4GB超なので、app-onlyの範囲に絞り、DEPSCAN_VDB_HOMEに残して使い回す。
+  # イメージの利用者（uid 1000）とCIの実行ユーザー（uid 1001）が違い、マウントしたディレクトリに書けなくなるため、呼び出したユーザーで動かす。
+  # dep-scanは、cdxgenが1件も読めなくても終了コード0で終わる。SBOMに部品がなければ失敗にする。
+  _depscan:
+    internal: true
+    cmds:
+      - |
+        vdb="${DEPSCAN_VDB_HOME:-$HOME/.cache/depscan-vdb}"
+        out="build/depscan/{{.TARGET}}"
+        rm -rf "$out" && mkdir -p "$out" "$vdb"
+        docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e VDB_HOME=/db \
+          -v "$vdb":/db \
+          -v "$PWD/{{.TARGET}}":/app:ro \
+          -v "$PWD/$out":/reports \
+          ghcr.io/owasp-dep-scan/dep-scan:v6.3.2@sha256:9c69b3b743a95ac7901acc639ffabf4dc80426a948786d1dd10e680e6b6f5623 \
+          depscan --no-banner --vdb-scope app {{.ARGS}} \
+            --src /app --reports-dir /reports
+        grep -q '"purl"' "{{.SBOM}}" || { echo "dep-scanが検査したSBOM（{{.SBOM}}）に部品がありません。" >&2; exit 1; }

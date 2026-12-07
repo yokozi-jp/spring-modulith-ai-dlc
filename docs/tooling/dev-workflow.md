@@ -382,6 +382,9 @@ task ci-gate-check
 
 `task ci-gate-check`にはPython 3とPyYAMLが要る（ローカルでは`sudo apt install python3-yaml`）。
 `ci.yml`にジョブを足したときは、`CI gate`の`needs`にも足す。
+workflowが呼ぶタスクの定義ファイルを`paths:`と`changed.sh`の引数へ入れる（[Taskfileの書き方](taskfile.md#ciとgitフック)、`task ci-gate-check`が検査する）。
+ジョブを入力が変わったPRだけで動かすときは、`changes`ジョブを足し、`tooling/ci-changes/changed.sh`に入力のglobを渡す。
+除外は`!`で始め、1つの`changes`ジョブが複数の判定を出すときは`OUTPUT_NAME`で名前を分ける。
 `ci.yml`から呼ばない`pull_request`のworkflowは、`tooling/ci-gate-check/excluded.tsv`に理由を書く。
 `zizmor.yml`の`zizmor-action`の`version`は、`mise.toml`のzizmorと同じ版にする。
 

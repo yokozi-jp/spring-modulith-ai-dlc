@@ -13,7 +13,17 @@ CI と Lefthook は同じタスクを呼び、公開タスクを変えたら関�
 
 このプロジェクトは、開発コマンドの共通入口としてTaskを使う。
 実行するTaskのバージョンは`mise.toml`へ固定し、ローカルとCIは`mise.lock`の版とchecksumから入れる（[ADR-090](../adr/ADR-090-pin-cli-tools-with-mise-lock.md)）。
-基準となる定義は[Taskfile.yml](../../Taskfile.yml)を参照する。
+基準となる定義は[Taskfile.yml](../../Taskfile.yml)と、`includes:`で取り込む[taskfile/](../../taskfile/)の領域ごとのファイルを参照する。
+
+## ファイルの分け方
+
+`Taskfile.yml`は、共通の`vars`、`default`、`help`、`dev`、`check`、`verify`、`setup`と、`includes:`だけを持つ。
+そのほかのタスクは`taskfile/<領域>.yml`に置く（`backend`、`frontend`、`api`、`e2e`、`local-stack`、`observability`、`dast`、`docs`、`skills`、`formal-verify`、`release`、`security`、`repo`）。
+`includes:`は`flatten: true`と`dir: .`を付けるので、タスク名と作業ディレクトリは分ける前と同じである。
+`set`と`vars`はルートのものを引き継ぐ。
+領域は、CIがどのファイルの変更で検査を動かすかを決める単位でもある（[ADR-150](../adr/ADR-150-narrow-ci-triggers-to-the-inputs-each-check-reads.md)）。
+タスクを足すときは、同じ領域のファイルへ置く。
+複数の領域が呼ぶ部品は、呼ぶ側に近い領域へ置く（例：`be-sbom`は呼び先の`security.yml`にある）。
 
 ## スキーマとシェル設定
 
@@ -146,7 +156,9 @@ Dockerの`--format`など別のGoテンプレートをコマンドへ渡す場�
 
 CIとLefthookは処理を複製せず、Taskfileの同じタスクを呼ぶ。
 入口タスクが呼ぶ部品タスクとCIが呼ぶ部品タスクの処理を一致させる。
-Taskfileを変更したら、CIのpaths条件に`Taskfile.yml`が含まれていることも確認する。
+workflowは、`run`で呼ぶタスクと、そのタスクが呼ぶタスクを定義したファイル（`Taskfile.yml`か`taskfile/<領域>.yml`）を、`paths:`と`changed.sh`の引数に入れる。
+タスクを別のタスクから呼ぶようにしたり、別の領域のファイルへ移したりしたとき、足りないファイルは`task ci-gate-check`が止める。
+shellの`task <名前>`を`run`に書かない呼び方（スクリプトの中から`task`を呼ぶ場合など）は見えないので、手で確かめる。
 `.github/actions/setup-mise`で道具を入れるworkflowは、paths条件に道具の版と入れ方を決めるファイル（`tooling/ci-gate-check/ci-gate-check.py`の`TOOLCHAIN`）も入れる。`task ci-gate-check`が検査する。
 タスクを改名、削除したら、`lefthook.yml`とワークフローの`task <名前>`も直す。
 直し忘れると`task lint-taskfile`が失敗する（[Lintとテストのリファレンス](lint-and-test.md)）。

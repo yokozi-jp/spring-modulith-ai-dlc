@@ -9,6 +9,7 @@ on:
       - ".kiro/steering/**"
       - "AGENTS.md"
       - "Taskfile.yml"
+      - "taskfile/docs.yml"
       - "mise.toml"
       - "mise.lock"
       - ".github/actions/setup-mise/**"
@@ -63,6 +64,7 @@ jobs:
             '.kiro/steering/**' \
             'AGENTS.md' \
             'Taskfile.yml' \
+            'taskfile/docs.yml' \
             'mise.toml' \
             'mise.lock' \
             '.github/actions/setup-mise/**' \

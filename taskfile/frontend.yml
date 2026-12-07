@@ -1,0 +1,122 @@
+version: "3"
+
+# frontend（Vite+ の workspace）の依存、開発サーバー、検査、テストのタスク。
+# 公開タスクの名前は変わらない（ルートの Taskfile.yml が flatten で取り込む）。
+
+tasks:
+  # Frontend
+  fe-install:
+    desc: フロントエンドの依存をインストール（初回と、package.jsonかpnpm-lock.yamlが変わったとき）
+    dir: frontend
+    cmds:
+      - vp install
+
+  fe-dev:
+    desc: フロントエンドの開発サーバーを起動（APIとOIDCを同一オリジンでproxy）
+    dir: frontend
+    cmds:
+      - vp run {{.FE_WEB}} dev
+
+  fe-format:
+    desc: フロントエンドとinfrastructure/をOxfmtで整形
+    dir: frontend
+    cmds:
+      - vp fmt
+      - cd ../infrastructure && vp fmt
+
+  fe-check:
+    desc: フロントエンドのformat、Oxlint（Tailwindとshadcn規則を含む）、型と、E2Eのシーダーへの依存を検査
+    dir: frontend
+    cmds:
+      - vp check
+      # infrastructure/ は frontend/ の下にないので、ルートの lint 設定を読まない（docs/frontend/lint-config.md）。
+      - cd ../infrastructure && vp check
+      - task: lint-e2e-seed
+      # e2e の補助は、Playwright の外から Node が直接 import する（検証スキルの drive.mjs）。相対の import に拡張子がないと、ここでしか壊れない。
+      - |
+        E2E_USERNAME=check E2E_PASSWORD=check PAYMENT_GATEWAY_BASE_URL=http://127.0.0.1:1 \
+          node --input-type=module -e 'import { readdirSync } from "node:fs"; for (const dir of ["support", "page-objects"]) for (const file of readdirSync(`./apps/web/e2e/${dir}`)) await import(`./apps/web/e2e/${dir}/${file}`)'
+
+  fe-storybook-build:
+    desc: Storybook を build し、story の import と bundle が壊れていないか検査
+    dir: frontend/apps/web
+    env:
+      STORYBOOK_DISABLE_TELEMETRY: "1"
+    cmds:
+      - vp run build-storybook --output-dir ../../../build/storybook
+
+  fe-knip:
+    desc: フロントエンドの未参照ファイル、未使用export、未使用依存をKnipで検査
+    dir: frontend
+    # Knip は playwright.config.ts を読み込み、その先の e2e/support/environment.ts が .env.test を必須にする。
+    deps: [_ensure-test-env]
+    cmds:
+      - vp run knip
+
+  fe-coverage:
+    desc: フロントエンドのテストと、全体と各ファイルのbranchとline coverageを検証
+    dir: frontend
+    silent: true
+    vars:
+      # Vitest へ足す引数。pre-push は成功の一覧と coverage の表を省くために使う（lefthook.yml）。
+      FE_TEST_ARGS: '{{.FE_TEST_ARGS | default ""}}'
+    cmds:
+      # 本番ビルドと同じく React Compiler を有効にして、振る舞いを検証する（ADR-078）。
+      # ルートの lint 設定のテストと、各 package のテストを実行する。
+      - vp run --recursive test {{.FE_TEST_ARGS}}
+      # coverage は Compiler を外して測る。Compiler が足す memo の分岐を分母に入れない。
+      # 全体とファイルごとの下限は各 package の vite.config.ts の thresholds が検査する（ADR-076）。ルートの package は coverage を測らない。
+      - FRONTEND_REACT_COMPILER=false vp run --filter '!frontend' --fail-if-no-match test --coverage {{.FE_TEST_ARGS}}
+      # infrastructure/ は frontend/ の下にないので、vp run の task graph に入らない。自分の下限（thresholds）と一緒に直接実行する。
+      - cd ../infrastructure && vp test run --coverage {{.FE_TEST_ARGS}}
+
+  fe-test-build:
+    desc: フロントエンドのcoverage検証付きテストと本番ビルドを実行
+    dir: frontend
+    cmds:
+      - task: fe-coverage
+      # ルートの .env で有効にしていても、既定の無効のビルドを検査する（ADR-068）。
+      # vp run の script は cache しないので、環境変数がそのまま渡る。build を run.tasks に移すなら cache.env に FRONTEND_OTEL_* を足す。
+      - FRONTEND_OTEL_ENABLED=false vp run {{.FE_WEB}} build
+      - |
+        # grep は一致で 0、不一致で 1、対象がないなどの失敗で 2 を返す。1 以外は失敗にする。
+        status=0
+        grep -rqiE 'faro|grafana|opentelemetry|web.?vitals' apps/web/dist/assets || status=$?
+        if [ "$status" -ne 1 ]; then
+          echo "無効のビルドの bundle に Faro の SDK か OpenTelemetry JS が入っているか、apps/web/dist/assets を検査できませんでした（grep の終了コード $status）。" >&2
+          exit 1
+        fi
+      - task: fe-sourcemap-check
+
+  fe-sourcemap-check:
+    desc: 本番ビルドの配信物に source map が残らず、別の場所の source map で stack frame を元の位置へ戻せるか検査（先に fe-test-build の build が要る）
+    silent: true
+    cmds:
+      # 検査の自己検査。source map を配信物へ戻したときなどに失敗しなければ、この検査が効いていない。
+      - bash tooling/frontend-sourcemap-check/test.sh
+      # 引数の文字列は frontend/apps/web/src/main.tsx の throw の文言。変えたら、ここも変える。
+      - node tooling/frontend-sourcemap-check/check.mjs frontend/apps/web/dist build/frontend-sourcemaps "#root element not found"
+
+  fe-verify:
+    desc: フロントエンドの静的解析、未使用コード検査、テスト、ビルド、Storybookのbuildを実行
+    cmds:
+      - task: fe-check
+      - task: fe-knip
+      - task: fe-test-build
+      - task: fe-storybook-build
+
+  fe-route-tree-check:
+    desc: ビルドで再生成したrouteTree.gen.tsがコミット済みの内容と一致するか検査
+    dir: frontend
+    cmds:
+      # tsc を挟まず、route plugin が routeTree.gen.ts を再生成するところまでを実行する。
+      - vp exec {{.FE_WEB}} vp build
+      - task: _frontend-view-allowlist-check
+      - git diff --exit-code -- apps/web/src/routeTree.gen.ts
+
+  lint-e2e-seed:
+    desc: E2E のコードが開発用のシーダーの代表データ（SEED-）を名指ししていないか検査
+    silent: true
+    cmds:
+      - bash tooling/e2e-seed-lint/test.sh
+      - bash tooling/e2e-seed-lint/e2e-seed-lint.sh .
