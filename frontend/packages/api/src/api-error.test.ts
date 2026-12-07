@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vite-plus/test";
+import { readFileSync } from "node:fs";
 
-import { readOpenApiContract } from "./testing/openapi-contract";
+import { describe, expect, it } from "vite-plus/test";
 
 const api = await import("./api-error");
 
@@ -34,7 +34,10 @@ describe("api-error", () => {
     });
 
     it("判定に使う type は、コミット済みの OpenAPI 契約にある", () => {
-      const contract = readOpenApiContract();
+      const contract = readFileSync(
+        new URL("../../../../openapi/openapi.yaml", import.meta.url),
+        "utf8",
+      );
 
       expect(contract).toContain(tenantNotSelectedType);
       expect(contract).toContain(inProgressType);
@@ -43,7 +46,10 @@ describe("api-error", () => {
 
   describe("Idempotency-Key を送らない操作", () => {
     it("コミット済みの OpenAPI 契約では selectTenant だけである。足すときは、生成 Hook の mutation に retry: false を渡す", () => {
-      const contract = readOpenApiContract();
+      const contract = readFileSync(
+        new URL("../../../../openapi/openapi.yaml", import.meta.url),
+        "utf8",
+      );
 
       // springdoc が operation の key を辞書順に書くので、x-idempotency-key の直前の operationId がその operation である。
       const exempt = [...contract.matchAll(/x-idempotency-key: none/gu)].map(

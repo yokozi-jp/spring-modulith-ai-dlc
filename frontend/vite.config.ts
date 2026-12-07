@@ -595,22 +595,22 @@ export default defineConfig({
           "react/only-export-components": "off",
         },
       },
+      // zod の schema の型は入れ子が深く書き下せない。推論なら生成した契約の変更に追随する。
+      {
+        files: ["apps/*/src/features/*/schemas.ts"],
+        rules: { "typescript/explicit-function-return-type": "off" },
+      },
+      // テストは Node で動き、配信物に入らない。契約のファイルを読み、偽の受け口を立てる。
+      // 偽物は、null を返す API（Storage.getItem、204 の Response の本文、ZAP の Java の API）をまねる。
+      // src/testing の補助は Storybook がブラウザで読むので、Node の module と null を外さない。
       {
         files: ["**/*.{test,spec}.{ts,tsx,js,jsx}"],
         rules: {
           "react/jsx-no-literals": "off",
           "import/max-dependencies": "off",
+          "import/no-nodejs-modules": "off",
+          "unicorn/no-null": "off",
         },
-      },
-      // テストとテスト用の補助は Node で動き、配信物に入らない。契約のファイルを読み、偽の受け口を立てる。
-      // 偽物は、null を返す API（Storage.getItem、204 の Response の本文、ZAP の Java の API）をまねる。
-      {
-        files: [
-          "**/*.{test,spec}.{ts,tsx,js,jsx}",
-          "apps/*/src/testing/**",
-          "packages/*/src/testing/**",
-        ],
-        rules: { "import/no-nodejs-modules": "off", "unicorn/no-null": "off" },
       },
       // 全テストの前後の処理は each-test.ts に、1 つのテストの準備は prepare の関数に置く（docs/frontend/testing.md）。
       {

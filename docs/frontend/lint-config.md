@@ -61,9 +61,13 @@ packageの`vite.config.ts`に`lint`か`fmt`があると、`vp lint`をpackageで
   理由を前の行や、ブロックコメントの次の行に書いても、規則は報告する。
   生成物（`routeTree.gen.ts`と`packages/api/src/generated/**`）は、Lintの対象外なので検査しない。
   `reportUnusedDisableDirectives`は、使われていないコメントを止める別の検査である。
-  1つの規則を行単位で止めるコメントは、frontend全体で`frontend/lint/disable-reason.js`の`inlineDisableLimit`の個数までにする。
+  1つの規則をコメントで止める数は、frontend全体で`frontend/lint/disable-reason.js`の`inlineDisableLimit`までにする。
+  上限は、いまfrontend全体で最も多い規則の数である。
   `frontend/lint/disable-reason.test.js`が、Lintの対象のファイル（`ignorePatterns`を除く）のコメントを規則ごとに数え、上限を超えた規則を名前と数とともに報告する。
+  ファイル全体やブロックを止めるコメントも、1個と数える。
+  Oxlintはプラグインの名前を見ずに規則を止める（`eslint/no-bitwise`と`no-bitwise`は同じ）ので、プラグインの名前を除いて数える。
   同じ種類のファイルが同じ理由で同じ規則を止めているときは、範囲を絞ったoverrideへ移し、production sourceでは規則が効くことをfixtureで確かめる。
+  移せないときは、上限を上げる。
 - **`lint/**`**：`import/no-nodejs-modules`、`new-cap`、`typescript/no-unsafe-assignment`、`typescript/no-unsafe-call`、`typescript/no-unsafe-member-access`をoffにし、Nodeのglobalを許した`no-undef`を有効にする。
   `lint/**`のJSDocの型の注釈は消さない。
 - **`packages/ui/**`**：`shadcn/no-restyle`、`shadcn/no-arbitrary-values`、`shadcn/require-static-classes`、`react/only-export-components`、`react/no-multi-comp`をoffにする（`Table`と`TableRow`のように、1つのfileに組みの部品を並べるため）。
@@ -76,10 +80,12 @@ packageの`vite.config.ts`に`lint`か`fmt`があると、`vp lint`をpackageで
   `packages/ui`の部品が`components`に載っているかは、`frontend/lint/workspace-layout.test.js`が確かめる。
   名前を変えたimport（`Link as RouterLink`）は`components`に載らず、検査されない。
 - **`apps/*/src/routes/**`**：`react/only-export-components`をoffにする。
-- **テストファイル**：`react/jsx-no-literals`と`import/max-dependencies`をoffにする。
-- **テストとテスト用の補助**（テストファイル、`apps/*/src/testing/**`、`packages/*/src/testing/**`）：`import/no-nodejs-modules`と`unicorn/no-null`をoffにする。
-  Nodeで動いて配信物に入らず、偽物が`null`を返すAPI（`Storage.getItem`、204の`Response`の本文、ZAPのJavaのAPI）をまねるためである。
-  production sourceでは、どちらの規則も有効のままである。
+- **`apps/*/src/features/*/schemas.ts`**：`typescript/explicit-function-return-type`をoffにする。
+  zodのschemaの型は入れ子が深く書き下せず、推論なら生成した契約の変更に追随するためである。
+  同じfeatureの`hooks/`では、規則は有効のままである。
+- **テストファイル**：`react/jsx-no-literals`、`import/max-dependencies`、`import/no-nodejs-modules`、`unicorn/no-null`をoffにする。
+  テストはNodeで動いて配信物に入らず、偽物が`null`を返すAPI（`Storage.getItem`、204の`Response`の本文、ZAPのJavaのAPI）をまねるためである。
+  `src/testing/**`の補助はStorybookがブラウザで読む（`apps/web/storybook/route-screen.tsx`など）ので、`import/no-nodejs-modules`と`unicorn/no-null`を外さない。
 - **道具の設定**（`src`の外の`**/*.config.ts`）：`import/no-nodejs-modules`をoffにする。
   `src`の下の`*.config.ts`は配信物に入るので外さない。
 - **story（`**/*.stories.tsx`）**：`react/jsx-no-literals`をoffにし、`eslint-plugin-storybook`の廃止されていない規則を全部errorにする（[Storybook](storybook.md)）。
@@ -251,6 +257,7 @@ jsPluginやoverrideの挙動を試すときも、一時ディレクトリへ設�
 `const`に代入した関数式と、`export default`の関数宣言は、jsPluginの`function-style/arrow-only`が禁じる。オブジェクトのpropertyに渡す関数式（field groupの`render`）は対象外である。
 ドメインの振る舞いに関数型（`type OrderPolicy = (order: Order) => Decision`）があるときは、その型を変数に付けて実装する。どの関数がドメインの振る舞いかはlintで判定できないので、レビューで確かめる。
 推論された型が長すぎて書き下せないとき（TanStack Formの`form`など）だけ、理由を付けて`typescript/explicit-function-return-type`を行単位で抑制してよい。
+featureの`schemas.ts`のzodのschemaは、overrideが外すので抑制しない。
 
 ```tsx
 const OrderRow = ({
