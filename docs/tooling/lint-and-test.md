@@ -7,7 +7,7 @@ tags: [reference, testing, lint, ci]
 
 # Lintとテストのリファレンス
 
-検査は[`Taskfile.yml`](../../Taskfile.yml)の公開Taskから実行する。
+検査は[`Taskfile.yml`](../../Taskfile.yml)と[`taskfile/`](../../taskfile/)の公開Taskから実行する。
 場面ごとの実行順は[開発ワークフロー](dev-workflow.md)を参照する。
 Gitフックの中でDockerを使う検査は、`docker info`が失敗するローカル環境ではスキップし、CIで検査する。
 `docker`コマンドがあってもデーモンに接続できなければ、Dockerを使えないとみなす。
@@ -296,7 +296,7 @@ betterleaksの誤検知の除外の書き方は[betterleaksの誤検知の除外
 - **pre-commit（Markdownの変更）**：変更ファイルへ`lint-md`相当を実行する。
 - **pre-commit（docs、steering、`AGENTS.md`、Taskfile、README、`tooling/adr-lint/`、`tooling/docs-links/`、`tooling/steering-check/`、`tooling/removed-names/`、`backend/build.gradle`、`.kiro/settings/mcp.json`、`tooling/iwe-mcp/`、`tooling/iwe-tools/`、`tooling/sentence-per-line/`、`tooling/task-docs/`、`.github/rulesets/`、`.github/workflows/`、`tooling/ruleset-check/`、`tooling/ruleset-sync/`の変更）**：`okf-check`を実行する。
 - **pre-commit（`.agents/skills/`、`.kiro/`、`skills-lock.json`、`tooling/skills-check/`の変更）**：`skills-check`を実行する。
-- **pre-commit（Taskfile、`lefthook.yml`、GitHub Actionsワークフロー、`tooling/taskfile-cleanup/`、`tooling/task-calls/`、`tooling/openapi-drift/`の変更）**：`lint-taskfile`を実行する。
+- **pre-commit（Taskfile（`Taskfile.yml`と`taskfile/*.yml`）、`lefthook.yml`、GitHub Actionsワークフロー、`tooling/taskfile-cleanup/`、`tooling/task-calls/`、`tooling/openapi-drift/`の変更）**：`lint-taskfile`を実行する。
 - **pre-commit（`tooling/agent-git/`の変更）**：`agent-git-test`を実行する。
 - **pre-commit（`tooling/test-slot/`、`docker/keycloak/realm.json`、`docker/compose-test.yml`の変更）**：`test-slot-test`を実行する。
 - **pre-commit（`lefthook.yml`か`tooling/lefthook-glob/`の変更）**：`lint-lefthook`を実行する。
@@ -354,7 +354,7 @@ pre-pushの「変更」は、`origin/main`とのmerge-baseからの差分で判�
 - **`betterleaks.yml`**：`lint-betterleaks`と`scan-secrets-all`を実行する。PRでは`BETTERLEAKS_LOG_OPTS`にbaseからheadまでの範囲を渡す。
 - **`static-analysis.yml`**：`lint-semgrep`相当、`lint-duplicates`、`lint-taskfile`、`lint-lefthook`、`agent-git-test`、`lefthook-install-test`、`lint-scratch-git`、`lint-pinned-versions`、`test-slot-test`、`docs-links-check`の`docs-links.mjs`を実行する。
   `docs-links.mjs`は、`docs/`の外のファイルの改名や削除でもdocsのリンクが切れるため、`okf-validate.yml`の`paths`で絞らずにこのworkflowでも動かす。
-  PRでは、`semgrep`は`docs/**`と`**/*.md`だけの変更で、`agent-git-test`と`test-slot-test`は`tooling/agent-git/`、`tooling/test-slot/`、`docker/compose-test.yml`、`docker/keycloak/realm.json`などの入力が変わらない変更で、動かない。
+  PRでは、`semgrep`は`**/*.md`だけの変更で、`agent-git-test`と`test-slot-test`は`tooling/agent-git/`、`tooling/test-slot/`、`taskfile/agent.yml`、`docker/compose-test.yml`、`docker/keycloak/realm.json`などの入力が変わらない変更で、動かない。
   `duplicates`（docsのリンク）と`taskfile`（`lint-pinned-versions`）は毎回動く。
   mainへのpushでは全ジョブが動く（[ADR-150](../adr/ADR-150-narrow-ci-triggers-to-the-inputs-each-check-reads.md)）。
   Code ScanningはSARIFの`suppressions`を読まないため、`nosemgrep`で抑止した検出をSARIFから除いてから送る。
@@ -365,8 +365,8 @@ pre-pushの「変更」は、`origin/main`とのmerge-baseからの差分で判�
   PRでは、frontendは`frontend/`の`package.json`と`pnpm-lock.yaml`、backendは`backend/`のGradleのファイルが変わったときだけ動く。
   mainへのpushと、週1回のscheduleでは両方動く（[ADR-150](../adr/ADR-150-narrow-ci-triggers-to-the-inputs-each-check-reads.md)）。
 - **`depscan.yml`**：`scan-depscan-backend`と`scan-depscan-frontend`を実行し、backendはBackend CIのtestと同じGradle cacheをread-onlyで復元する。レポートをartifactにする。SARIFを出さないのでCode Scanningには送らない。
-  PRでは、依存のファイルと`taskfile/security.yml`が変わったときだけ動く（trivy.ymlと同じ。
-  [ADR-150](../adr/ADR-150-narrow-ci-triggers-to-the-inputs-each-check-reads.md)）。
+  PRでは、依存のファイルと`taskfile/security.yml`が変わったときだけ動く（[ADR-150](../adr/ADR-150-narrow-ci-triggers-to-the-inputs-each-check-reads.md)）。
+  依存のファイルの一覧は`trivy.yml`と同じで、各workflowの`changes`のjobが正である。
 - **`dast.yml`**：PRで`scan-dast`、週1回のscheduleと手動実行で`scan-dast-active`を実行し、Informationalを除いたSARIFをCode Scanningに送る。
 - **`actionlint.yml`**：`lint-actions`相当を実行する。
 - **`ci.yml`**：`pull_request`で動く検査を呼び出し、集約ジョブ`CI gate`が全ジョブの`success`を確かめる。

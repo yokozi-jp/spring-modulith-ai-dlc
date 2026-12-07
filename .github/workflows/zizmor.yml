@@ -18,6 +18,11 @@ jobs:
     name: Detect GitHub Actions changes
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      EVENT_NAME: ${{ github.event_name }}
+      BASE_REF: ${{ github.event.pull_request.base.ref }}
     outputs:
       run: ${{ steps.filter.outputs.run }}
     steps:
@@ -29,9 +34,6 @@ jobs:
 
       - name: Detect changed paths
         id: filter
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
           bash tooling/ci-changes/changed.sh \
             '.github/**' \

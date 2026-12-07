@@ -32,8 +32,11 @@ jobs:
     if: github.event.pull_request.draft != true && !startsWith(github.head_ref, 'release-please--') && !startsWith(github.head_ref, 'renovate/kiro-cli-')
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      EVENT_NAME: ${{ github.event_name }}
+      BASE_REF: ${{ github.event.pull_request.base.ref }}
     outputs:
-      matrix: ${{ steps.matrix.outputs.matrix }}
+      matrix: ${{ steps.matrix.outputs.run }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -43,10 +46,6 @@ jobs:
 
       - name: Detect changed paths (actions)
         id: actions
-        env:
-          OUTPUT_NAME: actions
-          EVENT_NAME: ${{ github.event_name }}
-          BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
           bash tooling/ci-changes/changed.sh \
             '.github/workflows/**' \
@@ -54,10 +53,6 @@ jobs:
 
       - name: Detect changed paths (javascript-typescript)
         id: js
-        env:
-          OUTPUT_NAME: js
-          EVENT_NAME: ${{ github.event_name }}
-          BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
           bash tooling/ci-changes/changed.sh \
             '**/*.js' \
@@ -66,14 +61,11 @@ jobs:
             '**/*.cjs' \
             '**/*.ts' \
             '**/*.tsx' \
+            '**/*.html' \
             '.github/workflows/codeql.yml'
 
       - name: Detect changed paths (java-kotlin)
         id: java
-        env:
-          OUTPUT_NAME: java
-          EVENT_NAME: ${{ github.event_name }}
-          BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
           bash tooling/ci-changes/changed.sh \
             'backend/**' \
@@ -85,9 +77,9 @@ jobs:
       - name: Build analysis matrix
         id: matrix
         env:
-          ACTIONS: ${{ steps.actions.outputs.actions }}
-          JS: ${{ steps.js.outputs.js }}
-          JAVA: ${{ steps.java.outputs.java }}
+          ACTIONS: ${{ steps.actions.outputs.run }}
+          JS: ${{ steps.js.outputs.run }}
+          JAVA: ${{ steps.java.outputs.run }}
         run: |
           jq -cn --arg actions "$ACTIONS" --arg js "$JS" --arg java "$JAVA" '
             [ (select($actions == "true") | {language: "actions", "build-mode": "none"}),
@@ -99,8 +91,9 @@ jobs:
     name: Analyze (${{ matrix.language }}) 🛡️
     # Draft の間と release-please の PR では動かさず、Ready for review にした時点で動かす。Draft に戻すと、実行中の run は後の push の run が取り消す（ADR-143）。
     needs: changes
+    # Draft の if は changes が持つ。changes が skip されると、この job も暗黙の success() で skip される。
     # 解析する言語が 1 つもない PR では、matrix が空なので job ごと飛ばす。
-    if: github.event.pull_request.draft != true && !startsWith(github.head_ref, 'release-please--') && !startsWith(github.head_ref, 'renovate/kiro-cli-') && needs.changes.outputs.matrix != '[]'
+    if: needs.changes.outputs.matrix != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

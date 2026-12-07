@@ -1,0 +1,47 @@
+version: "3"
+
+# エージェントの commit と push、compose-test の slot、lefthook の導入のタスクと、その自己検査。
+# 公開タスクの名前は変わらない（ルートの Taskfile.yml が flatten で取り込む）。
+
+tasks:
+  # 本体は tooling/agent-git/agent-git.sh、手順は docs/tooling/dev-workflow.md の「エージェントがcommitとpushをするとき」にある。
+  # 呼んだディレクトリで動かし、commit のパスをそこからの相対で解釈する。
+  # CLI_ARGS は Task が引数ごとにシェルの引用符を付けるので、空白を含むパスもそのまま渡る。
+  agent-commit:
+    desc: 渡したパスだけの git commit をバックグラウンドで開始（task agent-commit -- <メッセージのファイル> <パス>...）
+    silent: true
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      - bash {{shellQuote .ROOT_DIR}}/tooling/agent-git/agent-git.sh commit {{.CLI_ARGS}}
+
+  agent-push:
+    desc: このリポジトリの worktree で pre-push が動いていなければ、今のブランチの git push -u origin をバックグラウンドで開始
+    silent: true
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      - bash {{shellQuote .ROOT_DIR}}/tooling/agent-git/agent-git.sh push
+
+  agent-wait:
+    desc: agent-commit か agent-push の終わりを待ち、要約と終了コードを表示（task agent-wait [-- <実行のディレクトリ>]）
+    silent: true
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      - bash {{shellQuote .ROOT_DIR}}/tooling/agent-git/agent-git.sh wait {{.CLI_ARGS}}
+
+  agent-git-test:
+    desc: agent-commit、agent-push、agent-wait を、フックを止めておける一時の git リポジトリで自己検査
+    silent: true
+    cmds:
+      - bash tooling/agent-git/test.sh
+
+  test-slot-test:
+    desc: test-slot.sh の slot の割り当て、待ち、回収を、偽の docker で自己検査し、realm の origin の数が slot の数と一致することを確認
+    silent: true
+    cmds:
+      - bash tooling/test-slot/test.sh
+
+  lefthook-install-test:
+    desc: npmのprepare（prepare.mjs）がmainのworktreeのlefthookでhookを入れ、入れられなければ失敗することを、一時のgitリポジトリで検証
+    silent: true
+    cmds:
+      - bash tooling/lefthook-install/test.sh

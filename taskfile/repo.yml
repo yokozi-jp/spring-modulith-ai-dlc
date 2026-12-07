@@ -1,6 +1,6 @@
 version: "3"
 
-# リポジトリの道具（Git のフック、workflow、Taskfile、docker の lint、agent の commit と push）のタスク。
+# リポジトリの道具（Git のフック、workflow、Taskfile、docker の lint、CI gate）のタスク。
 # 公開タスクの名前は変わらない（ルートの Taskfile.yml が flatten で取り込む）。
 
 tasks:
@@ -34,48 +34,6 @@ tasks:
     silent: true
     cmds:
       - MISE_DATA_DIR="$(mktemp -d)" mise install --locked --dry-run
-
-  # 本体は tooling/agent-git/agent-git.sh、手順は docs/tooling/dev-workflow.md の「エージェントがcommitとpushをするとき」にある。
-  # 呼んだディレクトリで動かし、commit のパスをそこからの相対で解釈する。
-  # CLI_ARGS は Task が引数ごとにシェルの引用符を付けるので、空白を含むパスもそのまま渡る。
-  agent-commit:
-    desc: 渡したパスだけの git commit をバックグラウンドで開始（task agent-commit -- <メッセージのファイル> <パス>...）
-    silent: true
-    dir: "{{.USER_WORKING_DIR}}"
-    cmds:
-      - bash {{shellQuote .ROOT_DIR}}/tooling/agent-git/agent-git.sh commit {{.CLI_ARGS}}
-
-  agent-push:
-    desc: このリポジトリの worktree で pre-push が動いていなければ、今のブランチの git push -u origin をバックグラウンドで開始
-    silent: true
-    dir: "{{.USER_WORKING_DIR}}"
-    cmds:
-      - bash {{shellQuote .ROOT_DIR}}/tooling/agent-git/agent-git.sh push
-
-  agent-wait:
-    desc: agent-commit か agent-push の終わりを待ち、要約と終了コードを表示（task agent-wait [-- <実行のディレクトリ>]）
-    silent: true
-    dir: "{{.USER_WORKING_DIR}}"
-    cmds:
-      - bash {{shellQuote .ROOT_DIR}}/tooling/agent-git/agent-git.sh wait {{.CLI_ARGS}}
-
-  agent-git-test:
-    desc: agent-commit、agent-push、agent-wait を、フックを止めておける一時の git リポジトリで自己検査
-    silent: true
-    cmds:
-      - bash tooling/agent-git/test.sh
-
-  test-slot-test:
-    desc: test-slot.sh の slot の割り当て、待ち、回収を、偽の docker で自己検査し、realm の origin の数が slot の数と一致することを確認
-    silent: true
-    cmds:
-      - bash tooling/test-slot/test.sh
-
-  lefthook-install-test:
-    desc: npmのprepare（prepare.mjs）がmainのworktreeのlefthookでhookを入れ、入れられなければ失敗することを、一時のgitリポジトリで検証
-    silent: true
-    cmds:
-      - bash tooling/lefthook-install/test.sh
 
   lint-duplicates:
     desc: フロントエンドとバックエンドの手書きコードの重複をjscpdで検査
@@ -172,3 +130,11 @@ tasks:
     cmds:
       - bash tooling/pinned-versions/check.sh
       - bash tooling/pinned-versions/test.sh
+
+  # Docker を使う検査が、使えない環境でスキップするかを決める判定の本体（Docker を使う lefthook のジョブが呼ぶ）。
+  # docker コマンドがあってもデーモンに接続できなければ、使えないとみなす。使えないときは 0 以外を返す。
+  docker-available:
+    desc: Dockerのデーモンに接続できるかを判定（使えなければ0以外）
+    silent: true
+    cmds:
+      - '{{.DOCKER}} info >/dev/null 2>&1 || { echo "docker を使えないため、Docker を使う検査をスキップします（CI で検査されます）。" >&2; exit 1; }'

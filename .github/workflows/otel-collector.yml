@@ -9,7 +9,6 @@ on:
       - "docker/compose.yml"
       - ".env.example"
       - "Taskfile.yml"
-      - "taskfile/backend.yml"
       - "taskfile/observability.yml"
       - "mise.toml"
       - "mise.lock"
@@ -51,7 +50,6 @@ jobs:
             'docker/compose.yml' \
             '.env.example' \
             'Taskfile.yml' \
-            'taskfile/backend.yml' \
             'taskfile/observability.yml' \
             'mise.toml' \
             'mise.lock' \

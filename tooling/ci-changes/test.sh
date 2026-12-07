@@ -50,8 +50,6 @@ expect "日本語のファイル名も当たる" "run=true" "$(changed 'docs/日
 expect "除外を付けると、除外の中の変更だけでは当たらない" "run=false" "$(changed docs/d.md -- '**' '!docs/**' '!**/*.md')"
 expect "除外を付けても、除外の外の変更には当たる" "run=true" "$(changed backend/A.java -- '**' '!docs/**' '!**/*.md')"
 expect "除外した拡張子は docs の外でも当たらない" "run=false" "$(changed backend/NOTE.md -- '**' '!docs/**' '!**/*.md')"
-expect "OUTPUT_NAME で出力の名前を変える" "semgrep=true" "$(OUTPUT_NAME=semgrep changed backend/A.java -- '**')"
-expect "OUTPUT_NAME は false にも付く" "semgrep=false" "$(OUTPUT_NAME=semgrep changed docs/e.md -- 'frontend/**')"
 
 expect "PR 以外は true" "run=true" "$(EVENT_NAME=push bash "$dir/changed.sh" '**/*.md' 2>&1)"
 expect "base を取得できなければ true と警告" "run=true" "$(git switch -q pr; EVENT_NAME=pull_request BASE_REF=missing bash "$dir/changed.sh" 'docs/**' 2>/dev/null)"

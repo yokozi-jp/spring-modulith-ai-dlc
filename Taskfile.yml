@@ -71,6 +71,40 @@ tasks:
         fi
         [ ! -e ~/.kiro/settings/permissions.yaml ] || diff {{shellQuote .ROOT_DIR}}/.kiro/kiro-permissions.yaml ~/.kiro/settings/permissions.yaml || true
 
+  # 複数の領域が呼ぶ部品。ルートの Taskfile.yml はどの workflow の paths にも入っているので、ここに置く（docs/tooling/taskfile.md）。
+  _frontend-view-allowlist-check:
+    internal: true
+    silent: true
+    cmds:
+      - |
+        # Collector の route allowlist（docker/otel-collector/frontend.yaml）が routeTree.gen.ts の fullPaths と同じ集合かを確かめる。
+        # ponytail: 生成物の fullPaths の文字列リテラルと、allowlist のリテラルの選択肢だけを読む。route params の $ は allowlist で [$$] と書き、照合の前に $ へ戻す。
+        routes="$(sed -n "/^  fullPaths:/,/^  fileRoutesByTo:/p" frontend/apps/web/src/routeTree.gen.ts | grep -o "'[^']*'" | tr -d "'" | sort -u)"
+        patterns="$(grep -oF 'IsMatch(log.cache["route"], "^(?:' docker/otel-collector/frontend.yaml | wc -l)"
+        allowed="$(grep -o 'IsMatch(log.cache\["route"\], "\^(?:[^)]*)\$\$")' docker/otel-collector/frontend.yaml \
+          | sed -e 's/^IsMatch(log.cache\["route"\], "^(?://' -e 's/)\$\$")$//' -e 's/\[\$\$\]/$/g' | tr '|' '\n' | sort -u)"
+        if [ "$patterns" -ne 1 ] || [ -z "$routes" ] || [ -z "$allowed" ] || [ "$routes" != "$allowed" ]; then
+          echo "Collector の route allowlist（transform/frontend_validate の 1 か所）が routeTree.gen.ts の fullPaths と一致しません。" >&2
+          echo "routeTree.gen.ts: $(echo $routes)" >&2
+          echo "frontend.yaml（$patterns か所）: $(echo $allowed)" >&2
+          exit 1
+        fi
+
+  _ensure-test-env:
+    internal: true
+    cmds:
+      - test -f .env.test || cp .env.test.example .env.test
+      # 既存の値は上書きせず、TEST_ENV_FILE で選んだファイルに無い変数だけを .env.test.example の行のまま追記する。
+      - |
+        test -f "{{.TEST_ENV_FILE}}" || { echo "{{.TEST_ENV_FILE}} がありません。" >&2; exit 1; }
+        missing="$(sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' .env.test.example | while read -r key; do grep -q "^${key}=" "{{.TEST_ENV_FILE}}" || printf ' %s' "$key"; done)"
+        if [ -n "$missing" ]; then
+          # 末尾に改行の無いファイルへ追記すると、最後の行と最初の追記がつながるため。
+          test -z "$(tail -c 1 "{{.TEST_ENV_FILE}}")" || echo >> "{{.TEST_ENV_FILE}}"
+          for key in $missing; do grep -m 1 "^${key}=" .env.test.example >> "{{.TEST_ENV_FILE}}"; done
+          echo "{{.TEST_ENV_FILE}} に .env.test.example の変数を追記しました:${missing}" >&2
+        fi
+
 # 領域ごとのタスクは taskfile/ にある。名前はそのままにして flatten で取り込み、dir はリポジトリのルートに揃える。
 # 各 CI の paths には、そのCIが呼ぶタスクを置いたファイルだけを書く（task ci-gate-check が検査する）。
 includes:
@@ -120,6 +154,10 @@ includes:
     dir: .
   security:
     taskfile: taskfile/security.yml
+    flatten: true
+    dir: .
+  agent:
+    taskfile: taskfile/agent.yml
     flatten: true
     dir: .
   repo:

@@ -19,10 +19,13 @@ jobs:
     name: Detect static analysis changes
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      EVENT_NAME: ${{ github.event_name }}
+      BASE_REF: ${{ github.event.pull_request.base.ref }}
     outputs:
-      semgrep: ${{ steps.semgrep.outputs.semgrep }}
-      agent_git: ${{ steps.agent_git.outputs.agent_git }}
-      test_slot: ${{ steps.test_slot.outputs.test_slot }}
+      semgrep: ${{ steps.semgrep.outputs.run }}
+      agent_git: ${{ steps.agent_git.outputs.run }}
+      test_slot: ${{ steps.test_slot.outputs.run }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -32,28 +35,19 @@ jobs:
 
       - name: Detect changed paths (semgrep)
         id: semgrep
-        env:
-          OUTPUT_NAME: semgrep
-          EVENT_NAME: ${{ github.event_name }}
-          BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
           bash tooling/ci-changes/changed.sh \
             '**' \
-            '!docs/**' \
             '!**/*.md'
 
       - name: Detect changed paths (agent_git)
         id: agent_git
-        env:
-          OUTPUT_NAME: agent_git
-          EVENT_NAME: ${{ github.event_name }}
-          BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
           bash tooling/ci-changes/changed.sh \
             'tooling/agent-git/**' \
             'tooling/scratch-git/**' \
             'Taskfile.yml' \
-            'taskfile/repo.yml' \
+            'taskfile/agent.yml' \
             'mise.toml' \
             'mise.lock' \
             '.github/actions/setup-mise/**' \
@@ -61,10 +55,6 @@ jobs:
 
       - name: Detect changed paths (test_slot)
         id: test_slot
-        env:
-          OUTPUT_NAME: test_slot
-          EVENT_NAME: ${{ github.event_name }}
-          BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
           bash tooling/ci-changes/changed.sh \
             'tooling/test-slot/**' \
@@ -73,7 +63,7 @@ jobs:
             'docker/keycloak/realm.json' \
             '.env.test.example' \
             'Taskfile.yml' \
-            'taskfile/repo.yml' \
+            'taskfile/agent.yml' \
             'mise.toml' \
             'mise.lock' \
             '.github/actions/setup-mise/**' \

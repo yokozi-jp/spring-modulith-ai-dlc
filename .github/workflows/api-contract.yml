@@ -29,12 +29,12 @@ permissions:
 
 jobs:
   # OpenAPI 契約に関わるパスが変わったかを判定する。push（main）では常に true とし、
-  # PR では base ブランチとの diff で判定する。
+  # PR では base ブランチとの diff で判定する（ci.yml から呼ばれないが、ほかの workflow と同じ changed.sh を使う）。
   changes:
     name: Detect API contract changes
     runs-on: ubuntu-latest
     outputs:
-      api: ${{ steps.filter.outputs.api }}
+      api: ${{ steps.filter.outputs.run }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -44,28 +44,19 @@ jobs:
 
       - name: Detect changed paths
         id: filter
-        shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
-          if [ "$EVENT_NAME" != "pull_request" ]; then
-            echo "api=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          # 差分取得に失敗した場合は検査を実行する側へ倒す。
-          if ! changed_files="$(git diff --name-only "origin/${BASE_REF}...HEAD")"; then
-            echo "差分取得に失敗したため API 契約の検査を実行します。" >&2
-            echo "api=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          # api-contract.yml の push パスフィルタと同じ集合で判定する。
-          if grep -Eq '^(openapi/|\.spectral\.yaml$|Taskfile\.yml$|taskfile/api\.yml$|mise\.(toml|lock)$|\.github/actions/setup-mise/|\.github/workflows/api-contract\.yml$)' \
-            <<< "$changed_files"; then
-            echo "api=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "api=false" >> "$GITHUB_OUTPUT"
-          fi
+          bash tooling/ci-changes/changed.sh \
+            'openapi/**' \
+            '.spectral.yaml' \
+            'Taskfile.yml' \
+            'taskfile/api.yml' \
+            'mise.toml' \
+            'mise.lock' \
+            '.github/actions/setup-mise/**' \
+            '.github/workflows/api-contract.yml'
 
   # コミット済み契約の Spectral 検査、ルールの fixture テスト、base との破壊的変更の検査を行う。
   # 契約と生成物の drift は backend-ci と frontend-ci が検査する。

@@ -112,39 +112,6 @@ tasks:
         set +a
         ./gradlew update
 
-  _frontend-view-allowlist-check:
-    internal: true
-    silent: true
-    cmds:
-      - |
-        # Collector の route allowlist（docker/otel-collector/frontend.yaml）が routeTree.gen.ts の fullPaths と同じ集合かを確かめる。
-        # ponytail: 生成物の fullPaths の文字列リテラルと、allowlist のリテラルの選択肢だけを読む。route params の $ は allowlist で [$$] と書き、照合の前に $ へ戻す。
-        routes="$(sed -n "/^  fullPaths:/,/^  fileRoutesByTo:/p" frontend/apps/web/src/routeTree.gen.ts | grep -o "'[^']*'" | tr -d "'" | sort -u)"
-        patterns="$(grep -oF 'IsMatch(log.cache["route"], "^(?:' docker/otel-collector/frontend.yaml | wc -l)"
-        allowed="$(grep -o 'IsMatch(log.cache\["route"\], "\^(?:[^)]*)\$\$")' docker/otel-collector/frontend.yaml \
-          | sed -e 's/^IsMatch(log.cache\["route"\], "^(?://' -e 's/)\$\$")$//' -e 's/\[\$\$\]/$/g' | tr '|' '\n' | sort -u)"
-        if [ "$patterns" -ne 1 ] || [ -z "$routes" ] || [ -z "$allowed" ] || [ "$routes" != "$allowed" ]; then
-          echo "Collector の route allowlist（transform/frontend_validate の 1 か所）が routeTree.gen.ts の fullPaths と一致しません。" >&2
-          echo "routeTree.gen.ts: $(echo $routes)" >&2
-          echo "frontend.yaml（$patterns か所）: $(echo $allowed)" >&2
-          exit 1
-        fi
-
-  _ensure-test-env:
-    internal: true
-    cmds:
-      - test -f .env.test || cp .env.test.example .env.test
-      # 既存の値は上書きせず、TEST_ENV_FILE で選んだファイルに無い変数だけを .env.test.example の行のまま追記する。
-      - |
-        test -f "{{.TEST_ENV_FILE}}" || { echo "{{.TEST_ENV_FILE}} がありません。" >&2; exit 1; }
-        missing="$(sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' .env.test.example | while read -r key; do grep -q "^${key}=" "{{.TEST_ENV_FILE}}" || printf ' %s' "$key"; done)"
-        if [ -n "$missing" ]; then
-          # 末尾に改行の無いファイルへ追記すると、最後の行と最初の追記がつながるため。
-          test -z "$(tail -c 1 "{{.TEST_ENV_FILE}}")" || echo >> "{{.TEST_ENV_FILE}}"
-          for key in $missing; do grep -m 1 "^${key}=" .env.test.example >> "{{.TEST_ENV_FILE}}"; done
-          echo "{{.TEST_ENV_FILE}} に .env.test.example の変数を追記しました:${missing}" >&2
-        fi
-
   _require-migration-env:
     internal: true
     preconditions:
@@ -396,11 +363,3 @@ tasks:
         {{.DOCKER}} compose -f "{{.TEST_COMPOSE_FILE}}" down --volumes --remove-orphans || cleanup_status=$?
         if [ "$status" -ne 0 ]; then exit "$status"; fi
         exit "$cleanup_status"
-
-  # Docker を使う検査が、使えない環境でスキップするかを決める判定の本体（Docker を使う lefthook のジョブが呼ぶ）。
-  # docker コマンドがあってもデーモンに接続できなければ、使えないとみなす。使えないときは 0 以外を返す。
-  docker-available:
-    desc: Dockerのデーモンに接続できるかを判定（使えなければ0以外）
-    silent: true
-    cmds:
-      - '{{.DOCKER}} info >/dev/null 2>&1 || { echo "docker を使えないため、Docker を使う検査をスキップします（CI で検査されます）。" >&2; exit 1; }'

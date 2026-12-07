@@ -9,7 +9,6 @@ on:
       - "infrastructure/**"
       - "openapi/**"
       - "Taskfile.yml"
-      - "taskfile/backend.yml"
       - "taskfile/frontend.yml"
       - "taskfile/api.yml"
       - "docker/zap/**"
@@ -54,7 +53,6 @@ jobs:
             'infrastructure/**' \
             'openapi/**' \
             'Taskfile.yml' \
-            'taskfile/backend.yml' \
             'taskfile/frontend.yml' \
             'taskfile/api.yml' \
             'docker/zap/**' \

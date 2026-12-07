@@ -349,7 +349,8 @@ build、コンテナの起動、後片付けは行わない。
 
 ## CI
 
-`.github/workflows/e2e.yml` は、Pull Request で backend（DB の changeset を含む）、frontend、Keycloak の設定、compose-test とその入力（`docker/initdb/`、`docker/wiremock/`、`.env.test.example`）、Taskfile、この workflow 自体を変えたときだけ `task e2e` を実行する。Draft の PR と release-please の PR では実行せず、Ready for review にした時点で実行する（[ADR-143](../adr/ADR-143-cut-github-actions-minutes-by-skipping-redundant-runs.md)）。
+`.github/workflows/e2e.yml` は、Pull Request で backend（DB の changeset を含む）、frontend、Keycloak の設定、compose-test とその入力（`docker/initdb/`、`docker/wiremock/`、`.env.test.example`）、`task e2e` が呼ぶ Taskfile（`Taskfile.yml`、`taskfile/e2e.yml`、`taskfile/backend.yml`）、この workflow 自体を変えたときだけ `task e2e` を実行する。
+Draft の PR と release-please の PR では実行せず、Ready for review にした時点で実行する（[ADR-143](../adr/ADR-143-cut-github-actions-minutes-by-skipping-redundant-runs.md)）。
 retry は 2 回で、失敗時に Playwright の成果物と backend のログを、成功時に HTML report だけを保存する。
 CI の `task e2e` は slot 0 を使う。
 `task e2e` の後に、`task test-deps-leftover-check` で名前に `spring-modulith-test` を含むコンテナと volume を調べ、残っていれば失敗にする。

@@ -39,23 +39,28 @@ PR の CI は、変更と関係のない検査も動かしていた。
 
 ## Decision
 
-- `Taskfile.yml` を、共通の `vars` と入口のタスクだけにし、残りを `taskfile/<領域>.yml`（13 ファイル）へ分ける。
+- `Taskfile.yml` を、共通の `vars`、入口のタスク、複数の領域が呼ぶ内部タスクだけにし、残りを `taskfile/<領域>.yml`（14 ファイル）へ分ける。
   `includes:` に `flatten: true` と `dir: .` を付け、タスク名と作業ディレクトリは変えない。
-  分ける前後で、全タスクの定義が一致することを確かめた。
-- workflow の `paths:` と `changed.sh` の引数には、`run` で呼ぶタスクと、そのタスクが呼ぶタスクを定義したファイルを入れる。
-  足りないファイルは `tooling/ci-gate-check` が失敗にする。
+  分割は、定義を変えない移動にとどめる。
+  複数の領域が呼ぶ内部タスク（`_ensure-test-env` など）は、どの workflow の `paths:` にも入るルートに置く。
+  領域のファイルに置くと、無関係な検査がそのファイルの変更で動く。
+- job が `run` で呼ぶタスクと、そのタスクが呼ぶタスクを定義したファイルと、ルートの `Taskfile.yml` を、workflow の `paths:` と、その job を絞る `changed.sh` の引数に入れる。
+  足りないファイルは `tooling/ci-gate-check` が job ごとに失敗にする。
+  `changed.sh` を複数回呼ぶ `changes` ジョブは、step の `id` ごとに出力を分け、job の `if` が参照する出力の引数と照合する。
+  `changed.sh` と `ci.yml` から呼ばれない `api-contract.yml` の判定も、同じ `changed.sh` に寄せる。
 - Trivy と dep-scan は、frontend と backend に分け、依存の宣言と lockfile、dep-scan を呼ぶタスクのファイルが変わった PR だけで動かす。
   Trivy には週 1 回の schedule を足し、依存を変えない間に公開された脆弱性を Code Scanning へ出す。
   dep-scan は検出でジョブを失敗させず artifact にだけ残す（[ADR-095](ADR-095-scan-dependencies-with-dep-scan-alongside-trivy.md)）ので、schedule を足さない。
 - zizmor は `.github/` と `mise.toml` が変わった PR だけで動かす。
-- Semgrep は `docs/**` と `**/*.md` だけの PR で動かさない。
-- agent-git-test と test-slot-test は、`tooling/agent-git/`、`tooling/test-slot/`、`docker/compose-test.yml`、`docker/keycloak/realm.json` などの入力が変わった PR だけで動かす。
-- `static-analysis.yml` の `duplicates`（docs のリンクの検査）と `taskfile`（`lint-pinned-versions`）は、変更のパスによらず毎回動かす。
+- Semgrep は `**/*.md` だけの PR で動かさない。
+- agent-git-test と test-slot-test は、`tooling/agent-git/`、`tooling/test-slot/`、`taskfile/agent.yml`、`docker/compose-test.yml`、`docker/keycloak/realm.json` などの入力が変わった PR だけで動かす。
+- `static-analysis.yml` の `duplicates`（jscpd、lefthook の glob と導入、docs のリンク）と `taskfile`（`lint-taskfile`、`lint-pinned-versions`、`lint-scratch-git`）は、変更のパスによらず毎回動かす。
 - CodeQL は、言語ごとに入力（`backend/**` と `*.java`、JS と TS の拡張子、`.github/workflows/**`）が変わったときだけ解析する。
   `changes` ジョブが言語の一覧の matrix を作り、空なら `analyze` を飛ばす。
+  Draft を飛ばす `if` は `changes` が持ち、`analyze` は `needs` で引き継ぐ。
   schedule では全言語を解析する。
 - main への push と schedule は、判定を `true` に倒し、すべて動かす（`changed.sh` の既存の挙動）。
-- `changed.sh` に、`!` で始まる除外の glob と、出力名を変える `OUTPUT_NAME` を足す。
+- `changed.sh` に、`!` で始まる除外の glob を足す。
 
 `ci.yml` の変更は、従来どおり、判定を `true` にする。
 ルートの `Taskfile.yml` は、今までどおり、各 workflow の `paths:` に残す。
@@ -67,19 +72,25 @@ PR の CI は、変更と関係のない検査も動かしていた。
 - #885 のような docs と tooling だけの変更で、backend、frontend、E2E、DAST、mutation が動かない。
 - docs だけの PR で、Trivy、dep-scan、Semgrep、agent-git-test、test-slot-test が動かない（#860 で約 500 秒）。
 - backend だけの PR で、frontend の Trivy、dep-scan、CodeQL の javascript-typescript が動かない（#886 で約 200 秒）。
-- 絞り漏れは、`task ci-gate-check` の自己検査と本検査が止める。
-  `Taskfile.yml` を分けたあとも、`paths:` の書き忘れが黙って検査を落とすことはない。
+- 絞り漏れは、`task ci-gate-check` の自己検査と本検査が、job ごとに止める。
+  `Taskfile.yml` を分けたあとも、呼ぶタスクの定義ファイルの書き忘れが黙って検査を落とすことはない。
 
 ### Negative
 
 - 依存を変えない PR では Trivy と dep-scan が動かないので、PR の時点では、新しく公開された脆弱性が見えない。
   Trivy は週次の schedule と main への push で、dep-scan は main への push で見る。
-- `taskfile/` の領域をまたぐ呼び出しがあると、呼び先のファイルの変更でも呼び元の検査が動く（例：frontend-ci は `taskfile/backend.yml` と `taskfile/api.yml` でも動く）。
+- `taskfile/` の領域をまたぐ呼び出しがあると、呼び先のファイルの変更でも呼び元の検査が動く（例：frontend-ci は `taskfile/api.yml` でも動く）。
 - ルートの `Taskfile.yml` の変更（共通の `vars`、`includes:`）は、全部の検査を動かす。
-- `ci-gate-check` は、`run` の中の `task <名前>` と、タスクの `task:`、`deps:`、シェルの `task <名前>` を読む。
+- `ci-gate-check` は、`run` と `cmds` の行頭か `;`、`&&`、`||`、`(` の直後の `task <名前>` と、タスクの `task:`、`deps:` を読む。
+  `echo` の文字列と `desc` の中の `task` は読まない。
   スクリプトの中から `task` を呼ぶ形は見えない。
-- `docs/**` と `**/*.md` だけを変える PR は、Semgrep の対象外になる。
+- push の `paths:` と `changed.sh` の引数の二重管理は残る。
+  両方が同じ一覧であることは `ci-gate-check` が見る。
+  一覧を 1 か所にまとめる案は、ADR-087 が後回しにした差分判定の集約と合わせて、別の判断にする。
+- `**/*.md` だけを変える PR は、Semgrep の対象外になる。
   `p/secrets` の検出は betterleaks が毎回見る。
+- `docs/**` の下のスクリプト（`docs/local-env-setup/` の `*.sh` など）だけを変える PR は、CodeQL の対象外のままである（ADR-143）。
+  週次の schedule と、Semgrep が見る。
 
 ### Neutral
 

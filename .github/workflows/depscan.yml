@@ -18,13 +18,17 @@ permissions:
 # Trivy と同じく、検出があってもジョブは失敗させない（docs/adr/ADR-095）。
 jobs:
   # dep-scan は依存の宣言と lockfile、dep-scan を呼ぶ task が変わった PR だけで動かす。push（main）では常に動く（docs/adr/ADR-150）。
+  # trivy.yml と同じ依存の一覧を使う。違いは、この workflow が task を呼ぶので Taskfile を持つことである。
   changes:
     name: Detect dependency changes
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      EVENT_NAME: ${{ github.event_name }}
+      BASE_REF: ${{ github.event.pull_request.base.ref }}
     outputs:
-      frontend: ${{ steps.frontend.outputs.frontend }}
-      backend: ${{ steps.backend.outputs.backend }}
+      frontend: ${{ steps.frontend.outputs.run }}
+      backend: ${{ steps.backend.outputs.run }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -34,10 +38,6 @@ jobs:
 
       - name: Detect changed paths (frontend)
         id: frontend
-        env:
-          OUTPUT_NAME: frontend
-          EVENT_NAME: ${{ github.event_name }}
-          BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
           bash tooling/ci-changes/changed.sh \
             'frontend/pnpm-lock.yaml' \
@@ -54,10 +54,6 @@ jobs:
 
       - name: Detect changed paths (backend)
         id: backend
-        env:
-          OUTPUT_NAME: backend
-          EVENT_NAME: ${{ github.event_name }}
-          BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
           bash tooling/ci-changes/changed.sh \
             'backend/**/*.gradle' \
