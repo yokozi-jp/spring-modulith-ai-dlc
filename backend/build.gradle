@@ -283,6 +283,9 @@ tasks.named('test') {
         include 'docs/**/*.md', '.agents/**/*.md', '.kiro/**/*.md', 'AGENTS.md'
         exclude '**/node_modules/**'
     }).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('referringMarkdown')
+    // AggregateWriteSkillTest は集約の保存の検証スキルの covered-files.txt を読むため、変えたらテストをやり直す。
+    inputs.file(layout.projectDirectory.file('../.agents/skills/formal-verify-aggregate-write/covered-files.txt'))
+        .withPropertyName('aggregateWriteCoveredFiles')
     // -PopenapiExport=true のときだけ、OpenApiContractTest に契約を書き出させる（ADR-064）。
     // 契約だけを再生成するときは --tests com.example.demo.platform.web.OpenApiContractTest で絞る（ADR-085）。
     // 出力に宣言しないと、build cache の復元時に契約が書かれず、drift 検査が素通りになる。

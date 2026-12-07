@@ -1,7 +1,7 @@
 ---
 type: Runbook
 title: 形式検証スキルの使い方
-description: TLA+ の形式検証スキル（.agents/skills/formal-verify-*）と、本物の Java を網羅の列挙で検査するスキル（.agents/skills/exhaustive-verify-*）の検査の実行、結果の読み方、違反の切り分け、既知の発見の残し方、意図した変更でのモデルの直し方、同期コミットの進め方、変異の書き方を定める Runbook。formal-verify-* か exhaustive-verify-* のスキルを使うとき、そのモデル、設定、変異を変えるとき、tooling/formal-verify/ を変えるときに読む。
+description: TLA+ の形式検証スキル（.agents/skills/formal-verify-*）と、本物の Java を網羅の列挙で検査するスキル（.agents/skills/exhaustive-verify-*）の検査の実行、結果の読み方、違反の切り分け、既知の発見の残し方、意図した変更でのモデルの直し方、関わるファイルの書き方、同期コミットの進め方、変異の書き方を定める Runbook。formal-verify-* か exhaustive-verify-* のスキルを使うとき、そのモデル、設定、変異を変えるとき、tooling/formal-verify/ を変えるときに読む。
 tags: [runbook, agent-skills, formal-verification, tla-plus]
 ---
 
@@ -10,10 +10,11 @@ tags: [runbook, agent-skills, formal-verification, tla-plus]
 ## 要約
 
 - 形式検証スキル（`.agents/skills/formal-verify-*`）は、TLA+ のモデル、設定、変異をスキルごとに持ち、`tooling/formal-verify/` の共通の道具で検査する。
-- 変更がスキルの「変更がこの検証に関わるか」のファイルに触れたら、`check.sh` と `mutants.py` を流す。
+- 変更がスキルの `covered-files.txt` のファイルに触れたら、`sync-check.sh`、`check.sh`、`mutants.py` を流す。
 - 違反は本物の不具合かモデルの誤りかに切り分け、本物の不具合は不変条件やモデルを緩めずに既知の発見として残す。
-- 同期コミットは、モデルがそのコミットのコードを写すと確かめてから進める。
-- 本物の Java を網羅の列挙で検査するスキル（`exhaustive-verify-*`）は TLA+ の道具の外にあり、変異と同期コミットを手で流す（「TLA+ でない検証スキル」）。
+- 同期コミットと `covered-files.txt` のハッシュは、モデルがそのコードを写すと確かめてから進める。
+  `sync-check.sh` は、確かめた後に関わるファイルが変わると失敗する。
+- 本物の Java を網羅の列挙で検査するスキル（`exhaustive-verify-*`）は TLA+ の道具の外にあり、変異を手で流す（「TLA+ でない検証スキル」）。
 
 ## スキルの中身
 
@@ -27,6 +28,8 @@ tags: [runbook, agent-skills, formal-verification, tla-plus]
   `pass` を期待する設定に `INVARIANT` も `PROPERTY` もないと、TLC は何も確かめずに通すため、`check.sh` が `FAIL` にする。
 - **`model/mutants.toml`**：コードの退行を写す変異。
   書き方は「変異を書く」にある。
+- **`covered-files.txt`**：モデルが写すファイルと、確かめた内容のハッシュ。
+  書き方は「関わるファイルを書く」にある。
 
 ## 検査を実行する
 
@@ -106,28 +109,50 @@ TLC の結果は `/statechart` スキルで読む。
 4. スキルの設定の表、範囲と前提、既知の発見を結果に合わせる。
 5. 「同期コミットを進める」に従う。
 
+## 関わるファイルを書く
+
+`covered-files.txt` には、モデルが写すファイルを 1 行に一つずつ、`<SHA-256> <パス> [<節>]` の形で書く。
+`#` で始まる行はコメントである。
+パスはリポジトリのルートからの相対パスで、ディレクトリなら、その下のすべてのファイルの名前と内容を見る。
+ハッシュは、作業ツリーのその内容から `tooling/formal-verify/sync-check.sh` が計算する。
+
+ファイルの一部だけが関わるときは、節を書いて、その部分だけを見る。
+
+- **`.yaml` か `.yml` のファイル**：節は `spring.modulith.events` のようなキーの並びで、そのキーの下の行を見る。
+  コメントと空行は見ない。
+- **ほかのファイル**：節は拡張正規表現で、合う行だけを見る。
+  たとえば `backend/build.gradle springModulithVersion` は、Spring Modulith の版の行だけを見る。
+
+同じファイルの別の節は、行を分けて書く。
+節が何も選ばないと、`sync-check.sh` が失敗する。
+キーの名前を変えたら、節も直す。
+
+行を足すときは、ハッシュの代わりに `-` を書いて `sync-check.sh` を流し、出た行を写す。
+`covered-files.txt` のパスは、`.github/workflows/formal-verify.yml` の push の `paths:`（`changed.sh` の引数と同じ一覧）のどれかに当たる必要があり、当たらないと `task formal-verify-test` が失敗する。
+
 ## 同期コミットを進める
 
 スキルの「同期の記録」は、モデルがコードを写すと最後に確かめたコミットと、そのとき読んだライブラリの版とクラスを持つ。
-「変更がこの検証に関わるか」のコマンドが差分を出したら、モデルを読み直すまで検査の結果を信じない。
+`covered-files.txt` は、そのとき確かめた関わるファイルの内容のハッシュを持つ。
+`sync-check.sh` が `CHANGED` を出したら、モデルを読み直すまで検査の結果を信じない。
 
-1. 差分の各箇所を読み、対応表のアクションとモデルの行がその振る舞いを写すかを確かめる。
+1. `sync-check.sh` が出す `git diff <同期コミット> -- <パス>` で差分を読み、対応表のアクションとモデルの行がその振る舞いを写すかを確かめる。
 2. ライブラリの版が変わったら、同期の記録にあるクラスを新しい版のソースで読み直す。
 3. 違いがあれば「意図した変更でモデルを直す」に従う。
-4. 確かめたコミットの完全なハッシュを、同期の記録に書く。
-   関わるかのコマンドは、同期の記録のハッシュを読むため、直さなくてよい。
+   約束が今のコードで破れるなら「既知の発見を残す」に従い、確かめていない内容のハッシュを書かない。
+4. `sync-check.sh` が出す行で、`covered-files.txt` の変わった行を置き換える。
+5. 確かめたコミットの完全なハッシュを、同期の記録に書く。
    確かめていないコミットへ進めない。
-5. Pull Request の中でモデルとコードを一緒に変えるときは、Pull Request の土台にした main のコミット（`git merge-base HEAD origin/main`）を書く。
-   Pull Request の中のコミットは squash merge の後に main に残らず、関わるかのコマンドが「bad revision」で失敗し、`task formal-verify` が main で落ちる。
-   このとき、関わるかのコマンドは Pull Request の変更を差分に出す。
-   モデルはその変更と一緒に確かめ済みなので、読んで一致を確かめたら、merge の後の main のコミットへ進めてよい。
-6. スキルを直したら、[スキルの取得元と更新](skill-sources.md)の「このリポジトリで書くスキルを記録する」に従って `skills-lock.json` の `computedHash` を直す。
+6. Pull Request の中でモデルとコードを一緒に変えるときは、同期コミットに Pull Request の土台にした main のコミット（`git merge-base HEAD origin/main`）を書く。
+   Pull Request の中のコミットは squash merge の後に main に残らず、`git diff` が「bad revision」で失敗するためである。
+   `covered-files.txt` のハッシュは内容だけから決まるため、Pull Request の中で確かめた内容のハッシュは、squash merge の後も一致する。
+7. スキルを直したら、[スキルの取得元と更新](skill-sources.md)の「このリポジトリで書くスキルを記録する」に従って `skills-lock.json` の `computedHash` を直す。
 
-`task formal-verify` は、各スキルの同期コミットが `HEAD` の祖先として解決できることも `tooling/formal-verify/sync-check.sh` で検査する。
-Pull Request の中のコミットを書いたまま squash merge すると、この検査が失敗する。main のコミットを書いて防ぐ。
+`sync-check.sh` は、同期コミットが `HEAD` の祖先として解決できることと、`covered-files.txt` のハッシュが今の内容と一致することを確かめる。
+`task formal-verify` はすべての `formal-verify-*` と `exhaustive-verify-*` のスキルでこれを流し、CI の `formal-verify.yml` は関わるファイルの変更でも `task formal-verify` を流す。
 
-CI の `formal-verify.yml` はモデルを自分の期待に照らして検査するだけで、コードとモデルのずれは検出しない。
-ずれの検出は、この手順の「関わるか」のコマンドによる手作業である。
+`sync-check.sh` が見るのは、`covered-files.txt` に書いたファイルの変化だけである。
+新しい呼び出し元や新しい changeset のように、書いていないファイルがモデルの守る状態に触れる変化は、各スキルの「変更がこの検証に関わるか」の残りのコマンドで探す。
 
 読み直しの作業は `/maintain-formal-verification-skill` で行ってよい。
 
@@ -176,7 +201,8 @@ new = '''Next == n <= Limit'''
 
 - `tooling/formal-verify/check.sh` と `mutants.py` を使わず、スキルの `scripts/check.sh` と `scripts/mutants.py` を使う。
 - 変異は `model/mutants.toml` ではなくスキルの直下の `mutants.toml` に置く。項目は `name`、`change`、`edits`（`old` と `new`）だけで、本物のソースへ当てる。
-- 変異、同期コミットの検査、「変更がこの検証に関わるか」のコマンドは CI で流れない。列挙のテストだけが `task be-test` で流れる。
+- 変異は CI で流れない。
+  列挙のテストは `task be-test` で流れ、`sync-check.sh` は `task formal-verify` で流れる。
 
 同期コミットを進める手順は「同期コミットを進める」に従う。
 今ある例は `.agents/skills/exhaustive-verify-tenant-context` である。

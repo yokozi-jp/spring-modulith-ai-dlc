@@ -52,26 +52,16 @@ tooling/formal-verify/mutants.py .agents/skills/formal-verify-idempotency-key
 
 ## 変更がこの検証に関わるか
 
-次のコマンドが差分を出せば関わる。
+関わるファイルは `covered-files.txt` にあり、次のコマンドが `CHANGED` を出せば関わる。
+コマンドは、差分を読む `git diff` と、確かめた後に `covered-files.txt` に書く行も出す。
+CI の `formal-verify.yml` も、関わるファイルの変更でこのコマンドを流す。
 
 ```bash
-skill=.agents/skills/formal-verify-idempotency-key/SKILL.md
-git diff --stat "$(sed -n 's/^同期コミット：`\([0-9a-f]*\)`.*/\1/p' "$skill")" -- \
-  backend/src/main/java/com/example/demo/shared/idempotency \
-  backend/src/main/java/com/example/demo/shared/persistence/JooqIdempotency.java \
-  backend/src/main/java/com/example/demo/shared/persistence/IdempotencyKeyWriter.java \
-  backend/src/main/java/com/example/demo/shared/persistence/IdempotencyKeyPurge.java \
-  backend/src/main/java/com/example/demo/shared/persistence/IdempotencyKeyPurgeConfig.java \
-  backend/src/main/java/com/example/demo/shared/persistence/IdempotencyKeyTable.java \
-  backend/src/main/java/com/example/demo/shared/persistence/ConflictTranslator.java \
-  backend/src/main/java/com/example/demo/shared/concurrency/ConflictException.java \
-  backend/src/main/java/com/example/demo/shared/persistence/ModuleRoleTransactionManager.java \
-  backend/src/main/resources/application.yaml \
-  docs/adr/ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md
+tooling/formal-verify/sync-check.sh .agents/skills/formal-verify-idempotency-key
 ```
 
 `application.yaml` は `connection-init-sql`（`lock_timeout`）と `idempotency-key` の節だけが関わる。
-changeset は `includeAll` で読み込まれるため、新しい changeset は上の差分に出ない。
+changeset は `includeAll` で読み込まれるため、新しい changeset は `covered-files.txt` の検査に出ない。
 同期コミット以降に足した changeset がキーの表を変えていないかを、次のコマンドで確かめる。
 出たら、一意索引、期限の列、RLS が前提を変えないかを読む。
 既存の changeset の変更も拾うため、`--diff-filter=AM` にする。
@@ -165,7 +155,14 @@ grep -rn "idempotency.execute(" backend/src/main/java --include=*.java
 
 ## 同期の記録
 
-同期コミット：`015cb07b10d550d6d1ab350a4b3126ab73986ba2`（main）
+同期コミット：`9787a47d276a18204556ae7224ecf9401818d74a`（main）
+
+前の同期コミット（`015cb07b10d550d6d1ab350a4b3126ab73986ba2`）からの関わるファイルの変更を読み、`covered-files.txt` に今の内容のハッシュを書いた。
+`IdempotencyKeyPurgeConfig` の変更（#883）は `@SuppressWarnings` の追加だけで、`application.yaml` の変更（#867）はコメントだけである。
+キーの表を変える changeset はなく、`idempotency.execute` の呼び出しは CommandHandler の `handle` の中だけのままである。
+モデルと設定は変えていない。
+
+前の同期（`015cb07b10d550d6d1ab350a4b3126ab73986ba2`）
 
 このコミットで、「変更がこの検証に関わるか」のファイルと対応表がモデルと一致することを確かめた。
 読んだのは `JooqIdempotency`、`IdempotencyKeyWriter`、`IdempotencyKeyPurge`、`IdempotencyKeyTable`、`ConflictTranslator`、changeset 029、031、033 と ADR-126 である。

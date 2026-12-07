@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 /**
  * 集約の保存の検証スキルが、{@code TableWriter.update} を呼ぶ Repository をすべて挙げることを確かめる。
  *
- * <p>呼び出し元を足してもスキルの「関わるか」の一覧に足さないと、その Repository の変更はモデルとのずれとして検出されない。
+ * <p>呼び出し元を足してもスキルの {@code covered-files.txt} に足さないと、その Repository の変更はモデルとのずれとして検出されない。
  */
 class AggregateWriteSkillTest {
 
@@ -22,11 +22,12 @@ class AggregateWriteSkillTest {
   private static final Path REPOSITORY_ROOT = Path.of("..");
 
   @Test
-  @DisplayName("TableWriter.update を呼ぶ Repository が、スキルの「関わるか」の一覧にある")
+  @DisplayName("TableWriter.update を呼ぶ Repository が、スキルの covered-files.txt にある")
   void skillListsEveryTableWriterUpdateCaller() throws IOException {
-    final String skill =
+    final String covered =
         Files.readString(
-            REPOSITORY_ROOT.resolve(".agents/skills/formal-verify-aggregate-write/SKILL.md"),
+            REPOSITORY_ROOT.resolve(
+                ".agents/skills/formal-verify-aggregate-write/covered-files.txt"),
             StandardCharsets.UTF_8);
     try (Stream<Path> files = Files.walk(REPOSITORY_ROOT.resolve("backend/src/main/java"))) {
       final List<String> unlisted =
@@ -34,12 +35,12 @@ class AggregateWriteSkillTest {
               .filter(file -> file.toString().endsWith("Repository.java"))
               .filter(AggregateWriteSkillTest::callsTableWriterUpdate)
               .map(file -> REPOSITORY_ROOT.relativize(file).toString())
-              .filter(path -> !skill.contains(path))
+              .filter(path -> !covered.contains(path))
               .toList();
       assertThat(unlisted)
           .as(
-              "TableWriter.update を呼ぶ Repository が、.agents/skills/formal-verify-aggregate-write/SKILL.md の"
-                  + "「変更がこの検証に関わるか」の一覧にない。保存の順序がモデルと同じかを確かめ、一覧と呼び出し元の説明に足す")
+              "TableWriter.update を呼ぶ Repository が、.agents/skills/formal-verify-aggregate-write/covered-files.txt"
+                  + " にない。保存の順序がモデルと同じかを確かめ、covered-files.txt と SKILL.md の呼び出し元の説明に足す")
           .isEmpty();
     }
   }

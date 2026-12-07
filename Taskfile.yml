@@ -613,7 +613,7 @@ tasks:
       - bash tooling/formal-verify/test.sh
 
   formal-verify:
-    desc: 検証スキル（.agents/skills/formal-verify-*）の同期コミット、全設定、全変異を検査（数分かかる）
+    desc: 検証スキル（.agents/skills/formal-verify-*）の同期、全設定、全変異と、exhaustive-verify-* の同期を検査（数分かかる）
     silent: true
     cmds:
       - |
@@ -623,6 +623,11 @@ tasks:
           tooling/formal-verify/sync-check.sh "$skill" || status=1
           tooling/formal-verify/check.sh "$skill" || status=1
           tooling/formal-verify/mutants.py "$skill" || status=1
+        done
+        # exhaustive-verify-* の列挙のテストは task be-test が流すため、ここでは同期だけを見る。
+        for skill in .agents/skills/exhaustive-verify-*/; do
+          echo "== $skill"
+          tooling/formal-verify/sync-check.sh "$skill" || status=1
         done
         exit "$status"
 

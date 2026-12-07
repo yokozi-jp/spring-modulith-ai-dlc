@@ -54,24 +54,16 @@ tooling/formal-verify/mutants.py .agents/skills/formal-verify-event-resubmission
 
 ## 変更がこの検証に関わるか
 
-次のコマンドが差分を出せば関わる。
+関わるファイルは `covered-files.txt` にあり、次のコマンドが `CHANGED` を出せば関わる。
+コマンドは、差分を読む `git diff` と、確かめた後に `covered-files.txt` に書く行も出す。
+CI の `formal-verify.yml` も、関わるファイルの変更でこのコマンドを流す。
 
 ```bash
-skill=.agents/skills/formal-verify-event-resubmission/SKILL.md
-git diff --stat "$(sed -n 's/^同期コミット：`\([0-9a-f]*\)`.*/\1/p' "$skill")" -- \
-  backend/src/main/java/com/example/demo/shared/eventresubmission/EventPublicationResubmitter.java \
-  backend/src/main/java/com/example/demo/shared/eventresubmission/FailedPublicationSweep.java \
-  backend/src/main/java/com/example/demo/shared/eventresubmission/StalePublications.java \
-  backend/src/main/java/com/example/demo/shared/eventresubmission/EventPublicationResubmissionConfig.java \
-  backend/src/main/java/com/example/demo/shared/eventresubmission/ResubmitOnceConfig.java \
-  backend/src/main/java/com/example/demo/shared/locking \
-  backend/src/main/java/com/example/demo/shared/eventresubmission/ResubmissionPolicies.java \
-  backend/src/test/java/com/example/demo/shared/eventresubmission/ResubmissionOptionsLearningTest.java \
-  backend/src/main/resources/application.yaml \
-  backend/build.gradle
+tooling/formal-verify/sync-check.sh .agents/skills/formal-verify-event-resubmission
 ```
 
 `application.yaml` は `spring.modulith.events`（`completion-mode`、`staleness`、`resubmission`）、`spring.task.execution`、`spring.task.scheduling`、`spring.threads.virtual`、`event-publication.resubmission` の節だけ、`build.gradle` は `springModulithVersion`、ShedLock、Spring Boot の版だけが関わる。
+`covered-files.txt` はその節と行を見る（まだ書かれていない `spring.task.scheduling` を拾うため、`spring.task` と `spring.threads` は全体を見る）。
 `spring.modulith.events.staleness` の閾値を書くと起動に失敗する（`EventPublicationResubmissionConfig.StalenessMonitorProperties`）。
 この検査を外して閾値を書くと、組み込みの Staleness Monitor がロックの外で動き、モデルにない経路ができる。
 `spring.threads.virtual.enabled` のとき Spring Boot が使う `SimpleAsyncTaskScheduler` は、fixed delay のタスクを一つのスレッドで順に動かすため、同じインスタンスの再投入のジョブの回は重ならない。
@@ -162,7 +154,14 @@ Java では `ResubmissionPoliciesTest` の `abandonAndDueFollowListenerLimit` �
 
 ## 同期の記録
 
-同期コミット：`f5ef3cf0937c45060d56e15451b18f71b414eef8`（main）
+同期コミット：`9787a47d276a18204556ae7224ecf9401818d74a`（main）
+
+前の同期コミット（`f5ef3cf0937c45060d56e15451b18f71b414eef8`）からの関わるファイルの変更を読み、`covered-files.txt` に今の内容のハッシュを書いた。
+`EventPublicationResubmissionConfig` の変更（#883）は `@SuppressWarnings` の追加だけで、`application.yaml` の変更（#867）はコメントだけである。
+`build.gradle` の変更（#883、#842、リリースの版）は Spotless、PMD、springdoc、AWS SDK、テストの heap の版と設定で、Spring Boot 4.2.0、Spring Modulith 2.2.0、ShedLock 7.11.0 は変わらないため、ライブラリは読み直していない。
+モデルと設定は変えていない。
+
+前の同期（`f5ef3cf0937c45060d56e15451b18f71b414eef8`）
 
 前の同期コミット（`8dea10562e6fc5dcf2bf3e7e0ef1361c4d39e211`）からの main の変更のうち、関わる節に触れるものを読み、「変更がこの検証に関わるか」のファイルと対応表がモデルと一致することを確かめた。モデルと設定は変えていない。
 - #762（#740 の squash merge）：`StalePublications` の 1 文の UPDATE は、前の同期で確かめたコードと同じである。

@@ -71,22 +71,62 @@ expect "mutants.py fails when no mutant uses a cfg that expects pass" 1 \
   "$dir/mutants.py" "$tmp/untested"
 grep -oP 'TLC output: \K\S+' "$out" | xargs -r -n 1 dirname | xargs -r rm -rf
 
-# sync-check.sh: 一時のリポジトリで、同期コミットの 4 つの場合を確かめる。
+# sync-check.sh: 一時のリポジトリで、同期コミットの 4 つの場合と、モデルが写す内容の変化を確かめる。
 repo="$tmp/sync-repo"
-mkdir -p "$repo/skill"
+mkdir -p "$repo/skill" "$repo/code/dir"
 gitc() { git -C "$repo" "$@"; }
+sync_check() { bash -c "cd '$repo' && '$dir/sync-check.sh' skill"; }
 gitc init -q
 gitc commit -q --allow-empty -m first
 first="$(gitc rev-parse HEAD)"
 gitc commit -q --allow-empty -m second
 printf '同期コミット：`%s`（main）\n' "$first" >"$repo/skill/SKILL.md"
-expect "sync-check.sh passes when the sync commit is an ancestor of HEAD" 0 \
+printf 'a\n' >"$repo/code/Thing.java"
+printf 'b\n' >"$repo/code/dir/One.java"
+printf 'spring:\n  task:\n    # pool\n    execution:\n      pool: 1\n  other: x\n' >"$repo/app.yaml"
+printf "version = '1.0'\nset('libVersion', \"2.0\")\n" >"$repo/build.gradle"
+printf '# comment\n- code/Thing.java\n- code/dir\n- app.yaml spring.task\n- build.gradle libVersion\n' >"$repo/skill/covered-files.txt"
+expect "sync-check.sh fails and prints each line to write when the covered content has no recorded hash" 1 \
+  "CHANGED code/Thing.java" "CHANGED code/dir" "CHANGED app.yaml [spring.task]" "CHANGED build.gradle [libVersion]" -- \
+  sync_check
+# 出力の行を covered-files.txt に写す。エージェントが差分を読んだ後にする操作と同じである。
+{ echo '# comment'; sed -n '/^確かめたら/,$s/^  //p' "$out"; } >"$repo/skill/covered.new"
+mv "$repo/skill/covered.new" "$repo/skill/covered-files.txt"
+expect "sync-check.sh passes when the sync commit is an ancestor of HEAD and the covered content is unchanged" 0 \
   "OK   skill/SKILL.md: 同期コミット $first" -- \
-  bash -c "cd '$repo' && '$dir/sync-check.sh' skill"
+  sync_check
+printf "version = '1.1'\nset('libVersion', \"2.0\")\n" >"$repo/build.gradle"
+printf 'spring:\n  task:\n    # the pool size\n    execution:\n      pool: 1\n  other: y\n' >"$repo/app.yaml"
+expect "sync-check.sh ignores lines outside a selector and comment lines in a YAML block" 0 \
+  "OK   skill/SKILL.md" -- \
+  sync_check
+printf 'a2\n' >"$repo/code/Thing.java"
+printf 'c\n' >"$repo/code/dir/Two.java"
+printf 'spring:\n  task:\n    execution:\n      pool: 2\n  other: y\n' >"$repo/app.yaml"
+printf "version = '1.1'\nset('libVersion', \"2.1\")\n" >"$repo/build.gradle"
+expect "sync-check.sh fails with the changed entries and the command to read them" 1 \
+  "CHANGED code/Thing.java" "CHANGED code/dir" "CHANGED app.yaml [spring.task]" "CHANGED build.gradle [libVersion]" \
+  "  git diff $first -- app.yaml build.gradle code/Thing.java code/dir" -- \
+  sync_check
+cp "$repo/skill/covered-files.txt" "$repo/skill/covered.ok"
+printf -- '- app.yaml spring.nope\n' >>"$repo/skill/covered-files.txt"
+expect "sync-check.sh fails when a selector selects nothing" 1 \
+  "app.yaml [spring.nope] が何も選ばない" -- \
+  sync_check
+printf -- '- code/Gone.java\n' >"$repo/skill/covered-files.txt"
+expect "sync-check.sh fails when a covered path does not exist" 1 \
+  "code/Gone.java がない" -- \
+  sync_check
+printf '# comment\n' >"$repo/skill/covered-files.txt"
+expect "sync-check.sh fails when covered-files.txt lists nothing" 1 \
+  "covered-files.txt に行がない" -- \
+  sync_check
+mv "$repo/skill/covered.ok" "$repo/skill/covered-files.txt"
+
 printf '同期コミット：`%s`（main）\n' "0000000000000000000000000000000000000001" >"$repo/skill/SKILL.md"
 expect "sync-check.sh fails when the sync commit does not resolve" 1 \
   "squash merge で消えた可能性がある" -- \
-  bash -c "cd '$repo' && '$dir/sync-check.sh' skill"
+  sync_check
 gitc checkout -q -b side "$first"
 gitc commit -q --allow-empty -m side
 side="$(gitc rev-parse HEAD)"
@@ -94,11 +134,24 @@ gitc checkout -q -
 printf '同期コミット：`%s`（side）\n' "$side" >"$repo/skill/SKILL.md"
 expect "sync-check.sh fails when the sync commit is not an ancestor of HEAD" 1 \
   "HEAD の祖先ではない" -- \
-  bash -c "cd '$repo' && '$dir/sync-check.sh' skill"
+  sync_check
 printf 'なし\n' >"$repo/skill/SKILL.md"
 expect "sync-check.sh fails when SKILL.md has no sync commit line" 1 \
   "同期コミット" -- \
-  bash -c "cd '$repo' && '$dir/sync-check.sh' skill"
+  sync_check
+
+# 本物のリポジトリで、各スキルの covered-files.txt のファイルが formal-verify.yml の push の paths: に当たる。
+# 当たらないと、そのファイルを変えた Pull Request で sync-check.sh が流れず、後の関係のない Pull Request が落ちる。
+root="$(cd "$dir/../.." && pwd)"
+mapfile -t triggers < <(sed -n '/^  push:/,/^  workflow_call:/s/^      - "\(.*\)"$/:(glob)\1/p' "$root/.github/workflows/formal-verify.yml")
+untriggered="$(cd "$root" && cat .agents/skills/*/covered-files.txt | awk '!/^#/ { print $2 }' | sort -u | while read -r path; do
+  comm -23 <(git ls-files -- "$path" | LC_ALL=C sort) <(git ls-files -- "${triggers[@]}" | LC_ALL=C sort)
+done)"
+if [ ${#triggers[@]} -eq 0 ] || [ -n "$untriggered" ]; then
+  echo "FAIL: covered-files.txt のファイルが .github/workflows/formal-verify.yml の paths: と changed.sh の引数に当たらない（paths: ${#triggers[@]} 件）:"
+  printf '    %s\n' $untriggered
+  failures=$((failures + 1))
+fi
 
 if [ "$failures" -gt 0 ]; then
   echo "$failures failure(s)"

@@ -233,11 +233,12 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
   ケースは`tooling/formal-verify/test.sh`が正で、この文書には写さない。
   初回は、TLCの取得にネットワークが要る。
   Javaは`JAVA_HOME`か、なければPATHの`java`（通常は`mise.lock`の版を選ぶshims、[ADR-090](../adr/ADR-090-pin-cli-tools-with-mise-lock.md)）を使う。
-- **`task formal-verify`**：`.agents/skills/formal-verify-*`の全スキルについて、`sync-check.sh`で同期コミットが`HEAD`の祖先として解決できることを、`check.sh`で全設定を、`mutants.py`で全変異を検査する。
+- **`task formal-verify`**：`.agents/skills/formal-verify-*`の全スキルについて、`sync-check.sh`で同期コミットが`HEAD`の祖先として解決できることと、`covered-files.txt`のハッシュが関わるファイルの今の内容と一致することを、`check.sh`で全設定を、`mutants.py`で全変異を検査する。
+  `.agents/skills/exhaustive-verify-*`のスキルは、`sync-check.sh`だけを流す。
   数分かかる。
   CIの`formal-verify.yml`が`formal-verify-test`とともに実行する。
-  対象のパスはworkflowが正である。
-  CIは、コードとモデルのずれを検出しない。
+  対象のパスはworkflowが正で、各スキルの`covered-files.txt`のファイルを含む。
+  `sync-check.sh`が検出するのは`covered-files.txt`に書いたファイルの変化だけで、書いていないファイルがモデルの守る状態に触れる変化は検出しない。
   検証スキルの手順の正文は[形式検証スキルの使い方](../agents/formal-verification.md)である。
 - **`task lint-taskfile`**：Task本体でTaskfileのYAML構文とスキーマ構造を検証する。
   `tooling/taskfile-cleanup/`のfixtureで、後片付けの定型が本体の終了コードを優先し、前段が失敗しても後段の後片付けを走らせることを検査する。

@@ -25,8 +25,9 @@ Java の検証器（JBMC など）は、`ScopedValue` と SLF4J の MDC を持�
 
 `check.sh` は `TenantContextExhaustiveTest` だけを Gradle で流す（Gradle の daemon が温まっていれば約 10 秒。初回は 1 分ほど）。
 同じテストは `task be-test` でも流れるため、テストが捕まえる退行は通常の CI でも落ちる。
-`mutants.py`、同期コミットの検査、「変更がこの検証に関わるか」のコマンドは CI で流れない（`task formal-verify` は `formal-verify-*` だけを見る）。手で流す。
-どちらの実行も `.env.test`（`task be-test` が作る）を要する。
+`mutants.py` は CI で流れないため、手で流す。
+`check.sh` と `mutants.py` の実行は `.env.test`（`task be-test` が作る）を要する。
+「変更がこの検証に関わるか」の `sync-check.sh` は、`task formal-verify` と CI の `formal-verify.yml` が流す。
 `mutants.py` は、`mutants.toml` の変異を本物の `TenantContext.java` に一つずつ当て、テストが落ちることを確かめ、ソースを元に戻す（約 3 分。変異ごとに Gradle を流す）。
 `mutants.py` は、`TenantContext.java` に未コミットの変更があると、何も書き換えずに止まる。
 終了、Ctrl-C、SIGTERM、SIGHUP では実行前の内容に書き戻す。SIGKILL で止めたら `git checkout -- backend/src/main/java/com/example/demo/shared/tenancy/TenantContext.java` で戻す。
@@ -82,17 +83,12 @@ Java の検証器（JBMC など）は、`ScopedValue` と SLF4J の MDC を持�
 
 ## 変更がこの検証に関わるか
 
-次のコマンドが差分を出せば関わる。
+関わるファイルは `covered-files.txt` にあり、次のコマンドが `CHANGED` を出せば関わる。
+コマンドは、差分を読む `git diff` と、確かめた後に `covered-files.txt` に書く行も出す。
+CI の `formal-verify.yml` も、関わるファイルの変更でこのコマンドを流す。
 
 ```bash
-skill=.agents/skills/exhaustive-verify-tenant-context/SKILL.md
-git diff --stat "$(sed -n 's/^同期コミット：`\([0-9a-f]*\)`.*/\1/p' "$skill")" -- \
-  backend/src/main/java/com/example/demo/shared/tenancy/TenantContext.java \
-  backend/src/main/java/com/example/demo/shared/tenancy/TenantListenerAspect.java \
-  backend/src/main/java/com/example/demo/shared/persistence/ModuleRoleTransactionManager.java \
-  backend/src/main/java/com/example/demo/tenancy/presentation/security/TenantSelectionFilter.java \
-  backend/src/main/resources/logback-spring.xml \
-  backend/src/main/resources/application.yaml
+tooling/formal-verify/sync-check.sh .agents/skills/exhaustive-verify-tenant-context
 ```
 
 `application.yaml` は `spring.threads.virtual.enabled` と `spring.task.execution` だけが関わる。
@@ -143,7 +139,15 @@ grep -rn "TenantContext.call\|TenantContext\.<" backend/src/main/java --include=
 
 ## 同期の記録
 
-同期コミット：`f5ef3cf0937c45060d56e15451b18f71b414eef8`（main）
+同期コミット：`9787a47d276a18204556ae7224ecf9401818d74a`（main）
+
+前の同期コミット（`f5ef3cf0937c45060d56e15451b18f71b414eef8`）からの関わるファイルの変更を読み、`covered-files.txt` に今の内容のハッシュを書いた。
+`TenantSelectionFilter` の変更（#883）は `@SuppressWarnings` から `PMD.ExceptionAsFlowControl` を外しただけで、`TenantContext.call` を呼ぶ形は変わらない。
+`application.yaml` の変更（#867）はコメントだけで、`spring.threads` と `spring.task` は変わらない。
+`TenantContext.call` の呼び出し元は `TenantSelectionFilter`、`TenantListenerAspect`、`IdempotencyKeyPurge` のままである。
+列挙の式と変異は変えていない。
+
+前の同期（`f5ef3cf0937c45060d56e15451b18f71b414eef8`）
 
 `TenantContext.call` の MDC の出し入れ（#617）は main に入っている。
 前の同期コミット（`4fe673a2`）は #712 の改名（`shared.tenant` から `shared.tenancy`）より前で、`git diff -- <パス>` が改名を追わず、関わるファイルを丸ごと追加として出していた。
