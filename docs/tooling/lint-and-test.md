@@ -191,7 +191,7 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
 - **`task lint-md-fix`**：markdownlint-cli2で安全に修正できるMarkdownの問題を修正する。
 - **`task ruleset-diff`**：GitHub上のrulesetと`.github/rulesets/main.json`の差分を表示する。認証済みの`gh`が要るため、CIでは動かさず、管理者が手元で使う。
 - **`task ruleset-apply`**：`main.json`をGitHub上のrulesetへ反映する。`CONFIRM_RULESET=yes`が要る。手順は[mainブランチの保護設定](../repository/branch-protection.md)にある。
-- **`task okf-check`**：OKF適合、内部リンク、`docs/`の外を指すリンクの宛先の実在（`docs-links-check`）、孤立文書、変更した文書の責務の見直し合図（250行超の警告）、steering境界、ADRの整合（`adr-lint`）、削除した識別子が残っていないこと（`removed-names-check`）、READMEの技術スタック表のBackendの版が`backend/build.gradle`と一致すること（`readme-versions-check`）、rulesetの必須チェックとdocsの一覧とworkflowの名前の一致（`ruleset-check`）、iweのMCPサーバーの起動コマンドが選ぶ`iwe-mcp.sh`（`iwe-mcp-check`）、iweのMCPサーバーの全ツールが`disabledTools`か残す一覧に入っていること（`iwe-tools-check`）、docsの地の文が、句点の後に空白を挟んで次の文を同じ行に続けていないこと（docsの全体）と、空白なしで続けていないこと（このbranchが足した行だけ）（`sentence-per-line-check`）、Markdownがmarkdownlintを通ること（`lint-md`、pre-commitとCIの`markdownlint`と同じ検査）、公開タスクが`task <名前>`の形でREADMEかdocsの文書に書かれていること（`task-docs-check`、範囲は[Taskfileの書き方](taskfile.md#文書の同期)）、Taskfile文書同期候補を検査する。
+- **`task okf-check`**：OKF適合、内部リンク、`docs/`の外を指すリンクの宛先の実在（`docs-links-check`）、孤立文書、変更した文書の責務の見直し合図（250行超の警告）、steering境界、ADRの整合（`adr-lint`）、削除した識別子が残っていないこと（`removed-names-check`）、rulesetの必須チェックとdocsの一覧とworkflowの名前の一致（`ruleset-check`）、iweのMCPサーバーの起動コマンドが選ぶ`iwe-mcp.sh`（`iwe-mcp-check`）、iweのMCPサーバーの全ツールが`disabledTools`か残す一覧に入っていること（`iwe-tools-check`）、docsの地の文が、句点の後に空白を挟んで次の文を同じ行に続けていないこと（docsの全体）と、空白なしで続けていないこと（このbranchが足した行だけ）（`sentence-per-line-check`）、Markdownがmarkdownlintを通ること（`lint-md`、pre-commitとCIの`markdownlint`と同じ検査）、公開タスクが`task <名前>`の形でREADMEかdocsの文書に書かれていること（`task-docs-check`、範囲は[Taskfileの書き方](taskfile.md#文書の同期)）、Taskfile文書同期候補を検査する。
   `docs-links-check`は内部タスクで、`tooling/docs-links/test.sh`の後に`docs-links.mjs`が、`docs/`のリンクと参照の定義の相対パスを、書いた文書から解決して実在を確かめる。
   `.kiro/`を指すリンクと参照の定義は、URLでも失敗にする（steeringからdocsへの一方向の依存）。
   フェンスのコードブロック（内側に別のフェンスを持つものを含む）とインラインコードの中は見ず、宛先の`#`以降の見出しは確かめない。
@@ -261,6 +261,10 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
 - **`task lint-scratch-git`**：自己検査の`tooling/*/test.sh`と`.kiro/hooks/*.test.sh`が、gitを実行する前に[`tooling/scratch-git/scratch-git.sh`](../../tooling/scratch-git/scratch-git.sh)を`source`しているかを検査する（`source`しないファイルでは、どの行のgitも失敗にする）。
   失敗にする書き方は`tooling/scratch-git/test.sh`のケースが正で、この文書には写さない。
   見落とす書き方は、`tooling/scratch-git/scratch-git-check.sh`の`ponytail:`の注記にある。
+- **`task lint-pinned-versions`**：同じ道具やイメージの版と、READMEの技術スタック表のBackendの版を手で書いた場所が、組ごとに同じ値を指すかを検査する。
+  組、場所、入れない場所は[`tooling/pinned-versions/pins.tsv`](../../tooling/pinned-versions/pins.tsv)が正で、失敗にする状態は`tooling/pinned-versions/test.sh`のケースが正である。
+  同じ版を書く場所を足したら、同じ変更で`pins.tsv`に行を足す。
+  場所は`pins.tsv`が決めるので、Lefthookのjobはglobを持たずに毎回のcommitで動き、CIではpathsの条件を持たない`static-analysis.yml`が実行する。
 - **`task adr-check`**：判断が絡む変更にADRが伴うかを確認する。
   `frontend/`の変更のうち、テストファイル（`*.test.*`、`*.spec.*`）、`frontend/apps/*/e2e/`、`frontend/lint/fixtures/`、`frontend/apps/*/src/testing/`は対象から外す。
   警告は止めず、`ADR_STRICT=1`で失敗にし、`ADR_ACK=1`で抑制する。
@@ -281,14 +285,14 @@ betterleaksの誤検知の除外の書き方は[betterleaksの誤検知の除外
 ## Gitフック対応
 
 - **commit-msg（すべて）**：commitlintを実行する。
-- **pre-commit（すべて）**：`scan-secrets`を実行する。
+- **pre-commit（すべて）**：`scan-secrets`と`lint-pinned-versions`を実行する。
 - **pre-commit（OpenAPI契約、`.spectral.yaml`、Orvalの設定、`frontend/apps/web/package.json`、生成物の変更）**：`api-lint`（`docker info`が失敗すればスキップ）と`api-client-check`を実行する。
 - **pre-commit（フロントエンドか`tooling/e2e-seed-lint/`の変更）**：`fe-check`を実行する。
   前項と同じgroupで順に実行し、Orvalの再生成と型検査を同時に走らせない。
 - **pre-commit（Dockerfileの変更）**：`lint-docker`相当と`lint-docker-check`相当を実行する。
 - **pre-commit（Composeファイルの変更）**：`lint-compose`相当を実行する。
 - **pre-commit（Markdownの変更）**：変更ファイルへ`lint-md`相当を実行する。
-- **pre-commit（docs、steering、`AGENTS.md`、Taskfile、README、`tooling/adr-lint/`、`tooling/docs-links/`、`tooling/steering-check/`、`tooling/removed-names/`、`tooling/readme-versions/`、`backend/build.gradle`、`.kiro/settings/mcp.json`、`tooling/iwe-mcp/`、`tooling/iwe-tools/`、`tooling/sentence-per-line/`、`tooling/task-docs/`、`.github/rulesets/`、`.github/workflows/`、`tooling/ruleset-check/`、`tooling/ruleset-sync/`の変更）**：`okf-check`を実行する。
+- **pre-commit（docs、steering、`AGENTS.md`、Taskfile、README、`tooling/adr-lint/`、`tooling/docs-links/`、`tooling/steering-check/`、`tooling/removed-names/`、`backend/build.gradle`、`.kiro/settings/mcp.json`、`tooling/iwe-mcp/`、`tooling/iwe-tools/`、`tooling/sentence-per-line/`、`tooling/task-docs/`、`.github/rulesets/`、`.github/workflows/`、`tooling/ruleset-check/`、`tooling/ruleset-sync/`の変更）**：`okf-check`を実行する。
 - **pre-commit（`.agents/skills/`、`.kiro/`、`skills-lock.json`、`tooling/skills-check/`の変更）**：`skills-check`を実行する。
 - **pre-commit（Taskfile、`lefthook.yml`、GitHub Actionsワークフロー、`tooling/taskfile-cleanup/`、`tooling/task-calls/`、`tooling/openapi-drift/`の変更）**：`lint-taskfile`を実行する。
 - **pre-commit（`tooling/agent-git/`の変更）**：`agent-git-test`を実行する。
@@ -343,11 +347,14 @@ pre-pushの「変更」は、`origin/main`とのmerge-baseからの差分で判�
 - **`api-contract.yml`**：`api-lint`、`api-lint-rules-test`、`api-breaking`、`api-docs`を実行し、設計書をartifactにする。
   mainへのpushでは設計書をGitHub Pagesに公開する。
 - **`betterleaks.yml`**：`lint-betterleaks`と`scan-secrets-all`を実行する。PRでは`BETTERLEAKS_LOG_OPTS`にbaseからheadまでの範囲を渡す。
-- **`static-analysis.yml`**：`lint-semgrep`相当、`lint-duplicates`、`lint-taskfile`、`lint-lefthook`、`agent-git-test`、`lefthook-install-test`、`lint-scratch-git`、`test-slot-test`、`docs-links-check`の`docs-links.mjs`を実行する。
+- **`static-analysis.yml`**：`lint-semgrep`相当、`lint-duplicates`、`lint-taskfile`、`lint-lefthook`、`agent-git-test`、`lefthook-install-test`、`lint-scratch-git`、`lint-pinned-versions`、`test-slot-test`、`docs-links-check`の`docs-links.mjs`を実行する。
   `docs-links.mjs`は、`docs/`の外のファイルの改名や削除でもdocsのリンクが切れるため、`okf-validate.yml`の`paths`で絞らずにこのworkflowでも動かす。
   `test-slot-test`は振る舞いのテストだが、常に動くこのworkflowに置く（[ADR-087](../adr/ADR-087-gate-required-checks-with-single-aggregate-job.md)）。
   Code ScanningはSARIFの`suppressions`を読まないため、`nosemgrep`で抑止した検出をSARIFから除いてから送る。
-- **`trivy.yml`**：`scan-vulns`相当を実行する。Trivy本体の版は`SCAN_TRIVY_VERSION`で明示し、Taskfileの`aquasec/trivy`の版とそろえる（[ADR-097](../adr/ADR-097-keep-trivy-and-align-its-version.md)）。SBOM生成の前にBackend CIのtestと同じGradle cacheをread-onlyで復元する。
+- **`trivy.yml`**：`scan-vulns`相当を実行する。
+  Trivy本体の版は`SCAN_TRIVY_VERSION`で明示し、Taskfileの`aquasec/trivy`の版とそろえる（[ADR-097](../adr/ADR-097-keep-trivy-and-align-its-version.md)）。
+  2つの版の一致は`lint-pinned-versions`が検査する。
+  SBOM生成の前にBackend CIのtestと同じGradle cacheをread-onlyで復元する。
 - **`depscan.yml`**：`scan-depscan-backend`と`scan-depscan-frontend`を実行し、backendはBackend CIのtestと同じGradle cacheをread-onlyで復元する。レポートをartifactにする。SARIFを出さないのでCode Scanningには送らない。
 - **`dast.yml`**：PRで`scan-dast`、週1回のscheduleと手動実行で`scan-dast-active`を実行し、Informationalを除いたSARIFをCode Scanningに送る。
 - **`actionlint.yml`**：`lint-actions`相当を実行する。

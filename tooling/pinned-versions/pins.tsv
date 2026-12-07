@@ -1,0 +1,56 @@
+# 同じ道具やイメージの版を手で書いた場所。check.sh が、組ごとにすべての場所が同じ値を指すことを確かめる。
+# 行は「組<TAB>ファイル（リポジトリの根からの相対）<TAB>正規表現」。正規表現は bash の ERE で、capture group を1つだけ持つ。
+# ファイルの中で正規表現に一致した行のすべてが、その組の場所になる。一致する行が無い行は失敗にする。
+# 組は、版を読めた場所（ファイルと行）を2つ以上持つ。同じ行に一致する行を2つ書いても、場所は1つに数える。
+# 版を1か所から読む仕組みがある場所は入れない（compose の image は ComposeImagesTest、Node.js は node-version-file、WireMock の jar は build.gradle が読む）。
+# ponytail: check.sh は1行ずつ照合し、前後の行は見ない。版の値だけを書く行（pnpm の version: など）は、同じファイルで別の道具が同じ形の行を書くと、
+#   その組の食い違いとして落ちる。そうなったら、正規表現を狭めるか、版を1か所から読むようにして行を消すか、check.sh で前の行も見る。
+
+# Trivy 本体。trivy.yml は trivy-action の version に渡す（ADR-097、#501）。
+trivy	.github/workflows/trivy.yml	SCAN_TRIVY_VERSION: v([0-9.]+)
+trivy	Taskfile.yml	aquasec/trivy:([0-9.]+)@
+# Taskfile の2つの aquasec/trivy（scan-vulns-backend と scan-vulns-frontend）の tag と digest。trivy.yml は digest を書かないので、別の組にする。
+trivy-image	Taskfile.yml	aquasec/trivy:([0-9.]+@sha256:[0-9a-f]+)
+
+# Semgrep。CI は pip で、手元は Docker のイメージで入れる。イメージは1か所なので、digest は比べない。
+semgrep	.github/workflows/static-analysis.yml	pip install semgrep==([0-9.]+)
+semgrep	Taskfile.yml	semgrep/semgrep:([0-9.]+)@
+
+# actionlint のイメージ。tag と digest を比べる。
+actionlint	.github/workflows/actionlint.yml	docker://rhysd/actionlint:([0-9.]+@sha256:[0-9a-f]+)
+actionlint	Taskfile.yml	rhysd/actionlint:([0-9.]+@sha256:[0-9a-f]+)
+
+# hadolint のイメージ。tag と digest を比べる。
+hadolint	.github/workflows/hadolint.yml	hadolint/hadolint:(v[0-9.]+@sha256:[0-9a-f]+)
+hadolint	Taskfile.yml	hadolint/hadolint:(v[0-9.]+@sha256:[0-9a-f]+)
+hadolint	lefthook.yml	hadolint/hadolint:(v[0-9.]+@sha256:[0-9a-f]+)
+
+# pnpm。workflow は pnpm/action-setup の version、package.json は devEngines の packageManager。
+# workflow の行は version しか持たない。#126 から #457 までは、同じ workflow の go-task/setup-task も version: "<版>" を書いていた。
+pnpm	.github/workflows/dast.yml	^ +version: "([0-9.]+)"$
+pnpm	.github/workflows/e2e.yml	^ +version: "([0-9.]+)"$
+pnpm	.github/workflows/frontend-ci.yml	^ +version: "([0-9.]+)"$
+pnpm	.github/workflows/trivy.yml	^ +version: "([0-9.]+)"$
+pnpm	frontend/package.json	^      "version": "([0-9.]+)",$
+pnpm	frontend/apps/web/package.json	^      "version": "([0-9.]+)",$
+pnpm	frontend/packages/api/package.json	^      "version": "([0-9.]+)",$
+
+# zizmor。Renovate の zizmor の組が2か所を一緒に上げる（renovate.jsonc）が、手で片方だけ変えるとずれる（#424、#516）。
+zizmor	mise.toml	^zizmor = "([0-9.]+)"$
+zizmor	.github/workflows/zizmor.yml	^ +version: ([0-9.]+)$
+
+# Java の major。手元の JDK、実行のイメージ、toolchain、README の技術スタック表を同じ系にする（ADR-090）。
+java	mise.toml	^java = "corretto-([0-9]+)\.
+java	backend/Dockerfile	^FROM amazoncorretto:([0-9]+)-
+java	backend/build.gradle	JavaLanguageVersion\.of\(([0-9]+)\)
+java	README.md	^\| *Backend *\| *Java \(Amazon Corretto\) *\| *([^|]*[^ |]) *\|
+
+# README の技術スタック表の Backend の版。正本は backend/build.gradle で、README は手で写す（#751）。README の列は、前後の空白を除いたセルの全体を比べる。
+spring-boot	backend/build.gradle	'org\.springframework\.boot' version '([^']+)'
+spring-boot	README.md	^\| *Backend *\| *Spring Boot *\| *([^|]*[^ |]) *\|
+spring-modulith	backend/build.gradle	springModulithVersion', "([^"]+)"
+spring-modulith	README.md	^\| *Backend *\| *Spring Modulith *\| *([^|]*[^ |]) *\|
+jooq	backend/build.gradle	'org\.jooq\.jooq-codegen-gradle' version '([^']+)'
+jooq	README.md	^\| *Backend *\| *jOOQ *\| *([^|]*[^ |]) *\|
+archunit	backend/build.gradle	archunit-junit5:([^']+)'
+archunit	README.md	^\| *Backend *\| *ArchUnit *\| *([^|]*[^ |]) *\|

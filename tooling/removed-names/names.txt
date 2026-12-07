@@ -35,3 +35,4 @@ ensureDraft	^docs/adr/ADR-147-
 ensureStatus	-
 stateKindIsReadOnlyByRepositoriesAndQueryServices	-
 compose-up-backend	-
+readme-versions	-

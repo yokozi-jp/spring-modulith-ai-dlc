@@ -72,6 +72,12 @@ pre-commit:
     - name: betterleaks-secret-scan
       run: task scan-secrets
 
+    # 同じ道具やイメージの版を書いた場所が、組ごとに同じ版を指すか検証する（task lint-pinned-versions）。
+    # 場所は tooling/pinned-versions/pins.tsv が決める。glob に写すと pins.tsv とずれるので、glob を持たずに毎回動かす。
+    - name: lint-pinned-versions
+      run: task lint-pinned-versions
+      fail_text: "版の検査に失敗しました。task lint-pinned-versions で再実行してください。"
+
     # api-contract-check は packages/api/src/generated を再生成し、frontend-check は src を型検査する。
     # 同時に走ると生成途中のファイルを型検査するため、piped で API の検査を先に順番に実行する。
     - name: frontend-and-api
@@ -175,8 +181,6 @@ pre-commit:
         - "tooling/docs-links/**"
         - "tooling/steering-check/**"
         - "tooling/removed-names/**"
-        - "tooling/readme-versions/**"
-        - "backend/build.gradle"
         - ".kiro/settings/mcp.json"
         - "tooling/iwe-mcp/**"
         - "tooling/iwe-tools/**"

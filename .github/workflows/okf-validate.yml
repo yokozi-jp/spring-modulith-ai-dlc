@@ -17,8 +17,6 @@ on:
       - "tooling/docs-links/**"
       - "tooling/steering-check/**"
       - "tooling/removed-names/**"
-      - "tooling/readme-versions/**"
-      - "backend/build.gradle"
       - ".kiro/settings/mcp.json"
       - "tooling/iwe-mcp/**"
       - "tooling/iwe-tools/**"
@@ -73,8 +71,6 @@ jobs:
             'tooling/docs-links/**' \
             'tooling/steering-check/**' \
             'tooling/removed-names/**' \
-            'tooling/readme-versions/**' \
-            'backend/build.gradle' \
             '.kiro/settings/mcp.json' \
             'tooling/iwe-mcp/**' \
             'tooling/iwe-tools/**' \

@@ -289,7 +289,6 @@ tasks:
       - task: adr-lint
       - task: removed-names-test
       - task: removed-names-check
-      - task: readme-versions-check
       - task: ruleset-check
       - task: iwe-mcp-check
       - task: iwe-tools-check
@@ -326,14 +325,6 @@ tasks:
     cmds:
       - bash tooling/adr-lint/test.sh
       - node tooling/adr-lint/adr-lint.mjs
-
-  # README の技術スタック表の Backend の版が backend/build.gradle と一致するかを検査する。自己検査も同じタスクで実行する。
-  readme-versions-check:
-    internal: true
-    silent: true
-    cmds:
-      - bash tooling/readme-versions/test.sh
-      - bash tooling/readme-versions/check.sh
 
   # 公開タスクが `task <名前>` の形で README.md か docs（docs/adr を除く）に書かれているかを検査する。自己検査も同じタスクで実行する。
   task-docs-check:
@@ -1944,6 +1935,14 @@ tasks:
     cmds:
       - bash tooling/scratch-git/test.sh
       - bash tooling/scratch-git/scratch-git-check.sh
+
+  # check.sh を自己検査より先に流す。版がずれたとき、test.sh の「実際のリポジトリは通る」の失敗より先に、直す場所が出る。
+  lint-pinned-versions:
+    desc: 同じ道具やイメージの版を手で書いた場所（tooling/pinned-versions/pins.tsv）が、組ごとに同じ版を指すか検証
+    silent: true
+    cmds:
+      - bash tooling/pinned-versions/check.sh
+      - bash tooling/pinned-versions/test.sh
 
   lint-semgrep:
     desc: Semgrep OSSで静的解析
