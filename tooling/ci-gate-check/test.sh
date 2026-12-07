@@ -311,6 +311,31 @@ expect "別名で呼んでも定義ファイルを要求する" 1 "taskfile/b.ym
 
 expect "Taskfile がなければ、素通りせず失敗" 1 "がありません。タスクの定義を読めない" check "$base" "$tmp/excluded.tsv" "$tmp/no-such/Taskfile.yml"
 
+# job の outputs が、step の書いていない出力を読むと、空の出力で fromJSON が落ちて run ごと失敗する（CodeQL の matrix で実際に起きた）。
+matrix_workflow() {
+  cat <<YAML
+name: Backend
+on:
+  workflow_call:
+concurrency:
+  group: backend-\${{ github.workflow }}-\${{ github.ref }}
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: \${{ steps.matrix.outputs.$1 }}
+    steps:
+      - id: matrix
+        run: echo "matrix=[]" >> "\$GITHUB_OUTPUT"
+YAML
+}
+d="$(case_dir output-written)"
+matrix_workflow matrix > "$d/backend.yml"
+expect "step が書いた出力を読めば通る" 0 "ci-gate-check OK" check "$d"
+d="$(case_dir output-not-written)"
+matrix_workflow run > "$d/backend.yml"
+expect "step が書いていない出力を読むと失敗" 1 "steps.matrix.outputs.run を読みますが" check "$d"
+
 printf 'e2e.yml\t必須にしない\nbackend.yml\t呼ばれているのに除外\n' > "$tmp/stale.tsv"
 expect "呼ばれている workflow が除外にあると失敗" 1 "backend.yml は ci.yml から呼ばれている" check "$base" "$tmp/stale.tsv"
 

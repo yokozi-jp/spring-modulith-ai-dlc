@@ -130,6 +130,28 @@ def check_paths(name, workflow):
     return []
 
 
+OUTPUT_REF = re.compile(r"\$\{\{\s*steps\.([\w-]+)\.outputs\.(\w+)\s*\}\}")
+
+
+def check_outputs(name, workflow):
+    # job の outputs が参照する step の出力を、その step が書いているか見る。書いていない出力は空になり、fromJSON などで run ごと落ちる。
+    errors = []
+    for job_id, job in (workflow.get("jobs") or {}).items():
+        runs = {step["id"]: str(step.get("run", "")) for step in job.get("steps", []) if step.get("id") and step.get("run")}
+        for output, expression in (job.get("outputs") or {}).items():
+            for step_id, written in OUTPUT_REF.findall(str(expression)):
+                run = runs.get(step_id)
+                if run is None:
+                    continue
+                if "changed.sh" in run:
+                    ok = written == "run"
+                else:
+                    ok = "GITHUB_OUTPUT" not in run or f"{written}=" in run
+                if not ok:
+                    errors.append(f"{name} の {job_id} の出力 {output} は steps.{step_id}.outputs.{written} を読みますが、その step はその名前で書いていません（changed.sh は run、それ以外は <名前>= を $GITHUB_OUTPUT へ書く）。")
+    return errors
+
+
 def check_banned(name, workflow):
     return [f"{name} が {u} を使っています。道具は {SETUP_MISE} で mise.lock から入れてください。" for u in step_uses(workflow) if u.startswith(BANNED_USES)]
 
@@ -267,7 +289,7 @@ def main():
         errors += check_called(name, workflows[name]) + check_paths(name, workflows[name]) if name in workflows else [f"ci.yml が呼ぶ {name} がありません。"]
 
     for name, workflow in workflows.items():
-        errors += check_banned(name, workflow) + check_inputs(name, workflow, taskfiles) + check_draft_skip(name, workflow)
+        errors += check_banned(name, workflow) + check_outputs(name, workflow) + check_inputs(name, workflow, taskfiles) + check_draft_skip(name, workflow)
         if name != "ci.yml" and "pull_request" in triggers(workflow) and name not in called | excluded.keys():
             errors.append(f"{name} は pull_request で動きますが、ci.yml から呼ばれておらず、除外の一覧にもありません。")
 
