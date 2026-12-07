@@ -217,6 +217,7 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
 - **`task mise-lock-check`**：`mise.toml`の全ての道具の版が`mise.lock`に載っていることを、`mise install --locked --dry-run`で検査する（[ADR-090](../adr/ADR-090-pin-cli-tools-with-mise-lock.md)）。
   CIのjobは使う道具だけを入れるので、ほかの道具の版だけを上げてlockを作り直さない変更をここで止める。CIだけで実行する。
 - **`task skills-check`**：`skills-lock.json`と`.kiro/.kiro-plugins-installed`の記録が、`.agents/skills`の実体、`.kiro/skills`のリンク、`kiro/install.sh`が入れたファイルと合っているかを検査する。
+  `.kiro/hooks/`のフックの定義（`<名前>.json`）ごとに、隣に自己検査の`<名前>.test.sh`があることも検査する。
   `.kiro/hooks/*.test.sh`（フックの自己検査）と`tooling/skills-check/test.sh`を先に実行してから、`tooling/skills-check/skills-check.mjs`が実際の木を検査する。
   失敗にする状態は`tooling/skills-check/test.sh`のケースが正で、この文書には写さない。
   手順の正文は[スキルの取得元と更新](../agents/skill-sources.md)である。

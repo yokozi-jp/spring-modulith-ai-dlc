@@ -511,7 +511,7 @@ tasks:
   # .kiro/hooks のフックの自己検査（*.test.sh）もここで実行する。入れたファイルへの書き込みを止めるフックが同じ記録を読むためである。
   # 手順の正文は docs/agents/skill-sources.md にある。
   skills-check:
-    desc: スキルの skills-lock.json、.agents/skills の実体、.kiro/skills のリンク、kiro/install.sh が入れたファイルの内容ハッシュを検証
+    desc: スキルの skills-lock.json、.agents/skills の実体、.kiro/skills のリンク、kiro/install.sh が入れたファイルの内容ハッシュと、.kiro/hooks のフックごとの自己検査を検証
     silent: true
     cmds:
       - for t in .kiro/hooks/*.test.sh; do bash "$t" || exit 1; done

@@ -12,6 +12,7 @@ PreToolUse のフック（名前が `block-` で始まるもの）は、エー�
 `api-gen-reminder` は presentation 層への書き込みのあとに `task api-gen` を促し、`frontend-check` はエージェントがターンを終えるときに、変えたフロントエンドのファイルを検査する。
 
 フックごとの自己検査は `.kiro/hooks/<フックの名前>.test.sh` にある。
+フックの定義の `.kiro/hooks/<フックの名前>.json` の隣に自己検査がないと、`task skills-check` が失敗する。
 `task skills-check` がすべての自己検査を実行するため、`.kiro/` を変えると Lefthook の pre-commit と CI でも動く。
 
 ## block-generated-writes
@@ -39,6 +40,7 @@ rename や move のツールが他のファイルに加える編集と、shell �
 hook が止めるのは shell の CLI の経路である。
 MCP の経路は `.kiro/settings/mcp.json` の `disabledTools` が止める。
 拒否する理由と、意図して実行する手順は [docs文書の作成と変更](../knowledge/documentation-authoring.md)の「破壊的操作」にある。
+自己検査は `bash .kiro/hooks/block-iwe-normalize.test.sh` で実行する。
 
 ## shell のコマンドの読み方
 
