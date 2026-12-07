@@ -12,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
  * 違反：proxiedMethodsAreNotPrivateFinalOrStatic（プロキシで動くアノテーションを、プロキシが上書きできない final、static、private
  * のメソッドに付ける）。
  */
-@SuppressWarnings("PMD.ShortMethodName")
 public class OrderArchiver {
 
   /** 保管した注文 ID。 */

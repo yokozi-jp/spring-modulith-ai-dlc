@@ -32,7 +32,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.ServerHttpObservationFilter;
 
 /** {@link TenantSelectionFilter} が、選んだテナントを残りの処理の間だけ束縛し、下流の例外をそのまま戻すことを検証する（ADR-105）。 */
-@SuppressWarnings("PMD.TooManyMethods")
 class TenantSelectionFilterTest {
 
   /** 選ぶテナントの ID。 */

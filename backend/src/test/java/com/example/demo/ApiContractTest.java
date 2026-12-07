@@ -36,12 +36,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.RequestMethod;
 
 /** API の Problem Details、locale、ブラウザ向けセキュリティヘッダを HTTP レベルで検証する。 */
-@SuppressWarnings({
-  "PMD.AvoidDuplicateLiterals",
-  "PMD.TooManyMethods",
-  "PMD.TooManyStaticImports",
-  "PMD.UnitTestShouldIncludeAssert"
-})
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import({SharedTestConfiguration.class, ConflictFixture.class})

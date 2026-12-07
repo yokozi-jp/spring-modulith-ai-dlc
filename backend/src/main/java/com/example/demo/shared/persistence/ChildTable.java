@@ -21,7 +21,6 @@ import org.jooq.TableField;
  *
  * @param <C> 子のテーブルの Record の型
  */
-@SuppressWarnings({"PMD.AvoidFieldNameMatchingMethodName", "PMD.ShortMethodName"})
 public final class ChildTable<C extends Record> {
 
   /** 自然キーに使える型。{@code BigDecimal} の桁数や {@code Instant} の精度の違いで、保存済みの値と一致しなくなる型は使えない。 */

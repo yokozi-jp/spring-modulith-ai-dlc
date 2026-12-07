@@ -35,7 +35,6 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <p>プールの接続は少数を使い回すため、モジュールのロールのトランザクションの後に、名前のないトランザクションを繰り返し、すべてアプリロールで動くことを見る。
  */
 @CommittedDatabaseTest
-@SuppressWarnings("PMD.TooManyMethods")
 class ModuleRoleTransactionTest {
 
   /** 試す回数。プールの上限（テストは 4）より多くして、すべての接続を通す。 */

@@ -61,8 +61,6 @@ class ResubmissionPolicies implements AbandonPolicy {
    *
    * <p>方針の値が全体の値以上なら起動に失敗させる。同じ値は書く意味がなく、大きい値は定期の再投入が全体の上限を超えて再投入するためである。
    */
-  // 構築の中の 1 スレッドで作り、Map.copyOf で不変にしてから共有するため、並行の Map は要らない。
-  @SuppressWarnings("PMD.UseConcurrentHashMap")
   private static Map<String, ResubmissionLimit> limitsByPolicy(
       final EventPublicationResubmissionConfig.Properties properties,
       final ResubmissionLimit global) {
@@ -87,8 +85,6 @@ class ResubmissionPolicies implements AbandonPolicy {
   }
 
   /** bean の {@link ResubmissionPolicy} を付けたメソッドを走査し、リスナーの ID と方針の名前を返す。設定にない名前があれば起動に失敗する。 */
-  // 走査は構築の中の 1 スレッドで終わり、共有するのは Map.copyOf で不変にした後なので、並行の Map は要らない。
-  @SuppressWarnings("PMD.UseConcurrentHashMap")
   private static Map<String, String> scan(
       final ConfigurableListableBeanFactory beanFactory,
       final EventPublicationResubmissionConfig.Properties properties) {

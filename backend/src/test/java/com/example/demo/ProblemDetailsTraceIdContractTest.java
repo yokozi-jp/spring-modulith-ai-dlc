@@ -42,7 +42,6 @@ import tools.jackson.databind.json.JsonMapper;
  * REQUEST の dispatch で observation を要求の属性に置くことも固定する。MockMvc は要求を自分で束縛し、コンテナの /error
  * への転送もしないので、これらを示せない。
  */
-@SuppressWarnings({"PMD.TooManyStaticImports", "PMD.UnitTestShouldIncludeAssert"})
 @SpringBootTest(
     webEnvironment = WebEnvironment.RANDOM_PORT,
     properties = {

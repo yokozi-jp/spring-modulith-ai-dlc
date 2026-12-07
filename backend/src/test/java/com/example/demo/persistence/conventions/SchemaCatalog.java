@@ -30,8 +30,6 @@ import org.jooq.impl.DSL;
  * <p>{@code information_schema}は、ロールに権限のないオブジェクトを見せない。GRANTを忘れたテーブルが検査から漏れないよう、{@code
  * pg_catalog}だけを読む。システムのスキーマを除き、{@code modulith}と{@code liquibase}は含めて読む。業務スキーマへの絞り込みは判定する側が行う。
  */
-// pg_catalog の行ごとに読む問い合わせを 1 つずつ持つため、メソッドが多い。
-@SuppressWarnings("PMD.TooManyMethods")
 final class SchemaCatalog {
 
   /** システムのスキーマ（{@code pg_catalog}、{@code information_schema}、{@code pg_toast}など）を除く条件。 */

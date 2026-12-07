@@ -40,7 +40,6 @@ Entity は[値オブジェクト](value-object.md)ではない。
 - 状態を変えるメソッドは、`/* package */` を付けたパッケージプライベートにする。
   集約ルートだけが、同じパッケージからこのメソッドを呼ぶ。
 - `equals` と `hashCode` を識別子だけで実装する。
-- アクセサがフィールド名と同じ名前になるため、クラスに `@SuppressWarnings("PMD.AvoidFieldNameMatchingMethodName")` を理由のコメントと一緒に付ける。
 - クラス、フィールド、コンストラクタ、public メソッドに Javadoc を書く。
 - パッケージの `package-info.java` は集約と共有する。
 
@@ -57,8 +56,6 @@ Entity は[値オブジェクト](value-object.md)ではない。
 package com.example.demo.ordering.domain.model;
 
 /** 注文の明細。注文の中で明細番号によって識別する。 */
-// record と同じ形のアクセサ（lineNumber() など）にそろえるため、フィールド名と同名のメソッドを許す。
-@SuppressWarnings("PMD.AvoidFieldNameMatchingMethodName")
 public final class OrderLine {
 
   /** 注文の中の明細番号。 */
@@ -176,6 +173,6 @@ class OrderLineTest {
 - [ ] `equals` と `hashCode` を識別子だけで実装する。［自分で点検］
 - [ ] 状態を変えるメソッドを `/* package */` のパッケージプライベートにし、集約ルートのメソッドから呼ぶ。［自分で点検］
 - [ ] Entity 用の Repository を作らない。［自分で点検］
-- [ ] アクセサの `@SuppressWarnings` に理由のコメントを付け、クラス、フィールド、コンストラクタ、public メソッドに Javadoc を書く。［自分で点検］
+- [ ] クラス、フィールド、コンストラクタ、public メソッドに Javadoc を書く。［自分で点検］
 - [ ] 識別子による等価性を、Spring を起動しない JUnit のテストで確かめる。［自分で点検］
 - [ ] `domain.model` のパッケージに `@NullMarked` の `package-info.java` がある。［Error Prone で検査：RequireExplicitNullMarking］

@@ -24,8 +24,6 @@ import org.springframework.test.web.servlet.ResultMatcher;
  *
  * <p>サンプル Controller は com.example.demo の外にあり、このテストだけが読み込む。OpenApiContractTest が書き出す契約には含まれない。
  */
-// MockMvc.perform が Exception を宣言するため、補助メソッドも Exception を宣言する。
-@SuppressWarnings({"PMD.SignatureDeclareThrowsException", "PMD.UnitTestShouldIncludeAssert"})
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import({SharedTestConfiguration.class, SampleOrderOpenApiFixture.class})

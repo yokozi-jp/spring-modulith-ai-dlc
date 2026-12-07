@@ -5,6 +5,21 @@
          xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
     <description>PMD ruleset for Java test code</description>
 
+    <!-- テストにも本番のコードと同じ規則を当て、テストのコードの書き方と合わない規則だけを除く -->
+    <rule ref="ruleset.xml">
+        <!-- テストは場合ごとに一つのメソッドを置き、一つの文脈で多くの型を組み立てるため、クラスの大きさの上限を当てない -->
+        <exclude name="TooManyMethods"/>
+        <exclude name="CouplingBetweenObjects"/>
+        <!-- テストは AssertJ と MockMvc の builder と matcher を static import で読むため -->
+        <exclude name="TooManyStaticImports"/>
+        <!-- テストは値を読み下せるよう、定数にせず文字列のまま書くため -->
+        <exclude name="AvoidDuplicateLiterals"/>
+        <!-- テストの補助のメソッドは、Exception を宣言する MockMvc.perform などを呼ぶため -->
+        <exclude name="SignatureDeclareThrowsException"/>
+        <!-- テストは並行の再現と割り込みの確認にスレッドを使うため。テストの固定時間の sleep は TestConventionsArchTest が止める -->
+        <exclude name="DoNotUseThreads"/>
+    </rule>
+
     <rule name="UseComposedDatabaseTestAnnotation"
           language="java"
           message="テスト用 DB への接続、ロールバック、後始末の構成を二つの合成アノテーションにまとめ、テストごとに構成が分かれないようにするため。直し方：@JooqTest を外し、ロールバックするテストには @DatabaseTest、コミットするテストには @CommittedDatabaseTest を付ける。規約：docs/backend/testing-database.md"

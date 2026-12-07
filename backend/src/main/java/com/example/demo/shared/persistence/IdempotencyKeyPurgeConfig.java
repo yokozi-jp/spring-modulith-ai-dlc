@@ -19,7 +19,6 @@ import org.springframework.validation.annotation.Validated;
  */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(IdempotencyKeyPurgeConfig.Properties.class)
-@SuppressWarnings("PMD.InstantiableUtilityClass")
 class IdempotencyKeyPurgeConfig {
 
   /**

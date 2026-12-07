@@ -18,9 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.SimpleTransactionStatus;
 
 /** {@link PgmCdAspect} の束縛が、CommandHandler と Listener のトランザクションより外側で効くことを検証する（ADR-051）。 */
-// ApplicationContextRunner の run に渡す callback の中で assert するため、PMD はテストメソッドの assert を検出できない。
 // fixture の CommandHandler と Listener は、pointcut の対象にするためメソッドを public にする。
-@SuppressWarnings("PMD.PublicMemberInNonPublicType")
 class PgmCdAspectOrderTest {
 
   @Test
@@ -113,7 +111,6 @@ class PgmCdAspectOrderTest {
 
     /** トランザクションの中で何もしない。 */
     @Transactional
-    @SuppressWarnings("PMD.ShortMethodName") // ADR-050 が Listener のメソッド名を on に決めている。
     public void on() {
       // トランザクションの開始と確定の時点だけを確かめる。
     }

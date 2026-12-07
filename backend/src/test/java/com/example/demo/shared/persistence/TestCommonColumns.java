@@ -12,8 +12,6 @@ import java.util.function.Supplier;
  * <p>{@link CommonColumns} は trace と {@code *_pgm_cd} の束縛がないと登録を失敗させる。trace は {@link TracerStubs}
  * で固定し、{@code *_pgm_cd} は {@link #runAs} と {@link #callAs} の間だけ束縛する。
  */
-// テストの補助であり、テストケースを持たない。at は「その時刻の共通処理」と読ませるため短い名前にする。
-@SuppressWarnings({"PMD.TestClassWithoutTestCases", "PMD.ShortMethodName"})
 public final class TestCommonColumns {
 
   /** テストで登録する trace ID。 */

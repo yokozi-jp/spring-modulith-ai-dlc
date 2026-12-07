@@ -58,8 +58,6 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <p>ロックの期限は DB の時刻で決まり、固定の時計では進まない。定期の再投入と手での 1 回の再投入を続けて呼ぶテストは、呼ぶ前にロックの期限を過去にする（{@link
  * #runJob()}、{@link #runOnce(Target)}）。DB の壁時計は NTP の同期で戻ることがあり、ShedLock の解放だけでは期限が残りうるためでもある。
  */
-// 一つの文脈で出版の状態、メトリクス、ログ、ロック、方針を確かめるため、型とメソッドの数が多い。
-@SuppressWarnings({"PMD.CouplingBetweenObjects", "PMD.TooManyMethods"})
 @ResubmissionTestSupport.SharedContext
 @EnableScenarios
 class EventPublicationResubmitterTest {
@@ -500,7 +498,6 @@ class EventPublicationResubmitterTest {
   }
 
   // 2 つのスレッドの同時の開始と完了を待つ。開始の合図を待って呼ぶ。
-  @SuppressWarnings("PMD.DoNotUseThreads")
   private void resubmitFromTwoThreads() {
     final CountDownLatch start = new CountDownLatch(1);
     try (ExecutorService executor = Executors.newFixedThreadPool(2)) {

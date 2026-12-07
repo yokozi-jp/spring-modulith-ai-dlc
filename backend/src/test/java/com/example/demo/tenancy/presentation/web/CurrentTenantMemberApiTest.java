@@ -36,15 +36,6 @@ import org.springframework.web.bind.annotation.RequestMethod;
 /**
  * 選んだテナントの所属の API を、管理者だけが呼べること、別のテナントに届かないこと、変更が次のリクエストから効くことを、実際の Security filter chain で検証する。
  */
-// MockMvc の期待値は andExpect で書く。一つの API の契約を一つのクラスで確かめるため、メソッドと static import が多い。
-// 補助のメソッドは、Exception を宣言する MockMvc.perform を呼ぶ。
-@SuppressWarnings({
-  "PMD.AvoidDuplicateLiterals",
-  "PMD.SignatureDeclareThrowsException",
-  "PMD.TooManyMethods",
-  "PMD.TooManyStaticImports",
-  "PMD.UnitTestShouldIncludeAssert"
-})
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(SharedTestConfiguration.class)

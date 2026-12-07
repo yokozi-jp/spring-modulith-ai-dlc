@@ -30,13 +30,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.web.bind.annotation.RequestMethod;
 
 /** 注文の決済記録の API を HTTP の形で検証する。 */
-// MockMvc の期待値は andExpect で書き、AssertJ の assert を使わないため、static import が多い。
-// 補助のメソッドは、Exception を宣言する MockMvc.perform を呼ぶ。
-@SuppressWarnings({
-  "PMD.SignatureDeclareThrowsException",
-  "PMD.TooManyStaticImports",
-  "PMD.UnitTestShouldIncludeAssert"
-})
+// 一部のテストは、補助のメソッド expectBadRequest の中の andExpect で確かめ、テストのメソッドに assert がない。
+@SuppressWarnings("PMD.UnitTestShouldIncludeAssert")
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(SharedTestConfiguration.class)

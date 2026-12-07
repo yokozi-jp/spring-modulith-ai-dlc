@@ -58,8 +58,6 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 
 /** アプリケーション起動時の日時、DB、耐障害性、OIDC 配線を検証する統合テスト。 */
-// 起動時の配線を設定ごとに一つのテストで検証するため、メソッドの数と結合する型の数の上限を外す。
-@SuppressWarnings({"PMD.TooManyMethods", "PMD.CouplingBetweenObjects"})
 @SpringBootTest
 @Import(SharedTestConfiguration.class)
 class DemoApplicationTest {
@@ -134,7 +132,6 @@ class DemoApplicationTest {
 
   @Test
   @DisplayName("アプリケーション executor は仮想スレッドを使う")
-  @SuppressWarnings("PMD.DoNotUseThreads") // executor が作る実スレッドの種別を確認するために必要。
   void applicationExecutorUsesVirtualThreads()
       throws ExecutionException, InterruptedException, TimeoutException {
     final boolean isVirtual =
@@ -145,7 +142,6 @@ class DemoApplicationTest {
 
   @Test
   @DisplayName("アプリケーション executor は、DB の接続の pool より多いタスクを待たせずに同時に始める")
-  @SuppressWarnings("PMD.DoNotUseThreads") // executor へ渡すタスクを、止める側から外すために必要。
   void applicationExecutorStartsMoreTasksThanPoolSize() throws InterruptedException {
     final int tasks = hikariDataSource.getMaximumPoolSize() * 5;
     final CountDownLatch started = new CountDownLatch(tasks);

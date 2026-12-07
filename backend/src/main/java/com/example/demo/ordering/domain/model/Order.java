@@ -16,13 +16,8 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /** 注文の集約ルート。下書き（DRAFT）で作り、確定（CONFIRMED）か取消（CANCELLED）にする。 */
-// record と同じ形のアクセサ（id() など）にそろえるため、フィールド名と同名の短いメソッドを許す。
 // 集約ルートは状態遷移の操作とアクセサを一つのクラスに持つため、メソッドの数の上限を外す。
-@SuppressWarnings({
-  "PMD.AvoidFieldNameMatchingMethodName",
-  "PMD.ShortMethodName",
-  "PMD.TooManyMethods"
-})
+@SuppressWarnings("PMD.TooManyMethods")
 public final class Order implements Versioned {
 
   /** 注文 ID。 */

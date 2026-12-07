@@ -20,8 +20,6 @@ import org.jooq.Record;
  *
  * @param <C> 子のテーブルの Record の型
  */
-// 宣言を読むアクセサ（child()、rows()）はフィールドと同名にし、static factory の名前を of にする。
-@SuppressWarnings({"PMD.AvoidFieldNameMatchingMethodName", "PMD.ShortMethodName"})
 public final class ChildRows<C extends Record> {
 
   /** 子の宣言。 */
@@ -40,8 +38,6 @@ public final class ChildRows<C extends Record> {
       final ChildTable<C> child,
       final Collection<? extends T> items,
       final BiConsumer<? super T, ColumnValues<C>> columns) {
-    // 一つの保存の呼び出しの間だけ、一つのスレッドで使う。
-    @SuppressWarnings("PMD.UseConcurrentHashMap")
     final Map<List<Object>, ColumnValues<C>> byKey = new LinkedHashMap<>();
     Set<Field<?>> setColumns = Set.of();
     for (final T item : items) {

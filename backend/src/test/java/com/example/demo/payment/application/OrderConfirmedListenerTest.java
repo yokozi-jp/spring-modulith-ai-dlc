@@ -74,8 +74,6 @@ import org.springframework.web.client.ResourceAccessException;
  * の参照を要るため、すべての依存を起動する。決済代行の port はこのテストの中で結果を切り替えられる実装に、時計は固定の時刻に差し替える。HTTP の Client と WireMock
  * の結合は {@link PaymentGatewayClientIntegrationTest} で検証する。Listener の処理はコミットされるため、各テストの後に全テーブルを消す。
  */
-// 確定から再投入までのイベント出版の状態を一つの文脈で確かめるため、型とメソッドの数が多い。
-@SuppressWarnings("PMD.TooManyMethods")
 @ApplicationModuleTest(mode = BootstrapMode.ALL_DEPENDENCIES)
 @Import({
   SharedTestConfiguration.class,
@@ -410,7 +408,6 @@ class OrderConfirmedListenerTest {
 
     @Override
     // 門で待つ間に割り込まれたら、割り込みの状態を戻して失敗させる。
-    @SuppressWarnings("PMD.DoNotUseThreads")
     public ChargeOutcome charge(final OrderId orderId, final Money amount) {
       final @Nullable Span span = tracer.currentSpan();
       traceIds.add(span == null ? "" : span.context().traceId());

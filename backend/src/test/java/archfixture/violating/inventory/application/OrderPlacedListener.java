@@ -7,7 +7,6 @@ import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Service;
 
 /** 違反：listenersExposeOnlyOnAndCallOneCommandHandler（on のほかに public の replay を持つ）。 */
-@SuppressWarnings("PMD.ShortMethodName")
 @Service
 public class OrderPlacedListener {
 

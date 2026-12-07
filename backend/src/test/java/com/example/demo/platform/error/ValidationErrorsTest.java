@@ -20,7 +20,6 @@ import org.springframework.web.bind.WebDataBinder;
 
 /** 本文の束縛の誤りを、実際の messages で位置と文言にすることを検証する。 */
 // Spring の束縛が public の getter と setter を要するため、Form の member は public にする。
-@SuppressWarnings("PMD.PublicMemberInNonPublicType")
 class ValidationErrorsTest {
 
   /** map の key を持つ本文。 */

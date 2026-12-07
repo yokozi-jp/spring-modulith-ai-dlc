@@ -43,8 +43,6 @@ import org.springframework.transaction.TransactionStatus;
  *
  * <p>ジョブはモジュールのロールのトランザクションを自分で始めるので、コミットする。1 つの DELETE の上限を 1 行にして、消し残しを同じ回で繰り返し消すことも確かめる。
  */
-// 行を書く、読む、検証対象を作る補助が、5 つのシナリオで共有されるため。
-@SuppressWarnings("PMD.TooManyMethods")
 @CommittedDatabaseTest
 class IdempotencyKeyPurgeTest {
 

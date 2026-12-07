@@ -1,8 +1,6 @@
 package com.example.demo.ordering.domain.model;
 
 /** 注文の明細。注文の中で明細の番号で識別する。 */
-// record と同じ形のアクセサ（lineNumber() など）にそろえるため、フィールド名と同名のメソッドを許す。
-@SuppressWarnings("PMD.AvoidFieldNameMatchingMethodName")
 public final class OrderLine {
 
   /** 注文の中の明細の番号（1 から）。 */

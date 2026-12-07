@@ -38,8 +38,6 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /** 注文の保存と読み戻しと、明細の差分の保存を検証する。競合と行なしは TableWriterTest が確かめる。 */
-// 生成したテーブルと AssertJ の tuple を static import で読みやすくする。
-@SuppressWarnings("PMD.TooManyStaticImports")
 @DatabaseTest
 class JooqOrderRepositoryTest {
 

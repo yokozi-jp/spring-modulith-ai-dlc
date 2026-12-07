@@ -6,8 +6,6 @@ import com.tngtech.archunit.lang.ArchRule;
 import org.junit.jupiter.params.provider.Arguments;
 
 /** 違反フィクスチャの基底パッケージ、import 結果、規則とそれが検出するクラスの対応を表す行の作り方を、フィクスチャを読むテストで共有する。 */
-// JavaClasses は ArchUnit の import 結果を表す公開 API 型であり、インタフェースへ置き換えられない。
-@SuppressWarnings("PMD.LooseCoupling")
 final class ViolatingFixtures {
 
   /** 違反フィクスチャの基底パッケージ。 */

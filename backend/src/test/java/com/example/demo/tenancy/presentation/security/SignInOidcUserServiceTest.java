@@ -34,8 +34,6 @@ import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 
 /** ログインの後に、アプリの利用者の ID を OidcUser の名前にし、同時の初回ログインでは呼び直すことを検証する。 */
-// Mockito と AssertJ を static import で読みやすくする。
-@SuppressWarnings("PMD.TooManyStaticImports")
 class SignInOidcUserServiceTest {
 
   /** IdP の発行者。 */

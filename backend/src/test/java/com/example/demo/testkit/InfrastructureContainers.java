@@ -191,7 +191,6 @@ final class InfrastructureContainers {
    * を延ばす。SES の SendEmail のスタブは、呼ぶ唯一の Spring のテストの {@code MailSenderClientIntegrationTest} が温める。
    */
   // 割り込まれたら、割り込みの状態を戻して失敗させる。
-  @SuppressWarnings("PMD.DoNotUseThreads")
   private static void warmUp(final String baseUrl) {
     final HttpRequest request =
         HttpRequest.newBuilder(URI.create(baseUrl + "/v1/charges"))

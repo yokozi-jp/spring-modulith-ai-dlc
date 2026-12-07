@@ -28,8 +28,6 @@ import org.springframework.web.filter.ForwardedHeaderFilter;
  * <p>本番と同じく {@link ForwardedHeaderFilter} の後ろで動かし、X-Forwarded-* を反映したオリジンと比べることを確かめる。 拒否の応答と {@code
  * CsrfFilter} の前で動くことは {@code CrossOriginRequestContractTest} が確かめる。
  */
-// 拒否と通過の組み合わせを 1 件ずつのテストで並べるため、メソッドの数の上限を外す。
-@SuppressWarnings("PMD.TooManyMethods")
 class CrossOriginRequestFilterTest {
 
   /** {@code /api/**} の中の、更新系の要求を受ける path。 */

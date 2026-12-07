@@ -25,8 +25,6 @@ import org.junit.jupiter.api.Test;
  * <p>規則やクラスの名前を変えたり移したりした変更が、docs の「［ArchUnit
  * で検査：…］」やファイルのパスを古いまま残すと、エージェントは存在しない検査を信じるか、無いファイルを探す。
  */
-// docs の主張とファイルのパスの読み取りと照合を名前の付いたメソッドに分けるため、メソッドの数の上限を外す。
-@SuppressWarnings("PMD.TooManyMethods")
 class DocsReferenceTest {
 
   /** リポジトリのルート。Gradle のテストは backend を作業ディレクトリにして動く。 */
