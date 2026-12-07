@@ -49,6 +49,12 @@ expect "check.sh fails when TLC reports a violation the cfg does not expect" 1 \
 kept="$(grep -oP 'TLC output: \K\S+' "$out")"
 if [ -f "$kept" ]; then rm -rf "$(dirname "$kept")"; else echo "FAIL: check.sh did not keep the TLC output of a failed run"; failures=$((failures + 1)); fi
 
+# holds.cfg with its INVARIANTS removed: TLC alone would report "No error has been found".
+sed -i '/^INVARIANTS/,$d' "$tmp/counter/model/holds.cfg"
+expect "check.sh fails when a cfg that expects pass lists no invariant or property" 1 \
+  "FAIL holds: $tmp/counter/model/holds.cfg expects pass but lists no INVARIANT or PROPERTY" -- \
+  "$dir/check.sh" "$tmp/counter" holds
+
 expect "mutants.py catches a real mutant and rejects a vacuous one" 1 \
   "control  off-by-one: the unmutated model passes holds with AtMostLimit" \
   "caught   off-by-one -> AtMostLimit on holds: the guard lets the counter pass Limit" \

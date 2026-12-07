@@ -24,6 +24,7 @@ tags: [runbook, agent-skills, formal-verification, tla-plus]
   `model/` に置く `.tla` は一つだけにし、`check.sh` はそれを検査する。
 - **`model/<設定>.cfg`**：TLC の設定。
   1 行目を `\* expect: pass` か `\* expect: <TLC が報告すべき不変条件>` にする。
+  `pass` を期待する設定に `INVARIANT` も `PROPERTY` もないと、TLC は何も確かめずに通すため、`check.sh` が `FAIL` にする。
 - **`model/mutants.toml`**：コードの退行を写す変異。
   書き方は「変異を書く」にある。
 
