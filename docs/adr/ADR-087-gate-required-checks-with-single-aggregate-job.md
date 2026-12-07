@@ -11,6 +11,8 @@ tags: [adr, ci, github-actions, governance]
 
 Accepted
 
+Amended by [ADR-150](ADR-150-narrow-ci-triggers-to-the-inputs-each-check-reads.md)：Trivy を docs だけの PR で動かさず、ジョブ単位の skip を入力が変わらない PR の検査に広げ、`ci.yml` から呼ばない api-contract の差分判定も `changed.sh` に寄せること。
+
 ## Date
 
 2026-11-17

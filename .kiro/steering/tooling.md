@@ -1,8 +1,8 @@
 ---
 inclusion: fileMatch
-fileMatchPattern: ["Taskfile.yml", "lefthook.yml", ".github/workflows/**"]
+fileMatchPattern: ["Taskfile.yml", "taskfile/*.yml", "lefthook.yml", ".github/workflows/**"]
 name: tooling
-description: Taskfile.yml、lefthook.yml、GitHub Actions のワークフローを新規作成または編集するときに、どの docs の規約とガイドを読むかを示す。
+description: Taskfile.yml、taskfile/*.yml、lefthook.yml、GitHub Actions のワークフローを新規作成または編集するときに、どの docs の規約とガイドを読むかを示す。
 ---
 
 # 開発ツールを扱うとき

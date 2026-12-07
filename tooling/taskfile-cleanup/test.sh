@@ -33,8 +33,8 @@ expect 3 "$failed_body" "body and cleanup fail" BODY=3 CLEAN2=4
 expect 5 "$all" "first cleanup step fails, the rest still runs" CLEAN1=5
 
 # The old pattern turned errexit off around the body; keep it out of the real Taskfile.
-if grep -n 'set +e' "$root/Taskfile.yml"; then
-  echo "FAIL: Taskfile.yml uses 'set +e'; capture the body with '( set -e; ... ) || status=\$?' instead"
+if grep -n 'set +e' "$root/Taskfile.yml" "$root"/taskfile/*.yml; then
+  echo "FAIL: Taskfile.yml or taskfile/*.yml uses 'set +e'; capture the body with '( set -e; ... ) || status=\$?' instead"
   failures=$((failures + 1))
 fi
 

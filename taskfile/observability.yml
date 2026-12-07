@@ -1,0 +1,365 @@
+version: "3"
+
+# OpenTelemetry Collector の設定検査のタスク。
+# 公開タスクの名前は変わらない（ルートの Taskfile.yml が flatten で取り込む）。
+
+tasks:
+  otel-collector-check:
+    desc: Collectorの設定が許可したログの属性だけを残し、spanのURLからクエリを落とすことを確認
+    silent: true
+    cmds:
+      - task: _frontend-view-allowlist-check
+      - |
+        # このタスクは、Collector の config.yaml と frontend.yaml が「残してよい値だけを残し、漏れてはいけない値を捨てる」ことの回帰テストである。
+        # allowlist は YAML の設定で、型検査もコンパイルも効かない。processor を 1 行、正規表現を 1 文字間違えると、
+        # 個人情報や URL のトークンが保存先に流れ、一度書かれたログは取り消せない。だから設定を変えたら必ず流して確かめる。
+        # 検証する内容の正文は docs/observability/conventions.md の「検証」節と ADR-068 にある（Taskfile は手順だけを持つ）。
+        # 本物の Grafana を立てず、check/check.yaml で出口だけをファイルに差し替える。processor は config.yaml と frontend.yaml のまま使う。
+        # 本番のサイドカーは config.yaml、gateway は frontend.yaml だけを読むので、各ファイルを単独でも検査する（ADR-068）。
+        # 出口はバックエンド（backend.json）、フロントエンドのログ（frontend.json）、CSP の報告（frontend-csp.json）に分け、それぞれ別の jq で検査する。
+        # 入力の fixture は check/fixtures/ に置き、backend.json は OTLP 形式、frontend.json は Faro の payload 形式、csp-reports.json は Reporting API の形式である。
+        # イメージは Compose の定義から取り、Dependabot の更新と揃える。
+        image="$({{.DOCKER}} compose --env-file .env.example -f docker/compose.yml config --format json | jq -r '.services["otel-collector"].image')"
+        out="$(mktemp -d)"
+        chmod 777 "$out"
+        container=""
+        cleanup() {
+          status=$?
+          trap - EXIT
+          if [ -n "$container" ]; then {{.DOCKER}} rm -f "$container" >/dev/null || true; fi
+          rm -rf "$out"
+          exit "$status"
+        }
+        # 後片付けの失敗は無視する（残るのはコンテナと一時ディレクトリだけ）ため、終了コードを合成せず trap のままにする。
+        trap cleanup EXIT
+        fail() {
+          echo "$1" >&2
+          if [ -n "$container" ]; then {{.DOCKER}} logs "$container" >&2; fi
+          exit 1
+        }
+        # 2 つのファイルは、exporter と memory_limiter を同じ名前と同じ値で持つ。重ねて読むと後のファイルが勝つので、ずれるとローカルと本番の値が変わる。
+        block() { awk -v key="$2" '$0 == "  " key ":" { found = 1; print; next } found && /^    / { print; next } { found = 0 }' "docker/otel-collector/$1"; }
+        for key in memory_limiter otlp_http/lgtm; do
+          if [ -z "$(block config.yaml "$key")" ] || [ "$(block config.yaml "$key")" != "$(block frontend.yaml "$key")" ]; then
+            fail "$key の定義が config.yaml と frontend.yaml で違います。"
+          fi
+        done
+        # 各ファイルは単独で検証を通る。片方がもう片方の receiver や processor に頼ると、ここで失敗する。
+        for file in config.yaml frontend.yaml; do
+          if ! {{.DOCKER}} run --rm -v "$PWD/docker/otel-collector:/etc/otelcol-check:ro" "$image" validate --config "/etc/otelcol-check/$file"; then
+            fail "$file が単独で検証を通りません。もう片方のファイルの component に頼っていないか確かめてください。"
+          fi
+        done
+        # 単独で起動した Collector が開く受け口を調べる。待ち受けのないポートは、公開側が接続を受けて閉じるので、GET の状態コードが 000 になる。
+        run_alone() {
+          container="$({{.DOCKER}} run -d -p 127.0.0.1::4318 -p 127.0.0.1::12347 -p 127.0.0.1::12348 \
+            -e OTEL_COLLECTOR_OTLP_HTTP_ENDPOINT=0.0.0.0:4318 \
+            -e OTEL_COLLECTOR_FARO_HTTP_ENDPOINT=0.0.0.0:12347 \
+            -e OTEL_COLLECTOR_CSP_REPORT_HTTP_ENDPOINT=0.0.0.0:12348 \
+            -v "$PWD/docker/otel-collector:/etc/otelcol-check:ro" \
+            "$image" --config "/etc/otelcol-check/$1")"
+          # receiver は順に起動するので、全部が起動してから調べる。
+          for _ in $(seq 1 30); do
+            if {{.DOCKER}} logs "$container" 2>&1 | grep -qF 'Everything is ready'; then return 0; fi
+            sleep 1
+          done
+          fail "$1 だけの Collector が起動しませんでした。"
+        }
+        port_is_open() {
+          address="$({{.DOCKER}} port "$container" "$1/tcp" | head -n 1)"
+          if [ -z "$address" ]; then fail "ポート $1 の公開先を取れませんでした。"; fi
+          [ "$(curl -s -o /dev/null -w '%{http_code}' "http://$address/" || true)" != "000" ]
+        }
+        run_alone config.yaml
+        if ! port_is_open 4318; then fail "config.yaml だけの Collector が OTLP を受けません。"; fi
+        for port in 12347 12348; do
+          if port_is_open "$port"; then fail "config.yaml だけの Collector が、ブラウザの受け口（$port）を開いています。"; fi
+        done
+        {{.DOCKER}} rm -f "$container" >/dev/null
+        run_alone frontend.yaml
+        for port in 12347 12348; do
+          if ! port_is_open "$port"; then fail "frontend.yaml だけの Collector が、ブラウザの受け口（$port）を開いていません。"; fi
+        done
+        if port_is_open 4318; then fail "frontend.yaml だけの Collector が、バックエンドの OTLP を受けています。"; fi
+        {{.DOCKER}} rm -f "$container" >/dev/null
+        container="$({{.DOCKER}} run -d -p 127.0.0.1::4318 -p 127.0.0.1::12347 -p 127.0.0.1::12348 \
+          -e OTEL_COLLECTOR_OTLP_HTTP_ENDPOINT=0.0.0.0:4318 \
+          -e OTEL_COLLECTOR_FARO_HTTP_ENDPOINT=0.0.0.0:12347 \
+          -e OTEL_COLLECTOR_CSP_REPORT_HTTP_ENDPOINT=0.0.0.0:12348 \
+          -e OTEL_SERVICE_NAMESPACE=demo -e OTEL_DEPLOYMENT_ENVIRONMENT_NAME=local -e FRONTEND_SERVICE_VERSION=0.0.0-fixture \
+          -v "$PWD/docker/otel-collector:/etc/otelcol-check:ro" -v "$out:/out" \
+          "$image" --config /etc/otelcol-check/config.yaml --config /etc/otelcol-check/frontend.yaml --config /etc/otelcol-check/check/check.yaml)"
+        address="$({{.DOCKER}} port "$container" 4318/tcp | head -n 1)"
+        faro_address="$({{.DOCKER}} port "$container" 12347/tcp | head -n 1)"
+        csp_address="$({{.DOCKER}} port "$container" 12348/tcp | head -n 1)"
+        accepted=0
+        for _ in $(seq 1 30); do
+          if curl -fsS -o /dev/null -X POST -H "Content-Type: application/json" 2>/dev/null \
+            --data-binary "@docker/otel-collector/check/fixtures/backend.json" "http://$address/v1/logs"; then
+            accepted=1
+            break
+          fi
+          sleep 1
+        done
+        if [ "$accepted" -ne 1 ]; then
+          echo "Collector がログを受け付けませんでした。" >&2
+          {{.DOCKER}} logs "$container" >&2
+          exit 1
+        fi
+        for _ in $(seq 1 30); do
+          if grep -qF 'resourceLogs' "$out/backend.json" 2>/dev/null; then break; fi
+          sleep 1
+        done
+        if ! jq -e '
+          def value($key): first(.attributes[]? | select(.key == $key) | .value.stringValue);
+          any(
+            .resourceLogs[]?.scopeLogs[]?.logRecords[]?;
+            ([.attributes[]?.key] | sort) == ["exception.message", "exception.stacktrace", "exception.type", "http.response.status_code", "tenant.id", "user.id"]
+              and (first(.attributes[]? | select(.key == "http.response.status_code") | .value.intValue) == "500")
+              and value("tenant.id") == "5d2e8f4a-1b3c-4d6e-9f70-8a1b2c3d4e5f"
+              and value("user.id") == "0b6f2c1e-4d3a-4e5f-8a7b-9c0d1e2f3a4b"
+              and value("exception.type") == "java.lang.IllegalStateException"
+              and value("exception.message") == "order failed"
+              and (value("exception.stacktrace") | contains("OrderService.java:84"))
+          )
+          and any(
+            .resourceLogs[]?.scopeLogs[]?.logRecords[]?;
+            ([.attributes[]?.key] | sort) == ["conflict.kind", "exception.message", "exception.stacktrace", "exception.type", "http.response.status_code", "problem.type"]
+              and (first(.attributes[]? | select(.key == "http.response.status_code") | .value.intValue) == "409")
+              and value("conflict.kind") == "unique"
+              and value("problem.type") == "/problems/unique-violation"
+          )
+          and any(
+            .resourceLogs[]?.scopeLogs[]?.logRecords[]?;
+            ([.attributes[]?.key] | sort) == ["event_publication.completion_attempts", "event_publication.event_type", "event_publication.id", "event_publication.listener_id"]
+              and value("event_publication.id") == "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b"
+              and value("event_publication.event_type") == "com.example.demo.ordering.OrderConfirmed"
+              and (value("event_publication.listener_id") | startswith("com.example.demo.payment.application.OrderConfirmedListener.on"))
+              and (first(.attributes[]? | select(.key == "event_publication.completion_attempts") | .value.intValue) == "6")
+          )
+          and any(
+            .resourceLogs[]?.scopeLogs[]?.logRecords[]?;
+            ([.attributes[]?.key] | sort) == ["event_publication.over_limit.count", "event_publication.resubmitted.count"]
+              and (first(.attributes[]? | select(.key == "event_publication.resubmitted.count") | .value.intValue) == "3")
+              and (first(.attributes[]? | select(.key == "event_publication.over_limit.count") | .value.intValue) == "1")
+          )
+          and any(
+            .resourceLogs[]?.scopeLogs[]?.logRecords[]?;
+            ([.attributes[]?.key] | sort) == ["event_publication.completed.count", "event_publication.incomplete.count", "event_publication.remaining.count", "event_publication.resubmitted.count"]
+              and (first(.attributes[]? | select(.key == "event_publication.remaining.count") | .value.intValue) == "5")
+          )
+          and any(
+            .resourceLogs[]?.scopeLogs[]?.logRecords[]?;
+            ([.attributes[]?.key] | sort) == ["error.type"]
+              and value("error.type") == "access_denied"
+          )
+        ' "$out/backend.json" >/dev/null; then
+          echo "ログ属性が allowlist または期待値と一致しません。" >&2
+          exit 1
+        fi
+        # span の URL の属性から、クエリと fragment が落ちる。URL のパスと、ほかの属性は残る。
+        if ! curl -fsS -o /dev/null -X POST -H "Content-Type: application/json" \
+          --data-binary "@docker/otel-collector/check/fixtures/traces.json" "http://$address/v1/traces"; then
+          fail "Collector が span を受け付けませんでした。"
+        fi
+        for _ in $(seq 1 30); do
+          if grep -qF 'resourceSpans' "$out/traces.json" 2>/dev/null; then break; fi
+          sleep 1
+        done
+        if [ ! -s "$out/traces.json" ]; then fail "span が出口に届きませんでした。"; fi
+        if grep -qE 'secret-' "$out/traces.json"; then
+          fail "span の URL の属性に、クエリまたは fragment が残りました。"
+        fi
+        if ! jq -s -e '
+          [.[].resourceSpans[]?.scopeSpans[]?.spans[]?] as $spans
+          | ($spans[] | select(.name == "http post") | .attributes | map({(.key): (.value.stringValue // .value.intValue)}) | add) as $client
+          | ($spans[] | select(.name == "jooq.query") | .attributes | map({(.key): .value.stringValue}) | add) as $sql
+          | $client == {
+              "http.url": "http://payment.example.test/v1/charges",
+              "url.full": "http://payment.example.test/v1/charges",
+              "http.target": "/v1/charges",
+              "uri": "/v1/charges",
+              "http.response.status_code": "200"
+            }
+            and $sql == {"url.path": "/api/v1/orders/42"}
+        ' "$out/traces.json" >/dev/null; then
+          fail "span の URL の属性が期待値と一致しません。"
+        fi
+        # faro receiver の起動は OTLP より遅れうるので、202 になるまで送る。202 の後は再送しない（出口の記録が増えるため）。
+        accepted=0
+        for _ in $(seq 1 30); do
+          status="$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Content-Type: application/json" \
+            --data-binary "@docker/otel-collector/check/fixtures/frontend.json" "http://$faro_address/collect" || true)"
+          if [ "$status" = "202" ]; then
+            accepted=1
+            break
+          fi
+          sleep 1
+        done
+        if [ "$accepted" -ne 1 ]; then fail "Collector の faro receiver が Faro の payload を受け付けませんでした。"; fi
+        invalid="$out/invalid-session.json"
+        jq '.meta.session.id = "0b1e5c1a-4f0e-4c55-9d8e-2f1a3b4c5d6e" | .meta.app.version = "invalid-session-probe"' \
+          docker/otel-collector/check/fixtures/frontend.json > "$invalid"
+        status="$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Content-Type: application/json" \
+          --data-binary "@$invalid" "http://$faro_address/collect")"
+        if [ "$status" != "202" ]; then fail "不正 session の Faro payload を送れませんでした（$status）。"; fi
+        # RFC 8259 の JSON number ではない値は processor に届く前に receiver が拒否する。
+        for value in NaN Infinity -Infinity; do
+          status="$(printf '{"meta":{"app":{"name":"demo-web"},"session":{"id":"Abc2345678"},"view":{"name":"/"}},"measurements":[{"type":"web-vitals","values":{"lcp":%s}}]}' "$value" \
+            | curl -s -o /dev/null -w '%{http_code}' -X POST -H "Content-Type: application/json" --data-binary @- "http://$faro_address/collect")"
+          if [ "$status" != "400" ]; then fail "faro receiver が非有限値 $value を不正 JSON として拒否しませんでした（$status）。"; fi
+        done
+        # 受け口の挙動。本文の {} は例外も log も持たないので、出口の記録を増やさない。
+        status="$(curl -s -o /dev/null -w '%{http_code}' "http://$faro_address/collect")"
+        if [ "$status" != "405" ]; then fail "faro receiver が GET に 405 を返しませんでした（$status）。"; fi
+        status="$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Content-Type: text/plain" --data-binary '{}' "http://$faro_address/collect")"
+        if [ "$status" != "415" ]; then fail "faro receiver が text/plain の POST に 415 を返しませんでした（$status）。"; fi
+        status="$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Content-Type: application/json" --data-binary '{}' "http://$faro_address/any/path")"
+        if [ "$status" != "202" ]; then fail "faro receiver が /collect 以外のパスの POST に 202 を返しませんでした（$status）。"; fi
+        status="$(head -c 1100000 /dev/zero | tr '\0' ' ' \
+          | curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
+            --data-binary @- "http://$faro_address/collect")"
+        if [ "$status" != "400" ]; then fail "faro receiver が 1 MiB を超える本文に 400 を返しませんでした（$status）。"; fi
+        for _ in $(seq 1 30); do
+          if grep -qF 'resourceLogs' "$out/frontend.json" 2>/dev/null; then break; fi
+          sleep 1
+        done
+        if [ ! -s "$out/frontend.json" ]; then fail "フロントエンドのログが出口に届きませんでした。"; fi
+        if grep -qE 'secret-|person@example\.com|fixture-user-id|FixtureAgent|invalid-session-probe|0b1e5c1a|orders/42|secret-query|secret-fragment' "$out/frontend.json"; then
+          fail "フロントエンドのログに、許可していない値、URL、または不正 session が残りました。"
+        fi
+        # file exporter はバッチごとに一行を書くので -s で読む。
+        if ! jq -s -e '
+          def string_attr($key): first(.attributes[]? | select(.key == $key) | .value.stringValue);
+          def number_attr($key): first(.attributes[]? | select(.key == $key) | .value.doubleValue);
+          [.[].resourceLogs[]?] as $resources
+          | [$resources[].scopeLogs[]?.logRecords[]?] as $records
+          | ($resources | length) > 0
+            and all($resources[]; .resource
+              | string_attr("service.name") == "demo-web"
+                and string_attr("service.namespace") == "demo"
+                and string_attr("service.version") == "0.0.0-fixture"
+                and string_attr("deployment.environment.name") == "local"
+                and ([.attributes[]?.key] | sort) == ["deployment.environment.name", "service.name", "service.namespace", "service.version"])
+            and ($records | length) == 6
+            and all($records[]; string_attr("session.id") == "Abc2345678")
+            and ([ $records[] | string_attr("telemetry.signal") ] | sort) == ["exception", "view", "web-vital", "web-vital", "web-vital", "web-vital"]
+            and any($records[]; .body.stringValue == "Browser exception"
+              and ([.attributes[]?.key] | sort) == ["exception.message", "exception.stacktrace", "exception.type", "session.id", "telemetry.signal", "view.name"]
+              and string_attr("exception.type") == "Error"
+              and string_attr("view.name") == "/"
+              and (string_attr("exception.message") | contains("[redacted-url]") and contains("asset /assets/app-1.js:2:3") and contains("query [redacted-url] plain a/b?c"))
+              and (string_attr("exception.stacktrace")
+                | contains("([redacted-url]:10:5)")
+                  and contains("(/assets/index-abc.js:10:5)")
+                  and contains("(/assets/vendor.min-1.js:1:2)")
+                  and contains("([redacted-url]:3:4)")
+                  and (contains("localhost:5173") | not)))
+            and any($records[]; .body.stringValue == "Browser view" and string_attr("view.name") == "/")
+            and ([ $records[] | select(string_attr("measurement.name") == "lcp") | number_attr("measurement.value") ] | sort) == [123.4, 1000]
+            and any($records[]; string_attr("measurement.name") == "inp" and number_attr("measurement.value") == 18)
+            and any($records[]; string_attr("measurement.name") == "cls" and number_attr("measurement.value") == 0.12)
+            and all($records[] | select(string_attr("telemetry.signal") == "web-vital");
+              .body.stringValue == "Browser web vital"
+                and string_attr("measurement.type") == "web-vitals"
+                and string_attr("view.name") == "/"
+                and ([.attributes[]?.key] | sort) == ["measurement.name", "measurement.type", "measurement.value", "session.id", "telemetry.signal", "view.name"])
+        ' "$out/frontend.json" >/dev/null; then
+          fail "フロントエンドの例外、View、Web Vitals、session の正規形が期待値と一致しません。"
+        fi
+        # fixture の trace は pipeline がないので捨てられる。faro を traces の receivers に足すと、ここで見つかる。
+        if grep -qF "0af7651916cd43dd8448eb211c80319c" "$out/backend.json" "$out/frontend.json" "$out/frontend-csp.json"; then
+          fail "faro receiver が受けた trace が出口に届きました。"
+        fi
+        # CSP の報告。webhook_event の起動も OTLP より遅れうるので、200 になるまで送る。200 の後は再送しない。
+        accepted=0
+        for _ in $(seq 1 30); do
+          status="$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Content-Type: application/reports+json" \
+            --data-binary "@docker/otel-collector/check/fixtures/csp-reports.json" "http://$csp_address/csp-report" || true)"
+          if [ "$status" = "200" ]; then
+            accepted=1
+            break
+          fi
+          sleep 1
+        done
+        if [ "$accepted" -ne 1 ]; then fail "Collector の webhook_event receiver が CSP の報告を受け付けませんでした。"; fi
+        # 出口に届かない本文と受け口の挙動。
+        # Content-Type が application/reports+json でない request（旧形式の report-uri、header なし、text/plain の有効な本文）は 401 で捨てる。
+        # 正しい Content-Type の JSON でない本文と文字列の配列は 200 で受けて、本文の検証で捨てる。
+        csp_status() {
+          curl -s -o /dev/null -w '%{http_code}' "$@" || true
+        }
+        status="$(csp_status -X POST -H "Content-Type: application/csp-report" \
+          --data-binary '{"csp-report":{"document-uri":"https://localhost:5173/?secret-legacy=1","effective-directive":"img-src","disposition":"enforce","blocked-uri":"https://blocked.example/?secret-legacy=1"}}' \
+          "http://$csp_address/csp-report")"
+        if [ "$status" != "401" ]; then fail "webhook_event receiver が旧形式の報告に 401 を返しませんでした（$status）。"; fi
+        status="$(csp_status -X POST --data-binary 'not json secret-junk' "http://$csp_address/csp-report")"
+        if [ "$status" != "401" ]; then fail "webhook_event receiver が Content-Type のない POST に 401 を返しませんでした（$status）。"; fi
+        # 別オリジンのページが preflight なしで送れる形。有効な本文でも出口に届かないことを、後の件数の検査で確かめる。
+        status="$(csp_status -X POST -H "Content-Type: text/plain" \
+          --data-binary "@docker/otel-collector/check/fixtures/csp-reports.json" "http://$csp_address/csp-report")"
+        if [ "$status" != "401" ]; then fail "webhook_event receiver が text/plain の有効な本文に 401 を返しませんでした（$status）。"; fi
+        status="$(csp_status -X POST -H "Content-Type: application/reports+json" --data-binary 'not json secret-junk' "http://$csp_address/csp-report")"
+        if [ "$status" != "200" ]; then fail "webhook_event receiver が JSON でない本文に 200 を返しませんでした（$status）。"; fi
+        status="$(csp_status -X POST -H "Content-Type: application/reports+json" --data-binary '["secret-junk"]' "http://$csp_address/csp-report")"
+        if [ "$status" != "200" ]; then fail "webhook_event receiver が文字列の配列に 200 を返しませんでした（$status）。"; fi
+        status="$(head -c 65537 /dev/zero | tr '\0' ' ' \
+          | csp_status -X POST -H "Content-Type: application/reports+json" --data-binary @- "http://$csp_address/csp-report")"
+        if [ "$status" != "400" ]; then fail "webhook_event receiver が 64 KiB を超える本文に 400 を返しませんでした（$status）。"; fi
+        status="$(csp_status -X POST -H "Content-Type: application/reports+json" --data-binary '' "http://$csp_address/csp-report")"
+        if [ "$status" != "400" ]; then fail "webhook_event receiver が空の本文に 400 を返しませんでした（$status）。"; fi
+        status="$(csp_status "http://$csp_address/csp-report")"
+        if [ "$status" != "405" ]; then fail "webhook_event receiver が GET に 405 を返しませんでした（$status）。"; fi
+        status="$(csp_status -X POST --data-binary '[]' "http://$csp_address/other")"
+        if [ "$status" != "404" ]; then fail "webhook_event receiver が /csp-report 以外のパスに 404 を返しませんでした（$status）。"; fi
+        for _ in $(seq 1 30); do
+          if grep -qF 'resourceLogs' "$out/frontend-csp.json" 2>/dev/null; then break; fi
+          sleep 1
+        done
+        # 後から送った本文が誤って出口に届く場合も捕まえるため、file exporter の flush を待ってから読む。
+        sleep 2
+        if [ ! -s "$out/frontend-csp.json" ]; then fail "CSP の報告が出口に届きませんでした。"; fi
+        # good は、userinfo の区切りを \ でごまかした URL の誤った host（指摘 2）が残らないことを見る。
+        if grep -qE 'secret-|FixtureAgent|orders/42|localhost:5173|assets/|jsessionid|pass@|ref\.example|good' "$out/frontend-csp.json"; then
+          fail "CSP の報告に、許可していない値か URL の path、query、fragment が残りました。"
+        fi
+        if ! jq -s -e '
+          # 属性がないときに null を返し、「属性がない」ことを == null で確かめられるようにする。
+          def string_attr($key): first((.attributes[]? | select(.key == $key) | .value.stringValue), null);
+          [.[].resourceLogs[]?] as $resources
+          | [$resources[].scopeLogs[]?] as $scopes
+          | [$scopes[].logRecords[]?] as $records
+          | ($resources | length) > 0
+            and all($resources[]; .resource
+              | string_attr("service.name") == "demo-web"
+                and string_attr("service.namespace") == "demo"
+                and string_attr("service.version") == "0.0.0-fixture"
+                and string_attr("deployment.environment.name") == "local"
+                and ([.attributes[]?.key] | sort) == ["deployment.environment.name", "service.name", "service.namespace", "service.version"])
+            and all($scopes[]; ((.scope.attributes // []) | length) == 0)
+            and ($records | length) == 12
+            and all($records[];
+              .body.stringValue == "Browser CSP violation"
+                and string_attr("telemetry.signal") == "csp-violation"
+                and ([.attributes[]?.key] - ["telemetry.signal", "csp.directive", "csp.disposition", "csp.blocked"]) == [])
+            and any($records[]; string_attr("csp.blocked") == "https://blocked.example" and string_attr("csp.directive") == "img-src")
+            and any($records[]; string_attr("csp.blocked") == "inline" and string_attr("csp.directive") == "style-src-attr")
+            and any($records[]; string_attr("csp.blocked") == "https://blocked.example:8443" and string_attr("csp.disposition") == "report")
+            and any($records[]; string_attr("csp.blocked") == "data")
+            and any($records[]; string_attr("csp.blocked") == "eval")
+            and any($records[]; string_attr("csp.blocked") == "https://evil.example" and string_attr("csp.directive") == "connect-src")
+            and any($records[]; string_attr("csp.directive") == "script-src-elem" and string_attr("csp.blocked") == "inline")
+            # 長すぎる origin、数値でない port、@ を重ねた userinfo、blockedURL が無いか空の 5 件は、csp.blocked を残さず報告だけを残す。
+            and ([$records[] | select(string_attr("csp.blocked") == null)] | length) == 5
+            and all($records[] | select(string_attr("csp.blocked") == null); string_attr("csp.directive") == "img-src" and string_attr("csp.disposition") == "enforce")
+            and all($records[]; string_attr("csp.blocked") != "https")
+        ' "$out/frontend-csp.json" >/dev/null; then
+          fail "CSP の報告の属性、resource 属性、scope の属性、件数のいずれかが期待値と一致しません。"
+        fi
+        # fixture が通す入力で、OTTL の文が 1 つも失敗しないこと。guard の欠落や文の誤りは、error_mode: ignore の warn に出る。
+        # transform/frontend_csp_parse だけは silent なので、この検査の対象外である。
+        collector_logs="$({{.DOCKER}} logs "$container" 2>&1)"
+        if printf '%s' "$collector_logs" | grep -qF 'failed to execute statement'; then
+          fail "Collector の processor で、OTTL の文の実行が失敗しました。"
+        fi
+        echo "Collector OK: 許可した属性だけを残し、Faro の payload のログ、CSP の報告、バックエンドの span から URL の query と許可していない値を消しました。"

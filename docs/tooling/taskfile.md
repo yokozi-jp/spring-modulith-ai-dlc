@@ -1,7 +1,7 @@
 ---
 type: Convention
 title: Taskfile の書き方
-description: ルートの Taskfile のシェル設定、公開タスクと説明、変数上書き、環境ファイルの分離、実行順序、後片付け、破壊操作の確認、外部ツールの固定、CI とフックとの一致、文書同期、検査を足すときに直す場所を定める規約。Taskfile.yml を書く、または直すとき、tooling に検査を足すときに読む。
+description: ルートの Taskfile と taskfile/ の領域ごとのファイルの分け方、シェル設定、公開タスクと説明、変数上書き、環境ファイルの分離、実行順序、後片付け、破壊操作の確認、外部ツールの固定、CI とフックとの一致、文書同期、検査を足すときに直す場所を定める規約。Taskfile.yml か taskfile/ を書く、または直すとき、tooling に検査を足すときに読む。
 tags: [convention, tooling, taskfile, ci]
 ---
 
@@ -13,7 +13,21 @@ CI と Lefthook は同じタスクを呼び、公開タスクを変えたら関�
 
 このプロジェクトは、開発コマンドの共通入口としてTaskを使う。
 実行するTaskのバージョンは`mise.toml`へ固定し、ローカルとCIは`mise.lock`の版とchecksumから入れる（[ADR-090](../adr/ADR-090-pin-cli-tools-with-mise-lock.md)）。
-基準となる定義は[Taskfile.yml](../../Taskfile.yml)を参照する。
+基準となる定義は[Taskfile.yml](../../Taskfile.yml)と、`includes:`で取り込む[taskfile/](../../taskfile/)の領域ごとのファイルを参照する。
+
+## ファイルの分け方
+
+`Taskfile.yml`は、共通の`vars`、`default`、`help`、`dev`、`check`、`verify`、`setup`、複数の領域が呼ぶ内部タスクと、`includes:`だけを持つ。
+そのほかのタスクは`taskfile/<領域>.yml`に置く（`backend`、`frontend`、`api`、`e2e`、`local-stack`、`observability`、`dast`、`docs`、`skills`、`formal-verify`、`release`、`security`、`agent`、`repo`）。
+`includes:`は`flatten: true`と`dir: .`を付けるので、タスク名と作業ディレクトリは分ける前と同じである。
+`set`と`vars`はルートのものを引き継ぐ。
+領域は、CIがどのファイルの変更で検査を動かすかを決める単位でもある（[ADR-150](../adr/ADR-150-narrow-ci-triggers-to-the-inputs-each-check-reads.md)）。
+タスクを足すときは、同じ領域のファイルへ置く。
+複数の領域が呼ぶ内部タスクは、ルートの`Taskfile.yml`に置く（例：`_ensure-test-env`）。
+ルートはどのworkflowの`paths:`にも入るので、領域のファイルに置くと、無関係な検査がそのファイルの変更で動く。
+1つの領域の中でしか呼ばないタスクは、その領域のファイルに置く（例：`be-sbom`は呼び先の`security.yml`にある）。
+ファイル名に`compose`を使わない。
+lefthookとCIが`**/compose.yml`をComposeファイルとして検査する。
 
 ## スキーマとシェル設定
 
@@ -146,7 +160,11 @@ Dockerの`--format`など別のGoテンプレートをコマンドへ渡す場�
 
 CIとLefthookは処理を複製せず、Taskfileの同じタスクを呼ぶ。
 入口タスクが呼ぶ部品タスクとCIが呼ぶ部品タスクの処理を一致させる。
-Taskfileを変更したら、CIのpaths条件に`Taskfile.yml`が含まれていることも確認する。
+jobは、`run`で呼ぶタスクと、そのタスクが呼ぶタスクを定義したファイル（`taskfile/<領域>.yml`）と、ルートの`Taskfile.yml`を、workflowの`paths:`と、そのjobを絞る`changed.sh`の引数に入れる。
+`task okf-check`の`task-docs-check`のように全ファイルを読む検査は、`taskfile/*.yml`と書いてよい。
+タスクを別のタスクから呼ぶようにしたり、別の領域のファイルへ移したりしたとき、足りないファイルは`task ci-gate-check`が止める。
+`run`と`cmds`の行頭か`;`、`&&`、`||`、`(`の直後の`task <名前>`だけを呼び出しと読み、`echo`の文字列や`desc`の中の`task`は読まない。
+スクリプトの中から`task`を呼ぶ形は見えないので、手で確かめる。
 `.github/actions/setup-mise`で道具を入れるworkflowは、paths条件に道具の版と入れ方を決めるファイル（`tooling/ci-gate-check/ci-gate-check.py`の`TOOLCHAIN`）も入れる。`task ci-gate-check`が検査する。
 タスクを改名、削除したら、`lefthook.yml`とワークフローの`task <名前>`も直す。
 直し忘れると`task lint-taskfile`が失敗する（[Lintとテストのリファレンス](lint-and-test.md)）。
@@ -161,7 +179,7 @@ Taskfileを変更したら、CIのpaths条件に`Taskfile.yml`が含まれてい
 - DB操作を変えた場合は`docs/database/migrations.md`
 - 導入バージョンを変えた場合は`mise.toml`（手順は同ファイルの冒頭）
 
-`task okf-check`は`Taskfile.yml`の変更を検出すると、README、`docs/tooling/dev-workflow.md`、`docs/tooling/lint-and-test.md`が同じ差分に含まれるかを警告する。
+`task okf-check`は`Taskfile.yml`か`taskfile/*.yml`の変更を検出すると、README、`docs/tooling/dev-workflow.md`、`docs/tooling/lint-and-test.md`が同じ差分に含まれるかを警告する。
 内部タスクや実装だけの変更では文書更新を要求しないため、警告を確認して対応不要と判断してよい。
 公開タスク（`task --list-all`）が`task <名前>`の形でREADMEにもdocsの文書（`docs/adr/`を除く）にも書かれていなければ、`task okf-check`の`task-docs-check`が失敗する。
 引数のない`task`が実行する`default`は除く。
@@ -175,7 +193,7 @@ Taskfileを変更したら、CIのpaths条件に`Taskfile.yml`が含まれてい
 `tooling/<名前>/`に本体を置く検査を足すときに、直す場所の索引である。
 規則の正文は各リンク先にあり、ここへ写さない。
 
-1. **コマンド**：`Taskfile.yml`にtaskを足し、最初のコマンドで`tooling/<名前>/test.sh`を呼ぶ（[検査の本体を別ファイルに置く先例](#後片付けと終了コード)と同じ形）。
+1. **コマンド**：`taskfile/<領域>.yml`にtaskを足し、最初のコマンドで`tooling/<名前>/test.sh`を呼ぶ（[検査の本体を別ファイルに置く先例](#後片付けと終了コード)と同じ形）。
 2. **自己検査**：止める入力と通す入力を`tooling/<名前>/test.sh`のfixtureに置く。失敗にする状態は`test.sh`を正とする。`test.sh`が`git`を呼ぶなら`scratch-git.sh`を先にsourceする（`task lint-scratch-git`が止める）。
 3. **CI**：新しいworkflowは`ci.yml`から呼び、`CI gate`の`needs`に足す（[ブランチ保護](../repository/branch-protection.md)）。足し忘れと、道具の版のファイルの`paths`漏れは`task ci-gate-check`が止める。既存のworkflowへ足すときは、そのworkflowの`paths`と`changed.sh`に`tooling/<名前>/**`を入れる。これは機械が止めないので、手で確かめる。
 4. **Lefthook**：jobを足し、`glob`に検査の対象と`tooling/<名前>/`を入れ、`tooling/lefthook-glob/test.sh`に`expect`を足す。`task <名前>`の誤りは`task lint-taskfile`が止める。入れないときは、理由を[Lintとテストのリファレンス](lint-and-test.md)に書く。

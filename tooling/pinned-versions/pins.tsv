@@ -8,21 +8,21 @@
 
 # Trivy 本体。trivy.yml は trivy-action の version に渡す（ADR-097、#501）。
 trivy	.github/workflows/trivy.yml	SCAN_TRIVY_VERSION: v([0-9.]+)
-trivy	Taskfile.yml	aquasec/trivy:([0-9.]+)@
+trivy	taskfile/security.yml	aquasec/trivy:([0-9.]+)@
 # Taskfile の2つの aquasec/trivy（scan-vulns-backend と scan-vulns-frontend）の tag と digest。trivy.yml は digest を書かないので、別の組にする。
-trivy-image	Taskfile.yml	aquasec/trivy:([0-9.]+@sha256:[0-9a-f]+)
+trivy-image	taskfile/security.yml	aquasec/trivy:([0-9.]+@sha256:[0-9a-f]+)
 
 # Semgrep。CI は pip で、手元は Docker のイメージで入れる。イメージは1か所なので、digest は比べない。
 semgrep	.github/workflows/static-analysis.yml	pip install semgrep==([0-9.]+)
-semgrep	Taskfile.yml	semgrep/semgrep:([0-9.]+)@
+semgrep	taskfile/security.yml	semgrep/semgrep:([0-9.]+)@
 
 # actionlint のイメージ。tag と digest を比べる。
 actionlint	.github/workflows/actionlint.yml	docker://rhysd/actionlint:([0-9.]+@sha256:[0-9a-f]+)
-actionlint	Taskfile.yml	rhysd/actionlint:([0-9.]+@sha256:[0-9a-f]+)
+actionlint	taskfile/repo.yml	rhysd/actionlint:([0-9.]+@sha256:[0-9a-f]+)
 
 # hadolint のイメージ。tag と digest を比べる。
 hadolint	.github/workflows/hadolint.yml	hadolint/hadolint:(v[0-9.]+@sha256:[0-9a-f]+)
-hadolint	Taskfile.yml	hadolint/hadolint:(v[0-9.]+@sha256:[0-9a-f]+)
+hadolint	taskfile/repo.yml	hadolint/hadolint:(v[0-9.]+@sha256:[0-9a-f]+)
 hadolint	lefthook.yml	hadolint/hadolint:(v[0-9.]+@sha256:[0-9a-f]+)
 
 # pnpm。workflow は pnpm/action-setup の version、package.json は devEngines の packageManager。

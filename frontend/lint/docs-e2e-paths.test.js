@@ -8,7 +8,16 @@ const repositoryRoot = fileURLToPath(new URL("../..", import.meta.url));
 const e2eRoot = path.join(repositoryRoot, "frontend/apps/web/e2e");
 
 // 参照を探す場所。ADR は当時の判断の記録なので、パスを書き換えない。
-const referring = ["docs", ".agents", ".kiro", "AGENTS.md", "README.md", "Taskfile.yml", "tooling"];
+const referring = [
+  "docs",
+  ".agents",
+  ".kiro",
+  "AGENTS.md",
+  "README.md",
+  "Taskfile.yml",
+  "taskfile",
+  "tooling",
+];
 const historical = path.join("docs", "adr") + path.sep;
 
 // e2e/ の中のファイルを指す参照。docs/e2e/ のように前に / が付くものは、別のディレクトリなので除く。

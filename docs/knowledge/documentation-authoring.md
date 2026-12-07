@@ -163,7 +163,7 @@ MCPで意図して`normalize`する場合は、人が`mcp.json`の`disabledTools
 
 ## 手順とコード例の確かめ方
 
-文書に`task`の手順を書くときは、各Taskの定義を[`Taskfile.yml`](../../Taskfile.yml)で読み、書いた順に実行して動くことを確かめる。
+文書に`task`の手順を書くときは、各Taskの定義を[`Taskfile.yml`](../../Taskfile.yml)と[`taskfile/`](../../taskfile/)で読み、書いた順に実行して動くことを確かめる。
 前のTaskが、後のTaskの前提になるコンテナの起動、ファイル、ロールの権限を満たすかを見る。
 たとえば`compose-reset`はComposeのサービスを止めて消すだけで、PostgreSQLを起動しない。
 直後に`be-migrate`を書くと、接続先がないため失敗する。

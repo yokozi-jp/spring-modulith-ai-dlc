@@ -14,8 +14,65 @@ permissions:
   contents: read
 
 jobs:
+  # semgrep、agent-git-test、test-slot-test は、検査の入力が変わった PR だけで動かす。duplicates（docs のリンク）と taskfile（pinned-versions）は、変更のパスによらず毎回動かす。push（main）では常に動く（docs/adr/ADR-150）。
+  changes:
+    name: Detect static analysis changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      EVENT_NAME: ${{ github.event_name }}
+      BASE_REF: ${{ github.event.pull_request.base.ref }}
+    outputs:
+      semgrep: ${{ steps.semgrep.outputs.run }}
+      agent_git: ${{ steps.agent_git.outputs.run }}
+      test_slot: ${{ steps.test_slot.outputs.run }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Detect changed paths (semgrep)
+        id: semgrep
+        run: |
+          bash tooling/ci-changes/changed.sh \
+            '**' \
+            '!**/*.md'
+
+      - name: Detect changed paths (agent_git)
+        id: agent_git
+        run: |
+          bash tooling/ci-changes/changed.sh \
+            'tooling/agent-git/**' \
+            'tooling/scratch-git/**' \
+            'Taskfile.yml' \
+            'taskfile/agent.yml' \
+            'mise.toml' \
+            'mise.lock' \
+            '.github/actions/setup-mise/**' \
+            '.github/workflows/static-analysis.yml'
+
+      - name: Detect changed paths (test_slot)
+        id: test_slot
+        run: |
+          bash tooling/ci-changes/changed.sh \
+            'tooling/test-slot/**' \
+            'tooling/scratch-git/**' \
+            'docker/compose-test.yml' \
+            'docker/keycloak/realm.json' \
+            '.env.test.example' \
+            'Taskfile.yml' \
+            'taskfile/agent.yml' \
+            'mise.toml' \
+            'mise.lock' \
+            '.github/actions/setup-mise/**' \
+            '.github/workflows/static-analysis.yml'
+
   semgrep:
     name: Run Semgrep 🔎
+    needs: changes
+    if: needs.changes.outputs.semgrep == 'true'
     runs-on: ubuntu-latest
     # SARIF を GitHub Code Scanning にアップロードするため、このjobだけに付与する。
     permissions:
@@ -139,9 +196,11 @@ jobs:
       - name: Check scratch-git sourcing in self-tests
         run: task lint-scratch-git
 
-  # 振る舞いのテストだが、常に動く workflow に置き、Pull Request ごとに必ず check run を出す（ADR-087）。
+  # 入力（tooling と、読むファイル）が変わった PR だけで動かす。ジョブを skip しても CI gate は成功になる（ADR-087、ADR-150）。
   agent-git-test:
     name: Run task agent-git-test
+    needs: changes
+    if: needs.changes.outputs.agent_git == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -158,9 +217,11 @@ jobs:
       - name: Test agent git tasks
         run: task agent-git-test
 
-  # 振る舞いのテストだが、常に動く workflow に置き、Pull Request ごとに必ず check run を出す（ADR-087）。
+  # 入力（tooling と、読むファイル）が変わった PR だけで動かす。ジョブを skip しても CI gate は成功になる（ADR-087、ADR-150）。
   test-slot-test:
     name: Run task test-slot-test
+    needs: changes
+    if: needs.changes.outputs.test_slot == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read

@@ -17,8 +17,60 @@ permissions:
 # 検出はジョブのログと、artifact の VDR（CycloneDX）と HTML で確認する。
 # Trivy と同じく、検出があってもジョブは失敗させない（docs/adr/ADR-095）。
 jobs:
+  # dep-scan は依存の宣言と lockfile、dep-scan を呼ぶ task が変わった PR だけで動かす。push（main）では常に動く（docs/adr/ADR-150）。
+  # trivy.yml と同じ依存の一覧を使う。違いは、この workflow が task を呼ぶので Taskfile を持つことである。
+  changes:
+    name: Detect dependency changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      EVENT_NAME: ${{ github.event_name }}
+      BASE_REF: ${{ github.event.pull_request.base.ref }}
+    outputs:
+      frontend: ${{ steps.frontend.outputs.run }}
+      backend: ${{ steps.backend.outputs.run }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Detect changed paths (frontend)
+        id: frontend
+        run: |
+          bash tooling/ci-changes/changed.sh \
+            'frontend/pnpm-lock.yaml' \
+            'frontend/pnpm-workspace.yaml' \
+            'frontend/package.json' \
+            'frontend/**/package.json' \
+            'infrastructure/package.json' \
+            'Taskfile.yml' \
+            'taskfile/security.yml' \
+            'mise.toml' \
+            'mise.lock' \
+            '.github/actions/setup-mise/**' \
+            '.github/workflows/depscan.yml'
+
+      - name: Detect changed paths (backend)
+        id: backend
+        run: |
+          bash tooling/ci-changes/changed.sh \
+            'backend/**/*.gradle' \
+            'backend/gradle/**' \
+            'backend/gradle.properties' \
+            'backend/buildSrc/**' \
+            'Taskfile.yml' \
+            'taskfile/security.yml' \
+            'mise.toml' \
+            'mise.lock' \
+            '.github/actions/setup-mise/**' \
+            '.github/workflows/depscan.yml'
+
   backend:
     name: dep-scan (backend) 🔬
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -58,6 +110,8 @@ jobs:
 
   frontend:
     name: dep-scan (frontend) 🔬
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

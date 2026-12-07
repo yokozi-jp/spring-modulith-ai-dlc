@@ -9,6 +9,7 @@ on:
       - "docker/compose.yml"
       - ".env.example"
       - "Taskfile.yml"
+      - "taskfile/observability.yml"
       - "mise.toml"
       - "mise.lock"
       - ".github/actions/setup-mise/**"
@@ -49,6 +50,7 @@ jobs:
             'docker/compose.yml' \
             '.env.example' \
             'Taskfile.yml' \
+            'taskfile/observability.yml' \
             'mise.toml' \
             'mise.lock' \
             '.github/actions/setup-mise/**' \

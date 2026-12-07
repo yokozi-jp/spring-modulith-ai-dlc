@@ -13,8 +13,36 @@ concurrency:
 permissions: {}
 
 jobs:
+  # zizmor は workflow、action、zizmor の設定が変わった PR だけで動かす。push（main）では常に動く（docs/adr/ADR-150）。
+  changes:
+    name: Detect GitHub Actions changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      EVENT_NAME: ${{ github.event_name }}
+      BASE_REF: ${{ github.event.pull_request.base.ref }}
+    outputs:
+      run: ${{ steps.filter.outputs.run }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Detect changed paths
+        id: filter
+        run: |
+          bash tooling/ci-changes/changed.sh \
+            '.github/**' \
+            'mise.toml'
+
   zizmor:
     name: Run zizmor 🌈
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-latest
     permissions:
       security-events: write # Required for upload-sarif (used by zizmor-action) to upload SARIF files.

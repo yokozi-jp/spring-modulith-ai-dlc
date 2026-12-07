@@ -13,7 +13,7 @@ failures=0
 
 work="$tmp/work"
 mkdir -p "$work/frontend/apps/web/src"
-cp -r "$root/docker" "$root/Taskfile.yml" "$root/.env.example" "$work/"
+cp -r "$root/docker" "$root/Taskfile.yml" "$root/taskfile" "$root/.env.example" "$work/"
 cp "$root/frontend/apps/web/src/routeTree.gen.ts" "$work/frontend/apps/web/src/"
 cd "$work" || exit 1
 

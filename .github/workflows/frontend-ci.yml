@@ -9,6 +9,8 @@ on:
       - "infrastructure/**"
       - "openapi/**"
       - "Taskfile.yml"
+      - "taskfile/frontend.yml"
+      - "taskfile/api.yml"
       - "docker/zap/**"
       - "tooling/e2e-seed-lint/**"
       - "tooling/frontend-sourcemap-check/**"
@@ -51,6 +53,8 @@ jobs:
             'infrastructure/**' \
             'openapi/**' \
             'Taskfile.yml' \
+            'taskfile/frontend.yml' \
+            'taskfile/api.yml' \
             'docker/zap/**' \
             'tooling/e2e-seed-lint/**' \
             'tooling/frontend-sourcemap-check/**' \

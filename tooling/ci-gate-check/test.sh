@@ -59,8 +59,11 @@ concurrency:
 jobs:
   changes:
     runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.filter.outputs.run }}
     steps:
       - name: Detect changed paths
+        id: filter
         run: |
           bash tooling/ci-changes/changed.sh \
             'a/**' \
@@ -70,6 +73,7 @@ jobs:
             'b.yml'
   test:
     needs: changes
+    if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: ./.github/actions/setup-mise
@@ -94,7 +98,30 @@ case_dir() {
   rm -rf "$tmp/$1" && cp -r "$base" "$tmp/$1"
   echo "$tmp/$1"
 }
-check() { python3 "$dir/ci-gate-check.py" "$1" "${2:-$tmp/excluded.tsv}"; }
+# Taskfile の fixture。a-run は b-step を呼び、文字列の中の task は呼び出しではない。
+mkdir -p "$tmp/tf/taskfile"
+cat > "$tmp/tf/Taskfile.yml" <<'YAML'
+version: "3"
+includes:
+  a: {taskfile: taskfile/a.yml, flatten: true, dir: .}
+  b: {taskfile: taskfile/b.yml, flatten: true, dir: .}
+  c: {taskfile: taskfile/c.yml, flatten: true, dir: .}
+tasks:
+  top:
+    cmds: ["true"]
+YAML
+cat > "$tmp/tf/taskfile/a.yml" <<'YAML'
+version: "3"
+tasks:
+  a-run:
+    desc: task c-only を説明に書いても呼び出しではない
+    cmds:
+      - task: b-step
+      - echo "task c-only を実行してください"
+YAML
+printf 'version: "3"\ntasks:\n  b-step:\n    aliases: [b-alias]\n    cmds:\n      - echo hi\n' > "$tmp/tf/taskfile/b.yml"
+printf 'version: "3"\ntasks:\n  c-only:\n    cmds:\n      - echo hi\n' > "$tmp/tf/taskfile/c.yml"
+check() { python3 "$dir/ci-gate-check.py" "$1" "${2:-$tmp/excluded.tsv}" "${3:-$tmp/tf/Taskfile.yml}"; }
 
 expect "揃った木は通る" 0 "ci-gate-check OK" check "$base"
 
@@ -158,6 +185,18 @@ d="$(case_dir no-draft-guard)"
 sed -i '/^    if: /d' "$d/e2e.yml"
 expect "Draft を飛ばす workflow の job に if がないと失敗" 1 "e2e.yml の e2e の if が" check "$d"
 
+d="$(case_dir draft-guard-needs)"
+printf '  report:\n    needs: e2e\n    if: needs.e2e.result == '"'"'success'"'"'\n    runs-on: ubuntu-latest\n    steps:\n      - run: "true"\n' >> "$d/e2e.yml"
+expect "Draft を飛ばす job に needs する job は、if が状態関数を使わなければ通る" 0 "ci-gate-check OK" check "$d"
+
+d="$(case_dir draft-guard-always)"
+printf '  report:\n    needs: e2e\n    if: always()\n    runs-on: ubuntu-latest\n    steps:\n      - run: "true"\n' >> "$d/e2e.yml"
+expect "Draft を飛ばす job に needs しても、if が always() なら失敗" 1 "e2e.yml の report の if が" check "$d"
+
+d="$(case_dir draft-guard-or)"
+sed -i "s|^    if: \\(github.event.pull_request.draft != true .*\\)\$|    if: \\1 \\|\\| true|" "$d/e2e.yml"
+expect "Draft を飛ばす if に ' || ...' を足すと失敗" 1 "e2e.yml の e2e の if が" check "$d"
+
 d="$(case_dir no-ready-for-review)"
 sed -i 's/, ready_for_review//' "$d/e2e.yml"
 expect "Draft を飛ばす workflow に ready_for_review がないと失敗" 1 "e2e.yml の pull_request の types に ready_for_review がありません" check "$d"
@@ -165,6 +204,112 @@ expect "Draft を飛ばす workflow に ready_for_review がないと失敗" 1 "
 d="$(case_dir no-pull-request)"
 sed -i '/^  pull_request:/d; s/^on:/on: {push: }/' "$d/ci.yml"
 expect "ci.yml が pull_request で動かないと失敗" 1 "ci.yml が pull_request で動きません" check "$d"
+
+# 2 つの job が、それぞれ別の changed.sh の呼び出し（step の id と outputs）で絞られる workflow を作る。
+# scoped_workflow <first の呼び出しの引数> <second の呼び出しの引数> <first の job の run> <second の job の run>
+scoped_workflow() {
+  cat <<YAML
+name: Backend
+on:
+  workflow_call:
+concurrency:
+  group: backend-\${{ github.workflow }}-\${{ github.ref }}
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      first: \${{ steps.first.outputs.run }}
+      second: \${{ steps.second.outputs.run }}
+    steps:
+      - id: first
+        run: bash tooling/ci-changes/changed.sh $1
+      - id: second
+        run: bash tooling/ci-changes/changed.sh $2
+  one:
+    needs: changes
+    if: needs.changes.outputs.first == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ./.github/actions/setup-mise
+      - run: $3
+  two:
+    needs: changes
+    if: needs.changes.outputs.second == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ./.github/actions/setup-mise
+      - run: $4
+YAML
+}
+mise_args="'mise.toml' 'mise.lock' '.github/actions/setup-mise/**'"
+d="$(case_dir scoped-ok)"
+scoped_workflow "'a/**' $mise_args" "'b/**' $mise_args" "'true'" "'true'" > "$d/backend.yml"
+expect "changed.sh を複数回呼ぶ workflow は、job ごとに道具の版のファイルがあれば通る" 0 "ci-gate-check OK" check "$d"
+
+d="$(case_dir scoped-toolchain)"
+scoped_workflow "'a/**'" "'b/**' $mise_args" "'true'" "'true'" > "$d/backend.yml"
+expect "別の呼び出しに道具の版のファイルがあっても、その job を絞る呼び出しになければ失敗" 1 "changed.sh の引数（one）に" check "$d"
+
+# タスクの定義ファイルが paths と changed.sh の引数にあることの検査。a-run が b-step を呼ぶので、a-run を呼ぶ job は Taskfile.yml、a.yml、b.yml で動く。
+# backend_with <呼ぶ task> <paths と changed.sh の引数に入れるファイル>...
+backend_with() {
+  local task_name="$1" push="" args="" f
+  shift
+  for f in "$@"; do
+    push="$push      - '$f'"$'\n'
+    args="$args '$f'"
+  done
+  cat <<YAML
+name: Backend
+on:
+  push:
+    paths:
+      - 'mise.toml'
+      - 'mise.lock'
+      - '.github/actions/setup-mise/**'
+$push  workflow_call:
+concurrency:
+  group: backend-\${{ github.workflow }}-\${{ github.ref }}
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      run: \${{ steps.filter.outputs.run }}
+    steps:
+      - id: filter
+        run: bash tooling/ci-changes/changed.sh 'mise.toml' 'mise.lock' '.github/actions/setup-mise/**'$args
+  test:
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ./.github/actions/setup-mise
+      - run: task $task_name
+YAML
+}
+
+d="$(case_dir task-in-paths)"
+backend_with a-run Taskfile.yml taskfile/a.yml taskfile/b.yml > "$d/backend.yml"
+expect "呼ぶ task の定義ファイルが paths と changed.sh にあれば通る。echo の文字列と desc の中の task c-only は呼び出しと数えない" 0 "ci-gate-check OK" check "$d"
+
+d="$(case_dir task-glob)"
+backend_with a-run Taskfile.yml 'taskfile/*.yml' > "$d/backend.yml"
+expect "taskfile/*.yml でまとめて指しても通る" 0 "ci-gate-check OK" check "$d"
+
+d="$(case_dir task-missing-callee)"
+backend_with a-run Taskfile.yml taskfile/a.yml > "$d/backend.yml"
+expect "task が呼ぶ task の定義ファイルが paths にないと失敗" 1 "taskfile/b.yml がpush の paths:にありません" check "$d"
+expect "task が呼ぶ task の定義ファイルが changed.sh の引数にないと失敗" 1 "taskfile/b.yml がchanged.sh の引数（test）にありません" check "$d"
+
+d="$(case_dir task-missing-root)"
+backend_with a-run taskfile/a.yml taskfile/b.yml > "$d/backend.yml"
+expect "ルートの Taskfile.yml が paths にないと失敗" 1 "Taskfile.yml がpush の paths:にありません" check "$d"
+
+d="$(case_dir task-alias)"
+backend_with b-alias Taskfile.yml taskfile/a.yml > "$d/backend.yml"
+expect "別名で呼んでも定義ファイルを要求する" 1 "taskfile/b.yml がpush の paths:にありません" check "$d"
+
+expect "Taskfile がなければ、素通りせず失敗" 1 "がありません。タスクの定義を読めない" check "$base" "$tmp/excluded.tsv" "$tmp/no-such/Taskfile.yml"
 
 printf 'e2e.yml\t必須にしない\nbackend.yml\t呼ばれているのに除外\n' > "$tmp/stale.tsv"
 expect "呼ばれている workflow が除外にあると失敗" 1 "backend.yml は ci.yml から呼ばれている" check "$base" "$tmp/stale.tsv"

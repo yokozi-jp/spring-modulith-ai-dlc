@@ -165,7 +165,8 @@ clone したら、[スキルの取得元と更新](docs/agents/skill-sources.md)
 ├── LICENSE           # ライセンス
 ├── README.md         # プロジェクト概要（このファイル）
 ├── SECURITY.md       # 脆弱性の非公開報告方法
-├── Taskfile.yml      # 開発コマンド定義
+├── Taskfile.yml      # 開発コマンドの入口と共通の定義
+├── taskfile/         # 領域ごとのタスク定義
 ├── commitlint.config.mjs # commitlint 設定（Conventional Commits 検証）
 ├── lefthook.yml      # Git フック定義（Lefthook）
 ├── mise.lock         # mise.toml の道具の URL と checksum（linux-x64）
@@ -188,7 +189,7 @@ clone したら、[スキルの取得元と更新](docs/agents/skill-sources.md)
 
 ## 開発コマンド
 
-ビルド、テスト、SBOM 生成などの各種コマンドは [`Taskfile.yml`](Taskfile.yml) にまとめています。
+ビルド、テスト、SBOM 生成などの各種コマンドは [`Taskfile.yml`](Taskfile.yml) と [`taskfile/`](taskfile/) にまとめています。
 
 ```bash
 task <タスク名>
@@ -225,7 +226,7 @@ Docker Compose の操作（サービスの起動、停止、状態確認、Keycl
 
 ## Lint・テスト
 
-静的解析、シークレットと脆弱性のスキャン、テストは、いずれも [`Taskfile.yml`](Taskfile.yml) のタスクとして実行できます（`task <タスク名>`）。
+静的解析、シークレットと脆弱性のスキャン、テストは、いずれも [`Taskfile.yml`](Taskfile.yml) と [`taskfile/`](taskfile/) のタスクとして実行できます（`task <タスク名>`）。
 各タスクの一覧と内容、Git フックと CI での自動実行の対応は [Lint・テストのリファレンス](docs/tooling/lint-and-test.md) にまとめています。
 
 ### バックエンド
@@ -312,7 +313,7 @@ Docker Compose の操作（サービスの起動、停止、状態確認、Keycl
 
 ### ドキュメント
 
-- `docs/`、`.kiro/steering/`、`Taskfile.yml`、`README.md`、`tooling/adr-lint/`、`tooling/removed-names/`を編集したときは`task okf-check`を実行します。
+- `docs/`、`.kiro/steering/`、`Taskfile.yml`、`taskfile/`、`README.md`、`tooling/adr-lint/`、`tooling/removed-names/`を編集したときは`task okf-check`を実行します。
   このタスクはOpen Knowledge Format v0.2バンドルの適合、docs内部のリンク切れ、孤立ドキュメント、steeringのfrontmatterとdocsとの境界を検査し、変更した非index文書の250行超を責務混在の見直し合図として警告します。
   ADRの番号の重複、索引と本文の状態と日付の不一致、リンクのラベルと宛先の番号の不一致も失敗にします。
   公開タスクが`task <名前>`の形でREADMEにもdocsにも書かれていなければ失敗にします。

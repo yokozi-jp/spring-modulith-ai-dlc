@@ -19,6 +19,7 @@ on:
       - "docker/wiremock/**"
       - ".env.test.example"
       - "Taskfile.yml"
+      - "taskfile/backend.yml"
       - "mise.toml"
       - "mise.lock"
       - ".github/actions/setup-mise/**"

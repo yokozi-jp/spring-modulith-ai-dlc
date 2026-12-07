@@ -1,0 +1,140 @@
+version: "3"
+
+# リポジトリの道具（Git のフック、workflow、Taskfile、docker の lint、CI gate）のタスク。
+# 公開タスクの名前は変わらない（ルートの Taskfile.yml が flatten で取り込む）。
+
+tasks:
+  # 検査の本体は tooling/ci-gate-check/ci-gate-check.py に置き、自己検査（test.sh）を先に実行する。
+  # 理由と除外の一覧の扱いは docs/adr/ADR-087 にある。
+  ci-gate-check:
+    desc: ci.yml の CI gate が pull_request の検査を取りこぼしていないか検証
+    silent: true
+    cmds:
+      - bash tooling/ci-gate-check/test.sh
+      - bash tooling/ci-changes/test.sh
+      - bash tooling/test-weakening/test.sh
+      - python3 tooling/ci-gate-check/ci-gate-check.py
+
+  # テストファイルの削除、テストケースの減少、過去のイベントの fixture の変更と削除を警告する。止めず、TESTS_ACK=1 で抑える。
+  test-weakening:
+    desc: テストファイルの削除、テストケースの減少、過去のイベントの fixture の変更と削除を警告
+    silent: true
+    cmds:
+      - bash tooling/test-weakening/check.sh
+
+  test-weakening-test:
+    desc: test-weakening の自己検査
+    silent: true
+    cmds:
+      - bash tooling/test-weakening/test.sh
+
+  # CI の job は使う道具だけを入れるので、ほかの道具の版を上げて lock を作り直さない変更はここで止める（ADR-090）。
+  mise-lock-check:
+    desc: mise.toml の全ての道具の版が mise.lock に載ることを検証
+    silent: true
+    cmds:
+      - MISE_DATA_DIR="$(mktemp -d)" mise install --locked --dry-run
+
+  lint-duplicates:
+    desc: フロントエンドとバックエンドの手書きコードの重複をjscpdで検査
+    cmds:
+      # ponytail: 2.0%は、import文を比べない（.jscpd.jsonのignorePattern）方式での実測1.90%を通す値（ADR-106。ADR-074の4.0%を置き換えた）。import文はクラスの役割とテストの規約が求める定型で、共通化できない。import文を除いた重複が2.0%を超えたら、閾値を上げる前に重複を解消する。
+      - npm exec -- jscpd frontend/apps frontend/packages frontend/lint frontend/vite.config.ts backend/src/main/java backend/src/test/java
+
+  # Lint and format
+  lint-actions:
+    desc: GitHub Actionsワークフローをactionlintで検査
+    cmds:
+      - |
+        docker run --rm -v "$PWD":/repo -w /repo \
+          rhysd/actionlint:1.7.12@sha256:9d36088643581e728c969f35141f88139fec77280b2be23c1f66f8e40e1025e7 \
+          -color
+
+  lint-actions-security:
+    desc: GitHub Actionsのワークフローとcomposite actionをzizmorで検査
+    cmds:
+      - zizmor .github/workflows/ .github/actions/
+
+  lint-docker:
+    desc: 全Dockerfileをhadolintで検査
+    cmds:
+      - |
+        files="$(git ls-files '**/Dockerfile' '**/Dockerfile.*' '**/*.Dockerfile' 'Dockerfile')"
+        if [ -z "$files" ]; then
+          echo "Dockerfile が見つかりません。"
+        else
+          printf 'linting: %s\n' $files
+          docker run --rm -i -v "$PWD":/repo -w /repo \
+            hadolint/hadolint:v2.12.0@sha256:30a8fd2e785ab6176eed53f74769e04f125afb2f74a6c52aef7d463583b6d45e \
+            hadolint $files
+        fi
+
+  lint-docker-check:
+    desc: 全Dockerfileをdocker build --checkで検査
+    cmds:
+      - |
+        files="$(git ls-files '**/Dockerfile' '**/Dockerfile.*' '**/*.Dockerfile' 'Dockerfile')"
+        if [ -z "$files" ]; then
+          echo "Dockerfile が見つかりません。"
+        else
+          for file in $files; do
+            echo "checking: $file"
+            docker build --check -f "$file" "$(dirname "$file")"
+          done
+        fi
+
+  lint-compose:
+    desc: 全Composeファイルの構文と変数展開を検証
+    deps: [_ensure-test-env]
+    cmds:
+      - |
+        files="$(git ls-files '**/compose.yml' '**/compose.yaml' '**/compose-test.yml' '**/compose-test.yaml' '**/docker-compose.yml' '**/docker-compose.yaml' 'compose.yml' 'compose.yaml' 'compose-test.yml' 'compose-test.yaml' 'docker-compose.yml' 'docker-compose.yaml')"
+        if [ -z "$files" ]; then
+          echo "Compose ファイルが見つかりません。"
+        else
+          for file in $files; do
+            echo "validating: $file"
+            docker compose --env-file .env.example -f "$file" config --quiet
+          done
+        fi
+
+  lint-taskfile:
+    desc: TaskfileをTask本体で解析しYAML構文とスキーマ構造、後片付けの終了コード、フックとワークフローが呼ぶタスク名を検証
+    silent: true
+    cmds:
+      # Taskfile 全体の解析は、task がこのタスクを起動する前に済ませている。
+      - |
+        echo "Taskfile OK: YAML構文とスキーマ構造の解析に成功しました。"
+        bash tooling/taskfile-cleanup/test.sh
+        bash tooling/task-calls/test.sh
+        bash tooling/openapi-drift/test.sh
+        bash tooling/task-calls/task-calls.sh
+
+  lint-lefthook:
+    desc: lefthook.ymlのglobが、ディレクトリ直下のファイルでも意図したjobを選ぶことを本物のlefthookで検証
+    silent: true
+    cmds:
+      - bash tooling/lefthook-glob/test.sh
+
+  lint-scratch-git:
+    desc: 自己検査がgitを実行する前にtooling/scratch-git/scratch-git.shをsourceしているか検証
+    silent: true
+    cmds:
+      - bash tooling/scratch-git/test.sh
+      - bash tooling/scratch-git/scratch-git-check.sh
+
+  # check.sh を自己検査より先に流す。版がずれたとき、test.sh の「実際のリポジトリは通る」の失敗より先に、直す場所が出る。
+  lint-pinned-versions:
+    desc: 同じ道具やイメージの版を手で書いた場所（tooling/pinned-versions/pins.tsv）が、組ごとに同じ版を指すか検証
+    silent: true
+    cmds:
+      - bash tooling/pinned-versions/check.sh
+      - bash tooling/pinned-versions/test.sh
+
+  # Docker を使う検査が、使えない環境でスキップするかを決める判定の本体（Docker を使う lefthook のジョブが呼ぶ）。
+  # docker コマンドがあってもデーモンに接続できなければ、使えないとみなす。使えないときは 0 以外を返す。
+  docker-available:
+    desc: Dockerのデーモンに接続できるかを判定（使えなければ0以外）
+    silent: true
+    cmds:
+      - '{{.DOCKER}} info >/dev/null 2>&1 || { echo "docker を使えないため、Docker を使う検査をスキップします（CI で検査されます）。" >&2; exit 1; }'

@@ -88,7 +88,7 @@
 - [ADR-084: pstack と thermos を導入し、RGDD の5つのフェーズで開発する](ADR-084-adopt-rgdd-with-pstack-and-thermos.md)（Proposed, 2026-11-16）
 - [ADR-085: バックエンドのテストの依存を Testcontainers で fork ごとに起動し、テストを並列に実行する](ADR-085-start-test-dependencies-per-fork-with-testcontainers.md)（Proposed, 2026-11-16）
 - [ADR-086: main の保護を 1 人とエージェントの運用に合わせ、人が読む Pull Request を条件で決める](ADR-086-align-main-protection-with-solo-and-agent-operation.md)（Proposed, 2026-11-17）
-- [ADR-087: 必須チェックを集約ジョブ CI gate を中心にまとめる](ADR-087-gate-required-checks-with-single-aggregate-job.md)（Accepted, 2026-11-17）
+- [ADR-087: 必須チェックを集約ジョブ CI gate を中心にまとめる](ADR-087-gate-required-checks-with-single-aggregate-job.md)（Accepted, Amended by ADR-150, 2026-11-17）
 - [ADR-088: フロントエンドで useEffect を禁止し、Oxlint で止める](ADR-088-ban-react-effects-in-frontend.md)（Accepted, 2026-11-17）
 - [ADR-089: 主キーをモジュールのスキーマと Repository の中に閉じ、外に出る値には例外なく public_id を使う](ADR-089-keep-primary-keys-inside-modules-and-expose-public-ids.md)（Proposed, 2026-11-17）
 - [ADR-090: Task、betterleaks、iwe、jq、Java、zizmor、Kiro CLI の版を mise.toml と mise.lock に固定し、ローカルと CI で同じ lock から入れる](ADR-090-pin-cli-tools-with-mise-lock.md)（Proposed, 2026-11-18）
@@ -149,3 +149,4 @@
 - [ADR-147: 集約の状態を sealed interface の record で持ち、遷移を集約ルートの switch 式に書く](ADR-147-hold-aggregate-state-in-sealed-records.md)（Proposed, 2026-12-02）
 - [ADR-148: フロントエンドを S3 と CloudFront で配信し、配信の約束を一つのパッケージから Vite と CDK へ渡す](ADR-148-deliver-frontend-with-s3-and-cloudfront.md)（Proposed, 2026-12-03）
 - [ADR-149: Storybook で部品と合成した画面を一覧する](ADR-149-adopt-storybook-for-ui-parts-and-composed-screens.md)（Proposed, 2026-12-04）
+- [ADR-150: Taskfile を領域ごとに分け、CI の起動条件を各検査が読む入力に絞る](ADR-150-narrow-ci-triggers-to-the-inputs-each-check-reads.md)（Proposed, 2026-12-07）

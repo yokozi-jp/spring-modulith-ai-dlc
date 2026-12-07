@@ -13,6 +13,7 @@ on:
       - "version.txt"
       - "backend/build.gradle"
       - "Taskfile.yml"
+      - "taskfile/release.yml"
       - "mise.toml"
       - "mise.lock"
       - ".github/actions/setup-mise/**"
