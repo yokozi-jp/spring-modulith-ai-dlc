@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.4.1](https://github.com/yokozi-jp/spring-modulith-ai-dlc/compare/v1.4.0...v1.4.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **skills:** 形式検証の検査が空振りとコードの drift を見逃さないようにする ([#897](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/897)) ([f1bb998](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/f1bb998a8dc2b30e7e15e016966c9b43e240f196))
+* **tooling:** agent 向け docs の古い記述を直し、公開 task とフックの自己検査を要求する ([#901](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/901)) ([4246eeb](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/4246eebdeeb392e01c8564a0a3af9d3e04291743))
+* **tooling:** docs の検査が ../ のリンク、日本語のパス、入れ子のフェンスを見逃さないようにする ([#896](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/896)) ([ae2f649](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/ae2f6494e3d9a146571e53457a94a18aece490e2))
+
 ## [1.4.0](https://github.com/yokozi-jp/spring-modulith-ai-dlc/compare/v1.3.0...v1.4.0) (2026-12-04)
 
 
