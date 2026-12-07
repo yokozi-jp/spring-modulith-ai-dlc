@@ -159,9 +159,12 @@ describe("workspace の層の規則", () => {
             .map((name) => name.trim())
             .filter((name) => /^[A-Z]\w*$/u.test(name)),
         );
-      const unused = exported.filter(
-        (name) => !new RegExp(`(<|component: )${name}\\b`, "u").test(stories),
+      const used = new Set(
+        [...stories.matchAll(/(?:<|component: )(?<name>[A-Z]\w*)/gu)].map(
+          (match) => match.groups?.name,
+        ),
       );
+      const unused = exported.filter((name) => !used.has(name));
 
       expect(
         unused,
