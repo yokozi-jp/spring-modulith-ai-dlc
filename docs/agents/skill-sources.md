@@ -26,7 +26,7 @@ tags: [runbook, agent-skills, pstack, thermos, matt-pocock]
 | `obra/superpowers`                | `using-git-worktrees`                                                                     | `skills-lock.json`              | 項目の `ref`                          |
 | `tianyaphoto/claude-garden-skill` | `garden`                                                                                  | `skills-lock.json`              | 項目の `ref`                          |
 | `yokozi-jp/cursor-plugins`        | pstack、thermos、cursor-team-kit の `deslop`、`control-cli`、`control-ui`、`kiro-adapter` | `.kiro/.kiro-plugins-installed` | 1行目の `# cursor-plugins <コミット>` |
-| なし                              | このリポジトリで書くスキル（`java-best-practices`、検証スキルの `verify-<アプリ名>`）     | `skills-lock.json`              | なし                                  |
+| なし                              | このリポジトリで書くスキル（`skills-lock.json` の `sourceType` が `local`）               | `skills-lock.json`              | なし                                  |
 
 導入済みのスキルの一覧は記録が正で、この文書には写さない。
 `skills-lock.json` のスキルは、実体を `.agents/skills/` に、Kiro の検出用の相対シンボリックリンクを `.kiro/skills/` に置く。

@@ -107,7 +107,6 @@ Kiro では、これらのサブエージェントは呼び出し元のチャッ
 フェーズ4を終えた時点で、`.kiro/skills/` にこのリポジトリの検証スキル（`verify-<アプリ名>`）がなければ、`/create-verification-skill` で検証スキルと Feature Map を作る。
 作った検証スキルは、[スキルの取得元と更新](skill-sources.md)の「このリポジトリで書くスキルを記録する」に従って `skills-lock.json` に記録する。
 以降は、エージェントが毎回のタスクでその検証スキルを使って変更を確かめ、`/maintain-verification-skill` で検証スキルと Feature Map を最新に保つ。
-`/maintain-verification-skill` を実行する頻度は [#366](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/366) で決める。
 
 ## 振り返り
 

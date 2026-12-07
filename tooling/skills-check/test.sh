@@ -250,6 +250,25 @@ plugin plugin-unknown-dir
 mkdir "$tmp/plugin-unknown-dir/.kiro/skills/extra"
 expect plugin-unknown-dir 1 ".kiro/skills/extra が skills-lock.json にも .kiro/.kiro-plugins-installed にもありません"
 
+# フックの定義ごとに自己検査を求める。lib.sh のような部品は定義がないので求めない。
+tree hook-tested
+mkdir -p "$tmp/hook-tested/.kiro/hooks"
+touch "$tmp/hook-tested/.kiro/hooks/"{x.json,x.sh,lib.sh}
+printf '#!/usr/bin/env bash\necho "{}" | bash "$(dirname "$0")/x.sh" || exit 1\n' >"$tmp/hook-tested/.kiro/hooks/x.test.sh"
+expect hook-tested 0 "skills-check OK"
+
+# 空の自己検査は何も確かめずに通るので、無いのと同じに扱う。
+tree hook-empty
+mkdir -p "$tmp/hook-empty/.kiro/hooks"
+touch "$tmp/hook-empty/.kiro/hooks/"{x.json,x.sh,x.test.sh}
+expect hook-empty 1 ".kiro/hooks/x.json: 自己検査 .kiro/hooks/x.test.sh がないか空です"
+
+# block-iwe-normalize は、定義とスクリプトだけがあり、自己検査がないまま入った。
+tree hook-untested
+mkdir -p "$tmp/hook-untested/.kiro/hooks"
+touch "$tmp/hook-untested/.kiro/hooks/"{block-iwe-normalize.json,block-iwe-normalize.sh}
+expect hook-untested 1 ".kiro/hooks/block-iwe-normalize.json: 自己検査 .kiro/hooks/block-iwe-normalize.test.sh がないか空です"
+
 if [ "$failures" -gt 0 ]; then
   echo "$failures failure(s)"
   exit 1

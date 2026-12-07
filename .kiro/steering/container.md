@@ -12,7 +12,7 @@ description: Dockerfile、.dockerignore、compose.yaml や docker-compose.yml �
 ## 行動指針
 
 - Dockerfile や Compose ファイルを変更する前に、該当する規約文書を読む。
-- ベースイメージとサービスのイメージは、タグと digest を固定したまま変更する。
+- ベースイメージと、レジストリから取るサービスのイメージは、タグと digest を固定したまま変更する。
 - Dockerfile を変えたら hadolint、Compose を変えたら `docker compose config` で検証する。
 
 ## どの docs を読むか
