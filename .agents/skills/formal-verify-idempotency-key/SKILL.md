@@ -113,7 +113,10 @@ grep -rn "idempotency.execute(" backend/src/main/java --include=*.java
 | `overwrite-valid-key-in-three-requests` | `AtMostOnce`            |
 | `no-lock-timeout`               | `RequestsTerminate`       |
 
-`no-lock-timeout` は、`claim` が `lock_timeout` で打ち切られなくなる退行で、`SELECT ... FOR UPDATE SKIP LOCKED` の後に止まった掃除の回が行を持つ間、要求が終わらない（`requests-terminate.cfg` の性質）。
+`no-lock-timeout` は、ほかのトランザクションがキーを持つ間に `claim` が終われなくなる（`ClaimTimeout` が起きない）変異である。
+モデルには `statement_timeout` も `idle_in_transaction_session_timeout` もないため、`SELECT ... FOR UPDATE SKIP LOCKED` の後に止まった掃除の回が行を持つ間、要求が終わらない（`requests-terminate.cfg` の性質）。
+コードで `connection-init-sql` から `SET lock_timeout` を消すと、`claim` は、キーを持つトランザクションが終わるか、`statement_timeout` が文を取り消すまで待つ。
+取り消しの SQLSTATE 57014 を `ConflictTranslator` は変えない（変えるのは 55P03 だけ）ため、要求は 409 の `IDEMPOTENCY_IN_PROGRESS` でなく 500 で終わる。
 `overwrite-valid-key-in-three-requests` は、`overwrite-valid-key` と同じ退行を `three-requests-and-purge.cfg` に当てる。
 三つの要求で初めて破れ、二つの要求では破れない変異は見つかっていない。
 

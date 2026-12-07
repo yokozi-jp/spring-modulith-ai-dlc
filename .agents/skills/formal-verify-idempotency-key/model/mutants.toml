@@ -92,9 +92,11 @@ old = '''  /\ row.exp <= req[i].now
   /\ pend' = [h |-> i, kind |-> "upd"'''
 new = '''  /\ pend' = [h |-> i, kind |-> "upd"'''
 
+# The model has no statement_timeout or idle_in_transaction_session_timeout, so without ClaimTimeout a request waits
+# for good while a purge run that stopped before its commit holds the key. In the code those timeouts end the wait.
 [[mutant]]
 name = "no-lock-timeout"
-change = "connection-init-sql drops SET lock_timeout, so claim waits for as long as another transaction holds the key, such as a purge run that stops before its commit"
+change = "claim no longer ends while another transaction holds the key, as when connection-init-sql drops SET lock_timeout: the wait then lasts until statement_timeout, whose 57014 ConflictTranslator does not map to IDEMPOTENCY_IN_PROGRESS (it maps only 55P03), so the request gets 500, not 409"
 config = "requests-terminate"
 invariants = ["RequestsTerminate"]
 
