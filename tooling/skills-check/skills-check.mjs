@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// skills-check: skills-lock.json と .agents/skills、.kiro/skills の整合と、.kiro/hooks のフックごとの自己検査の有無を検査する。
+// skills-check: skills-lock.json と .agents/skills、.kiro/skills の整合と、.kiro/hooks のフックごとの空でない自己検査の有無を検査する。
 // .kiro/.kiro-plugins-installed に載るファイル（cursor-plugins の kiro/install.sh が入れたもの）は、記録した内容ハッシュと比べる。
 // 実行: node tooling/skills-check/skills-check.mjs [ルート。省略するとカレント]（task skills-check が呼ぶ）
 // 手順の正文は docs/agents/skill-sources.md にある。
@@ -216,12 +216,11 @@ function checkCrossRecords(pluginSkills) {
   }
 }
 
-// フックの定義（.kiro/hooks/<名前>.json）は、隣に自己検査 <名前>.test.sh を持つ。task skills-check は *.test.sh を実行するだけなので、無いフックは黙って検査されない。
+// フックの定義（.kiro/hooks/<名前>.json）は、隣に空でない自己検査 <名前>.test.sh を持つ。task skills-check は *.test.sh を実行するだけなので、無い自己検査と空の自己検査は黙って通る。
 function checkHookTests() {
-  const hooks = names(".kiro/hooks");
-  for (const definition of hooks.filter((name) => name.endsWith(".json"))) {
-    const test = definition.replace(/\.json$/, ".test.sh");
-    if (!hooks.includes(test)) errors.push(`.kiro/hooks/${definition}: 自己検査 .kiro/hooks/${test} がありません（docs/agents/kiro-hooks.md）`);
+  for (const definition of names(".kiro/hooks").filter((name) => name.endsWith(".json"))) {
+    const test = `.kiro/hooks/${definition.replace(/\.json$/, ".test.sh")}`;
+    if (!statSync(join(root, test), { throwIfNoEntry: false })?.size) errors.push(`.kiro/hooks/${definition}: 自己検査 ${test} がないか空です（docs/agents/kiro-hooks.md）`);
   }
 }
 

@@ -12,7 +12,7 @@ PreToolUse のフック（名前が `block-` で始まるもの）は、エー�
 `api-gen-reminder` は presentation 層への書き込みのあとに `task api-gen` を促し、`frontend-check` はエージェントがターンを終えるときに、変えたフロントエンドのファイルを検査する。
 
 フックごとの自己検査は `.kiro/hooks/<フックの名前>.test.sh` にある。
-フックの定義の `.kiro/hooks/<フックの名前>.json` の隣に自己検査がないと、`task skills-check` が失敗する。
+フックの定義の `.kiro/hooks/<フックの名前>.json` の隣に自己検査がないか、自己検査が空だと、`task skills-check` が失敗する。
 `task skills-check` がすべての自己検査を実行するため、`.kiro/` を変えると Lefthook の pre-commit と CI でも動く。
 
 ## block-generated-writes
