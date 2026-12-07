@@ -33,6 +33,7 @@ backend/src/test/java/com/example/demo/architecture/
 ├── NoNullableFieldInDomainModelTest.java
 ├── PackageByFeatureOnionArchitectureTest.java
 ├── PackageRolesArchTest.java
+├── PmdRulesetTest.java
 ├── PmdSuppressionLimitTest.java
 ├── ProxyRulesArchTest.java
 ├── PublicIdArchTest.java
@@ -626,10 +627,20 @@ changesetの検査は`modulith`スキーマを、スキーマ検査は`modulith`
 
 ## PMD
 
-PMDはmainに`ruleset.xml`と`main-ruleset.xml`を、testに`ruleset.xml`と`test-ruleset.xml`を適用し、Lombokの`@Data`と`@Setter`、手書きのLoggerフィールド、`LoggerFactory`の直接参照、`getLogger`のstatic import、`@Autowired`を付けた通常メソッド、enum、型パターン、recordパターンのswitchの`default`（`NoDefaultInPatternOrEnumSwitch`）、`domain.model`のフィールドとrecordのcomponentの`@Nullable`（`NoNullableFieldInDomainModel`）などを検査する。
-PMDの設定は[`ruleset.xml`](../../backend/config/pmd/ruleset.xml)、[`main-ruleset.xml`](../../backend/config/pmd/main-ruleset.xml)、[`test-ruleset.xml`](../../backend/config/pmd/test-ruleset.xml)を正とする。
-`main-ruleset.xml`は、テストのコードの書き方と合わない規則（メソッドの数、static import の数、同じ文字列、`throws Exception`、スレッド）を、本番のコードだけに当てる。
+PMDはmainに`ruleset.xml`を、testに`test-ruleset.xml`を適用し、Lombokの`@Data`と`@Setter`、手書きのLoggerフィールド、`LoggerFactory`の直接参照、`getLogger`のstatic import、`@Autowired`を付けた通常メソッド、enum、型パターン、recordパターンのswitchの`default`（`NoDefaultInPatternOrEnumSwitch`）、`domain.model`のフィールドとrecordのcomponentの`@Nullable`（`NoNullableFieldInDomainModel`）などを検査する。
+PMDの設定は[`ruleset.xml`](../../backend/config/pmd/ruleset.xml)と[`test-ruleset.xml`](../../backend/config/pmd/test-ruleset.xml)を正とする。
+`test-ruleset.xml`は`<rule ref="ruleset.xml">`で`ruleset.xml`のすべての規則を読み込み、テストのコードの書き方と合わない規則（メソッドの数、static import の数、同じ文字列、`throws Exception`、スレッド）を`exclude`で除き、テストだけの規則を足す。
+PMDは、`ref`の相対パスを、読み込む側のrulesetのディレクトリから解決する。
+
+Gradleの`pmdTest`は、`ref`を解決できないと「Cannot load ruleset」を出すだけで、違反を報告せずに成功する。
+`PmdRulesetTest`は、`test-ruleset.xml`をPMDのrulesetの読み込みで読み、`ruleset.xml`のカスタム規則がすべて入ることを確かめる。
+
 一つの規則を抑止する場所が5か所を超えると、`PmdSuppressionLimitTest`が失敗する（[警告の抑制](java-coding.md#警告の抑制)）。
+例外は、`PmdSuppressionLimitTest`の`ABOVE_LIMIT`に上限の数と理由を書いた規則で、その上限を超えると失敗する。
+`PmdSuppressionLimitTest`は、PMDが抑止として扱うものを数える。
+数えるのは、`@SuppressWarnings`（`@java.lang.SuppressWarnings`を含む）の`"PMD.<規則>"`、すべての規則を抑える`"PMD"`と`"all"`、`//`のコメントのどこかにある`NOPMD`である。
+コメント（Javadocを含む）の中の`@SuppressWarnings`、文字列の中の`NOPMD`、ブロックのコメントの`NOPMD`は、PMDが抑止として扱わないため数えない。
+javacやError Proneと共有する`"unused"`、`"serial"`、`"fallthrough"`も数えない。
 
 `NoNullableFieldInDomainModel`は、パッケージ名が`.domain.model`で終わるか`.domain.model.`を含むファイルの、フィールドとrecordのcomponentの`@Nullable`を報告する（[ADR-147](../adr/ADR-147-hold-aggregate-state-in-sealed-records.md)）。
 配列は、配列そのものの`@Nullable`（`String @Nullable []`）を報告し、要素の`@Nullable`（`@Nullable String[]`）を報告しない。

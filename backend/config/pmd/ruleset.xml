@@ -45,8 +45,6 @@
         <exclude name="FieldNamingConventions"/>
         <!-- 変数を使う直前で宣言する書き方を採るため無効化（PMD 7.29 で追加され、374 件が該当した） -->
         <exclude name="LocalVariableDeclarationShouldBeAtStartOfBlock"/>
-        <!-- 本番のコードだけに当てる（main-ruleset.xml） -->
-        <exclude name="TooManyStaticImports"/>
         <!-- 設定を変えて下で読み込む -->
         <exclude name="ShortMethodName"/>
     </rule>
@@ -63,10 +61,6 @@
         <exclude name="ExcessiveImports"/>
         <!-- Spring のプロキシ、pointcut、データの束縛はメソッドの public を見るため、package-private のクラスの public メソッドにも意味がある。無効化 -->
         <exclude name="PublicMemberInNonPublicType"/>
-        <!-- 本番のコードだけに当てる（main-ruleset.xml） -->
-        <exclude name="TooManyMethods"/>
-        <exclude name="CouplingBetweenObjects"/>
-        <exclude name="SignatureDeclareThrowsException"/>
         <!-- 設定を変えて下で読み込む -->
         <exclude name="InstantiableUtilityClass"/>
     </rule>
@@ -83,21 +77,17 @@
     <rule ref="category/java/errorprone.xml">
         <!-- アクセサを record と同じ形（id() など）にし、フィールドと同じ名前にするため無効化 -->
         <exclude name="AvoidFieldNameMatchingMethodName"/>
-        <!-- 本番のコードだけに当てる（main-ruleset.xml） -->
-        <exclude name="AvoidDuplicateLiterals"/>
         <!-- 設定を変えて下で読み込む -->
         <exclude name="TestClassWithoutTestCases"/>
     </rule>
-    <!-- テストのクラスの名前は Test で終える規約のため、Test で始まる補助のクラスを疑わない。ArchUnit のテストのクラスは @ArchTest の規則をテストに持つ -->
+    <!-- PMD の既定は、名前が Test で始まるクラスも疑う。Test で始まる補助のクラスがあるため、名前が Test、Tests、TestCase で終わるクラスだけを疑う。ArchUnit のテストのクラスは @ArchTest の規則をテストに持つ -->
     <rule ref="category/java/errorprone.xml/TestClassWithoutTestCases">
         <properties>
-            <property name="testClassPattern" value="Test$"/>
+            <property name="testClassPattern" value="Tests?$|TestCase$"/>
             <property name="violationSuppressXPath" value=".[ClassBody/(FieldDeclaration|MethodDeclaration)[pmd-java:hasAnnotation('com.tngtech.archunit.junit.ArchTest')]]"/>
         </properties>
     </rule>
     <rule ref="category/java/multithreading.xml">
-        <!-- 本番のコードだけに当てる（main-ruleset.xml） -->
-        <exclude name="DoNotUseThreads"/>
         <!-- 設定を変えて下で読み込む -->
         <exclude name="UseConcurrentHashMap"/>
     </rule>
