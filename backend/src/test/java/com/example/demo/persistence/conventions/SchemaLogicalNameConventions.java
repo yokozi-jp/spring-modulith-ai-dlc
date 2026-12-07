@@ -11,8 +11,6 @@ import java.util.stream.Stream;
  * 業務テーブルと、そのカラムの論理名のコメントの規則（N12）を、カタログの行から判定する。
  *
  * <p>DBに接続しない純粋な関数である。{@link SchemaConventions#isBusinessSchema(String)}で業務スキーマの行だけを判定する。
- *
- * <p>N12は、{@link SchemaTableConventions}のメソッドの数がPMDのTooManyMethodsの上限を超えないよう、別のファイルに置く。
  */
 final class SchemaLogicalNameConventions {
 

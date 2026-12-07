@@ -9,9 +9,8 @@ import java.util.UUID;
  *
  * <p>一時障害と資格情報の不備では作らず、イベント出版を FAILED に残して再投入を待つ（ADR-072）。
  */
-// record と同じ形のアクセサ（id() など）にそろえるため、フィールド名と同名の短いメソッドを許す。
 // 決済記録は請求の結果を記録するだけで変更しないため、振る舞いのないアクセサだけの集約になる。
-@SuppressWarnings({"PMD.AvoidFieldNameMatchingMethodName", "PMD.ShortMethodName", "PMD.DataClass"})
+@SuppressWarnings("PMD.DataClass")
 public final class Payment implements Versioned {
 
   /** 決済記録の ID。 */

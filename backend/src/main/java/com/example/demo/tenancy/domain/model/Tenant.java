@@ -14,8 +14,6 @@ import java.util.Locale;
  *
  * <p>管理者が 1 人もいないテナントも復元できる。守るのは、管理者を 0 人にする操作の拒否だけである。
  */
-// record と同じ形のアクセサ（id() など）にそろえるため、フィールド名と同名の短いメソッドを許す。
-@SuppressWarnings({"PMD.AvoidFieldNameMatchingMethodName", "PMD.ShortMethodName"})
 public final class Tenant implements Versioned {
 
   /** テナント ID。 */

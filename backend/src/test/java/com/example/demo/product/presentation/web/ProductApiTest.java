@@ -41,13 +41,6 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.web.bind.annotation.RequestMethod;
 
 /** 商品の登録、一覧、1 件の API のステータスコード、Location、Problem Details を HTTP の形で検証する。 */
-@SuppressWarnings({
-  "PMD.AvoidDuplicateLiterals",
-  "PMD.SignatureDeclareThrowsException",
-  "PMD.TooManyMethods",
-  "PMD.TooManyStaticImports",
-  "PMD.UnitTestShouldIncludeAssert"
-})
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(SharedTestConfiguration.class)

@@ -44,7 +44,6 @@ import org.springframework.web.util.UriUtils;
  * <p>ログアウト後の古い Cookie を確かめるため、{@code oidcLogin()} ではなく DB に保存したセッションと、そのセッション Cookie を通す。 Spring
  * Security 7 は request post processor の認証をセッションへ保存しないためである。
  */
-@SuppressWarnings({"PMD.AvoidDuplicateLiterals", "PMD.TooManyStaticImports"})
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(SharedTestConfiguration.class)
@@ -109,7 +108,6 @@ class LogoutContractTest {
 
   @Test
   @DisplayName("CSRF トークンのない POST /logout も /api/** と同じ専用 type の 403 Problem Details を返す")
-  @SuppressWarnings("PMD.UnitTestShouldIncludeAssert") // 検証は MockMvc の andExpect で行う。
   void logoutCsrfFailureReturnsCsrfProblemType() throws Exception {
     // 例外処理の handler は 1 つだけ登録しており、Spring Security は mapping が 1 つのとき matcher を見ずに全ての拒否へ使う。
     // そのため /logout の CSRF 失敗も /api/** と同じ advice を通る。2 つ目の handler を足すと /logout は変わるため、ここで固定する。

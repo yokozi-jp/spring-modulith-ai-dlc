@@ -39,8 +39,6 @@ public final class IdempotencyKeys {
    * @param type {@code /problems/} より後の problem type
    * @return 続けて期待値を書ける応答
    */
-  // ResultActions#andExpect が Exception を投げるため。
-  @SuppressWarnings("PMD.SignatureDeclareThrowsException")
   public static ResultActions expectIdempotencyProblem(
       final ResultActions actions, final int status, final String type) throws Exception {
     return actions

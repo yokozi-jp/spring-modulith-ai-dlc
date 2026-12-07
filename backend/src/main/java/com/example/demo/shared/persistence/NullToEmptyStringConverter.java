@@ -27,7 +27,6 @@ public final class NullToEmptyStringConverter extends AbstractConverter<String, 
 
   /** DB へ書く NULL を空文字にする。 */
   @Override
-  @SuppressWarnings("PMD.ShortMethodName") // jOOQ の Converter が定めるメソッド名のため変えられない。
   public String to(final @Nullable String userObject) {
     return userObject == null ? "" : userObject;
   }

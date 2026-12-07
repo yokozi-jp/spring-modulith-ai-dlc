@@ -70,6 +70,8 @@ expect pre-commit tooling/betterleaks/test.sh "lint-betterleaks lint-scratch-git
 expect pre-commit tooling/lefthook-install/prepare.mjs "lefthook-install-test"
 expect pre-commit tooling/lefthook-install/test.sh "lefthook-install-test lint-scratch-git"
 expect pre-commit tooling/task-calls/test.sh "lint-scratch-git lint-taskfile"
+expect pre-commit tooling/task-docs/check.sh "okf-check"
+expect pre-commit tooling/task-docs/test.sh "lint-scratch-git okf-check"
 expect pre-commit tooling/openapi-drift/test.sh "lint-scratch-git lint-taskfile"
 expect pre-commit tooling/agent-git/agent-git.sh "agent-git-test"
 expect pre-commit tooling/agent-git/test.sh "agent-git-test lint-scratch-git"
@@ -87,6 +89,8 @@ expect pre-commit tooling/db-clock-lint/test.sh "lint-scratch-git lint-backend-s
 expect pre-push backend/build.gradle "be-lint"
 expect pre-push backend/settings.gradle "be-lint"
 expect pre-push backend/src/main/java/App.java "be-lint"
+expect pre-push backend/config/pmd/ruleset.xml "be-lint"
+expect pre-push backend/config/spotbugs/exclusion-filter.xml "be-lint"
 expect pre-push frontend/package.json "frontend-test-build"
 expect pre-push .github/workflows/ci.yml "actionlint zizmor"
 

@@ -48,8 +48,6 @@ import org.springframework.transaction.annotation.Transactional;
  * <p>分離レベルの検査は、Springの {@code @Transactional} をクラスかメソッドに直接付けた場合だけを対象にし、それを含む合成アノテーションは対象にしない。
  */
 @AnalyzeClasses(packagesOf = DemoApplication.class, importOptions = ProductionCodeOnly.class)
-// 規則とその組み立てを 1 つのクラスに置くため、メソッドが多い。
-@SuppressWarnings("PMD.TooManyMethods")
 class DatabaseConventionsArchTest {
 
   /** プロダクションコードの基底パッケージ。 */
@@ -104,8 +102,6 @@ class DatabaseConventionsArchTest {
 
   @Test
   @DisplayName("DB規約に反するコードを拒否する")
-  // JavaClasses は ArchUnit の import 結果を表す公開 API 型であり、インタフェースへ置き換えられない。
-  @SuppressWarnings("PMD.LooseCoupling")
   void databaseConventionBypassesAreRejected() {
     // フィクスチャを実際に呼び出してIDEにも使用済みと認識させる。拒否判定は続くArchUnitの検査が担う。
     assertThat(DatabaseConventionBypass.useForbiddenApis()).hasSize(14);

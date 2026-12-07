@@ -24,8 +24,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 /** 注文の作成、明細の置き換え、状態遷移、ロック番号の確認を検証する。 */
-// 集約の操作ごとにテストを分けるため、メソッドの数の上限を外す。
-@SuppressWarnings("PMD.TooManyMethods")
 class OrderTest {
 
   /** 作成の時刻を取る時計。 */

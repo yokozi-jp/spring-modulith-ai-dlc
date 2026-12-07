@@ -53,8 +53,7 @@ import org.springframework.modulith.events.ApplicationModuleListener;
   /* package */ record OnceProbe(String id, TenantId tenantId) implements TenantScoped {}
 
   /** 常に失敗し、イベントの ID ごとに呼び出しの回数を数える、最初の配信の失敗で諦める方針のリスナー。 */
-  // @ApplicationModuleListener のトランザクションの proxy を作るため final にしない。受信メソッドは on と命名する規約のため。
-  @SuppressWarnings("PMD.ShortMethodName")
+  // @ApplicationModuleListener のトランザクションの proxy を作るため final にしない。
   /* package */ static class OnceProbeListener {
 
     /** イベントの ID ごとの呼び出しの回数。テストの間で共有しないよう、ID で分ける。 */
@@ -74,8 +73,7 @@ import org.springframework.modulith.events.ApplicationModuleListener;
   }
 
   /** 呼び出しの回数を数え、決めた回数だけ失敗し、門が閉じていれば開くまで待つリスナー。 */
-  // @ApplicationModuleListener のトランザクションの proxy を作るため final にしない。受信メソッドは on と命名する規約のため。
-  @SuppressWarnings("PMD.ShortMethodName")
+  // @ApplicationModuleListener のトランザクションの proxy を作るため final にしない。
   /* package */ static class ProbeListener {
 
     /** 呼び出しの回数。 */
@@ -91,7 +89,6 @@ import org.springframework.modulith.events.ApplicationModuleListener;
     private final AtomicReference<@Nullable CountDownLatch> gate = new AtomicReference<>();
 
     // 門で待つ間に割り込まれたら、割り込みの状態を戻して失敗させる。
-    @SuppressWarnings("PMD.DoNotUseThreads")
     @ApplicationModuleListener
     @ResubmissionPolicy(PROBE_POLICY)
     /* package */ void on(final ResubmissionProbe event) {

@@ -51,9 +51,6 @@ import org.springframework.test.context.transaction.AfterTransaction;
  *
  * <p>子の行のテストでは、B が子の行だけをロックし、A がルートを更新した後の子の行の書き込みで {@code lock_timeout} を待つ。
  */
-// 入口ごとのロック待ちの変換をテストに分けるため、メソッドの数の上限を外す。
-// 共有の集約の宣言と版の作成を static import するため、static import の数の上限を外す。
-@SuppressWarnings({"PMD.TooManyMethods", "PMD.TooManyStaticImports"})
 @DatabaseTest
 @ExtendWith(FixtureTablesExtension.class)
 class TableWriterConcurrencyTest {
@@ -116,7 +113,6 @@ class TableWriterConcurrencyTest {
   @Test
   @DisplayName("B の更新のコミットを待った A の古い版の保存は、原因なしの競合の例外になり、B の値を上書きしない")
   // A がロックを待つ間に B をコミットするため、見張りを別のスレッドで動かす。
-  @SuppressWarnings("PMD.DoNotUseThreads")
   void staleSaveWaitingForCommitConflicts() throws Exception {
     // 混んだ CI でも見張りが待ちを見つけてから B をコミットできるよう、このテストの A だけ lock_timeout を延ばす。
     dsl.setLocal(DSL.name("lock_timeout"), DSL.inline("4s")).execute();
@@ -148,7 +144,6 @@ class TableWriterConcurrencyTest {
   @Test
   @DisplayName("重複を許す列に B が未コミットの同じ値を入れていると、A の insert は B のコミットを待ち、何も書かずに false を返す")
   // A が B のトランザクションの終わりを待つ間に B をコミットするため、見張りを別のスレッドで動かす。
-  @SuppressWarnings("PMD.DoNotUseThreads")
   void idempotentInsertWaitsForCommitAndSkips() throws Exception {
     dsl.setLocal(DSL.name("lock_timeout"), DSL.inline("4s")).execute();
     try (ExecutorService watcher = Executors.newSingleThreadExecutor();

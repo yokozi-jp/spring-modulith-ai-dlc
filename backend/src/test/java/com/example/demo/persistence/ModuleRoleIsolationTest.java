@@ -33,8 +33,6 @@ import org.springframework.core.NestedExceptionUtils;
  *
  * <p>このクラスは機能モジュールの外にあるため、トランザクションの名前からはロールが決まらない。{@link AsModule} で切り替える（ADR-094、ADR-107）。
  */
-// 生成したテーブルと AssertJ を static import で読みやすくする。
-@SuppressWarnings("PMD.TooManyStaticImports")
 @DatabaseTest
 class ModuleRoleIsolationTest {
 

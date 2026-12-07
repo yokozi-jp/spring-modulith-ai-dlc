@@ -1,8 +1,6 @@
 package com.example.demo.payment.domain.model;
 
 /** 外部の決済代行。 */
-// 外部システムの interface であり、ラムダで実装する関数型 interface ではない。
-@SuppressWarnings("PMD.ImplicitFunctionalInterface")
 public interface PaymentGateway {
 
   /**

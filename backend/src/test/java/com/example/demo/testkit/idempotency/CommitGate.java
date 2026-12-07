@@ -202,7 +202,6 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
     }
 
     // 止めている間に割り込まれたら、割り込みの状態を戻してロールバックさせる。
-    @SuppressWarnings("PMD.DoNotUseThreads")
     private void arriveAndWait(final int pid) {
       arrivedPids.add(pid);
       try {

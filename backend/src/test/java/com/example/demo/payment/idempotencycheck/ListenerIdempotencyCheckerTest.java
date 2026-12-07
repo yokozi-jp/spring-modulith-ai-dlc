@@ -79,8 +79,6 @@ import org.springframework.test.context.TestPropertySource;
           + ViolatingProbes.ABANDON_AT_FIRST
           + ".abandon-after-attempts=1"
     })
-// 検査が見つける違反の種類と競合の分かれ道ごとに、1 つのテストを置くため。
-@SuppressWarnings("PMD.TooManyMethods")
 class ListenerIdempotencyCheckerTest {
 
   /** 順の 2 回の検査の結果の説明。 */

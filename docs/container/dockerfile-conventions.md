@@ -32,7 +32,8 @@ Dockerfile を作成、編集するときは、以下に従う。
 ## バージョンの固定
 
 - タグを明示する（`FROM alpine:3.21` のように）。`latest` に全面依存しない。
-- 再現性が要るなら digest も pin する（`FROM alpine:3.21@sha256:...`）。digest を固定すると、タグが差し替わっても同じイメージでビルドできる。
+- digest も固定する（`FROM alpine:3.21@sha256:...`）。
+  digest を固定すると、タグが差し替わっても同じイメージでビルドできる。
 - digest 固定は自動のセキュリティ更新を止める副作用があるため、Dependabot や Docker Scout で更新を追う。
 
 アンチパターン：`FROM xxx:latest` に依存し、いつビルドしても中身が変わりうる状態にする。

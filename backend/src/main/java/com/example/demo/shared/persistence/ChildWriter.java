@@ -24,8 +24,7 @@ import org.jspecify.annotations.Nullable;
  * <p>子の外部キーの条件は宣言（{@link ChildTable}）から作り、呼び出し側からは受け取らない。
  */
 // jOOQ の型を使って子の行の文を組み立てるため、結合するクラスの数の上限を外す。
-// 一つの保存の呼び出しの間だけ、一つのスレッドで使う Map は、順序を保つため LinkedHashMap にする。
-@SuppressWarnings({"PMD.CouplingBetweenObjects", "PMD.UseConcurrentHashMap"})
+@SuppressWarnings("PMD.CouplingBetweenObjects")
 /* package */ final class ChildWriter {
 
   /** 子の主キーの条件で更新できる行数。 */

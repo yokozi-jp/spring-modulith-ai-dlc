@@ -5,8 +5,6 @@ import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Service;
 
 /** 注文の受付の期限が切れたことを受け取り、注文を取り消す。画面を介さないため、版を持たない Command を作る。 */
-// 受信メソッドは on と命名し、トランザクション境界として public にする規約のため。
-@SuppressWarnings({"PMD.ShortMethodName", "PMD.PublicMemberInNonPublicType"})
 @Service
 class OrderPlacedExpiryListener {
 

@@ -72,7 +72,6 @@ tags: [convention, backend, class-role]
 - 他の集約は識別子（`CustomerId`）で持ち、現在時刻は引数の `Instant` で受け取る。
 - 例外のメッセージは英語にし、対象の識別子を `orderId=...` の形で含める。
   状態は record の単純名（`state.getClass().getSimpleName()`）で書き、状態の record が持つ値をメッセージに出さない。
-- アクセサがフィールド名と同じ名前になるため、クラスに `@SuppressWarnings({"PMD.AvoidFieldNameMatchingMethodName", "PMD.ShortMethodName"})` を理由のコメントと一緒に付ける。
 - クラス、フィールド、public メソッドに Javadoc を書く。
 - `domain.model` のパッケージに `@NullMarked` を宣言する `package-info.java` を置く。
 
@@ -164,8 +163,6 @@ public sealed interface OrderState {
 package com.example.demo.ordering.domain.model;
 
 /** 注文の集約ルート。 */
-// record と同じ形のアクセサ（id() など）にそろえるため、フィールド名と同名の短いメソッドを許す。
-@SuppressWarnings({"PMD.AvoidFieldNameMatchingMethodName", "PMD.ShortMethodName"})
 public final class Order implements Versioned {
 
   /** 注文 ID。 */
@@ -390,6 +387,6 @@ class OrderTest {
 - [ ] 集約ごとの競合の例外を作らず、`lockNo` 以外の共通カラムを集約に持たない。［自分で点検］
 - [ ] 他の集約は識別子で持ち、現在時刻は引数で受け取る。［自分で点検］
 - [ ] 子の Entity のリストは `List.copyOf` で持ち、変更できないリストで返す。［自分で点検］
-- [ ] アクセサの `@SuppressWarnings` に理由のコメントを付け、クラス、フィールド、public メソッドに Javadoc を書く。［自分で点検］
+- [ ] クラス、フィールド、public メソッドに Javadoc を書く。［自分で点検］
 - [ ] 状態の遷移の表のテストを `Kind` の switch 式で書き、Repository の実装のテストで、すべての状態を保存して読み直す。［自分で点検］
 - [ ] `domain.model` のパッケージに `@NullMarked` の `package-info.java` を置く。［Error Prone で検査：RequireExplicitNullMarking］

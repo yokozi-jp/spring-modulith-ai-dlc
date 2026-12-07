@@ -27,8 +27,6 @@ import org.junit.jupiter.api.Test;
  *
  * <p>DBに接続しない。各テストは違反の規則の記号と対象を、{@code 規則 対象}のキーの集合で確かめる。
  */
-// 共有の行と定数（CatalogRows）を static import で読む。
-@SuppressWarnings("PMD.TooManyStaticImports")
 class SchemaLogicalNameConventionsTest {
 
   /** パーティションで分けた業務テーブル。 */

@@ -19,8 +19,6 @@ import org.jooq.impl.DefaultRecordUnmapper;
  * 違反：jooqReflectionMappingIsNotUsed（メソッドごとに、名前のリフレクションで対応づける jOOQ のメソッドを一つ呼ぶ）と
  * mappingLibrariesAreNotUsed（{@code DefaultRecordMapper} と {@code DefaultRecordUnmapper} を使う）。
  */
-// 規則が検出する呼び出しを一つずつ確かめるため、禁止するメソッドごとに一つのメソッドを置く。
-@SuppressWarnings("PMD.TooManyMethods")
 public final class ReflectiveOrderReader {
 
   /** 注文のテーブル。 */

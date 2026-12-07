@@ -53,14 +53,6 @@ import org.springframework.transaction.annotation.Transactional;
  * <p>基底パッケージを含む規則は {@code xxxRule(basePackage)} のファクトリで組み立て、{@link ArchitectureRuleFixtureTest}
  * がフィクスチャのパッケージで同じ規則を再利用する。
  */
-// ArchUnit の JUnit 5 エンジンが @ArchTest フィールドを読むため、規則ファクトリだけを持つクラスでもユーティリティクラスにしない。
-// 規則ごとの条件を名前の付いたメソッドに分けるため、メソッドの数は規則の数に比例する。
-@SuppressWarnings({
-  "PMD.TestClassWithoutTestCases",
-  "PMD.TooManyMethods",
-  "PMD.TooManyStaticImports",
-  "PMD.InstantiableUtilityClass"
-})
 @AnalyzeClasses(packagesOf = DemoApplication.class, importOptions = ProductionCodeOnly.class)
 class ClassRoleArchTest {
 

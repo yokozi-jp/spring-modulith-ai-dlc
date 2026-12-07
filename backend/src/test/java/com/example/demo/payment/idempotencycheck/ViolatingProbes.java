@@ -24,12 +24,12 @@ import org.springframework.transaction.annotation.Propagation;
  *
  * <p>全件のテストの文脈に載せないため、自己検査だけが {@code @Import} する。
  */
-// 受信メソッドは on と命名する規約のため。
-@SuppressWarnings({"PMD.ShortMethodName", "PMD.InstantiableUtilityClass"})
 /* package */ final class ViolatingProbes {
 
   /** 最初の配信の失敗で出版を諦める、再投入の方針の名前。自己検査が {@code abandon-after-attempts=1} で定義する。 */
   /* package */ static final String ABANDON_AT_FIRST = "abandon-at-first";
+
+  private ViolatingProbes() {}
 
   /** 届くたびに金額を足す。行の数は変わらず、値が変わる。 */
   /* package */ static class AccumulatingListener implements ListenerProbe {

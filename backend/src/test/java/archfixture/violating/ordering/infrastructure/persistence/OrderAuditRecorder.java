@@ -10,7 +10,6 @@ import org.springframework.stereotype.Component;
  * 違反：transactionalMethodsArePublicApplicationMethods と moduleListenersAreApplicationListeners（イベントを
  * infrastructure で受け取る）。
  */
-@SuppressWarnings("PMD.ShortMethodName")
 @Component
 public class OrderAuditRecorder {
 

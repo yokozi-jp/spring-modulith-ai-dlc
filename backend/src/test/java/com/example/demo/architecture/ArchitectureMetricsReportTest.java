@@ -59,8 +59,6 @@ class ArchitectureMetricsReportTest {
   /** Lakos、コンポーネント依存、可視性の各指標を計算してレポートへ保存する。 */
   @Test
   @DisplayName("アーキテクチャ指標レポートを生成する")
-  // JavaClasses と MetricsComponents は ArchitectureMetrics の公開 API 型であり、インタフェースへ置き換えられない。
-  @SuppressWarnings("PMD.LooseCoupling")
   void writesArchitectureMetricsReport() throws IOException {
     final JavaClasses classes =
         new ClassFileImporter()
