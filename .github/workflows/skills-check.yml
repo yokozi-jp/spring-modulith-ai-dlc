@@ -8,6 +8,7 @@ on:
       - ".kiro/**"
       - "skills-lock.json"
       - "tooling/skills-check/**"
+      - "tooling/removed-names/**"
       - "Taskfile.yml"
       - "taskfile/docs.yml"
       - "taskfile/skills.yml"
@@ -49,6 +50,7 @@ jobs:
             '.kiro/**' \
             'skills-lock.json' \
             'tooling/skills-check/**' \
+            'tooling/removed-names/**' \
             'Taskfile.yml' \
             'taskfile/docs.yml' \
             'taskfile/skills.yml' \

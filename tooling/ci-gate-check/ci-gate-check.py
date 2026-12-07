@@ -30,6 +30,7 @@ TASK_CALL = re.compile(
     r"(?:^|[;&|(])\s*(?:(?:then|do|else|if|!)\s+)?(?:[A-Za-z_]\w*=\S+\s+)*task(?:\s+(?:-\S+|[A-Za-z_]\w*=\S*))*\s+([A-Za-z_][\w:-]*\w)",
     re.M,
 )
+TOOLING_DIRECTORY = re.compile(r"(?<![A-Za-z0-9_-])tooling/([A-Za-z0-9_-]+)/")
 # 呼び出しを探さない task のキー。説明文や警告文に task 名が出る。
 PROSE_KEYS = {"desc", "summary", "prompt", "msg", "label"}
 # mise.lock を通さずに道具を入れる action。
@@ -184,14 +185,27 @@ def called_tasks(job, defined, bodies):
     return seen
 
 
+ALWAYS_RUN_TOOLING = {"tooling/ci-changes/**"}
+
+
+def tooling_globs(texts):
+    return {f"tooling/{directory}/**" for text in texts for directory in TOOLING_DIRECTORY.findall(str(text))}
+
+
+def task_tooling_globs(called, bodies):
+    return tooling_globs(command for task_name in called for command in bodies[task_name].get("cmds", []))
+
+
+def job_tooling_globs(job):
+    return tooling_globs(step.get("run", "") for step in job.get("steps", []))
+
+
 def covers(globs, file):
     # taskfile/ の下は taskfile/*.yml のような glob でまとめて指してよい。それ以外は名前そのものを書く。
     return file in globs or any(g.startswith("taskfile/") and fnmatch.fnmatch(file, g.replace("**", "*")) for g in globs)
 
 
 def check_inputs(name, workflow, taskfiles):
-    # job ごとに、道具の版のファイルと、呼ぶ task を定義した Taskfile のファイルが、workflow の paths と、その job を絞る changed.sh の引数にあるか見る。
-    # さもないと、そのファイルだけを変えた PR で、検査が動かない。
     root_name, defined, bodies = taskfiles
     scopes = change_scopes(workflow)
     events = {f"{event} の paths:": (triggers(workflow).get(event) or {}).get("paths") for event in ("push", "pull_request")}
@@ -199,6 +213,7 @@ def check_inputs(name, workflow, taskfiles):
     for job_id, job in (workflow.get("jobs") or {}).items():
         called = called_tasks(job, defined, bodies)
         files = set(called.values()) | ({root_name} if called else set())
+        tooling = task_tooling_globs(called, bodies) | (job_tooling_globs(job) - ALWAYS_RUN_TOOLING)
         scope = job_scope(job, scopes)
         lists = dict(events) | ({f"changed.sh の引数（{job_id}）": scope} if scope is not None else {})
         uses_mise = SETUP_MISE in [str(step.get("uses", "")) for step in job.get("steps", [])]
@@ -211,6 +226,9 @@ def check_inputs(name, workflow, taskfiles):
                 if not covers(globs, file):
                     tasks = ", ".join(sorted(t for t, f in called.items() if f == file)[:3] or ["ルートの設定"])
                     errors.append(f"{name} の {job_id} は task（{tasks}）を呼びますが、その定義がある {file} が{label}にありません。")
+            for tooling_glob in sorted(tooling):
+                if tooling_glob not in globs:
+                    errors.append(f"{name} の {job_id} が実行する道具 {tooling_glob} が{label}にありません。")
     return list(dict.fromkeys(errors))
 
 

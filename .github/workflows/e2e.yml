@@ -18,6 +18,7 @@ on:
       - "Taskfile.yml"
       - "taskfile/backend.yml"
       - "taskfile/e2e.yml"
+      - "tooling/test-slot/**"
       - "mise.toml"
       - "mise.lock"
       - ".github/actions/setup-mise/**"

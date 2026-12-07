@@ -23,6 +23,7 @@ on:
       - "tooling/session-sql-lint/**"
       - "tooling/applied-changesets/**"
       - "tooling/db-clock-lint/**"
+      - "tooling/removed-names/**"
       - ".github/workflows/backend-ci.yml"
   # PR の検査は ci.yml から呼ばれて動く（docs/adr/ADR-087）。
   workflow_call:
@@ -75,6 +76,7 @@ jobs:
             'tooling/session-sql-lint/**' \
             'tooling/applied-changesets/**' \
             'tooling/db-clock-lint/**' \
+            'tooling/removed-names/**' \
             '.github/workflows/backend-ci.yml'
 
   lint:
@@ -135,7 +137,6 @@ jobs:
           task applied-changesets-test
           task applied-changesets-check
 
-      # 削除した識別子が backend/src に残っていないかを検査する。okf-validate は backend/src の変更で起動しない。
       - name: Check removed names
         run: bash tooling/removed-names/check.sh
 

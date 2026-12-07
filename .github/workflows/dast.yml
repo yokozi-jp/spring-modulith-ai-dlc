@@ -49,6 +49,7 @@ jobs:
             'Taskfile.yml' \
             'taskfile/backend.yml' \
             'taskfile/dast.yml' \
+            'tooling/test-slot/**' \
             'mise.toml' \
             'mise.lock' \
             '.github/actions/setup-mise/**' \

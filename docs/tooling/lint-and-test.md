@@ -218,6 +218,7 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
 - **`task ci-gate-check`**：`ci.yml`の`CI gate`が、`pull_request`で動く検査を取りこぼしていないかを検査する。
   あわせて、setup-miseを使うworkflowの`paths:`に`mise.toml`、`mise.lock`、`.github/actions/setup-mise/**`があることと、`mise.lock`を通さずに道具を入れるaction（`ci-gate-check.py`の`BANNED_USES`）を使っていないことを検査する（[ADR-090](../adr/ADR-090-pin-cli-tools-with-mise-lock.md)）。
   `tooling/ci-gate-check/test.sh`と、PRの変更を判定する`tooling/ci-changes/test.sh`を先に実行してから、`ci-gate-check.py`が実際の`.github/workflows/`を検査する。
+  jobが直接実行するか呼ぶTaskが実行する`tooling/`の下の道具は、同じjobの`paths:`と`changed.sh`の引数に入れる。
   `changes`ジョブは`tooling/ci-changes/changed.sh`にglobを渡して判定する。globは`paths:`と同じ書き方で、`ci.yml`の変更でも`true`になる。
   失敗にする状態は`test.sh`のケースが正で、この文書には写さない。
   Python 3とPyYAMLが要る（GitHubのランナーには入っている。ローカルでは`sudo apt install python3-yaml`）。CIだけで実行し、Lefthookには入れない。

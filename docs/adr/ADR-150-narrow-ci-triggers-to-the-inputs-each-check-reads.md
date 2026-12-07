@@ -44,7 +44,7 @@ PR の CI は、変更と関係のない検査も動かしていた。
   分割は、定義を変えない移動にとどめる。
   複数の領域が呼ぶ内部タスク（`_ensure-test-env` など）は、どの workflow の `paths:` にも入るルートに置く。
   領域のファイルに置くと、無関係な検査がそのファイルの変更で動く。
-- job が `run` で呼ぶタスクと、そのタスクが呼ぶタスクを定義したファイルと、ルートの `Taskfile.yml` を、workflow の `paths:` と、その job を絞る `changed.sh` の引数に入れる。
+- job が `run` で呼ぶタスクと、そのタスクが呼ぶタスクを定義したファイル、job が直接実行するかタスクが実行する `tooling/` の下の道具、ルートの `Taskfile.yml` を、workflow の `paths:` と、その job を絞る `changed.sh` の引数に入れる。
   足りないファイルは `tooling/ci-gate-check` が job ごとに失敗にする。
   `changed.sh` を複数回呼ぶ `changes` ジョブは、step の `id` ごとに出力を分け、job の `if` が参照する出力の引数と照合する。
   `changed.sh` と `ci.yml` から呼ばれない `api-contract.yml` の判定も、同じ `changed.sh` に寄せる。
@@ -73,7 +73,7 @@ PR の CI は、変更と関係のない検査も動かしていた。
 - docs だけの PR で、Trivy、dep-scan、Semgrep、agent-git-test、test-slot-test が動かない（#860 で約 500 秒）。
 - backend だけの PR で、frontend の Trivy、dep-scan、CodeQL の javascript-typescript が動かない（#886 で約 200 秒）。
 - 絞り漏れは、`task ci-gate-check` の自己検査と本検査が、job ごとに止める。
-  `Taskfile.yml` を分けたあとも、呼ぶタスクの定義ファイルの書き忘れが黙って検査を落とすことはない。
+  `Taskfile.yml` を分けたあとも、呼ぶタスクの定義ファイルやそのタスクが実行する道具の書き忘れが、黙って検査を落とすことはない。
 
 ### Negative
 
