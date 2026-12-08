@@ -48,6 +48,34 @@ Windows PowerShell 5.1 の `Out-File` は UTF-16、`Set-Content -Encoding UTF8` 
 既にあるファイルをメモ帳で直すときは、「名前を付けて保存」でエンコードに「UTF-8」を選びます。
 
 インストールが終わると Ubuntu が起動するので、ユーザー名とパスワードを設定します。
+続けて、仮想ディスクをスパースにします。
+WSL2 の仮想ディスク（`ext4.vhdx`）は、既定では Ubuntu 側でファイルを消しても Windows 側のサイズが縮みません。
+スパースにすると、空いた領域を Windows が自動で回収します。
+Docker のイメージとビルドキャッシュで大きくなるので、最初にスパースにしておきます。
+
+Ubuntu のターミナルを `exit` で閉じ、PowerShell で次を実行します。
+動いているインスタンスには設定できないので、先に `wsl --shutdown` で止めます。
+
+``` powershell
+wsl --shutdown
+wsl --manage dev --set-sparse true   # dev は上で決めたインスタンス名
+```
+
+最近の WSL は、データ破損の恐れがあるとして、このコマンドを拒否します（WSL 2.5.8 で確認）。
+拒否されたときは、`--allow-unsafe` を付けて実行します。
+
+``` powershell
+wsl --manage dev --set-sparse true --allow-unsafe
+```
+
+拒否時のメッセージは `wsl.exe --manage <DistributionName> --set-sparse --allow-unsafe` と案内しますが、`true` が抜けていて、そのままでは「有効な boolean ではない」と失敗します（[microsoft/WSL#13075](https://github.com/microsoft/wsl/issues/13075)）。
+`--allow-unsafe` を付けると、破損の恐れを受け入れた上でスパースにします。
+大事なデータは Windows 側にも保管し、必要なら `wsl --export` でバックアップを取ってから実行します。
+
+マシンを作り直さず、既にある `dev` に設定するときも、同じ 2 行を実行します。
+Docker Desktop を使っているときは、先に終了します。
+
+実行したら、スタートメニューか `wsl -d dev` で Ubuntu を開き直します。
 この Ubuntu のターミナルは 3 で使うので、開いたままにします。
 
 ## 2. Docker Desktop の WSL Integration
