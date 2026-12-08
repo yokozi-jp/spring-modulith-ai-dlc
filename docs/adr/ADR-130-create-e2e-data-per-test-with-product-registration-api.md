@@ -9,7 +9,7 @@ tags: [adr, e2e, testing, seed, product, web-api]
 
 ## Status
 
-Proposed
+Superseded by [ADR-151](ADR-151-remove-sample-features-and-reset-the-liquibase-baseline.md)
 
 ## Date
 

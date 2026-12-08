@@ -129,7 +129,7 @@
 - [ADR-127: 失敗の理由の enum から problem type と title のキーを作る](ADR-127-derive-problem-types-from-failure-reasons.md)（Proposed, 2026-11-24）
 - [ADR-128: バックエンドの全体のテストを pre-push で流さず、CI に任せる](ADR-128-run-backend-tests-in-ci-not-in-pre-push.md)（Proposed, 2026-11-25）
 - [ADR-129: 処理済みのメッセージの表を一律に置かず、すべてのリスナーの冪等性を全件の結合テストで確かめる](ADR-129-check-all-listeners-for-idempotency-without-a-uniform-processed-message-table.md)（Proposed, 2026-11-25）
-- [ADR-130: E2E のデータを各テストが作り、商品は本番の商品を登録する API で作る](ADR-130-create-e2e-data-per-test-with-product-registration-api.md)（Proposed, 2026-11-25）
+- [ADR-130: E2E のデータを各テストが作り、商品は本番の商品を登録する API で作る](ADR-130-create-e2e-data-per-test-with-product-registration-api.md)（Superseded by ADR-151, 2026-11-25）
 - [ADR-131: すべての子に履歴の表を宣言させ、削除する前の行を TableWriter が同じトランザクションで履歴の表へ写す](ADR-131-archive-removed-child-rows-in-table-writer.md)（Proposed, 2026-11-25）
 - [ADR-132: 配信するセキュリティヘッダーに CORP と COOP を足し、HSTS を ADR-014 に揃える](ADR-132-add-corp-and-coop-to-delivered-security-headers.md)（Proposed, 2026-11-25）
 - [ADR-133: OpenTelemetry の semantic conventions に指標の名前と属性を揃える](ADR-133-align-metrics-with-opentelemetry-semantic-conventions.md)（Proposed, 2026-11-26）
@@ -150,3 +150,4 @@
 - [ADR-148: フロントエンドを S3 と CloudFront で配信し、配信の約束を一つのパッケージから Vite と CDK へ渡す](ADR-148-deliver-frontend-with-s3-and-cloudfront.md)（Proposed, 2026-12-03）
 - [ADR-149: Storybook で部品と合成した画面を一覧する](ADR-149-adopt-storybook-for-ui-parts-and-composed-screens.md)（Proposed, 2026-12-04）
 - [ADR-150: Taskfile を領域ごとに分け、CI の起動条件を各検査が読む入力に絞る](ADR-150-narrow-ci-triggers-to-the-inputs-each-check-reads.md)（Proposed, 2026-12-07）
+- [ADR-151: 参照業務機能を消し、DB とリスナーの検査をテスト専用の harness モジュールで続け、Liquibase の基準を一度だけ作り直す](ADR-151-remove-sample-features-and-reset-the-liquibase-baseline.md)（Proposed, 2026-12-08）

@@ -76,7 +76,9 @@ LiquibaseはPostgreSQLの`COMMENT ON TABLE`と`COMMENT ON COLUMN`を出します
           remarks: 注文日時
 ```
 
-適用したchangesetは書き換えないため（適用済みのDBでLiquibaseのchecksumの検査が失敗する。`task applied-changesets-check`が書き換え、削除、renameを止め、上書きする手段は持たない）、すでにある表と列には、`setTableRemarks`と`setColumnRemarks`のchangesetを足します。
+適用済みのDBでLiquibaseのchecksumの検査が失敗するため、適用したchangesetは書き換えません。
+`task applied-changesets-check`が書き換え、削除、renameを止め、例外は[一度だけの基準の作り直し](#一度だけの基準の作り直し)だけです。
+すでにある表と列には、`setTableRemarks`と`setColumnRemarks`のchangesetを足します。
 この2つには自動のrollbackがないため、`rollback`に空の`remarks`を書きます。
 PostgreSQLは空の文字列のコメントを、コメントの削除として扱います。
 
@@ -102,6 +104,16 @@ rollback:
 テーブルを作る、または消すchangesetは、同じ変更で[保持期限と個人データの有無の一覧](table-retention-and-personal-data.md)の行を足すか消します。
 `SchemaInspectionTest`が、DBのテーブルと一覧の行の食い違いを検出します。
 作りかけのchangesetでは、スキーマタグがないとこのテストが失敗するため、`task test-dev`で確かめます。
+
+## 一度だけの基準の作り直し
+
+参照業務機能を消したとき、changelogの基準を一度だけ作り直しました（[ADR-151](../adr/ADR-151-remove-sample-features-and-reset-the-liquibase-baseline.md)）。
+消したchangesetと書き換えたchangesetは、`tooling/applied-changesets/baseline-reset.tsv`に、作り直す前のmainでのblobと組にして並べています。
+`task applied-changesets-check`は、merge baseがその行のblobを持つ間だけ、そのchangesetの削除と書き換えを通します。
+作り直しがmainに入った後は、merge baseが新しい中身を持つので、一覧の行は効きません。
+mainに入った一覧を書き換えると、検査が失敗します。
+行を足して、適用したchangesetの書き換えを通す手段にしないためです。
+作り直しの前に作ったDB（開発環境のボリューム）は、025と035のchecksumが合わないので、`task compose-reset CONFIRM_RESET=yes`で作り直します。
 
 ## CIでの検証
 
