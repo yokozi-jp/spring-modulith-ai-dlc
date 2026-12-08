@@ -1,6 +1,6 @@
-import { useListOrders } from "@frontend/api/endpoints/ordering/ordering";
+import { useListTenantMembers } from "@frontend/api/endpoints/tenancy/tenancy";
 
 export const useOrderTuple = (): readonly [unknown, boolean] => {
-  const orders = useListOrders();
+  const orders = useListTenantMembers();
   return [orders.data, orders.isPending] as const;
 };

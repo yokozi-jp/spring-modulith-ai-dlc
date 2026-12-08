@@ -1,6 +1,6 @@
 /* @vitest-environment jsdom */
 
-import { getListOrdersMockHandler } from "@frontend/api/mocks/ordering/ordering.msw";
+import { getListTenantMembersMockHandler } from "@frontend/api/mocks/tenancy/tenancy.msw";
 import { screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -30,13 +30,13 @@ describe("ホームの画面", () => {
   });
 
   it("保存した戻り先があれば、その画面へ移し、1 回で消す", async () => {
-    server.use(getListOrdersMockHandler());
-    globalThis.sessionStorage.setItem("auth.returnTo", "/orders?page=2#top");
+    server.use(getListTenantMembersMockHandler());
+    globalThis.sessionStorage.setItem("auth.returnTo", "/members?page=2#top");
 
     const { router } = await renderRoute("/", { locale: "en" });
 
-    expect(router.state.location.pathname).toBe("/orders");
-    expect(router.state.location.href).toBe("/orders?page=2#top");
+    expect(router.state.location.pathname).toBe("/members");
+    expect(router.state.location.href).toBe("/members?page=2#top");
     expect(globalThis.sessionStorage.getItem("auth.returnTo")).toBeNull();
   });
 

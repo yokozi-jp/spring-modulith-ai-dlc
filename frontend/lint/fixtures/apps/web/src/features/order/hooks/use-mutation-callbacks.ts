@@ -1,13 +1,13 @@
-import { useConfirmOrder } from "@frontend/api/endpoints/ordering/ordering";
+import { useChangeTenantMemberRole } from "@frontend/api/endpoints/tenancy/tenancy";
 
 export const useMutationCallbacks = (
   onDone: () => void,
 ): { handleConfirm: (orderId: string) => void } => {
-  const confirm = useConfirmOrder({
+  const confirm = useChangeTenantMemberRole({
     mutation: { retry: false, onSuccess: onDone, onError: onDone, onSettled: onDone },
   });
   const handleConfirm = (orderId: string): void => {
-    confirm.mutate({ orderId, data: { lockNo: 1 } }, { onSuccess: onDone, onError: onDone });
+    confirm.mutate({ userId: orderId, data: { role: "ADMIN" } }, { onSuccess: onDone, onError: onDone });
   };
   return { handleConfirm };
 };

@@ -116,6 +116,7 @@ const loadScript = (): {
 };
 
 const target = "http://localhost:4173";
+const members = `${target}/api/v1/current-tenant/members`;
 
 const listed = (items: unknown[]): string => JSON.stringify({ items });
 
@@ -151,12 +152,12 @@ describe("ZAP の valid-inputs.js", () => {
 
   it("変数名と完全に一致しない攻撃の入力は置き換えない", () => {
     const { send, receive } = loadScript();
-    receive({ url: `${target}/api/v1/orders`, body: listed([{ orderId }]) });
+    receive({ url: members, body: listed([{ role: "MEMBER", userId: memberId }]) });
     const attacks = [
-      `${target}/api/v1/orders/orderId%27%20OR%20%271%27=%271`,
-      `${target}/api/v1/orders/..%2ForderId`,
-      `${target}/api/v1/payments?orderId=orderId%3Cscript%3E`,
-      `${target}/api/v1/payments?orderId=`,
+      `${members}/userId%27%20OR%20%271%27=%271`,
+      `${members}/..%2FuserId`,
+      `${members}?userId=userId%3Cscript%3E`,
+      `${members}?userId=`,
     ];
 
     for (const url of attacks) {
@@ -167,14 +168,11 @@ describe("ZAP の valid-inputs.js", () => {
   it("ID を保存する前は、変数名をそのまま送る", () => {
     const { send } = loadScript();
 
-    expect(send({ url: `${target}/api/v1/orders/orderId` }).sentUrl()).toBe(
-      `${target}/api/v1/orders/orderId`,
-    );
+    expect(send({ method: "PUT", url: `${members}/userId` }).sentUrl()).toBe(`${members}/userId`);
   });
 
   it("userId には MEMBER の ID だけを保存し、ADMIN だけの一覧では前の値を保つ", () => {
     const { send, receive } = loadScript();
-    const members = `${target}/api/v1/current-tenant/members`;
     receive({ url: members, body: listed([{ role: "ADMIN", userId: adminId }]) });
 
     expect(send({ method: "PUT", url: `${members}/userId` }).sentUrl()).toBe(`${members}/userId`);
@@ -189,16 +187,14 @@ describe("ZAP の valid-inputs.js", () => {
 
   it("一覧の API でない応答と 200 でない応答からは保存しない", () => {
     const { send, receive } = loadScript();
-    const body = listed([{ orderId }]);
-    receive({ url: `${target}/api/v1/orders`, status: 400, body });
-    receive({ url: `${target}/api/v1/orders/${orderId}`, body });
-    receive({ method: "POST", url: `${target}/api/v1/orders`, body });
-    receive({ url: "http://127.0.0.1:8081/api/v1/orders", body });
-    receive({ url: `${target}/api/v1/orders`, body: "<html></html>" });
+    const body = listed([{ role: "MEMBER", userId: memberId }]);
+    receive({ url: members, status: 400, body });
+    receive({ url: `${members}/${memberId}`, body });
+    receive({ method: "POST", url: members, body });
+    receive({ url: "http://127.0.0.1:8081/api/v1/current-tenant/members", body });
+    receive({ url: members, body: "<html></html>" });
 
-    expect(send({ url: `${target}/api/v1/orders/orderId` }).sentUrl()).toBe(
-      `${target}/api/v1/orders/orderId`,
-    );
+    expect(send({ method: "PUT", url: `${members}/userId` }).sentUrl()).toBe(`${members}/userId`);
   });
 
   it("更新系の要求には、要求ごとに新しい Idempotency-Key を付ける", () => {
@@ -206,12 +202,10 @@ describe("ZAP の valid-inputs.js", () => {
     const example = '"8e03978e-40d5-43e8-bc93-6894a57f9324"';
 
     for (const method of ["POST", "PUT", "DELETE"]) {
-      const first = send({ method, url: `${target}/api/v1/orders` }).sent.headers.get(
-        "Idempotency-Key",
-      );
+      const first = send({ method, url: members }).sent.headers.get("Idempotency-Key");
       const second = send({
         method,
-        url: `${target}/api/v1/orders`,
+        url: members,
         headers: { "Idempotency-Key": example },
       }).sent.headers.get("Idempotency-Key");
 
@@ -224,15 +218,13 @@ describe("ZAP の valid-inputs.js", () => {
   it("GET には Idempotency-Key を付けず、形式の正しくないキーは変えない", () => {
     const { send } = loadScript();
 
-    expect(
-      send({ url: `${target}/api/v1/orders` }).sent.headers.has("Idempotency-Key"),
-    ).toBeFalsy();
+    expect(send({ url: members }).sent.headers.has("Idempotency-Key")).toBeFalsy();
 
-    for (const invalid of ["8e03978e-40d5-43e8-bc93-6894a57f9324", '"orderId"', ""]) {
+    for (const invalid of ["8e03978e-40d5-43e8-bc93-6894a57f9324", '"userId"', ""]) {
       expect(
         send({
           method: "POST",
-          url: `${target}/api/v1/orders`,
+          url: members,
           headers: { "Idempotency-Key": invalid },
         }).sent.headers.get("Idempotency-Key"),
       ).toBe(invalid);
@@ -269,6 +261,18 @@ describe("ZAP の valid-inputs.js", () => {
         expect(request).toBeGreaterThan(0);
         expect(request).toBeLessThan(openapiJob);
       }
+    }
+  });
+
+  // 消した API の一覧を plan に残すと、ZAP は 404 を返す URL を送り続ける。
+  it("passive と active の plan が送る業務の API は、ID_SOURCES の一覧だけである", () => {
+    const lists = Object.values(loadScript().script.ID_SOURCES).map(({ list }) => list);
+
+    for (const file of ["passive.yaml", "active.yaml"]) {
+      const plan = readRepoFile(`docker/zap/${file}`);
+      const sent = [...plan.matchAll(/- url: http:\/\/localhost:4173(?<path>\/api\/v1\/\S+)\n/gu)];
+
+      expect(new Set(sent.map(({ groups }) => groups?.path))).toStrictEqual(new Set(lists));
     }
   });
 });

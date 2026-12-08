@@ -6,6 +6,7 @@ import type { Page } from "@playwright/test";
 import { OrderCreatePage } from "../page-objects/order-create-page.ts";
 import { OrderDetailPage } from "../page-objects/order-detail-page.ts";
 import { OrderListPage } from "../page-objects/order-list-page.ts";
+import { TenantsPage } from "../page-objects/tenants-page.ts";
 import { test as base } from "./each-test.ts";
 import { findCookie } from "./environment.ts";
 import type { OrderStatusLabel } from "./order-status.ts";
@@ -78,6 +79,7 @@ export const test = base.extend<{
   // 注文を画面で作り、詳細の画面を開いたままにする（ADR-130）。商品を渡さなければ新しく作る。
   createOrder: App["createOrder"];
   app: App;
+  tenantsPage: TenantsPage;
   makeAxeBuilder: () => AxeBuilder;
   // 今の画面の screenshot と、axe の結果の全体（incomplete を含む）を report に添付し、違反があれば失敗する。
   expectNoA11yViolations: (name: string) => Promise<void>;
@@ -113,6 +115,9 @@ export const test = base.extend<{
   },
   app: async ({ page, orderCreatePage, orderListPage, orderDetailPage, createOrder }, provide) => {
     await provide({ page, orderCreatePage, orderListPage, orderDetailPage, createOrder });
+  },
+  tenantsPage: async ({ page }, provide) => {
+    await provide(new TenantsPage(page));
   },
   makeAxeBuilder: async ({ page }, provide) => {
     await provide(() => new AxeBuilder({ page }).withTags(axeTags));

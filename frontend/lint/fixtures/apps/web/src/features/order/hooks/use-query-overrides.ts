@@ -1,9 +1,9 @@
-import { getListOrdersQueryKey, useListOrders } from "@frontend/api/endpoints/ordering/ordering";
+import { getListTenantMembersQueryKey, useListTenantMembers } from "@frontend/api/endpoints/tenancy/tenancy";
 
 export const useQueryOverrides = (): Record<string, unknown> => {
-  const literal = useListOrders(undefined, { query: { queryKey: ["orders"] } });
-  const asConst = useListOrders(undefined, { query: { queryKey: ["orders"] as const } });
-  const custom = useListOrders(undefined, { query: { queryFn: () => Promise.reject(new Error("x")) } });
-  const generated = useListOrders(undefined, { query: { queryKey: getListOrdersQueryKey() } });
+  const literal = useListTenantMembers({ query: { queryKey: ["orders"] } });
+  const asConst = useListTenantMembers({ query: { queryKey: ["orders"] as const } });
+  const custom = useListTenantMembers({ query: { queryFn: () => Promise.reject(new Error("x")) } });
+  const generated = useListTenantMembers({ query: { queryKey: getListTenantMembersQueryKey() } });
   return { literal, asConst, custom, generated };
 };

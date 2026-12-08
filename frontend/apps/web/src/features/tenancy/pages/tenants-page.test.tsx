@@ -111,7 +111,7 @@ describe("業務の画面のテナント", () => {
       http.get("*/api/v1/current-tenant", tenantNotSelected),
       getListMembershipsMockHandler({ items: [tradingTenant, goodsTenant] }),
     );
-    const { router } = await renderRoute("/orders");
+    const { router } = await renderRoute("/members");
 
     await expect(
       screen.findByRole("heading", { level: 1, name: "テナントを選んでください" }),
@@ -130,8 +130,8 @@ describe("業務の画面のテナント", () => {
   });
 
   it("業務の API がテナントを選ぶ前の 403 を返したら、backend の title とテナントを選ぶ画面へのリンクを出す", async () => {
-    server.use(http.get("*/api/v1/products", tenantNotSelected));
-    await renderRoute("/orders/new");
+    server.use(http.get("*/api/v1/current-tenant/members", tenantNotSelected));
+    await renderRoute("/members");
 
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("テナントが選ばれていません");
@@ -144,9 +144,11 @@ describe("業務の画面のテナント", () => {
 
   it("業務の API が権限不足の 403 を返したら、再試行ではなくホームへのリンクを出す", async () => {
     server.use(
-      http.get("*/api/v1/products", () => problemResponse(403, "アクセス権限がありません")),
+      http.get("*/api/v1/current-tenant/members", () =>
+        problemResponse(403, "アクセス権限がありません"),
+      ),
     );
-    await renderRoute("/orders/new");
+    await renderRoute("/members");
 
     await expect(
       screen.findByRole("heading", { level: 1, name: "権限がありません" }),
