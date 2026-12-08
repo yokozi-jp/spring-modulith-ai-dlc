@@ -8,7 +8,8 @@
 
 - `tenancy-current`：テナントを選ぶと `/` へ戻り、画面の上部に「テナント：<名前>」が出る。`GET /api/v1/current-tenant` も同じ名前を返す。
 - `tenancy-members-forbidden`：一般の所属（`test-user`）で「所属を管理する」を押すと、`/members` に「権限がありません」の見出しが出る。
-- `tenancy-switch`：`/tenants` で別のテナントを選ぶと `/` へ戻り、画面の上部と `GET /api/v1/current-tenant` が新しいテナントを示す。
+- `tenancy-reselect-rejected`：選んだ後に `/tenants` で別のテナントを押すと、backend の title「テナントはすでに選ばれています」が出て `/tenants` に残り、`GET /api/v1/current-tenant` は前のテナントのままである。
+  切り替えるには、ログアウトしてからログインし直す。
 
 ## How to get to it (user POV)
 
@@ -31,15 +32,16 @@ Preconditions:
 - **所属の管理の拒否（`tenancy-members-forbidden`）。**
   「所属を管理する」を押すと、URL が `webOrigin` の `/members` になり、`heading`（level 1、「権限がありません」）が見える。
   `network.log` に `GET /api/v1/current-tenant/members 403` が残る。
-- **テナントの切り替え（`tenancy-switch`）。**
+- **選び直しの拒否（`tenancy-reselect-rejected`）。**
   `screensOf(page).tenants` の `goto()` で `/tenants` を開き、「サンプル物産」を押す。
-  URL が `webOrigin` の `/` になり、「テナント：サンプル物産」が見え、`GET /api/v1/current-tenant` の `tenantName` がサンプル物産になる。
-  `network.log` に `PUT /api/v1/current-tenant 204` が残る。
+  `status` の領域に「テナントはすでに選ばれています」が出て、URL は `webOrigin` の `/tenants` のままになり、`GET /api/v1/current-tenant` の `tenantName` はサンプル商事のままである。
+  `network.log` に、拒否された `PUT /api/v1/current-tenant 422` が残る。
 
 ## Gotchas
 
 - 選んだテナントは backend のセッションに残り、DB の行を変えない。
   `drive.mjs` は実行ごとに新しいブラウザでログインし直すので、前の実行の選択を引き継がない。
+  同じセッションでテナントを選べるのは 1 回だけなので、別のテナントの画面を確かめる journey は、ログアウトしてからログインし直す。
 - テナントを選ぶ操作は、成功すると文書を読み直して `/` へ移る（`frontend/apps/web/src/features/tenancy/pages/tenants-page.tsx`）。
   押した直後の画面ではなく、`/` の画面を証拠にする。
 - 所属の表と役割の変更は、管理者でログインしないと画面に出ない。
