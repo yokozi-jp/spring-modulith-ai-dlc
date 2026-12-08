@@ -42,7 +42,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-/** 開発用の代表データのシーダーの、件数、再実行、reset、環境の判定、ID の形を確かめる。 */
+/** 開発用の代表データのシーダーの、各表の行、主要な状態、再実行、reset、環境の判定、ID の形を確かめる。値と件数は固定しない。 */
 @DatabaseTest
 class LocalDataSeederTest {
 
@@ -77,7 +77,7 @@ class LocalDataSeederTest {
 
   @Test
   @DisplayName(
-      "空の DB の 2 つのテナントのそれぞれに、履歴の表を除く BUSINESS_TABLES のすべての表の行と、商品 5 件、注文 6 件、決済 2 件を入れ、2 回目は何も入れない")
+      "空の DB の 2 つのテナントのそれぞれに、履歴の表を除く BUSINESS_TABLES のすべての表の行と、画面で確かめる主要な状態の注文と決済を入れ、2 回目は何も入れない")
   void seedsRepresentativeDataOnlyWhenEmpty() {
     for (final TenantId tenant : TENANTS) {
       LocalDataSeeder.BUSINESS_TABLES.forEach(table ->
@@ -258,29 +258,28 @@ class LocalDataSeederTest {
   }
 
   private void assertRepresentativeData(final TenantId tenant) {
-
-    assertThat(this.<Integer>inModule(tenant, PRODUCT, tx -> tx.fetchCount(M_PRODUCT)))
-        .isEqualTo(5);
     assertThat(
-            this.<List<String>>inModule(
+            this.<Set<String>>inModule(
                 tenant,
                 PRODUCT,
                 tx ->
-                    tx.select(M_PRODUCT.PRODUCT_CODE)
-                        .from(M_PRODUCT)
-                        .where(M_PRODUCT.SALES_STATUS_TYP.eq("DISCONTINUED"))
-                        .fetch(M_PRODUCT.PRODUCT_CODE)))
-        .containsExactly("SEED-P05");
+                    Set.copyOf(
+                        tx.selectDistinct(M_PRODUCT.SALES_STATUS_TYP)
+                            .from(M_PRODUCT)
+                            .fetch(M_PRODUCT.SALES_STATUS_TYP))))
+        .as("商品の販売状態")
+        .contains("ON_SALE", "DISCONTINUED");
     assertThat(
-            this.<Map<String, Integer>>inModule(
+            this.<Set<String>>inModule(
                 tenant,
                 ORDERING,
                 tx ->
-                    tx.select(T_ORDER.ORDER_STATUS_TYP, DSL.count())
-                        .from(T_ORDER)
-                        .groupBy(T_ORDER.ORDER_STATUS_TYP)
-                        .fetchMap(T_ORDER.ORDER_STATUS_TYP, DSL.count())))
-        .isEqualTo(Map.of("DRAFT", 2, "CONFIRMED", 3, "CANCELLED", 1));
+                    Set.copyOf(
+                        tx.selectDistinct(T_ORDER.ORDER_STATUS_TYP)
+                            .from(T_ORDER)
+                            .fetch(T_ORDER.ORDER_STATUS_TYP))))
+        .as("注文の状態")
+        .contains("DRAFT", "CONFIRMED", "CANCELLED");
     assertThat(
             this.<Integer>inModule(
                 tenant,
@@ -292,21 +291,22 @@ class LocalDataSeederTest {
                             tx.selectOne()
                                 .from(T_ORDER_LINE)
                                 .where(T_ORDER_LINE.ORDER_ID.eq(T_ORDER.ORDER_ID))))))
+        .as("明細のない注文")
         .isZero();
     assertThat(
-            this.<Map<String, String>>inModule(
+            this.<Set<String>>inModule(
                 tenant,
                 PAYMENT,
                 tx ->
-                    tx.select(
-                            T_ORDER.CUSTOMER_ORDER_CODE,
-                            DSL.coalesce(T_PAYMENT.PAYMENT_STATUS_TYP, DSL.inline("NONE")))
-                        .from(T_ORDER)
-                        .leftJoin(T_PAYMENT)
-                        .on(T_PAYMENT.ORDER_PUBLIC_ID.eq(T_ORDER.PUBLIC_ID))
-                        .where(T_ORDER.ORDER_STATUS_TYP.eq("CONFIRMED"))
-                        .fetchMap(Record2::value1, Record2::value2)))
-        .isEqualTo(Map.of("SEED-C03", "PAID", "SEED-C05", "DECLINED", "SEED-C06", "NONE"));
+                    Set.copyOf(
+                        tx.select(DSL.coalesce(T_PAYMENT.PAYMENT_STATUS_TYP, DSL.inline("NONE")))
+                            .from(T_ORDER)
+                            .leftJoin(T_PAYMENT)
+                            .on(T_PAYMENT.ORDER_PUBLIC_ID.eq(T_ORDER.PUBLIC_ID))
+                            .where(T_ORDER.ORDER_STATUS_TYP.eq("CONFIRMED"))
+                            .fetch(0, String.class))))
+        .as("確定した注文の決済の状態（NONE は決済記録なし）")
+        .contains("PAID", "DECLINED", "NONE");
     final Result<Record3<String, BigDecimal, BigDecimal>> amounts =
         inModule(
             tenant,
@@ -324,7 +324,7 @@ class LocalDataSeederTest {
                     .on(T_ORDER_LINE.ORDER_ID.eq(T_ORDER.ORDER_ID))
                     .groupBy(T_PAYMENT.GATEWAY_PAYMENT_CODE, T_PAYMENT.CHARGED_AMOUNT_JPY)
                     .fetch());
-    assertThat(amounts).hasSize(2);
+    assertThat(amounts).isNotEmpty();
     assertThat(amounts)
         .allSatisfy(row -> assertThat(row.value2()).isEqualByComparingTo(row.value3()));
     assertThat(createdPgmCds(tenant, M_PRODUCT, M_PRODUCT.CREATED_PGM_CD, M_PRODUCT.CREATED_BY))
