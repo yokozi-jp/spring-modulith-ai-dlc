@@ -164,7 +164,8 @@ class IdempotencyKeyPurgeTest {
         ORDERING,
         tenantA,
         tx -> {
-          final IdempotencyKeyTable table = IdempotencyKeyTable.inCatalog().get(ORDERING);
+          final IdempotencyKeyTable table =
+              ModuleRoles.PRODUCTION.idempotencyKeyTables().get(ORDERING);
           tx.select(table.id()).from(table.table()).forUpdate().fetch();
           CompletableFuture.runAsync(() -> purge().purgeOnce())
               .orTimeout(LOCK_WAIT_LIMIT.toSeconds(), TimeUnit.SECONDS)
@@ -190,7 +191,8 @@ class IdempotencyKeyPurgeTest {
             lockingTaskExecutor,
             Clock.fixed(EXPIRES_AT, ZoneOffset.UTC),
             meterRegistry,
-            PROPERTIES)
+            PROPERTIES,
+            ModuleRoles.PRODUCTION)
         .purgeOnce();
 
     assertThat(keys(ORDERING, tenantA)).as("失敗したテナントの行").hasSize(1);
@@ -235,7 +237,8 @@ class IdempotencyKeyPurgeTest {
         lockingTaskExecutor,
         Clock.fixed(EXPIRES_AT, ZoneOffset.UTC),
         meterRegistry,
-        PROPERTIES);
+        PROPERTIES,
+        ModuleRoles.PRODUCTION);
   }
 
   private double runs(final String outcome) {
@@ -272,7 +275,8 @@ class IdempotencyKeyPurgeTest {
                                 new JooqIdempotency(
                                         tx,
                                         TestCommonColumns.at(now),
-                                        Clock.fixed(now, ZoneOffset.UTC))
+                                        Clock.fixed(now, ZoneOffset.UTC),
+                                        ModuleRoles.PRODUCTION)
                                     .execute(
                                         new Order(code, key),
                                         Result.class,
@@ -284,14 +288,14 @@ class IdempotencyKeyPurgeTest {
 
   /** テナントのモジュールのキーを読む。 */
   private List<UUID> keys(final String module, final TenantId tenant) {
-    final IdempotencyKeyTable table = IdempotencyKeyTable.inCatalog().get(module);
+    final IdempotencyKeyTable table = ModuleRoles.PRODUCTION.idempotencyKeyTables().get(module);
     return AsModule.call(
         dsl, module, tenant, tx -> tx.select(table.key()).from(table.table()).fetch(table.key()));
   }
 
   /** 全テナントの tenancy のキーを読む。 */
   private List<UUID> tenancyKeys() {
-    final IdempotencyKeyTable table = IdempotencyKeyTable.inCatalog().get(TENANCY);
+    final IdempotencyKeyTable table = ModuleRoles.PRODUCTION.idempotencyKeyTables().get(TENANCY);
     return AsModule.callWithoutTenant(
         dsl, TENANCY, tx -> tx.select(table.key()).from(table.table()).fetch(table.key()));
   }

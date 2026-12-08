@@ -27,8 +27,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * 期限を過ぎた {@code Idempotency-Key} の行を消す定期のジョブ（ADR-126）。
  *
- * <p>ロックの形は、失敗したイベント出版の定期の再投入（ADR-079）と同じである。ロックの表と provider を共有し、ロックの名前で分ける。ロックを取れたインスタンスだけが、jOOQ
- * のカタログから引いたモジュールごとのキーの表を、そのモジュールのロールのトランザクションで消す。RLS で分けるモジュールの表は、{@code tenancy.m_tenant} のテナントを
+ * <p>ロックの形は、失敗したイベント出版の定期の再投入（ADR-079）と同じである。ロックの表と provider
+ * を共有し、ロックの名前で分ける。ロックを取れたインスタンスだけが、{@link ModuleRoles}
+ * のスキーマから引いたモジュールごとのキーの表を、そのモジュールのロールのトランザクションで消す。RLS で分けるモジュールの表は、{@code tenancy.m_tenant} のテナントを
  * 1 つずつ束縛して消す。RLS の外の {@code tenancy} の表は、テナントを束縛せずに全テナントの行を消す。
  *
  * <p>1 つの DELETE は {@code batch-size} 行までにして、トランザクションを短く保つ。消し残しがあれば、同じ回で繰り返す。消した行は、DELETE を commit
@@ -75,6 +76,9 @@ class IdempotencyKeyPurge {
   /** 設定値。 */
   private final IdempotencyKeyPurgeConfig.Properties properties;
 
+  /** モジュールのロールのトランザクションの名前と、RLS で分けるモジュール。 */
+  private final ModuleRoles moduleRoles;
+
   /** モジュールの名前からキーの表への対応。名前の順に消す。 */
   private final Map<String, IdempotencyKeyTable> tables;
 
@@ -91,7 +95,7 @@ class IdempotencyKeyPurge {
   private final Counter purged;
 
   /**
-   * jOOQ のカタログのキーの表で作る。
+   * モジュールのスキーマのキーの表で作る。
    *
    * @throws IllegalArgumentException キーの表に列がない、または型が異なる場合
    */
@@ -101,13 +105,15 @@ class IdempotencyKeyPurge {
       final LockingTaskExecutor lockingTaskExecutor,
       final Clock clock,
       final MeterRegistry meterRegistry,
-      final IdempotencyKeyPurgeConfig.Properties properties) {
+      final IdempotencyKeyPurgeConfig.Properties properties,
+      final ModuleRoles moduleRoles) {
     this.dsl = dsl;
     this.transactionManager = transactionManager;
     this.lockingTaskExecutor = lockingTaskExecutor;
     this.clock = clock;
     this.properties = properties;
-    this.tables = new TreeMap<>(IdempotencyKeyTable.inCatalog());
+    this.moduleRoles = moduleRoles;
+    this.tables = new TreeMap<>(moduleRoles.idempotencyKeyTables());
     this.completedRuns = runs(meterRegistry, "completed");
     this.skippedRuns = runs(meterRegistry, "skipped");
     this.failedRuns = runs(meterRegistry, "failed");
@@ -172,7 +178,7 @@ class IdempotencyKeyPurge {
   private void purgeAll(final Instant now, final List<RuntimeException> failures) {
     final List<TenantId> tenants = tenants();
     tables.forEach((module, keys) -> {
-      if (ModuleRoles.TENANT_SCOPED_MODULES.contains(module)) {
+      if (moduleRoles.tenantScopedModules().contains(module)) {
         for (final TenantId tenant : tenants) {
           // ロールとテナントはトランザクションマネージャーが設定し、文もテナントを条件に入れる（ADR-126）。
           isolate(
@@ -237,7 +243,7 @@ class IdempotencyKeyPurge {
   /** モジュールのロールで動くトランザクション（ADR-094）。 */
   private TransactionTemplate transactionIn(final String module) {
     final TransactionTemplate transaction = new TransactionTemplate(transactionManager);
-    transaction.setName(ModuleRoles.transactionNameIn(module, OPERATION));
+    transaction.setName(moduleRoles.transactionNameIn(module, OPERATION));
     return transaction;
   }
 }

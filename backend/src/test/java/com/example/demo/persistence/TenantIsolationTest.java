@@ -109,7 +109,7 @@ class TenantIsolationTest {
    */
   /* package */ static List<Table<?>> businessTables() {
     return DefaultCatalog.DEFAULT_CATALOG.getSchemas().stream()
-        .filter(schema -> ModuleRoles.TENANT_SCOPED_MODULES.contains(schema.getName()))
+        .filter(schema -> ModuleRoles.PRODUCTION.tenantScopedModules().contains(schema.getName()))
         .flatMap(schema -> schema.getTables().stream())
         .toList();
   }

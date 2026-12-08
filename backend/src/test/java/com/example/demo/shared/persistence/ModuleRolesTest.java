@@ -28,7 +28,7 @@ class ModuleRolesTest {
   })
   @DisplayName("モジュールのパッケージの名前は、そのモジュールのロールを引く")
   void resolvesModuleRole(final String transactionName, final String role) {
-    assertThat(ModuleRoles.roleFor(transactionName)).contains(role);
+    assertThat(ModuleRoles.PRODUCTION.roleFor(transactionName)).contains(role);
   }
 
   @ParameterizedTest(name = "{0} はアプリロールのまま動く")
@@ -42,7 +42,7 @@ class ModuleRolesTest {
   })
   @DisplayName("モジュールでない名前は、ロールを引かない")
   void doesNotResolveNonModuleNames(final String transactionName) {
-    assertThat(ModuleRoles.roleFor(transactionName)).isEmpty();
+    assertThat(ModuleRoles.PRODUCTION.roleFor(transactionName)).isEmpty();
   }
 
   @ParameterizedTest(name = "{0} はテナントが要る: {1}")
@@ -56,28 +56,31 @@ class ModuleRolesTest {
   })
   @DisplayName("業務の表を持つモジュールの名前だけが、テナントを要する")
   void requiresTenantOnlyForBusinessModules(final String transactionName, final boolean required) {
-    assertThat(ModuleRoles.requiresTenant(transactionName)).isEqualTo(required);
+    assertThat(ModuleRoles.PRODUCTION.requiresTenant(transactionName)).isEqualTo(required);
   }
 
   @Test
   @DisplayName("モジュールのロールで動かすトランザクションの名前は、そのモジュールのロールを引き、モジュールでない名前は作らない")
   void transactionNameInResolvesModuleRole() {
     for (final String module : ModuleRoles.MODULES) {
-      final String name = ModuleRoles.transactionNameIn(module, "IdempotencyKeyPurge");
-      assertThat(ModuleRoles.roleFor(name)).as(name).contains(ModuleRoles.roleOf(module));
-      assertThat(ModuleRoles.requiresTenant(name))
+      final String name = ModuleRoles.PRODUCTION.transactionNameIn(module, "IdempotencyKeyPurge");
+      assertThat(ModuleRoles.PRODUCTION.roleFor(name))
           .as(name)
-          .isEqualTo(ModuleRoles.TENANT_SCOPED_MODULES.contains(module));
+          .contains(ModuleRoles.roleOf(module));
+      assertThat(ModuleRoles.PRODUCTION.requiresTenant(name))
+          .as(name)
+          .isEqualTo(ModuleRoles.PRODUCTION.tenantScopedModules().contains(module));
     }
-    assertThatThrownBy(() -> ModuleRoles.transactionNameIn("modulith", "IdempotencyKeyPurge"))
+    assertThatThrownBy(
+            () -> ModuleRoles.PRODUCTION.transactionNameIn("modulith", "IdempotencyKeyPurge"))
         .isInstanceOf(IllegalArgumentException.class);
   }
 
   @Test
   @DisplayName("名前のないトランザクションは、ロールを引かず、テナントも要さない")
   void doesNotResolveMissingName() {
-    assertThat(ModuleRoles.roleFor(null)).isEqualTo(Optional.empty());
-    assertThat(ModuleRoles.requiresTenant(null)).isFalse();
+    assertThat(ModuleRoles.PRODUCTION.roleFor(null)).isEqualTo(Optional.empty());
+    assertThat(ModuleRoles.PRODUCTION.requiresTenant(null)).isFalse();
   }
 
   @Test

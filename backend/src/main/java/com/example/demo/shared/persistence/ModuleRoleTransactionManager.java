@@ -41,9 +41,13 @@ public class ModuleRoleTransactionManager extends JdbcTransactionManager {
   /** トランザクションマネージャーは {@code Serializable} だが、直列化しない。 */
   private static final long serialVersionUID = 1L;
 
-  /** 接続先のデータソースで作る。 */
-  public ModuleRoleTransactionManager(final DataSource dataSource) {
+  /** トランザクションの名前からロールを引く規則。 */
+  private final transient ModuleRoles moduleRoles;
+
+  /** 接続先のデータソースと、トランザクションの名前からロールを引く規則で作る。 */
+  public ModuleRoleTransactionManager(final DataSource dataSource, final ModuleRoles moduleRoles) {
     super(dataSource);
+    this.moduleRoles = moduleRoles;
   }
 
   @Override
@@ -51,7 +55,7 @@ public class ModuleRoleTransactionManager extends JdbcTransactionManager {
       final Connection connection, final TransactionDefinition definition) throws SQLException {
     final @Nullable String name = definition.getName();
     final Optional<TenantId> tenant = TenantContext.findCurrent();
-    if (tenant.isEmpty() && ModuleRoles.requiresTenant(name)) {
+    if (tenant.isEmpty() && moduleRoles.requiresTenant(name)) {
       throw new IllegalStateException(
           "tenant is not bound for the transaction "
               + name
@@ -60,7 +64,7 @@ public class ModuleRoleTransactionManager extends JdbcTransactionManager {
     super.prepareTransactionalConnection(connection, definition);
     setLocal(
         connection,
-        ModuleRoles.roleFor(name).orElse(null),
+        moduleRoles.roleFor(name).orElse(null),
         tenant.map(TenantId::toString).orElse(null));
   }
 
@@ -104,6 +108,17 @@ public class ModuleRoleTransactionManager extends JdbcTransactionManager {
   public static class Config {
 
     /**
+     * 本番のモジュール。テストは、テストの専用のモジュールを足した値を {@code @Primary} の Bean にする。
+     *
+     * <p>{@code final} のクラスなので、トランザクションマネージャーと同じくインフラのロールにして、Spring Modulith の観測に包ませない。
+     */
+    @Bean
+    @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
+    public ModuleRoles moduleRoles() {
+      return ModuleRoles.PRODUCTION;
+    }
+
+    /**
      * Spring Boot の自動構成と同じく、{@code TransactionManagerCustomizers} を適用する。
      *
      * <p>インフラのロールにして、Spring Modulith の観測がアプリケーションのクラスとして CGLIB で包まないようにする。包むと、{@code final} の
@@ -113,8 +128,10 @@ public class ModuleRoleTransactionManager extends JdbcTransactionManager {
     @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
     public ModuleRoleTransactionManager transactionManager(
         final DataSource dataSource,
+        final ModuleRoles moduleRoles,
         final ObjectProvider<TransactionManagerCustomizers> customizers) {
-      final ModuleRoleTransactionManager manager = new ModuleRoleTransactionManager(dataSource);
+      final ModuleRoleTransactionManager manager =
+          new ModuleRoleTransactionManager(dataSource, moduleRoles);
       customizers.ifAvailable(applicable -> applicable.customize(manager));
       return manager;
     }

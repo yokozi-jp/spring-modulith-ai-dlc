@@ -263,7 +263,8 @@ class JooqIdempotencyTest {
                                     new JooqIdempotency(
                                             tx,
                                             TestCommonColumns.at(now),
-                                            Clock.fixed(now, ZoneOffset.UTC))
+                                            Clock.fixed(now, ZoneOffset.UTC),
+                                            ModuleRoles.PRODUCTION)
                                         .execute(command, resultType, operation)))));
   }
 

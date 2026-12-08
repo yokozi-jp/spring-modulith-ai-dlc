@@ -1,7 +1,7 @@
 package com.example.demo.shared.persistence;
 
-import com.example.demo.jooq.DefaultCatalog;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -43,13 +43,15 @@ import org.jooq.Table;
   private static final String NAME = "t_idempotency_key";
 
   /**
-   * jOOQ の生成したカタログで、キーの表を持つスキーマごとに表を引く。
+   * キーの表を持つスキーマごとに表を引く。
    *
+   * @param schemas モジュールのスキーマ
    * @return スキーマの名前（モジュールの名前と同じ）からキーの表への対応
    * @throws IllegalArgumentException 表に列がない、または型が異なる場合
    */
-  /* package */ static Map<String, IdempotencyKeyTable> inCatalog() {
-    return DefaultCatalog.DEFAULT_CATALOG.getSchemas().stream()
+  /* package */ static Map<String, IdempotencyKeyTable> inSchemas(
+      final Collection<Schema> schemas) {
+    return schemas.stream()
         .filter(schema -> schema.getTable(NAME) != null)
         .collect(
             Collectors.toUnmodifiableMap(
