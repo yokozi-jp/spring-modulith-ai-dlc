@@ -26,6 +26,7 @@ backend/src/test/java/com/example/demo/architecture/
 ├── DateTimeConventionsArchTest.java
 ├── DirectWriteFixtureTest.java
 ├── DocsReferenceTest.java
+├── EmptyArchRulesTest.java
 ├── GeneralCodingRulesArchTest.java
 ├── HarnessArchTest.java
 ├── IdempotencyArchTest.java
@@ -229,6 +230,17 @@ jOOQの生成物の`com.example.demo.jooq`はOPENのモジュールであり、`
 ## 規則を確かめるフィクスチャ
 
 プロダクションの規則は`.allowEmptyShould(true)`を付けるため、対象のクラスがなくても成功する。
+`EmptyArchRulesTest`は、`@ArchTest`の規則を空を許さずに（`allowEmptyShould(false)`）、規則を持つクラスの`@AnalyzeClasses`と同じクラスで評価し、対象のクラスがなくても通る規則を探す。
+対象がなくてよい規則は、同じクラスの`ALLOWED_EMPTY`に理由を1行で付けて載せる。
+次のときは、規則の名前と直し方を出して失敗する。
+
+- 載せていない規則に、対象のクラスがない。
+- 載せた規則に対象のクラスができたか、載せた名前の規則がない。
+- 載せた理由が空である。
+
+そのため、`ALLOWED_EMPTY`の行は対象のクラスができるたびに減る。
+合成の規則と層の構造の規則は、空の行か層が一つでもあれば規則ごと空に数えるため、載せたあとで別の行が空になっても検出しない。
+
 `ArchitectureRuleFixtureTest`、`DirectWriteFixtureTest`、`LambdaFixtureTest`は、テスト専用のフィクスチャで各規則が働くことを確かめる。違反フィクスチャの読み込みは`ViolatingFixtures`で共有する。
 
 - `backend/src/test/java/archfixture/conforming/`：規約どおりの`ordering`モジュール、`inventory`モジュール、`tenancy`モジュール、`shared`モジュール、`platform`モジュールの最小の例。

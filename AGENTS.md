@@ -23,7 +23,7 @@
 - 適用した Liquibase の changeset を書き換える（コメントだけでも）：`task applied-changesets-check`（pre-push と Backend CI）
 - docs の 「PMD で検査：<規則>」 が ruleset に無い規則を指す：`DocsReferenceTest`
 - 同じ PMD の規則を、ruleset を直さずに何か所も `@SuppressWarnings` で抑止する：［テスト で検査：PmdSuppressionLimitTest］
-- 検査が、確かめる対象に届く前に通る（書き出しなし、受け口の起動前、非 ASCII で切れるパス、検査の単位より粗い和集合で照合する、読む対象がなくても通る）：検査ごとに `tooling/<検査>/test.sh` が壊した入力で落ちることを確かめる（`tooling/openapi-drift/test.sh`、`tooling/otel-collector-check/test.sh`、`tooling/steering-check/test.sh`、`tooling/ci-gate-check/test.sh`）
+- 検査が、確かめる対象に届く前に通る（書き出しなし、受け口の起動前、非 ASCII で切れるパス、検査の単位より粗い和集合で照合する、読む対象がなくても通る）：検査ごとに `tooling/<検査>/test.sh` が壊した入力で落ちることを確かめる（`tooling/openapi-drift/test.sh`、`tooling/otel-collector-check/test.sh`、`tooling/steering-check/test.sh`、`tooling/ci-gate-check/test.sh`）。ArchUnit の規則が対象のクラスなしで通る：［テスト で検査：EmptyArchRulesTest］（`ALLOWED_EMPTY` に理由の行がなければ落ちる）
 - workflow の `paths:` と `changed.sh` の引数が、job が呼ぶタスクの定義ファイル（`taskfile/*.yml`、ルートの `Taskfile.yml`）、job が直接実行するかタスクが実行する `tooling/` の下の道具、道具の版のファイルを入れ忘れ、そのファイルだけを変えた PR で検査が動かない：`task ci-gate-check`（job ごとに照合する）
 - docs のリンクが `docs/` の外の存在しないファイルを指す（宛先を改名、削除した Pull Request を含む）：`task okf-check` の `docs-links-check`（`static-analysis.yml` でも毎回動く）
 - 集約を保存する Repository を足したのに、`formal-verify-aggregate-write` の `covered-files.txt` へ足さない：`AggregateWriteSkillTest`

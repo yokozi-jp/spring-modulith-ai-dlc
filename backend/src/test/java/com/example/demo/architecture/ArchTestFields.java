@@ -48,7 +48,8 @@ final class ArchTestFields {
     return index < 0 ? "" : description.substring(index + BECAUSE.length());
   }
 
-  private static ArchRule ruleOf(final JavaField field) {
+  /** {@link ArchTest} を付けた static のフィールドの規則を返す。 */
+  /* package */ static ArchRule ruleOf(final JavaField field) {
     try {
       return (ArchRule) field.reflect().get(null);
     } catch (IllegalAccessException exception) {
