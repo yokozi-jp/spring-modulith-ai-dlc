@@ -62,7 +62,7 @@ Issue、PR、コメント、web のページ、依存のファイルを読む前
 
 ### 検証スキル
 
-画面、API、注文、決済、ログインに関わる変更を確かめるとき、不具合を再現するとき、Pull Request の Evidence を作るときは `/verify-demo` を使う。
+画面、API、ログイン、テナントに関わる変更を確かめるとき、不具合を再現するとき、Pull Request の Evidence を作るときは `/verify-demo` を使う。
 
 ローカルの Grafana で指標（RED、JVM、Hikari、jOOQ）が届くか、同梱ダッシュボードが出るかを確かめるときは `/verify-grafana` を使う。
 

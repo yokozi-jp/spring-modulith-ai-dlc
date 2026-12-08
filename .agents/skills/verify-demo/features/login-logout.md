@@ -49,7 +49,7 @@ Preconditions:
 
 - **IdP が拒否した場合。**
   `/oauth2/authorization/web` から Keycloak の画面へ移り、URL の `state` を取る。
-  Keycloak が拒否したときと同じ `error=access_denied` と、`error_description` に `uniqueCode` の目印を付けた query で、`webOrigin` の `/login/oauth2/code/web` を開く。
+  Keycloak が拒否したときと同じ `error=access_denied` と、`error_description` に `VERIFY-` で始まる一意な目印を付けた query で、`webOrigin` の `/login/oauth2/code/web` を開く。
   URL が `webOrigin` の `/login-failed`（query なし）になり、`heading`「ログインできませんでした」が見え、「Please sign in」が見えない。
 - **認可リクエストがない場合。**
   同じ page で `/login/oauth2/code/web?code=x&state=y` を開くと、同じ画面に着く。

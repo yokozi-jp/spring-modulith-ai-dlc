@@ -22,27 +22,15 @@ for (const [, key, value] of readFileSync(slotFile, "utf8").matchAll(/^export ([
 const require = createRequire(join(web, "package.json"));
 const { chromium, expect, request } = require("@playwright/test");
 const e2e = (file) => import(pathToFileURL(join(web, "e2e", file)).href);
-// 資格情報と決済代行の URL は .env.test から e2e/support/environment.ts が読み、なければ止まる。
+// 資格情報は .env.test から e2e/support/environment.ts が読み、なければ止まる。
 const { chooseSeededTenant, idpOrigin, signInOnKeycloak, webOrigin } = await e2e("support/environment.ts");
-const { chargeRequestCount, failChargesFor } = await e2e("support/payment-gateway.ts");
-const { listPayments, readJson } = await e2e("support/api.ts");
-const { uniqueCode } = await e2e("support/fixtures.ts");
-const { OrderCreatePage } = await e2e("page-objects/order-create-page.ts");
-const { OrderListPage } = await e2e("page-objects/order-list-page.ts");
-const { OrderDetailPage } = await e2e("page-objects/order-detail-page.ts");
-const helpers = { listPayments, readJson, uniqueCode, ...(await import("./seeded.mjs")) };
+const { TenantsPage } = await e2e("page-objects/tenants-page.ts");
 /**
- * 画面ごとのページオブジェクト（e2e/page-objects/order-*-page.ts）。page ごとに作る。
+ * 画面ごとのページオブジェクト（e2e/page-objects/）。page ごとに作る。
  * @param {import("@playwright/test").Page} target
- * @returns {{ create: import("../../../../frontend/apps/web/e2e/page-objects/order-create-page.ts").OrderCreatePage,
- *   list: import("../../../../frontend/apps/web/e2e/page-objects/order-list-page.ts").OrderListPage,
- *   detail: import("../../../../frontend/apps/web/e2e/page-objects/order-detail-page.ts").OrderDetailPage }}
+ * @returns {{ tenants: import("../../../../frontend/apps/web/e2e/page-objects/tenants-page.ts").TenantsPage }}
  */
-const screensOf = (target) => ({
-  create: new OrderCreatePage(target),
-  list: new OrderListPage(target),
-  detail: new OrderDetailPage(target),
-});
+const screensOf = (target) => ({ tenants: new TenantsPage(target) });
 
 const [journeyArg, ...rest] = process.argv.slice(2);
 if (journeyArg === undefined) {
@@ -72,20 +60,14 @@ if (!/^[0-9a-f-]{36}$/u.test(tenant)) {
   console.error(`ログインの後に選ぶテナントを tenancy.m_tenant から引けません（${JSON.stringify(tenant)}）。stack.sh doctor を実行してください。`);
   process.exit(1);
 }
-// アプリのロール demo は業務のスキーマを読めない（ADR-094）。payment_module は payment と ordering を読める。
+// アプリのロール demo は業務のスキーマを読めない（ADR-094）。tenancy_module は tenancy を読める。
 // 値は psql の変数（vars）で渡し、クエリの中で :'name' と書く。読み取り専用は誤操作の防止で、クエリの中で解除できる。
 function sql(query, vars = {}) {
-  const input = `SET ROLE payment_module;\nSET app.current_tenant = '${tenant}';\nSET default_transaction_read_only = on;\n${query};\n`;
+  const input = `SET ROLE tenancy_module;\nSET app.current_tenant = '${tenant}';\nSET default_transaction_read_only = on;\n${query};\n`;
   const out = psql(input, vars);
   log("sql.log", `> ${query} ${JSON.stringify(vars)}\n${out}`);
   return out;
 }
-// テナントを取り違えると、件数が 0 であることの確かめが黙って通るので、テナントの代表の注文があることを先に確かめる。
-if (sql("select count(*) from ordering.t_order where customer_order_code like 'SEED-C0%'") === "0") {
-  console.error(`テナント ${tenant} に代表の注文（SEED-C0*）がありません。stack.sh doctor を実行してください。`);
-  process.exit(1);
-}
-
 const browser = await chromium.launch();
 const context = await browser.newContext({ baseURL, locale: "ja-JP", viewport: { width: 1280, height: 900 } });
 // compose-test には Collector がないので、E2E と同じく /collect を 202 で返す（e2e/support/each-test.ts）。
@@ -113,18 +95,6 @@ async function step(label, target = page) {
   log("steps.log", `${prefix} ${target.url()}`);
 }
 
-// 決済の欄が自分で読み直して文言を変えるのを、画面を読み直さずに待つ。
-function expectPaymentText(target, text) {
-  const detail = screensOf(target).detail;
-  return expect(detail.paymentStatus).toHaveText(text, { timeout: detail.paymentTextTimeoutMs });
-}
-
-const gateway = {
-  chargeCount: (orderId) => chargeRequestCount(context.request, orderId),
-  failChargesFor: (orderId, failure) => failChargesFor(context.request, orderId, failure),
-};
-
-
 async function login(target = page) {
   await target.goto("/oauth2/authorization/web");
   await signInOnKeycloak(target);
@@ -138,8 +108,7 @@ try {
   // ログインそのものを確かめる journey は export const login = false で自分でログインする。
   if (journey.login !== false) await login();
   await journey.default({
-    page, context, expect, step, gateway, sql, login, helpers, screensOf, expectPaymentText, params, webOrigin, idpOrigin,
-    request,
+    page, context, expect, step, sql, login, screensOf, params, webOrigin, idpOrigin, request,
     record: (key, value) => (result.records[key] = value),
   });
 } catch (error) {
