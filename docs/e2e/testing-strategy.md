@@ -79,7 +79,7 @@ E2E テストは、複数画面にまたがる主要な利用者の流れだけ�
 
 ## テストデータ
 
-E2E は開発用のシーダー（`LocalDataSeeder`）の代表データを使わない（[ADR-130](../adr/ADR-130-create-e2e-data-per-test-with-product-registration-api.md)）。
+E2E は開発用のシーダー（`LocalDataSeeder`）の代表データを使わない（[ADR-151](../adr/ADR-151-remove-sample-features-and-reset-the-liquibase-baseline.md)）。
 各テストは、自分専用のデータを画面か公開 API で作る。
 
 - テストが要るデータは、画面か公開 API で作る fixture を `fixtures.ts` に足す（例：`itemFactory`）。

@@ -92,7 +92,7 @@ tags: [convention, mail, backend, ses, external-system]
 - Client は環境変数のプロキシ（`HTTP_PROXY` など）を読まない。
 - タイムアウトは接続 1 秒、呼び出し全体 2 秒にする（[ADR-019](../adr/ADR-019-define-resilience-and-capacity-guardrails.md)）。
   Listener はトランザクションの中で外部システムを呼ぶので、最悪の時間（2 秒）は `DB_IDLE_IN_TRANSACTION_TIMEOUT_MS` より短くする。
-  `DemoApplicationTest` が、`payment-gateway` と同じ式で `mail-sender` の最悪の時間を確かめる。
+  `DemoApplicationTest` が、接続と読み取りの上限、試行の回数、再試行の待ちから `mail-sender` の最悪の時間を求めて確かめる。
 
 ## ログ
 

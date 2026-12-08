@@ -48,7 +48,7 @@ slot n（1 から 3）のポートは、`20000 + n × 1000 + slot 0 のポート
 | web（Vite preview） | `E2E_WEB_PORT`       | 5173   | 21173  | 22173  | 23173  |
 | backend             | `TEST_BACKEND_PORT`  | 8080   | 21080  | 22080  | 23080  |
 | Keycloak            | `TEST_KEYCLOAK_PORT` | 8081   | 21081  | 22081  | 23081  |
-| 決済代行の WireMock | `TEST_WIREMOCK_PORT` | 8082   | 21082  | 22082  | 23082  |
+| SES の WireMock     | `TEST_WIREMOCK_PORT` | 8082   | 21082  | 22082  | 23082  |
 | PostgreSQL          | `TEST_PG_PORT`       | 5433   | 21433  | 22433  | 23433  |
 
 `bash tooling/test-slot/test-slot.sh ports <n>` が、slot n の値を出す。
@@ -82,7 +82,7 @@ slot の env ファイルは、基にする env ファイル（Task の `TEST_EN
 | `PAYMENT_GATEWAY_BASE_URL` | `http://127.0.0.1:<TEST_WIREMOCK_PORT>`                        |
 | `AWS_ENDPOINT_URL_SESV2`   | `http://127.0.0.1:<TEST_WIREMOCK_PORT>`                        |
 
-`task be-migrate` と `task be-seed` は `COMPOSE_ENV_FILE` で、`task be-verify-migrations` と `task be-test` は `TEST_ENV_FILE` で、slot の env ファイルを受け取る。
+`task be-migrate` と `task be-seed-tenancy` は `COMPOSE_ENV_FILE` で、`task be-verify-migrations` と `task be-test` は `TEST_ENV_FILE` で、slot の env ファイルを受け取る。
 compose-test の backend（`e2e` profile）は `.env.test` を `env_file` で読み、`SERVER_PORT` をコンテナの待ち受けのポート 8080 に、`OIDC_ISSUER_URI` を slot の Keycloak の URL に上書きする。
 `PAYMENT_GATEWAY_BASE_URL` と `AWS_ENDPOINT_URL_SESV2` は、compose の中の WireMock（`http://wiremock:8080`）に上書きする。
 そのため、`.env.test` の `SERVER_PORT` は、`vp preview` の proxy が向ける、ホストから見た backend のポートだけを表す（slot の値は `acquire` が環境変数で渡す）。

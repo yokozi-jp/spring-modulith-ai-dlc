@@ -256,7 +256,7 @@ infrastructure.client ───────────────────�
 ## モジュール間の連携
 
 モジュールが依存してよいモジュールは、そのモジュールのルートの `package-info.java` に `@ApplicationModule(allowedDependencies = ...)` で宣言する。
-宣言にないモジュールへの依存は、`ApplicationModules.verify()` が `Module 'payment' depends on module 'product'` のように失敗にする。
+宣言にないモジュールへの依存は、`ApplicationModules.verify()` が `Module 'mail' depends on module 'tenancy'` のように失敗にする。
 `jooq` は OPEN のモジュールなので、jOOQ の生成型を使うモジュールは `"jooq"` を書く。
 `@Modulithic(sharedModules = {"shared", "platform"})` で暗黙の許可先に入るのは `shared` と `platform` のルートだけで、名前付きインタフェースは入らない。
 `platform` は名前付きインタフェースを持たないので、機能モジュールは `platform` の型を使えない。
@@ -291,18 +291,6 @@ CommandHandler は `application` にあるため、他モジュールから呼�
 
 複数の機能で似た処理が要るときも、処理は各機能内に置く。
 例外は、[共有モジュール shared](shared-module.md) に示す jOOQ の共通処理と楽観的ロックの語彙と業務上の失敗の例外と、イベント出版の再投入とその方針の注釈と、業務のバッチの追いつきの Runner、テナントを束縛する Aspect、期間の規則だけである。
-
-## 参照業務機能
-
-`product`、`ordering`、`payment` は、AI harness を実際の業務の流れで継続して検証する参照業務機能である（[README](../../README.md)）。
-3 つは通常の機能モジュールであり、参照業務機能だけの層やパッケージを持たない。
-機能モジュールを追加するときは、この 3 つを実例として読み、[バックエンドの機能追加時の確認](runbook-add-feature.md)に従う。
-3 つの変更も、API の契約の版とマイグレーションの通常の規約に従う。
-
-参照業務機能は、注文と決済の API を認証済みの利用者だけに許し、注文の持ち主を確かめない。
-このため、認証済みの利用者なら誰でも、ほかの利用者の注文と決済記録を読み、下書きの注文を変更、確定、取消できる。
-これは参照業務機能の割り切りであり、実例として持ち主の確認を写さない。
-持ち主に限る認可は [#188](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/188) で扱う。
 
 ## 関連資料
 

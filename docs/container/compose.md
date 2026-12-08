@@ -111,7 +111,7 @@ services:
 ## 外部システムの偽物
 
 外部システムは、本番のコードで偽らず、ローカルとテストの compose に置く WireMock で偽る（[ADR-072](../adr/ADR-072-fake-external-systems-with-wiremock.md)）。
-例は `docker/compose.yml` と `docker/compose-test.yml` の `wiremock` で、決済代行と SES v2 の API の両方を 1 つのコンテナで偽る。
+例は `docker/compose.yml` と `docker/compose-test.yml` の `wiremock` で、SES v2 の API を偽る。
 
 - WireMock のイメージはタグと digest で固定し、テストの依存の `org.wiremock:wiremock-standalone` の版の正本にする。jar の版は `backend/build.gradle` が `docker/compose-test.yml` のイメージの tag から読む。`docker/compose.yml` のイメージは `docker/compose-test.yml` と同じにする（`ComposeImagesTest` が検査する）。
 - `command` に `--disable-http2-plain` を付ける。

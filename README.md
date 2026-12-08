@@ -25,10 +25,10 @@ Spring Modulith は、その一部として選んだ道具です。
 モジュール間の境界と依存をテストで検証できるため、エージェントが境界を越える変更を書いても、人のレビューより前に検出できます。
 言語、フレームワーク、ツールは、同じ基準で「変更を機械的に検査できるか」を見て選んでいます。
 
-`product`、`ordering`、`payment` の 3 つのモジュールは、AI harness を継続して検証する**参照業務機能**です。
-商品の登録と閲覧、注文の作成と確定、イベントの Listener と外部の HTTP の Client を通した決済を持つ、通常の機能モジュールです。
-harness を変えるたびに、`task verify`、`task fe-verify`、`task e2e` が実際の業務の流れで変更を確かめられるよう、恒久的に保守します。
-新しいモジュールも同じ規約に従います。
+業務のモジュールはまだありません。
+残るのはテナントと利用者の `tenancy`、メールの `mail`、横断の `shared` と `platform` です。
+業務のモジュールが無くても DB とリスナーの検査が対象を失わないよう、テストのコードにだけモジュール `harness` を置きます（[ADR-151](docs/adr/ADR-151-remove-sample-features-and-reset-the-liquibase-baseline.md)）。
+最初の業務のモジュールも、同じ規約に従います。
 
 ## AI harnessの構成
 
@@ -201,7 +201,7 @@ task <タスク名>
 
 日々の開発で使う入口タスクは次のとおりです。
 
-- **`task dev`**：依存サービスを起動してバックエンドを起動（日々の開発の入口）。業務データが空のDBには、起動の前に開発用の代表データを入れる。
+- **`task dev`**：依存サービスを起動してバックエンドを起動（日々の開発の入口）。起動の前に、開発用のテナントと所属の足りない行を入れる。
 - **`task check`**：素早いローカル確認（バックエンドの静的解析と、セッションに状態を残す SQL の検査）。
 - **`task verify`**：push 前のバックエンド総合ゲート（静的解析、セッションに状態を残す SQL の検査、OpenAPI 契約検査と、使い捨てDBでのマイグレーション検証とテスト、CI と同じ内容）。
 - **`task fe-dev`**：フロントエンドの開発サーバーを起動（`task dev`とは別のターミナルで実行する）。APIとOIDCを同一オリジンでproxyする。
@@ -211,11 +211,7 @@ task <タスク名>
 
 初めて起動するときと、`frontend/`の下の`package.json`か`frontend/pnpm-lock.yaml`が変わったときは、`task fe-dev`と`task fe-storybook`の前に`task fe-install`でフロントエンドの依存をインストールします。
 
-開発用の代表データとテナントは次の三つで入れます。
-
-- **`task be-seed`**：ローカルの業務データが空のときだけ代表データを入れる。
-- **`task be-seed-tenancy`**：テナントと所属だけを入れる（[DB操作コマンドのリファレンス](docs/database/commands.md)）。
-- **`task be-seed-reset CONFIRM_RESET=yes`**：ローカルの業務データを消して代表データを入れ直す。
+開発用のテナントと所属は `task be-seed-tenancy` で入れます（[DB操作コマンドのリファレンス](docs/database/commands.md)）。
 
 エージェントは commit と push を `task agent-commit`、`task agent-push` でバックグラウンドで始め、`task agent-wait` で終わりを待ちます（[開発ワークフロー](docs/tooling/dev-workflow.md) の「エージェントがcommitとpushをするとき」）。
 
@@ -280,8 +276,7 @@ Docker Compose の操作（サービスの起動、停止、状態確認、Keycl
 ### 重複コード検査
 
 - `task lint-duplicates` はTanStack RouterとjOOQの生成コードを除いたBackendとFrontendの手書きソースをjscpdで検査します。
-- 参照業務機能（product、ordering、payment）の手書きの重複を除いた後の重複行率3.93%を基準に4.0%を上限とします。
-  残りの重複は、モジュールごとのクラスの役割とテストの規約が求める import、注釈、フィールドの定型です（[ADR-074](docs/adr/ADR-074-raise-jscpd-threshold-for-class-role-boilerplate.md)）。
+- import 文を比べずに、重複行率2.0%を上限とします（[ADR-106](docs/adr/ADR-106-ignore-import-statements-in-jscpd.md)）。
 
 ### 可観測性
 
