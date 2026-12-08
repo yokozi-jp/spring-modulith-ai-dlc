@@ -119,8 +119,8 @@ tasks:
               and value("tenant.id") == "5d2e8f4a-1b3c-4d6e-9f70-8a1b2c3d4e5f"
               and value("user.id") == "0b6f2c1e-4d3a-4e5f-8a7b-9c0d1e2f3a4b"
               and value("exception.type") == "java.lang.IllegalStateException"
-              and value("exception.message") == "order failed"
-              and (value("exception.stacktrace") | contains("OrderService.java:84"))
+              and value("exception.message") == "ledger failed"
+              and (value("exception.stacktrace") | contains("LedgerService.java:84"))
           )
           and any(
             .resourceLogs[]?.scopeLogs[]?.logRecords[]?;
@@ -133,8 +133,8 @@ tasks:
             .resourceLogs[]?.scopeLogs[]?.logRecords[]?;
             ([.attributes[]?.key] | sort) == ["event_publication.completion_attempts", "event_publication.event_type", "event_publication.id", "event_publication.listener_id"]
               and value("event_publication.id") == "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b"
-              and value("event_publication.event_type") == "com.example.demo.ordering.OrderConfirmed"
-              and (value("event_publication.listener_id") | startswith("com.example.demo.payment.application.OrderConfirmedListener.on"))
+              and value("event_publication.event_type") == "com.example.demo.harness.LedgerOpened"
+              and (value("event_publication.listener_id") | startswith("com.example.demo.harness.LedgerOpenedListener.on"))
               and (first(.attributes[]? | select(.key == "event_publication.completion_attempts") | .value.intValue) == "6")
           )
           and any(
@@ -175,10 +175,10 @@ tasks:
           | ($spans[] | select(.name == "http post") | .attributes | map({(.key): (.value.stringValue // .value.intValue)}) | add) as $client
           | ($spans[] | select(.name == "jooq.query") | .attributes | map({(.key): .value.stringValue}) | add) as $sql
           | $client == {
-              "http.url": "http://payment.example.test/v1/charges",
-              "url.full": "http://payment.example.test/v1/charges",
-              "http.target": "/v1/charges",
-              "uri": "/v1/charges",
+              "http.url": "http://gateway.example.test/v1/sends",
+              "url.full": "http://gateway.example.test/v1/sends",
+              "http.target": "/v1/sends",
+              "uri": "/v1/sends",
               "http.response.status_code": "200"
             }
             and $sql == {"url.path": "/api/v1/orders/42"}

@@ -31,7 +31,7 @@ reset_branch() {
 
 mkdir -p "$tmp/repo/$changesets"
 git -C "$tmp/repo" init -q -b main
-printf '# 支払いの状態の列を足す。\nchanges: []\n' >"$tmp/repo/$changesets/008-add-payment-status.yaml"
+printf '# 状態の列を足す。\nchanges: []\n' >"$tmp/repo/$changesets/008-add-status.yaml"
 git -C "$tmp/repo" add -A && git -C "$tmp/repo" commit -q -m base
 
 reset_branch
@@ -41,22 +41,22 @@ expect "新しい changeset の追加は通す" 0 "OK   applied-changesets"
 
 # PR #842 で実際にあった誤り：適用済みの changeset のコメントだけを書き換えた。
 reset_branch
-printf '# 決済記録の状態の列を足す。\nchanges: []\n' >"$tmp/repo/$changesets/008-add-payment-status.yaml"
+printf '# 記録の状態の列を足す。\nchanges: []\n' >"$tmp/repo/$changesets/008-add-status.yaml"
 git -C "$tmp/repo" commit -q -am comment
-expect "適用した changeset のコメントの書き換えを止める" 1 "M	$changesets/008-add-payment-status.yaml"
-expect "サブディレクトリから実行しても止める" 1 "M	$changesets/008-add-payment-status.yaml" backend
+expect "適用した changeset のコメントの書き換えを止める" 1 "M	$changesets/008-add-status.yaml"
+expect "サブディレクトリから実行しても止める" 1 "M	$changesets/008-add-status.yaml" backend
 
 reset_branch
-git -C "$tmp/repo" rm -q "$changesets/008-add-payment-status.yaml" && git -C "$tmp/repo" commit -q -m delete
-expect "適用した changeset の削除を止める" 1 "D	$changesets/008-add-payment-status.yaml"
+git -C "$tmp/repo" rm -q "$changesets/008-add-status.yaml" && git -C "$tmp/repo" commit -q -m delete
+expect "適用した changeset の削除を止める" 1 "D	$changesets/008-add-status.yaml"
 
 reset_branch
-git -C "$tmp/repo" mv "$changesets/008-add-payment-status.yaml" "$changesets/008-renamed.yaml" && git -C "$tmp/repo" commit -q -m rename
-expect "適用した changeset の rename を止める" 1 "D	$changesets/008-add-payment-status.yaml"
+git -C "$tmp/repo" mv "$changesets/008-add-status.yaml" "$changesets/008-renamed.yaml" && git -C "$tmp/repo" commit -q -m rename
+expect "適用した changeset の rename を止める" 1 "D	$changesets/008-add-status.yaml"
 
 # 一度だけの基準の作り直し（ADR-151）：baseline-reset.tsv の行（パスと merge base での blob）の changeset だけを通す。
 reset_list="tooling/applied-changesets/baseline-reset.tsv"
-cs008="$changesets/008-add-payment-status.yaml"
+cs008="$changesets/008-add-status.yaml"
 blob008="$(git -C "$tmp/repo" rev-parse "main:$cs008")"
 write_reset_list() {
   mkdir -p "$tmp/repo/tooling/applied-changesets"

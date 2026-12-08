@@ -29,7 +29,7 @@ expect "joined sentences in a list item fail" 1 '- 一つ目の文。 二つ目�
 expect "one sentence per line passes" 0 '一つ目の文。
 二つ目の文。'
 expect "a code block passes" 0 '```java
-/** 注文の状態。受付で作り、確定、出荷の順に進む。 */
+/** 集約の状態。下書きで作り、確定、完了の順に進む。 */
 ```'
 expect "a table row passes" 0 '| 列 | 値。 続き |'
 expect "a trailing space passes" 0 '文。 '
@@ -104,7 +104,7 @@ expect_added "a bold sentence passes" 0 '**一文だけを太字にする。**'
 expect_added "a required checklist annotation passes" 0 '- 規則の一文。［Oxlint で検査：no-example］'
 expect_added "a full stop inside inline code passes" 0 '`。`は句点を表す。'
 expect_added "joined sentences in a code block pass" 0 '```java
-/** 注文の状態。受付で作る。 */
+/** 集約の状態。下書きで作る。 */
 ```'
 expect_added "joined sentences in a table row pass" 0 '| 列 | 一文目。二文目。 |'
 

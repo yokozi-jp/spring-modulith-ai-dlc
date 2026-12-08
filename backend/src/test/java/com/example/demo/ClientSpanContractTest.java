@@ -43,7 +43,7 @@ import org.springframework.web.client.RestClientResponseException;
 class ClientSpanContractTest {
 
   /** 送信先の URL からクエリを除いたもの。 */
-  private static final String URL = "http://payment.example.test/v1/charges";
+  private static final String URL = "http://gateway.example.test/v1/sends";
 
   /** 送信の span の、URL の属性（Spring の既定の名前）。 */
   private static final AttributeKey<String> HTTP_URL = AttributeKey.stringKey("http.url");
@@ -105,8 +105,7 @@ class ClientSpanContractTest {
 
   /** クエリなしの uri の tag を持つ timer の件数。 */
   private long queryFreeTimerCount() {
-    final Timer timer =
-        meterRegistry.find("http.client.requests").tag("uri", "/v1/charges").timer();
+    final Timer timer = meterRegistry.find("http.client.requests").tag("uri", "/v1/sends").timer();
     return timer == null ? 0 : timer.count();
   }
 
@@ -120,7 +119,7 @@ class ClientSpanContractTest {
 
     final List<SpanData> spans = clientSpans();
     assertEquals(before + 1, spans.size(), () -> "クエリなしの http.url を持つ送信の span: " + spans);
-    assertEquals("/v1/charges", spans.getLast().getAttributes().get(URI), "uri の属性");
+    assertEquals("/v1/sends", spans.getLast().getAttributes().get(URI), "uri の属性");
   }
 
   @Test

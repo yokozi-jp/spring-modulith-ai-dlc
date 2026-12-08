@@ -81,7 +81,7 @@ class CrossOriginRequestContractTest {
         .andExpect(status().isUnauthorized());
   }
 
-  /** ログインした利用者が {@code origin} から送る、注文の作成の要求。 */
+  /** ログインした利用者が {@code origin} から送る、更新の要求。 */
   private static MockHttpServletRequestBuilder update(final String origin) {
     return post("/api/v1/ledgers").with(user("test-user")).header(HttpHeaders.ORIGIN, origin);
   }
