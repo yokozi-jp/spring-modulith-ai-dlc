@@ -204,6 +204,28 @@ class TestConventionsArchTest {
                   + "規約：docs/tooling/dev-workflow.md")
           .allowEmptyShould(true);
 
+  /**
+   * 名前が {@code Seeds} で終わるテストのクラスは、{@link #DEV_SEED_CLASSES} に載せる。載せ忘れると、{@link
+   * #devSeedDataIsUsedOnlyByLocalDataSeeder} がそのクラスへの依存を止めない。テナントと所属の {@code TenancySeeds} と、{@code
+   * TableWriter} のテストの {@code FixtureSeeds} は、代表データではないので除く。
+   */
+  @ArchTest
+  /* package */ static final ArchRule seedsClassesAreListedAsDevSeedClasses =
+      classes()
+          .that()
+          .haveSimpleNameEndingWith("Seeds")
+          .and()
+          .doNotHaveSimpleName("TenancySeeds")
+          .and()
+          .doNotHaveSimpleName("FixtureSeeds")
+          .should(ArchCondition.from(DEV_SEED_CLASSES))
+          .because(
+              "代表データを作るクラスを DEV_SEED_CLASSES に載せ忘れると、テストがそのクラスに依存しても止まらないため。"
+                  + "直し方：TestConventionsArchTest の DEV_SEED_CLASSES にそのクラスを足す。"
+                  + "代表データではないクラスなら、この規則の除外に名前を足す。"
+                  + "規約：docs/tooling/dev-workflow.md")
+          .allowEmptyShould(true);
+
   /** {@code assertTimeoutPreemptively} を禁止する。別スレッド実行で本番経路と文脈が変わるため。 */
   @ArchTest
   /* package */ static final ArchRule assertTimeoutPreemptivelyIsNotUsed =

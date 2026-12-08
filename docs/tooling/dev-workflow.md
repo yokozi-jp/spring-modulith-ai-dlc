@@ -318,14 +318,14 @@ reset は業務テーブルの6表（`product.m_product`、`product.t_idempotenc
 
 注文`SEED-C01`から`SEED-C06`の状態と決済の状態は、検証スキル（`/verify-demo`）が読む。
 変えると`LocalDataSeederTest`が落ちるので、`/verify-demo`も`/maintain-verification-skill`で直す。
-`SEED-C07`以降の注文を足すと、`/verify-demo`の`stack.sh doctor`が数える「代表の注文6件」と合わなくなるので、先に直す。
-商品は、`/verify-demo`の前提を変えずに足せる。
+`SEED-C07`以降の注文と、商品は、`/verify-demo`の前提を変えずに足せる。
 
 テストは代表データの値と件数に頼らない。
 テストが要る行は、そのテストが`TestProducts`のような補助か、`AsModule`を通したjOOQのinsertで入れる。
 `TestConventionsArchTest`の`devSeedDataIsUsedOnlyByLocalDataSeeder`が、`LocalDataSeeder`のほかが`BusinessSeeds`、`SeedValues`、`ProductSeeds`、`OrderSeeds`、`PaymentSeeds`を使うことを止める。
-新しいSeedsクラスを足したら、この規則の`DEV_SEED_CLASSES`にも足す。
-足さないと、テストがそのクラスに依存しても、規則は止めない。
+名前が`Seeds`で終わるクラスを足したら、この規則の`DEV_SEED_CLASSES`にも足す。
+足し忘れは、`seedsClassesAreListedAsDevSeedClasses`が止める。
+代表データではないクラス（`TenancySeeds`など）は、その規則の除外に名前を足す。
 
 ## changesetを追加するとき
 
