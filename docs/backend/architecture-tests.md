@@ -27,6 +27,7 @@ backend/src/test/java/com/example/demo/architecture/
 ├── DirectWriteFixtureTest.java
 ├── DocsReferenceTest.java
 ├── GeneralCodingRulesArchTest.java
+├── HarnessArchTest.java
 ├── IdempotencyArchTest.java
 ├── JooqCommonColumnsArchTest.java
 ├── LambdaFixtureTest.java
@@ -190,6 +191,9 @@ jOOQの生成物の`com.example.demo.jooq`はOPENのモジュールであり、`
   読み取りは、`into`、`intoMap`、`intoGroups`、`fetchMap`、`fetchGroups`と名前が`Into`で終わるメソッドのうち、`Class`を受け取るもの（`into(Class)`、`fetchInto(Class)`、`fetchMap(Field, Class)`など）を検出する。
   書き込みと既存のオブジェクトへの対応づけは、`Record`の`into(Object)`と`from(Object)`、`DSLContext.newRecord(Table, Object)`を検出する。
   `convertFrom`、`Records.mapping`、`into(Table)`、`fetch(RecordMapper)`と、列の型を変換する`intoArray(Field, Class)`、`intoSet(Field, Class)`、`fetch(Field, Class)`は呼んでよい。
+
+本番のクラスにリスナーと`@Async`のメソッドがない間、`listenersExposeOnlyOnAndCallOneCommandHandler`、`moduleListenerEventsAreTenantScoped`、`moduleListenersAreApplicationListeners`と`ProxyRulesArchTest`の`asyncMethodsReturnVoidOrFuture`は、本番のクラスを何も検査しない。
+`HarnessArchTest`が、この4つの規則をテスト専用のharnessのモジュールのクラス（`HarnessModule.moduleClasses()`）で検査し、対象が無ければ失敗する（[ADR-151](../adr/ADR-151-remove-sample-features-and-reset-the-liquibase-baseline.md)）。
 
 ## 集約の状態
 
