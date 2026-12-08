@@ -35,7 +35,7 @@ story は coverage と `@frontend/ui` の export（`./*.stories` は `null`）�
 - backend は MSW の Service Worker（`storybook/public/mockServiceWorker.js`）が応える。
   既定のテナントの API は `worker.ts` が応え、story は `routeStory` の第 2 引数に、その画面が呼ぶ API の handler を足す。
   handler にない API は `onUnhandledRequest: "error"` で失敗にする。
-- データは `src/testing/order-fixtures.ts` と `src/testing/tenancy.ts` を、テストと共有する。
+- データは `src/testing/tenancy.ts` の固定の値を、テストと共有する。
   story 専用の固定の値を別に持たない。
   これらは MSW の server や Vitest に依存してはならない（Storybook はブラウザで動く）。
 - `mockServiceWorker.js` は `msw` が生成する。

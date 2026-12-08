@@ -1,7 +1,7 @@
 ---
 type: Convention
 title: ファイルの役割：feature の module
-description: features/<feature>/ 直下に置く、React を使わない型、定数、関数の module（order-status.ts、notice.ts、server-errors.ts）の定義、置き場所と命名、区分値の表示名と失敗の振り分けの書き方、依存、例、テスト、アンチパターン、作成時のチェックリストを定める。画面、component、Hook、route が共有する業務の関数を書くときに読む。
+description: features/<feature>/ 直下に置く、React を使わない型、定数、関数の module（区分値の表示名、失敗の振り分け）の定義、置き場所と命名、区分値の表示名と失敗の振り分けの書き方、依存、例、テスト、アンチパターン、作成時のチェックリストを定める。画面、component、Hook、route が共有する業務の関数を書くときに読む。
 tags: [convention, frontend, file-role]
 ---
 
@@ -15,11 +15,9 @@ Node 環境の unit test で確かめる。
 
 React の state を使わない処理を component や Hook に書くと、業務の判定が描画と混ざり、Node のテストで確かめられない。
 **feature の module** は、一つの業務機能に属し、React を使わない型、定数、純粋関数を、関心ごとに分けて持つファイルである（[React Hooksと状態](../routing-and-state.md#react-hooksと状態)）。
-今の feature の module は、次の三つである。
-
-- **`features/orders/order-status.ts`**：注文の状態の値、状態と商品の販売の状態の表示名、一覧の取得の引数。
-- **`features/orders/notice.ts`**：作成と明細の変更の失敗を、通知と入力欄のサーバーの誤りに分ける関数。
-- **`features/orders/server-errors.ts`**：入力検証の 400 の `errors` を、入力欄の名前ごとの誤りに振り分ける関数。
+今のアプリに feature の module はない。
+例えば、区分値の値の一覧と表示名、loader と画面が共有する一覧の取得の引数、失敗を通知と入力欄の誤りに分ける関数を置く。
+この文書の例は架空の品目の feature（`features/items/`）で書く。
 
 feature の直下の `.ts` でも、入力 schema の `schemas.ts` は [feature の入力 schema](feature-schema.md)、TanStack Form の `form.ts` は [feature の form の組み立て](feature-form.md)の役割である。
 query の合成は、手書きの query options を置く `queries.ts` を作らず、[feature の Hook](feature-hook.md) で生成 Hook を組み合わせる（[ルーティング](../routing-and-state.md#ルーティング)）。
@@ -28,20 +26,20 @@ query の合成は、手書きの query options を置く `queries.ts` を作ら
 ## 置き場所と命名
 
 - `frontend/apps/web/src/features/<feature>/` の直下に置く。
-- ファイル名は、扱う関心を表す名詞の kebab-case にする（`order-status.ts`、`notice.ts`、`server-errors.ts`）。
+- ファイル名は、扱う関心を表す名詞の kebab-case にする（`item-status.ts`、`notice.ts`、`server-errors.ts`）。
   `utils` や `helpers` のように、所属を判断できない語を使わない（[命名](../component-design.md#命名)）。
 - テストはファイルの隣に `<関心>.test.ts` で置く（`notice.test.ts`）。
 
 ## 必須の記述
 
 - 関数はアロー関数で書き、named export にする。
-- 文言が要る関数は、i18next の `TFunction` を最初の引数 `t` で受ける（`orderStatusLabel(t, status)`、`formFailure(t, error, descriptions)`）。
-- 戻り値は文字列、通知の `Notice`、`ServerFieldErrors` のような data にし、JSX を返さない。
+- 文言が要る関数は、i18next の `TFunction` を最初の引数 `t` で受ける（`itemStatusLabel(t, status)`）。
+- 戻り値は文字列、通知の `Notice`、入力欄ごとの誤りのような data にし、JSX を返さない。
 - 区分値の表示名は、catalog の key の対応を `as const satisfies Record<区分値, string>` で書き、対応にない値はコード値をそのまま返す（[区分値の表示](../component-design.md#区分値の表示)）。
 - 失敗の判定は、`ApiProblemError` の `status` と Problem Details の `type` で行う。
   `title` と `detail` の文字列で分岐しない（[分岐と文言](../update-conflicts.md#分岐と文言)）。
 - Problem Details の本文は Zod で検証しない（[transportとruntime検証](../api-client-orval.md#transportとruntime検証)）。
-- loader と画面が同じ query key を作るための引数の組み立ては、この module に置き、両方から呼ぶ（`listOrdersParams`）。
+- loader と画面が同じ query key を作るための引数の組み立ては、この module に置き、両方から呼ぶ（`listItemsParams`）。
 
 ## 依存してよいもの、してはいけないもの
 
@@ -50,100 +48,37 @@ query の合成は、手書きの query options を置く `queries.ts` を作ら
 
 ## 最小の例と典型的な例
 
-最小の例は、注文の状態を扱う `features/orders/order-status.ts` である。
+最小の例は、区分値を扱う `features/items/item-status.ts` である。
 生成型の `status` が `string` なので、値の一覧と catalog の key の対応をここに置く。
 
 ```ts
-import type { ListOrdersParams } from "@frontend/api/models";
+import type { ListItemsParams } from "@frontend/api/models";
 import type { TFunction } from "i18next";
 
-export const orderStatuses = ["DRAFT", "CONFIRMED", "CANCELLED"] as const;
-export type OrderStatus = (typeof orderStatuses)[number];
+export const itemStatuses = ["ACTIVE", "ARCHIVED"] as const;
+export type ItemStatus = (typeof itemStatuses)[number];
 
 // 生成型の status は string なので、表示名の catalog の key をここで対応づける。
-const orderStatusLabels = {
-  DRAFT: "orders.status.draft",
-  CONFIRMED: "orders.status.confirmed",
-  CANCELLED: "orders.status.cancelled",
-} as const satisfies Record<OrderStatus, string>;
+const itemStatusLabels = {
+  ACTIVE: "items.status.active",
+  ARCHIVED: "items.status.archived",
+} as const satisfies Record<ItemStatus, string>;
 
-const salesStatusLabels = {
-  ON_SALE: "orders.salesStatus.onSale",
-  DISCONTINUED: "orders.salesStatus.discontinued",
-} as const satisfies Record<"ON_SALE" | "DISCONTINUED", string>;
+export const isItemStatus = (value: string | null | undefined): value is ItemStatus =>
+  typeof value === "string" && Object.hasOwn(itemStatusLabels, value);
 
-export const isOrderStatus = (value: string | null | undefined): value is OrderStatus =>
-  typeof value === "string" && Object.hasOwn(orderStatusLabels, value);
-
-/** 対応にない値はコード値をそのまま、値がなければ catalog の「なし」を返す。 */
-export const orderStatusLabel = (t: TFunction, status?: string): string => {
-  if (status === undefined) {
-    return t("orders.missingValue");
-  }
-  return isOrderStatus(status) ? t(orderStatusLabels[status]) : status;
-};
-
-export const salesStatusLabel = (t: TFunction, status?: string): string => {
-  if (status === "ON_SALE" || status === "DISCONTINUED") {
-    return t(salesStatusLabels[status]);
-  }
-  return status ?? t("orders.missingValue");
-};
+/** 対応にない値はコード値をそのまま返す。 */
+export const itemStatusLabel = (t: TFunction, status: string): string =>
+  isItemStatus(status) ? t(itemStatusLabels[status]) : status;
 
 /** loader と component が同じ query key を作るよう、一覧の引数をここで組む。 */
-export const listOrdersParams = (status: OrderStatus | undefined): ListOrdersParams | undefined =>
+export const listItemsParams = (status: ItemStatus | undefined): ListItemsParams | undefined =>
   status === undefined ? undefined : { status };
 ```
 
-典型的な例は、作成と明細の変更の失敗を振り分ける `features/orders/notice.ts` である。
+典型的な例は、失敗を振り分ける `notice.ts` である。
 入力検証の 400 は入力欄の誤りと通知の詳細に分け、それ以外は `@/lib/notice` の `failureNotice` に任せる。
-
-```ts
-import type { OrderDetailsResponse } from "@frontend/api/models";
-import type { TFunction } from "i18next";
-
-import { noServerErrors, serverFieldErrors } from "@/features/orders/server-errors";
-import type { ServerFieldErrors } from "@/features/orders/server-errors";
-import { failureNotice, problemNotice } from "@/lib/notice";
-import type { Notice } from "@/lib/notice";
-
-/** 作成と明細の変更の失敗を、通知と入力欄のサーバーのエラーに分ける。入力は呼び出し側が残す。 */
-export const formFailure = (
-  t: TFunction,
-  error: unknown,
-  descriptions: { conflict: string | undefined; unprocessable: string },
-): { notice: Notice; serverErrors: ServerFieldErrors } => {
-  const fieldErrors = serverFieldErrors(error);
-  if (fieldErrors !== undefined) {
-    return {
-      notice: {
-        ...problemNotice(t, error, t("orders.notice.validation")),
-        details: fieldErrors.others,
-      },
-      serverErrors: fieldErrors,
-    };
-  }
-  return { notice: failureNotice(t, error, descriptions), serverErrors: noServerErrors };
-};
-
-/** 明細の変更の 409 の後の通知と、2 つの選択肢を出すか。 */
-export const linesConflictOutcome = (
-  t: TFunction,
-  error: unknown,
-  latest: OrderDetailsResponse | undefined,
-): { notice: Notice; conflict: boolean } => {
-  if (latest === undefined) {
-    return {
-      notice: problemNotice(t, error, t("orders.notice.conflictReloadFailed")),
-      conflict: false,
-    };
-  }
-  if (latest.status !== "DRAFT") {
-    return { notice: problemNotice(t, error, t("orders.notice.notEditable")), conflict: false };
-  }
-  return { notice: problemNotice(t, error, t("orders.notice.linesConflict")), conflict: true };
-};
-```
+判定は `ApiProblemError` の `status` と Problem Details の `type` で行い、`ValidationProblem` の `errors` の `pointer` を入力欄の名前に対応づける。
 
 ## 対応するテスト
 
@@ -152,45 +87,19 @@ feature の module は、隣に置いた Node 環境の unit test で確かめ�
 jsdom の指定（`/* @vitest-environment jsdom */`）を書かず、`t` は catalog だけを読んだ `@/testing/catalog-i18n` から使う。
 期待する文言は catalog の日本語で書く。
 
-次は `features/orders/notice.test.ts` である（抜粋）。
-
 ```ts
-import { ApiProblemError } from "@frontend/api/api-error";
-import type { ValidationProblem } from "@frontend/api/models";
 import { describe, expect, it } from "vite-plus/test";
 
 import { t } from "@/testing/catalog-i18n";
 
-import { formFailure } from "./notice";
+import { itemStatusLabel } from "./item-status";
 
-const descriptions = { conflict: "競合の説明", unprocessable: "処理できない説明" };
-const general = {
-  heading: "操作を完了できませんでした",
-  description: "時間をおいてもう一度お試しください。",
-};
-
-describe("注文の入力の失敗の通知", () => {
-  it("入力の誤りは、入力欄ごとのエラーと、入力欄に結びつかない説明に分ける", () => {
-    const problem: ValidationProblem = {
-      type: "/problems/validation-error",
-      title: "Bad Request",
-      status: 400,
-      errors: [
-        { pointer: "/customerOrderCode", detail: "必須です" },
-        { pointer: "/unknown", detail: "その他" },
-      ],
-    };
-    const error = new ApiProblemError(400, problem);
-
-    expect(formFailure(t, error, descriptions)).toStrictEqual({
-      notice: {
-        heading: "Bad Request",
-        description: "入力を確かめてください。",
-        details: ["その他"],
-      },
-      serverErrors: { fields: { customerOrderCode: "必須です" }, others: ["その他"] },
-    });
+describe("品目の状態の表示名", () => {
+  it("対応にある値は catalog の文言に、対応にない値はコード値のままにする", () => {
+    expect(itemStatusLabel(t, "ACTIVE")).toBe("有効");
+    expect(itemStatusLabel(t, "UNKNOWN")).toBe("UNKNOWN");
   });
+});
 ```
 
 ## アンチパターン

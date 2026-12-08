@@ -27,7 +27,7 @@ feature によらず使う処理には、描画を持たないものがある。
 
 lib はアプリの共有componentではない。
 描画は components に置き、lib は components を参照しない。
-特定の feature の業務語彙に属す関数は、その feature に置く（`features/orders/notice.ts` の `formFailure`）。
+特定の feature の業務語彙に属す関数は、その feature に置く（入力検証の 400 を入力欄の誤りに振り分ける関数は、form を持つ feature の `notice.ts`）。
 feature の中のコードを lib へ移す条件は[共有コード](../architecture.md#共有コード)に従う。
 
 ## 置き場所と命名
@@ -76,7 +76,7 @@ export const problemStatus = (error: unknown): number | undefined =>
 ```ts
 /**
  * 404 と 409 と 422 は操作ごとの説明を、それ以外は一般の失敗を通知にする。
- * 入力検証の 400 は扱わないので、form のある画面では formFailure を使う。
+ * 入力検証の 400 は扱わないので、form のある画面では、入力欄の誤りに振り分ける feature の関数を使う。
  * conflict は省略できない。409 を呼び出し側で先に扱う場合だけ、明示して undefined を渡す。
  * 404 を操作の失敗として扱う画面だけ、notFound を渡す。
  */

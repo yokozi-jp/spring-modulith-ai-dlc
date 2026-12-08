@@ -29,7 +29,8 @@ URL の path を増やさずに、配下の route に `beforeLoad` と layout �
 ## 置き場所と命名
 
 - `frontend/apps/web/src/routes/` に directory 形式で置き、形は[routeの形](../routing-and-state.md#routeの形)に従う。
-- 一覧は `index.tsx`、新規は `new.tsx`、詳細は `$<parameter>/index.tsx` にする（`orders/index.tsx`、`orders/new.tsx`、`orders/$orderId/index.tsx`）。
+- 一覧は `index.tsx`、新規は `new.tsx`、詳細は `$<parameter>/index.tsx` にする（`items/index.tsx`、`items/new.tsx`、`items/$itemId/index.tsx`）。
+  一覧だけの画面は、`members.tsx` のように 1 つのファイルにしてよい。
 - `route.tsx` は、子が共有する `beforeLoad`、`loader`、`validateSearch`、layout があるときだけ作る。
 - ログインが要る画面は `_authenticated/` の下に置く。
   テナントを選んだ後だけ出す業務の画面は、さらに `_tenant/` の下に置く。
@@ -43,7 +44,7 @@ URL の path を増やさずに、配下の route に `beforeLoad` と layout �
   画面は同じ引数で生成の `use<Operation>Suspense()` を呼んで読む（[状態表示の分担](../routing-and-state.md#状態表示の分担)）。
 - 一つの画面が複数の query を使うときは、loader で `Promise.all` に並べて同時に取得する。
 - loader と `beforeLoad` は、`__root.tsx` の `createRootRouteWithContext<{ queryClient: QueryClient }>()` が渡す `context.queryClient` を使う。
-- search parameter は `validateSearch` で検証し、loader が使う値だけを `loaderDeps` で取り出す（`orders/index.tsx`）。
+- search parameter は `validateSearch` で検証し、loader が使う値だけを `loaderDeps` で取り出す。
 - 存在しない resource は、loader で `ApiProblemError` の 404 を捕まえて `notFound()` を投げる。
   表示は router の `defaultNotFoundComponent` が受け持つ。
 - route に入る前の判定（テナントを選んでいないときの移動）は、`beforeLoad` で `redirect()` を投げる。
@@ -53,48 +54,38 @@ URL の path を増やさずに、配下の route に `beforeLoad` と layout �
 
 ## 依存してよいもの、してはいけないもの
 
-- **依存してよいもの**：`@tanstack/react-router`、`@frontend/api/endpoints/<tag>/<tag>` の生成 query options と、route file の component が読む生成 Hook（`useFindCurrentTenantSuspense`）、`@frontend/api/zod/<tag>/<tag>.zod` の生成 schema、`@frontend/api/api-error` の `ApiProblemError` と `isTenantNotSelected`、`@/api/preload-query`、`@/components/` の共有の component、`@/features/<feature>/` の画面と [feature の module](feature-module.md)（`isOrderStatus`、`listOrdersParams`）。
+- **依存してよいもの**：`@tanstack/react-router`、`@frontend/api/endpoints/<tag>/<tag>` の生成 query options と、route file の component が読む生成 Hook（`useFindCurrentTenantSuspense`）、`@frontend/api/zod/<tag>/<tag>.zod` の生成 schema、`@frontend/api/api-error` の `ApiProblemError` と `isTenantNotSelected`、`@/api/preload-query`、`@/components/` の共有の component、`@/features/<feature>/` の画面と [feature の module](feature-module.md)（search parameter の検証と、一覧の取得の引数）。
 - **依存してはいけないもの**：TanStack Query の取得と mutation の Hook（`useQuery`、`useSuspenseQuery`、`useMutation` など）、`@frontend/api/api-fetch`、Base UI（`@base-ui/**`）、テスト用の部品（`msw`、`@/testing/**`、`@testing-library/**`）、テレメトリの SDK（`@grafana/*`）、global の `fetch` と `XMLHttpRequest`。
 
 ## 最小の例と典型的な例
 
-最小の例は、注文の作成の画面を接続する `routes/_authenticated/_tenant/orders/new.tsx` である。
-loader が商品の一覧を cache に入れ、`OrderNewPage` が同じ引数の `useListProductsSuspense()` で読む。
+最小の例は、所属の管理の画面を接続する `routes/_authenticated/_tenant/members.tsx` である。
+loader が所属の一覧を cache に入れ、`TenantMembersPage` が同じ引数の `useListTenantMembersSuspense()` で読む。
 
 ```tsx
-import { getListProductsSuspenseQueryOptions } from "@frontend/api/endpoints/product/product";
+import { getListTenantMembersSuspenseQueryOptions } from "@frontend/api/endpoints/tenancy/tenancy";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { preloadQuery } from "@/api/preload-query";
-import { OrderNewPage } from "@/features/orders/pages/order-new-page";
+import { TenantMembersPage } from "@/features/tenancy/pages/tenant-members-page";
 
-export const Route = createFileRoute("/_authenticated/_tenant/orders/new")({
-  loader: ({ context }) => preloadQuery(context.queryClient, getListProductsSuspenseQueryOptions()),
-  component: OrderNewPage,
+export const Route = createFileRoute("/_authenticated/_tenant/members")({
+  loader: ({ context }) =>
+    preloadQuery(context.queryClient, getListTenantMembersSuspenseQueryOptions()),
+  component: TenantMembersPage,
 });
 ```
 
-典型的な例は、注文の詳細を接続する `routes/_authenticated/_tenant/orders/$orderId/index.tsx` である。
-注文と商品を並べて取得し、404 と 400 を not found にする。
+詳細の画面は、loader で `ApiProblemError` の 404 と 400 を捕まえて `notFound()` を投げる。
+400 は path の UUID の形の誤りで、利用者には存在しない resource と同じに見せる。
+次は架空の品目の詳細（`routes/_authenticated/_tenant/items/$itemId/index.tsx`）の loader である。
 
 ```tsx
-import { ApiProblemError } from "@frontend/api/api-error";
-import { getFindOrderByIdSuspenseQueryOptions } from "@frontend/api/endpoints/ordering/ordering";
-import { getListProductsSuspenseQueryOptions } from "@frontend/api/endpoints/product/product";
-import { createFileRoute, notFound } from "@tanstack/react-router";
-
-import { preloadQuery } from "@/api/preload-query";
-import { OrderDetailPage } from "@/features/orders/pages/order-detail-page";
-
-export const Route = createFileRoute("/_authenticated/_tenant/orders/$orderId/")({
+export const Route = createFileRoute("/_authenticated/_tenant/items/$itemId/")({
   loader: async ({ context, params }) => {
     try {
-      await Promise.all([
-        preloadQuery(context.queryClient, getFindOrderByIdSuspenseQueryOptions(params.orderId)),
-        preloadQuery(context.queryClient, getListProductsSuspenseQueryOptions()),
-      ]);
+      await preloadQuery(context.queryClient, getFindItemByIdSuspenseQueryOptions(params.itemId));
     } catch (error) {
-      // 400 は path の UUID の形の誤りで、利用者には存在しない注文と同じに見せる。
       if (error instanceof ApiProblemError && (error.status === 404 || error.status === 400)) {
         // oxlint-disable-next-line typescript/only-throw-error -- TanStack Router は notFound() の戻り値を投げる形で not found を扱う。
         throw notFound();
@@ -102,11 +93,11 @@ export const Route = createFileRoute("/_authenticated/_tenant/orders/$orderId/")
       throw error;
     }
   },
-  component: OrderDetailPage,
+  component: ItemDetailPage,
 });
 ```
 
-pathless layout の例は、選んだテナントを確かめる `routes/_authenticated/_tenant/route.tsx` の `Route` である（抜粋）。
+典型的な例は、pathless layout で選んだテナントを確かめる `routes/_authenticated/_tenant/route.tsx` の `Route` である（抜粋）。
 同じファイルの `TenantLayout` が、選んだテナントの名前と `<Outlet />` を描画する。
 
 ```tsx
@@ -130,7 +121,8 @@ export const Route = createFileRoute("/_authenticated/_tenant")({
 
 業務機能の route は、[feature の画面](feature-page.md#対応するテスト)のテストが `renderRoute`（`src/testing/render-route.tsx`）で route ごと描画して確かめる。
 `renderRoute` は、`main.tsx` と同じ provider と `routerDefaults` で router を作り、最初の loader を終えてから描画する。
-loader の not found は `features/orders/pages/order-detail-page.test.tsx` が、`beforeLoad` の移動は `features/tenancy/pages/tenants-page.test.tsx` が確かめている。
+`beforeLoad` の移動は `features/tenancy/pages/tenants-page.test.tsx` が確かめている。
+app shell の中の not found は `components/route-not-found.test.tsx` が確かめている。
 
 業務機能に属さない route は、route の近くに `-` で始まるテストを置く（`routes/-logged-out.test.tsx`）。
 

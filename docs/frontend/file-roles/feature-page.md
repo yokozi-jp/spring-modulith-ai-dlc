@@ -25,16 +25,16 @@ Loading、Error、存在しない resource の表示は、画面ではなく rou
 - `frontend/apps/web/src/features/<feature>/pages/` に置く。
   画面が一つの feature でも `pages/` を作る。`*-page.tsx` が `pages/` の外にあると、`task fe-verify` の配置の検査が失敗にする。
 - 同じ feature の component、Hook、module は、`../` を使えないため `@/features/<feature>/...` の alias で import する（`import/no-relative-parent-imports`）。
-- ファイル名は、画面を表す名詞に `-page` を付けた kebab-case にする（`orders-page.tsx`、`order-new-page.tsx`、`order-detail-page.tsx`、`tenants-page.tsx`、`tenant-members-page.tsx`）。
-- component の名前は、ファイル名を PascalCase にした名前にする（`OrdersPage`、`OrderNewPage`）。
-- テストは画面の隣に `<画面>-page.test.tsx` で置き、観点が多ければ観点の名前で分ける（`order-detail-failures.test.tsx`、`order-detail-payment.test.tsx`）。
+- ファイル名は、画面を表す名詞に `-page` を付けた kebab-case にする（`tenants-page.tsx`、`tenant-members-page.tsx`）。
+- component の名前は、ファイル名を PascalCase にした名前にする（`TenantsPage`、`TenantMembersPage`）。
+- テストは画面の隣に `<画面>-page.test.tsx` で置き、観点が多ければ観点の名前で分ける（`<画面>-page-failures.test.tsx` など）。
 
 ## 必須の記述
 
 - `export const <画面>Page = (): ReactElement => { ... }` のアロー関数にする。他の feature の component を内側に置くときだけ、route から `children` か slot の props で受ける（[業務機能の境界](../architecture.md#業務機能の境界)）。
 - route の情報は、module の先頭で `const routeApi = getRouteApi("<route id>")` を作り、`routeApi.useParams()` か `routeApi.useLoaderDeps()` で読む。
 - 初期描画の data は、loader が `get<Operation>SuspenseQueryOptions(...)` に渡すのと同じ引数で、生成の `use<Operation>Suspense(...)` を呼んで読む（[状態表示の分担](../routing-and-state.md#状態表示の分担)）。
-  loader と画面が同じ引数を組むときは、引数を組む関数を [feature の module](feature-module.md) に置く（`listOrdersParams`）。
+  loader と画面が同じ引数を組むときは、引数を組む関数を [feature の module](feature-module.md) に置く。
 - 画面の中に `<title>` を描画する（[Effectの禁止](../routing-and-state.md#effectの禁止)）。
 - `<h1>` に id を付け、画面を包む `<section>` の `aria-labelledby` で指す。
 - 文言は `useTranslation` の `t` で catalog から引く（[フロントエンドの国際化](../i18n.md)）。
@@ -49,100 +49,99 @@ Loading、Error、存在しない resource の表示は、画面ではなく rou
 
 ## 最小の例と典型的な例
 
-最小の例は、注文の一覧の `features/orders/pages/orders-page.tsx` である。
-loader と同じ引数で一覧を読み、件数が 0 なら Empty の文言を、それ以外は一覧の表を出す。
+最小の例は、所属の管理の `features/tenancy/pages/tenant-members-page.tsx` である。
+loader と同じ引数（引数なし）で一覧を読み、操作は `useMemberActions` に、表は `MembersTable` に分けている。
 
 ```tsx
-import { useListOrdersSuspense } from "@frontend/api/endpoints/ordering/ordering";
-import { buttonVariants } from "@frontend/ui/button";
-import { getRouteApi, Link } from "@tanstack/react-router";
+import { useListTenantMembersSuspense } from "@frontend/api/endpoints/tenancy/tenancy";
+import { useState } from "react";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
-import { OrderStatusFilter } from "@/features/orders/components/order-status-filter";
-import { OrdersTable } from "@/features/orders/components/orders-table";
-import { listOrdersParams } from "@/features/orders/order-status";
+import { ProblemNotice } from "@/components/problem-notice";
+import { MembersTable } from "@/features/tenancy/components/members-table";
+import { useMemberActions } from "@/features/tenancy/hooks/use-member-actions";
+import type { Notice } from "@/lib/notice";
 
-const routeApi = getRouteApi("/_authenticated/_tenant/orders/");
-
-export const OrdersPage = (): ReactElement => {
+export const TenantMembersPage = (): ReactElement => {
   const { t } = useTranslation();
-  const { status } = routeApi.useLoaderDeps();
-  const { data } = useListOrdersSuspense(listOrdersParams(status));
-  const { items } = data.data;
+  const { data } = useListTenantMembersSuspense();
+  const [notice, setNotice] = useState<Notice | undefined>();
+  const { isPending, handleChangeRole, handleRemove } = useMemberActions(
+    data.data.lockNo,
+    setNotice,
+  );
 
   return (
-    <section className="flex flex-col gap-6 px-6 py-10 sm:px-10" aria-labelledby="orders-heading">
-      <title>{t("orders.list.title")}</title>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 id="orders-heading" className="text-2xl font-semibold">
-          {t("orders.list.title")}
+    <section className="flex flex-col gap-6 px-6 py-10 sm:px-10" aria-labelledby="members-heading">
+      <title>{t("tenancy.members.title")}</title>
+      <div className="flex flex-col gap-2">
+        <h1 id="members-heading" className="text-2xl font-semibold">
+          {t("tenancy.members.title")}
         </h1>
-        <Link to="/orders/new" className={buttonVariants()}>
-          {t("orders.list.create")}
-        </Link>
+        <p className="text-muted-foreground">{t("tenancy.members.description")}</p>
       </div>
-      <OrderStatusFilter status={status} />
-      {items.length === 0 ? (
-        <p className="text-muted-foreground">{t("orders.list.empty")}</p>
-      ) : (
-        <OrdersTable items={items} />
-      )}
+      <MembersTable
+        items={data.data.items}
+        isPending={isPending}
+        onChangeRole={handleChangeRole}
+        onRemove={handleRemove}
+      />
+      <ProblemNotice notice={notice} />
     </section>
   );
 };
 ```
 
-典型的な例は、注文の作成の `features/orders/pages/order-new-page.tsx` の component である（抜粋）。
-form の状態と送信は `useDraftOrderForm` に、入力欄は field group の component に分けている。
+典型的な例は、テナントの選択の `features/tenancy/pages/tenants-page.tsx` である（抜粋）。
+所属が 0 件なら Empty の文言を、それ以外はテナントのボタンを出し、選んだ後の画面遷移を `mutate` に渡す callback に置く。
 
 ```tsx
-export const OrderNewPage = (): ReactElement => {
-  const { t } = useTranslation();
-  const idPrefix = useId();
-  const { data: products } = useListProductsSuspense();
-  const { form, notice, serverErrors, handleFieldChange } = useDraftOrderForm();
+  if (items.length === 0) {
+    return (
+      <section
+        className="flex flex-col gap-4 px-6 py-16 sm:px-10"
+        aria-labelledby="tenants-heading"
+      >
+        <title>{t("tenancy.waitingHeading")}</title>
+        <h1 id="tenants-heading" className="text-2xl font-semibold">
+          {t("tenancy.waitingHeading")}
+        </h1>
+        <p className="text-muted-foreground">{t("tenancy.waitingDescription")}</p>
+      </section>
+    );
+  }
 
   return (
-    <section
-      className="flex flex-col gap-6 px-6 py-10 sm:px-10"
-      aria-labelledby="order-new-heading"
-    >
-      <title>{t("orders.new.title")}</title>
-      <h1 id="order-new-heading" className="text-2xl font-semibold">
-        {t("orders.new.title")}
-      </h1>
-      <ProblemNotice notice={notice} />
-      <form
-        noValidate
-        className="flex max-w-3xl flex-col gap-6"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void form.handleSubmit();
-        }}
-      >
-        <CustomerOrderCodeField
-          form={form}
-          fields={{ customerOrderCode: "customerOrderCode" }}
-          idPrefix={idPrefix}
-          serverError={serverErrors.fields.customerOrderCode}
-          onFieldChange={handleFieldChange}
-        />
-        <OrderLinesFields
-          form={form}
-          fields={{ lines: "lines" }}
-          idPrefix={idPrefix}
-          products={products.data.items}
-          serverErrors={serverErrors}
-          onFieldChange={handleFieldChange}
-        />
-        <Button type="submit" className="self-start">
-          {t("orders.new.submit")}
-        </Button>
-      </form>
+    <section className="flex flex-col gap-6 px-6 py-16 sm:px-10" aria-labelledby="tenants-heading">
+      <title>{t("tenancy.chooseHeading")}</title>
+      {/* 見出しと説明は省略 */}
+      <ul className="flex flex-col items-start gap-3">
+        {items.map(({ tenantId, tenantName }) => (
+          <li key={tenantId} className="max-w-full">
+            <Button
+              type="button"
+              disabled={selectTenant.isPending}
+              onClick={() => {
+                selectTenant.mutate(
+                  { data: { tenantId } },
+                  {
+                    // 選ぶ前に読んだ画面の状態を持ち越さず、focus も文書の先頭に戻すため、文書を読み直す。
+                    onSuccess: () => {
+                      globalThis.location.assign("/");
+                    },
+                  },
+                );
+              }}
+            >
+              <span className="py-1">{tenantName}</span>
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <output className="block">{failure}</output>
     </section>
   );
-};
 ```
 
 ## 対応するテスト

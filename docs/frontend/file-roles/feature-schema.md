@@ -17,29 +17,29 @@ tags: [convention, frontend, file-role]
 生成の Zod schema だけで表示している入力の条件を表せれば、その schema を送信時の検証に使い、`schemas.ts` を作らない。
 **feature の入力 schema** は、生成 schema で表せない項目単位の条件を、生成 schema に重ねて書いたものである（[検証条件の同期](../form-validation.md#検証条件の同期)）。
 
-今の例は `features/orders/schemas.ts` だけである。
-生成 schema は明細の件数を `min(0)`、数量を任意としているため、1 行以上と数量の必須を重ねる。
+今のアプリに `schemas.ts` はなく、この文書の例は架空の品目の API（tag は `item`、作成は `createItem`）で書く。
+例えば生成 schema が任意とする項目を、画面が必須として示すときに、必須の条件を重ねる。
 
-`schemas.ts` は、form の値の型と、新しい行の初期値も持つ。
+`schemas.ts` は、form の値の型と、form の初期値も持つ。
 input の値は文字列なので、form の値の型は input の値のまま持ち、送信時の検証で request の型に変換する。
 
 ## 置き場所と命名
 
 - `frontend/apps/web/src/features/<feature>/schemas.ts` に置く。
   手書きの条件がないときは作らない（[目標のディレクトリ構成](../architecture.md#目標のディレクトリ構成)）。
-- schema を返す関数は、送る操作の名前に `FormSchema` を付ける（`draftOrderFormSchema`、`changeOrderLinesFormSchema`）。
-- form の値の型は `<対象>Values` にする（`DraftOrderValues`、`OrderLinesValues`）。
-- 入力欄の属性に渡す上限の定数は、値の名前に `Min` か `Max` を付ける（`quantityMax`、`customerOrderCodeMax`）。
+- schema を返す関数は、送る操作の名前に `FormSchema` を付ける（`createItemFormSchema`）。
+- form の値の型は `<対象>Values` にする（`CreateItemValues`）。
+- 入力欄の属性に渡す上限の定数は、値の名前に `Min` か `Max` を付ける（`countMin`、`nameMax`）。
 
 ## 必須の記述
 
 - schema は、`t` を引数で受ける関数で作る。
   誤りの文言は、各条件の `{ error: t("...") }` で catalog から引く。
 - 生成の schema（`@frontend/api/zod/<tag>/<tag>.zod`）を、`extend` か `pick` で土台にする。
-- 生成の定数がある上限の値は、その定数（`draftOrderBodyCustomerOrderCodeMax`）から取って export する。
-  Orval は `min(1)` のような下限の定数を生成しないため、下限は `quantityMin = 1` のように書く。
+- 生成の定数がある上限の値は、その定数（`createItemBodyNameMax`）から取って export する。
+  Orval は `min(1)` のような下限の定数を生成しないため、下限は `countMin = 1` のように書く。
   入力欄の `maxLength`、`min`、`max` も同じ定数を使う（[feature の component](feature-component.md)）。
-- 画面の中だけの値（React の key の `rowKey`）と文字列の数量は、`transform` で request の形にする。
+- 画面の中だけの値（React の key に使う識別子など）と文字列の数は、`transform` で request の形にする。
   Hook は `schema.parse(value)` の結果を mutation の本文に渡す。
 - 生成 schema に条件を重ねる理由を、コメントに書く。
 - schema を作る関数は、戻り値の型を書かずに推論させる。
@@ -56,107 +56,46 @@ schema は、[feature の Hook](feature-hook.md) が TanStack Form の `validato
 
 ## 最小の例と典型的な例
 
-最小の例は、明細の変更の送信時の検証を作る `changeOrderLinesFormSchema` である（`features/orders/schemas.ts` の抜粋）。
-生成の `ChangeOrderLinesBody` から明細だけを取り、明細の条件を重ねる。
+最小の例は、生成の `CreateItemBody` に必須の条件を重ねる `createItemFormSchema` である（架空の `features/items/schemas.ts`）。
+form の値の型は input の値のまま文字列で持ち、送信時の検証で数値にする。
 
 ```ts
-/** 明細の変更の送信時の検証。lockNo は form の値に持たず、送るときに足す。 */
-export const changeOrderLinesFormSchema = (t: TFunction) =>
-  ChangeOrderLinesBody.pick({ lines: true }).extend({
-    lines: orderLinesSchema(t, changeOrderLinesBodyLinesMax),
-  });
-```
-
-`lockNo` を form の値に持たないのは、編集を始めた版を Hook が持ち続けるためである（[入力と版](../update-conflicts.md#入力と版)）。
-
-典型的な例は、form の値の型、上限の定数、作成の送信時の検証を持つ `features/orders/schemas.ts` である（抜粋）。
-
-```ts
-import {
-  ChangeOrderLinesBody,
-  changeOrderLinesBodyLinesMax,
-  DraftOrderBody,
-  draftOrderBodyCustomerOrderCodeMax,
-  draftOrderBodyLinesItemQuantityMax,
-  draftOrderBodyLinesMax,
-} from "@frontend/api/zod/ordering/ordering.zod";
+import { CreateItemBody, createItemBodyNameMax } from "@frontend/api/zod/item/item.zod";
 import type { TFunction } from "i18next";
 import { z as zod } from "zod";
 
-/** 入力欄の値。数量は input の値のまま文字列で持ち、送信時の検証で数値にする。 */
-export interface OrderLineValues {
-  /** React の key に使う、画面の中だけの識別子。送信しない。 */
-  rowKey: string;
-  productId: string;
-  quantity: string;
+/** 入力欄の値。数は input の値のまま文字列で持ち、送信時の検証で数値にする。 */
+export interface CreateItemValues {
+  name: string;
+  count: string;
 }
 
-export interface OrderLinesValues {
-  lines: OrderLineValues[];
-}
+export const countMin = 1;
+export const nameMax = createItemBodyNameMax;
 
-export interface DraftOrderValues extends OrderLinesValues {
-  customerOrderCode: string;
-}
-
-export const newLine = (): OrderLineValues => ({
-  rowKey: crypto.randomUUID(),
-  productId: "",
-  quantity: "1",
-});
-export const quantityMin = 1;
-export const quantityMax = draftOrderBodyLinesItemQuantityMax;
-export const customerOrderCodeMax = draftOrderBodyCustomerOrderCodeMax;
-
-// 生成 Zod は明細の件数を min(0)、数量を任意としているため、画面の入力条件（1 行以上、数量は必須）を重ねる。
-const orderLinesSchema = (t: TFunction, max: number) => {
-  const quantityRange = t("orders.form.errors.quantityRange", {
-    min: quantityMin,
-    max: quantityMax,
-  });
-  const line = zod
-    .object({
-      rowKey: zod.string(),
-      productId: zod.uuid({ error: t("orders.form.errors.productRequired") }),
-      quantity: zod
-        .string()
-        .trim()
-        .min(1, { error: t("orders.form.errors.quantityRequired") })
-        .transform(Number)
-        .pipe(
-          zod
-            .number({ error: quantityRange })
-            .int({ error: quantityRange })
-            .min(quantityMin, { error: quantityRange })
-            .max(quantityMax, { error: quantityRange }),
-        ),
-    })
-    // rowKey は画面の中だけの値なので、送る本文から外す。
-    .transform(({ productId, quantity }) => ({ productId, quantity }));
-  return zod
-    .array(line)
-    .min(1, { error: t("orders.form.errors.linesRequired") })
-    .max(max, { error: t("orders.form.errors.linesTooMany", { max }) });
-};
-
-/** 作成の送信時の検証。客先注文番号は前後の空白を除いて 1 文字以上 30 文字以下にする。 */
-export const draftOrderFormSchema = (t: TFunction) =>
-  DraftOrderBody.extend({
-    customerOrderCode: zod
+// 生成 Zod は count を任意としているため、画面の入力条件（必須で 1 以上）を重ねる。
+export const createItemFormSchema = (t: TFunction) =>
+  CreateItemBody.extend({
+    name: zod
       .string()
       .trim()
-      .min(1, { error: t("orders.form.errors.customerOrderCodeRequired") })
-      .max(customerOrderCodeMax, {
-        error: t("orders.form.errors.customerOrderCodeTooLong", { max: customerOrderCodeMax }),
-      }),
-    lines: orderLinesSchema(t, draftOrderBodyLinesMax),
+      .min(1, { error: t("items.form.errors.nameRequired") })
+      .max(nameMax, { error: t("items.form.errors.nameTooLong", { max: nameMax }) }),
+    count: zod
+      .string()
+      .trim()
+      .min(1, { error: t("items.form.errors.countRequired") })
+      .transform(Number)
+      .pipe(zod.number().int().min(countMin, { error: t("items.form.errors.countRange") })),
   });
 ```
+
+送る値に版（`lockNo`）があるときは、form の値に持たず、編集を始めた版を Hook が持ち続けて送るときに足す（[入力と版](../update-conflicts.md#入力と版)）。
 
 ## 対応するテスト
 
 `schemas.ts` の条件は、form を持つ画面の component test で、送信時の誤りの文言と、要求を送らないことを確かめる。
-今は `features/orders/pages/order-new-page.test.tsx` の「送信時の検証の誤りを入力欄の直下に出し、送信しない」が、必須の条件を確かめている（[feature の component](feature-component.md#対応するテスト)に引用がある）。
+必須の条件なら、送信を押して入力欄の直下の誤りの文言を読み、要求が届かないことを確かめる（[feature の component](feature-component.md#対応するテスト)）。
 手書きした条件が OpenAPI の制約と一致することは、レビューとこのテストで確かめる（[検証条件の同期](../form-validation.md#検証条件の同期)）。
 `schemas.ts` は隣に `.test.ts` を置かないので、`schemas.ts` を作ったら、`frontend/lint/feature-layout.test.js` の `untestedModules` に、確かめる画面のテストを理由として足す（[観点ごとのテスト](../test-strategy.md#観点ごとのテスト)）。
 

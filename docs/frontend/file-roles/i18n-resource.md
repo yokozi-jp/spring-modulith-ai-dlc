@@ -31,8 +31,8 @@ backend が返す Problem Details の `title` と `detail` は catalog に置か
 - `frontend/apps/web/src/i18n/` に置く。
   namespace は既定の `translation` だけを使い、catalog を feature ごとのファイルに分けない（[構成](../i18n.md#構成)）。
 - 今の catalog の key は、lowerCamelCase の英語を入れ子の object で区切った形である。
-- 業務機能の文言は、feature の名前の object の下に置く（`orders.*`、`tenancy.*`）。
-  その下は画面か用途で分ける（`orders.list`、`orders.detail`、`orders.form.errors`、`orders.notice`、`tenancy.members`）。
+- 業務機能の文言は、feature の名前の object の下に置く（`tenancy.*`）。
+  その下は画面か用途で分ける（`tenancy.members`、`tenancy.members.role`、`tenancy.members.notice`）。
 - feature に属さない route、共有の component、`lib` の文言は top-level に置く（`title`、`loading`、`retry`、`logout`、`notice.generalTitle`）。
 - 複数形は i18next の plural の接尾辞を key に付ける。
   日本語は `_other` だけを持ち、英語は `_one` と `_other` を持つ（[数値と複数形](../i18n.md#数値と複数形)）。
@@ -45,7 +45,7 @@ backend が返す Problem Details の `title` と `detail` は catalog に置か
 - 翻訳文に HTML を書かない。
   文言の一部に要素を埋め込むときは react-i18next の `Trans` を使う（[message catalog](../i18n.md#message-catalog)）。
 - 区分値の表示名は catalog の key に置き、区分値から key への対応表で引く（[区分値の表示](../component-design.md#区分値の表示)）。
-  今のコードは対応表を `as const satisfies Record<…, string>` で書く（`features/orders/order-status.ts`、`features/tenancy/components/members-table.tsx`）。
+  今のコードは対応表を `as const satisfies Record<…, string>` で書く（`features/tenancy/components/members-table.tsx`）。
 - `index.ts` は i18next の global instance と `initReactI18next` を使わず、`supportedLngs` に locale を解決させない（[locale解決](../i18n.md#locale解決)）。
 - `interpolation.escapeValue` は `false` のままにする。
   React が描画時にエスケープするためである。
@@ -57,69 +57,56 @@ backend が返す Problem Details の `title` と `detail` は catalog に置か
 - **依存してはいけないもの**：`@/features/**`、`@/routes/**`、`@/routeTree.gen`、テスト用部品（`msw`、`@/testing/**`、`@testing-library/**` など）、Base UI、テレメトリ SDK（[ファイルの範囲ごとの制限](../lint-config.md#ファイルの範囲ごとの制限)）、`i18next-browser-languagedetector`。
 
 `i18n/` を使うのは `main.tsx`、route、feature、`components/`、`src/testing/` である。
-`lib/` と feature の純粋関数は、`@/i18n` を import せず、i18next の `TFunction` 型の `t` を引数で受け取る（`lib/notice.ts`、`features/orders/schemas.ts`）。
+`lib/` と feature の純粋関数は、`@/i18n` を import せず、i18next の `TFunction` 型の `t` を引数で受け取る（`lib/notice.ts`）。
 
 ## 最小の例と典型的な例
 
-最小の例は、注文の作成の画面の見出しである。
-`ja.json` と `en.json` の `orders` の object に、同じ key を置く（上が `ja.json`、下が `en.json`）。
+最小の例は、所属の管理の画面の見出しである。
+`ja.json` と `en.json` の `tenancy.members` の object に、同じ key を置く（上が `ja.json`、下が `en.json`）。
 
 ```json
-"new": {
-  "title": "注文の作成",
-  "submit": "作成する"
-},
+"members": {
+  "title": "所属の管理",
 ```
 
 ```json
-"new": {
-  "title": "Create an order",
-  "submit": "Create"
-},
+"members": {
+  "title": "Manage members",
 ```
 
-`features/orders/pages/order-new-page.tsx` は、`useTranslation` の `t` で key を引く（抜粋）。
+`features/tenancy/pages/tenant-members-page.tsx` は、`useTranslation` の `t` で key を引く（抜粋）。
 
 ```tsx
-export const OrderNewPage = (): ReactElement => {
+export const TenantMembersPage = (): ReactElement => {
   const { t } = useTranslation();
 ```
 
 ```tsx
-      <h1 id="order-new-heading" className="text-2xl font-semibold">
-        {t("orders.new.title")}
-      </h1>
+        <h1 id="members-heading" className="text-2xl font-semibold">
+          {t("tenancy.members.title")}
+        </h1>
 ```
 
-典型的な例は、数値の formatting を持つ入力の誤りの文言と、区分値の表示名である。
-`orders.form.errors.quantityRange` は、`min` と `max` を `number` の formatting で表示する（上が `ja.json`、下が `en.json`）。
+典型的な例は、数値の formatting を持つ文言と、区分値の表示名である。
+トップページの `count` は、`count` を `number` の formatting で表示する（上が `ja.json`、下が `en.json`）。
 
 ```json
-"quantityRange": "数量は {{min, number}} 以上 {{max, number}} 以下の整数にしてください。"
+"count": "カウント：{{count, number}}",
 ```
 
 ```json
-"quantityRange": "Enter a whole number from {{min, number}} to {{max, number}} for the quantity."
+"count": "Count: {{count, number}}",
 ```
 
-`features/orders/schemas.ts` は、数値を整形せずに interpolation の値として渡す。
+呼び出し側は、数値を整形せずに interpolation の値として渡す（`t("count", { count })`）。
+
+`features/tenancy/components/members-table.tsx` は、区分値から key への対応表を `satisfies` で検査する。
 
 ```ts
-  const quantityRange = t("orders.form.errors.quantityRange", {
-    min: quantityMin,
-    max: quantityMax,
-  });
-```
-
-`features/orders/order-status.ts` は、区分値から key への対応表を `satisfies` で検査し、対応にない値はコード値をそのまま返す。
-
-```ts
-// 生成型の status は string なので、表示名の catalog の key をここで対応づける。
-const orderStatusLabels = {
-  DRAFT: "orders.status.draft",
-  CONFIRMED: "orders.status.confirmed",
-  CANCELLED: "orders.status.cancelled",
-} as const satisfies Record<OrderStatus, string>;
+const roleLabels = {
+  ADMIN: "tenancy.members.role.admin",
+  MEMBER: "tenancy.members.role.member",
+} as const satisfies Record<(typeof roles)[number], string>;
 ```
 
 ## 対応するテスト
@@ -136,15 +123,15 @@ describe("resolveLocale", () => {
 ```
 
 画面の文言は、component test で role と name から確かめる（[フロントエンドのテストと検証](../testing.md#書き方)）。
-既定の言語は `ja` であり、英語の表示は `renderRoute` に `locale: "en"` を渡して確かめる（`features/orders/pages/orders-page.test.tsx`）。
+既定の言語は `ja` であり、英語の表示は `renderRoute` に `locale: "en"` を渡して確かめる（`features/tenancy/pages/tenants-page.test.tsx`）。
 
 ```tsx
-    await renderRoute("/orders", { locale: "en" });
+    await renderRoute("/", { locale: "en" });
 
-    await expect(screen.findByText("No matching orders.")).resolves.toBeTruthy();
+    await expect(screen.findByText("Tenant: サンプル商事")).resolves.toBeTruthy();
 ```
 
-`t` を引数で受け取る純粋関数は、Node の unit test で `@/testing/catalog-i18n` の `t` を渡して確かめる（`lib/notice.test.ts`、`features/orders/form.test.ts`）。
+`t` を引数で受け取る純粋関数は、Node の unit test で `@/testing/catalog-i18n` の `t` を渡して確かめる（`lib/notice.test.ts`）。
 この `t` は `ja.json` だけを読む。
 `renderRoute` と `catalog-i18n` は[テストの道具](testing-helper.md)が扱う。
 

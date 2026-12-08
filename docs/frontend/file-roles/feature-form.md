@@ -16,8 +16,8 @@ tags: [convention, frontend, file-role]
 作成の form と変更の form が同じ入力欄を描画するとき、入力欄の component が form の型を知らなければ、form ごとに入力欄を複製することになる。
 **feature の form の組み立て**は、TanStack Form の `createFormHook` で feature の form の Hook と field group の作り方を一つにまとめるファイルである（[React Hooksと状態](../routing-and-state.md#react-hooksと状態)）。
 
-今の例は `features/orders/form.ts` だけである。
-作成の form（`useDraftOrderForm`）と明細の変更の form（`useOrderLinesEditor`）が `useAppForm` を呼び、明細の入力欄（`OrderLinesFields`）と客先注文番号の入力欄（`CustomerOrderCodeField`）が `withFieldGroup` で作られる。
+今のアプリに `form.ts` はない。
+例えば作成の form と変更の form がどちらも `useAppForm` を呼び、両方が描画する入力欄を `withFieldGroup` で一度だけ作るときに置く。
 
 入力の条件を書く `schemas.ts` は [feature の入力 schema](feature-schema.md)、`form.ts` 以外の補助は [feature の module](feature-module.md) の役割である。
 
@@ -26,7 +26,7 @@ tags: [convention, frontend, file-role]
 - `frontend/apps/web/src/features/<feature>/form.ts` に置く。
   入力欄を共有する form が一つしかないときは作らず、その Hook の中で `useForm` を呼ぶ。
 - export する名前は、`createFormHook` が返す `useAppForm` と `withFieldGroup` をそのまま使う。
-- 補助関数は、扱う値を表す動詞か名詞にする（`firstErrorMessage`、`productOptions`）。
+- 補助関数は、扱う値を表す動詞か名詞にする（`firstErrorMessage`、`categoryOptions`）。
 - テストはファイルの隣に `form.test.ts` で置く。
 
 ## 必須の記述
@@ -37,18 +37,18 @@ tags: [convention, frontend, file-role]
   `form.ts` は component も Hook も import しない。
 - TanStack Form の `errors` は Standard Schema の issue の配列なので、入力欄の誤りは `firstErrorMessage` で最初の `message` を取る。
   `message` がなければ `undefined` を返す。
-- 文言が要る補助関数は、`t` を最初の引数で受け、Hook を呼ばない（`productOptions(t, products, selectedId)`）。
+- 文言が要る補助関数は、`t` を最初の引数で受け、Hook を呼ばない（`categoryOptions(t, categories, selectedId)`）。
 - 選択肢を作る関数は、`t` と元の data を受け、選択肢の配列を返す。
   何を選択肢に含めるかは、業務の規則に従って関数の中で決める。
 
 ## 依存してよいもの、してはいけないもの
 
-- **依存してよいもの**：`@tanstack/react-form`、`@frontend/api/models` の型、i18next の `TFunction` の型、同じ feature の module（`order-status.ts`）。
+- **依存してよいもの**：`@tanstack/react-form`、`@frontend/api/models` の型、i18next の `TFunction` の型、同じ feature の module（[feature の module](feature-module.md)）。
 - **依存してはいけないもの**：`react`、`react-i18next`、同じ feature の画面、component、Hook、`schemas.ts` の schema、`@/routes/**` と `@/routeTree.gen`、他の feature、global の `fetch` と `XMLHttpRequest`。
 
 ## 最小の例と典型的な例
 
-最小の例は、`features/orders/form.ts` の form の組み立てである。
+最小の例は、form の組み立てである。
 
 ```ts
 const { fieldContext, formContext } = createFormHookContexts();
@@ -61,37 +61,29 @@ export const { useAppForm, withFieldGroup } = createFormHook({
 });
 ```
 
-典型的な例は、同じファイルの `productOptions` である。
-販売中の商品と、選択中の販売終了の商品だけを選択肢にする。
+典型的な例は、選択肢を作る補助関数である（架空の分類の選択肢）。
+使える分類と、選択中の使えなくなった分類だけを選択肢にする。
 
 ```ts
-export const productOptions = (
+export const categoryOptions = (
   t: TFunction,
-  products: readonly ProductSummaryResponse[],
+  categories: readonly CategoryResponse[],
   selectedId: string,
-): ProductOption[] => {
-  const options: ProductOption[] = [];
-  for (const { productId, productName: name, salesStatus } of products) {
-    if (salesStatus === "ON_SALE") {
-      options.push({ productId, label: name });
-    } else if (productId === selectedId) {
-      options.push({
-        productId,
-        label: t("orders.form.discontinuedProduct", {
-          name,
-          status: salesStatusLabel(t, salesStatus),
-        }),
-      });
+): CategoryOption[] =>
+  categories.flatMap(({ categoryId, name, active }) => {
+    if (active) {
+      return [{ categoryId, label: name }];
     }
-  }
-  return options;
-};
+    return categoryId === selectedId
+      ? [{ categoryId, label: t("items.form.inactiveCategory", { name }) }]
+      : [];
+  });
 ```
 
 ## 対応するテスト
 
 補助関数は、Node 環境の unit test で、入力と戻り値の対応を確かめる。
-`features/orders/form.test.ts` が、`firstErrorMessage` の最初の issue と空の配列、`productOptions` の選択肢の絞り込みを確かめている。
+`firstErrorMessage` なら最初の issue と空の配列、選択肢の補助関数なら絞り込みの結果を確かめる。
 `t` は `@/testing/catalog-i18n` のものを渡し、catalog の文言を確かめる。
 
 `useAppForm` と `withFieldGroup` は、これらを使う画面の component test が、入力と送信を利用者の操作で確かめる（[feature の画面](feature-page.md#対応するテスト)）。

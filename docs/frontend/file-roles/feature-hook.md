@@ -21,11 +21,12 @@ Hook は、呼び出し元が一つの画面だけでも作る。
 再利用の有無は、置き場所の判断に使わない（[ADR-032](../../adr/ADR-032-organize-frontend-by-business-feature.md)）。
 `form.ts` の `useAppForm` と `withFieldGroup` は、`createFormHook` が返す値であり、自分で定義した関数ではないので、`hooks/` の外にあってよい（[feature の form の組み立て](feature-form.md)）。
 
-今の feature の Hook は、次のどれかを持つ。
+feature の Hook は、次のどれかを持つ。
+今のアプリにあるのは操作の Hook（`use-member-actions.ts`）だけである。
 
-- **操作**：生成の mutation Hook で確定、取消、役割の変更を送り、結果を通知にする（`use-order-status-actions.ts`、`use-member-actions.ts`）。
-- **form**：TanStack Form の form と、サーバーの 400 の誤りと、409 の後の選択肢を持つ（`use-draft-order-form.ts`、`use-order-lines-editor.ts`）。
-- **画面の組み立て**：画面の data を読み、上の Hook が共有する一つの通知を持つ（`use-order-detail.ts`）。
+- **操作**：生成の mutation Hook で役割の変更や所属の取り外しを送り、結果を通知にする（`use-member-actions.ts`）。
+- **form**：TanStack Form の form と、サーバーの 400 の誤りと、409 の後の選択肢を持つ。
+- **画面の組み立て**：画面の data を読み、上の Hook が共有する一つの通知を持つ。
 
 React の state を使わない処理は Hook にせず、[feature の module](feature-module.md) の関数にする。
 
@@ -33,9 +34,9 @@ React の state を使わない処理は Hook にせず、[feature の module](f
 
 - `frontend/apps/web/src/features/<feature>/hooks/` に置く。
   `hooks/` は、feature に custom Hook ができた時点で作る。
-- 名前は `use` に用途を付ける（`useDraftOrderForm`、`useOrderStatusActions`、`useMemberActions`）。
+- 名前は `use` に用途を付ける（`useMemberActions`、`useCreateItemForm`）。
   `use` で始まる名前は、Hook を呼ぶ関数だけに付ける。
-- ファイル名は Hook の名前の kebab-case にする（`use-draft-order-form.ts`）。
+- ファイル名は Hook の名前の kebab-case にする（`use-member-actions.ts`）。
 
 ## 必須の記述
 
@@ -45,17 +46,17 @@ React の state を使わない処理は Hook にせず、[feature の module](f
   同じ値を送るのは、同じ変数で呼ばれる自動の再試行だけにする。
   自動の再試行は `createQueryClient()` の mutation の既定が行い、Hook は再試行を書かない（[状態表示の分担](../routing-and-state.md#状態表示の分担)）。
 - 画面遷移と通知は、`mutate` に渡す callback（`onSuccess`、`onError`）に置き、生成 Hook の `mutation` の options に置かない（[mutationの後のcache](../routing-and-state.md#mutationの後のcache)）。
-- 失敗の通知は、`@/lib/notice` の `failureNotice` か、feature の module の関数（`formFailure`）で作る。
+- 失敗の通知は、`@/lib/notice` の `failureNotice` か、[feature の module](feature-module.md) の関数で作る。
   見出しは backend の `title` を使い、説明は操作ごとの catalog の文言にする（[更新の競合（409）の画面の扱い](../update-conflicts.md)）。
 - 既存の版を変える操作の `lockNo` と 409 の扱いは、[更新の競合（409）の画面の扱い](../update-conflicts.md)に従う。
 - 送信中の 2 回目は送らない。
-- 複数の Hook が一つの通知を共有するときは、通知の state を呼び出し側に置き、`setNotice` を引数で受ける（`use-order-status-actions.ts`、`use-member-actions.ts`）。
+- 複数の Hook が一つの通知を共有するときは、通知の state を呼び出し側に置き、`setNotice` を引数で受ける（`use-member-actions.ts`）。
 - cache は `useQueryClient` で読むだけにし、書き換え（`setQueryData`、`invalidateQueries` など）は `src/api` に任せる（[mutationの後のcache](../routing-and-state.md#mutationの後のcache)）。
 - cache を読むときは、生成の `get<Operation>QueryKey()` を使い、key を手書きしない。
 - 文言は `useTranslation` の `t` で catalog から引く。
 - 戻り値は object literal にし、event handler に渡す関数を `handle<操作>` と名付ける（`handleConfirm`、`handleDiscard`）。生成 Hook の結果と配列をそのまま返さない。
-- Hook の中だけで使う純粋な関数は、export せずに同じファイルに置く（`createdOrderId`、`linesValues`）。
-- TanStack Form の `form` を返す Hook は、戻り値の型を書き下せないので、`typescript/explicit-function-return-type` を理由付きのコメントで止める（`use-order-detail.ts`）。
+- Hook の中だけで使う純粋な関数は、export せずに同じファイルに置く。
+- TanStack Form の `form` を返す Hook は、戻り値の型を書き下せないので、`typescript/explicit-function-return-type` を理由付きのコメントで止める（`// oxlint-disable-next-line typescript/explicit-function-return-type -- TanStack Form の form は 12 個の型引数を持ち、書き下せない。`）。
   1 つの規則をコメントで止める数には frontend 全体で上限があり、超えると `frontend/lint/disable-reason.test.js` が落ちる（[例外と調整](../lint-config.md#例外と調整)）。
 
 ## 依存してよいもの、してはいけないもの
@@ -133,44 +134,9 @@ export const useMemberActions = (
 };
 ```
 
-典型的な例は、注文の詳細の画面の `features/orders/hooks/use-order-detail.ts` である。
-画面の data を読み、明細の変更と、確定と取消の Hook に一つの通知を共有させ、送信中は送信中の通知を返す。
-
-```ts
-import { useFindOrderByIdSuspense } from "@frontend/api/endpoints/ordering/ordering";
-import { useListProductsSuspense } from "@frontend/api/endpoints/product/product";
-import { useState } from "react";
-import { useTranslation } from "react-i18next";
-
-import type { Notice } from "@/lib/notice";
-
-import { useOrderLinesEditor } from "./use-order-lines-editor";
-import { useOrderStatusActions } from "./use-order-status-actions";
-
-/** 詳細の画面の data と、明細の変更、確定、取消が共有する 1 つの通知。 */
-// oxlint-disable-next-line typescript/explicit-function-return-type -- TanStack Form の form は 12 個の型引数を持ち、書き下せない。
-export const useOrderDetail = (orderId: string) => {
-  const { t } = useTranslation();
-  const { data: order } = useFindOrderByIdSuspense(orderId);
-  const { data: products } = useListProductsSuspense();
-  const [notice, setNotice] = useState<Notice>();
-  const editor = useOrderLinesEditor(orderId, order.data, setNotice);
-  const actions = useOrderStatusActions(orderId, order.data.lockNo, setNotice);
-  const pending = editor.isPending || actions.isPending;
-
-  return {
-    order: order.data,
-    products: products.data.items,
-    editor,
-    actions,
-    notice: pending ? { heading: t("orders.form.submitting") } : notice,
-    // lockNo と orderId は契約で必須なので、下書きなら更新の操作を出す。
-    editable: order.data.status === "DRAFT",
-  };
-};
-```
-
-409 の後に「変更を捨てる」と「適用し直す」を選ばせる form は、`features/orders/hooks/use-order-lines-editor.ts` が持つ。
+典型的な例は、画面の組み立ての Hook である。
+画面の data を読み、操作の Hook と form の Hook に一つの通知の `setNotice` を渡して共有させ、どちらかが送信中なら送信中の通知を返す。
+form を返すときは、上の理由付きのコメントで戻り値の型の規則を止める。
 
 ## 対応するテスト
 
