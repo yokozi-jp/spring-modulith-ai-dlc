@@ -185,7 +185,6 @@ jOOQの生成物の`com.example.demo.jooq`はOPENのモジュールであり、`
 - `requestsAndResponsesArePresentationWebRecords`：`*Request`は`presentation.web.request`のrecordに、`*Response`は`presentation.web.response`のrecordにする。
 - `queryServicesImplementModuleQueries`：`*QueryService`は`application`に置いて自モジュールのルートの`*Queries`を実装し、すべてのpublicメソッドに`@Transactional(readOnly = true)`を付ける。
 - `queryResultStatusIsNotReadByOtherModules`：モジュールルートのrecordの`status()`と、名前が`Status`で終わるメソッドを、そのモジュールの外から呼ばず、メソッド参照もしない。
-  ログに注文の状態を出す`payment.application.ChargeOrderCommandHandler`だけを、完全修飾型名で除く（[ADR-075](../adr/ADR-075-return-state-meaning-in-query-results.md)）。
 - `mappingLibrariesAreNotUsed`：MapStruct、ModelMapper、Dozerのパッケージと、jOOQの`DefaultRecordMapper`、`DefaultRecordUnmapper`に依存しない。
 - `jooqReflectionMappingIsNotUsed`：名前のリフレクションで列と項目を対応づけるjOOQのメソッドを呼ばない。
   読み取りは、`into`、`intoMap`、`intoGroups`、`fetchMap`、`fetchGroups`と名前が`Into`で終わるメソッドのうち、`Class`を受け取るもの（`into(Class)`、`fetchInto(Class)`、`fetchMap(Field, Class)`など）を検出する。
@@ -198,7 +197,8 @@ jOOQの生成物の`com.example.demo.jooq`はOPENのモジュールであり、`
 どの規則も、機能モジュールの`domain.model`とその下のパッケージの型を対象にする。
 
 - `domainModelHasNoStateEnums`：名前が`Status`か`State`で終わるenumを置かない。
-  入れ子のenumも対象にする。状態の種類の`Kind`、`Role`、`OrderFailure`のように、名前がどちらでも終わらないenumは対象にしない。
+  入れ子のenumも対象にする。
+  状態の種類の`Kind`、`Role`、`TenantFailure`のように、名前がどちらでも終わらないenumは対象にしない。
   名前で判定するため、名前がどちらでも終わらないenumで状態を持っても検出しない。
 - `stateKindIsCalledOnlyByRepositoriesAndQueryServices`：`infrastructure.persistence`の外の、`*QueryService`でないクラスは、sealed interfaceと、sealed interfaceを実装する型の`kind()`を呼ばず、メソッド参照もしない。
   `*QueryService`かどうかは、最も外側のクラスの名前で判定する。`*QueryService`の入れ子のクラスと無名のクラスも呼んでよい。
@@ -227,7 +227,9 @@ jOOQの生成物の`com.example.demo.jooq`はOPENのモジュールであり、`
 プロダクションの規則は`.allowEmptyShould(true)`を付けるため、対象のクラスがなくても成功する。
 `ArchitectureRuleFixtureTest`、`DirectWriteFixtureTest`、`LambdaFixtureTest`は、テスト専用のフィクスチャで各規則が働くことを確かめる。違反フィクスチャの読み込みは`ViolatingFixtures`で共有する。
 
-- `backend/src/test/java/archfixture/conforming/`：規約どおりの`ordering`モジュール、`inventory`モジュール、`payment`モジュール、`tenancy`モジュール、`shared`モジュール、`platform`モジュールの最小の例。すべての規則が誤検出しないことを確かめる。
+- `backend/src/test/java/archfixture/conforming/`：規約どおりの`ordering`モジュール、`inventory`モジュール、`tenancy`モジュール、`shared`モジュール、`platform`モジュールの最小の例。
+  フィクスチャのモジュールの名前は規則を確かめるための仮の名前で、本番のモジュールではない。
+  すべての規則が誤検出しないことを確かめる。
   `ordering`の`JooqOrderRepository`が`shared.persistence`の型を使い、`shared`のルートは`package-info.java`だけを持つ。
 - `backend/src/test/java/archfixture/violating/`：規則ごとに違反するクラスを置く。各クラスのJavadocに違反する規則名を書く。パラメータ化テストが、規則ごとに対応する違反クラスの完全修飾名を含む失敗を確かめる。
 - `backend/src/test/java/archfixture/eventcontract/`と`backend/src/test/resources/archfixture-events/`：イベントの互換の規則にわざと違反する型と、シナリオごとのfixtureを置く。`EventContractViolationTest`が、各規則が違反を見つけることを確かめる。全件の`EventContractTest`の対象には載せない（[クラスの役割：イベント](class-roles/event.md)の「対応するテスト」）。
@@ -250,7 +252,7 @@ jOOQの生成物の`com.example.demo.jooq`はOPENのモジュールであり、`
 規約どおりのフィクスチャでは、`PlaceOrderCommandHandler`が`ApplicationEventPublisher`で発行しても規則が通ることを確かめる。
 
 `queryResultStatusIsNotReadByOtherModules`は、違反フィクスチャの`inventory.application.OrderStatusGuard`が`ordering`の`OrderSummary`の`status()`を呼ぶことと、`paymentStatus`をメソッド参照することを検出する。
-規約どおりのフィクスチャでは、`ordering`の`OrderController`が自モジュールの`OrderSummary::status`を読み、除外する`payment.application.ChargeOrderCommandHandler`が他モジュールの`OrderSummary::status`を読んでも、規則が通ることを確かめる。
+規約どおりのフィクスチャでは、`ordering`の`OrderController`が自モジュールの`OrderSummary::status`を読んでも、規則が通ることを確かめる。
 
 `domainModelHasNoStateEnums`は、違反フィクスチャの`DeliveryStatus`と、入れ子の`DeliveryStatus.LabelState`を1行ずつ検出する。
 `stateKindIsCalledOnlyByRepositoriesAndQueryServices`は、違反フィクスチャの`DispatchOrderCommandHandler`が`ShipmentState`の`kind()`を、sealed interfaceの呼び出し、recordの呼び出し、メソッド参照で使うことを1行ずつ検出する。
@@ -617,8 +619,9 @@ changesetの検査は`modulith`スキーマを、スキーマ検査は`modulith`
 - `@Test`メソッドとテストクラスがpublicではない。
 - `@Test`を持つクラス名が`Test`で終わる。
 - `@SpringBootTest`を直接付けたクラスが`SharedTestConfiguration`を`@Import`する。
-- 開発用の代表データを作るクラス（`BusinessSeeds`、`SeedValues`、`ProductSeeds`、`OrderSeeds`、`PaymentSeeds`）を、`LocalDataSeeder`のほかが使わない。
-- 名前が`Seeds`で終わるテストのクラス（`TenancySeeds`と`FixtureSeeds`を除く）が、上の規則の`DEV_SEED_CLASSES`に載っている。
+- 開発用の代表データを作るクラス（`DEV_SEED_CLASSES`。
+  今は`TenancySeeds`）を、`LocalDataSeeder`のほかが使わない。
+- 名前が`Seeds`で終わるテストのクラス（`FixtureSeeds`を除く）が、上の規則の`DEV_SEED_CLASSES`に載っている。
 - `assertTimeoutPreemptively`を呼ばない。
 - `Thread.sleep`と`TimeUnit.sleep`を、呼び出しでもメソッド参照でも使わない。同名の別のメソッドは対象にしない。
 - テストコードでレガシー日時型を使わない。
@@ -661,7 +664,7 @@ Spring Modulith、Error Prone、NullAway、SpotBugs、Spotlessの失敗の文は
 
 | ツール          | 典型的な失敗の文                                                                                     | 意味                                                                                          | 直し方                                                              | 文書                                                                             |
 | --------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Spring Modulith | `Module 'ordering' depends on non-exposed type ... within module 'inventory'!`                       | 他モジュールの内部パッケージの型を使っている                                                  | 相手のルートの`<Feature>Queries`かイベントで連携する                | [バックエンドアーキテクチャ](architecture.md)                                    |
+| Spring Modulith | `Module 'mail' depends on non-exposed type ... within module 'tenancy'!`                             | 他モジュールの内部パッケージの型を使っている                                                  | 相手のルートの`<Feature>Queries`かイベントで連携する                | [バックエンドアーキテクチャ](architecture.md)                                    |
 | Error Prone     | `error: [JavaTimeDefaultTimeZone] LocalDate.now() is not allowed ...`                                | 角括弧の中がチェック名で、`(see https://errorprone.info/bugpattern/<チェック名>)`に説明がある | 日時のチェックは、注入した`Clock`と設定値の`ZoneId`で求める形に直す | [日時とタイムゾーンの規約](../datetime/timezone-conventions.md)                  |
 | NullAway        | `error: [NullAway] dereferenced expression 's' is @Nullable`                                         | `@NullMarked`のコードで、`@Nullable`の値をnullを確かめずに使った                              | nullを確かめてから使うか、値を必ず渡して`@Nullable`を外す           | [NullAway, Error Messages](https://github.com/uber/NullAway/wiki/Error-Messages) |
 | SpotBugs        | `Verification failed: SpotBugs ended with exit code 1. See the report at: ...`                       | バイトコードからバグのパターンを検出した                                                      | レポートのバグのパターンの説明と行を見て直す                        | [Lintとテストのリファレンス](../tooling/lint-and-test.md)                        |
@@ -671,7 +674,7 @@ Spring Modulith、Error Prone、NullAway、SpotBugs、Spotlessの失敗の文は
 
 プロダクションコード向けArchUnit検査は[ProductionCodeOnly](../../backend/src/test/java/com/example/demo/architecture/ProductionCodeOnly.java)で手書きコードだけを選び、生成コードとテストコードを除外する。
 除外する生成コードは、jOOQの生成先である基底パッケージ直下の`jooq`パッケージだけとする。
-`ordering.infrastructure.persistence.jooq`のような手書きのパッケージまで除外すると、そこに置いたRepositoryが`tableWritesGoThroughTableWriter`を外れるためである。
+`tenancy.infrastructure.persistence.jooq`のような手書きのパッケージまで除外すると、そこに置いたRepositoryが`tableWritesGoThroughTableWriter`を外れるためである。
 除外はクラスの場所で判定するため、基底パッケージ直下の`jooq`パッケージにはjOOQのコード生成の出力だけを置く。
 そこに置いた手書きのクラスは、ソースのディレクトリを問わず、すべてのプロダクションコード向けの規則を外れるためである。
 `ProductionCodeOnlyTest`がこの境界を確かめ、そのパッケージの本番のクラスのソースファイルがすべて`src/generated/jooq`にあることも確かめる。
