@@ -38,6 +38,7 @@
 - lint の fixture を vitest が実行し、fixture の中身が書き換わる：`frontend/vite.config.ts` の `test.exclude`
 - frontend で `/// <reference types="node" />` を書き、手元ではルートの `node_modules` で通り CI で TS2688 になる：oxlint の `typescript/triple-slash-reference`
 - 同じ道具やイメージの版を複数のファイルに手で書き、1か所だけ上げる：`task lint-pinned-versions`（版を書く場所を足したら `tooling/pinned-versions/pins.tsv` に足す）
+- テストが開発用の代表データ（`BusinessSeeds`、`SeedValues`、`ProductSeeds`、`OrderSeeds`、`PaymentSeeds`）に依存し、代表データの値や件数を変えるとテストが落ちる：`TestConventionsArchTest` の `devSeedDataIsUsedOnlyByLocalDataSeeder`（テストが要る行は、そのテストが入れる）
 - frontend で、同じ種類のファイルが同じ理由で同じ規則をコメントで止め続け、`vite.config.ts` の override にしない：`frontend/lint/disable-reason.test.js`
 
 ## テスト
