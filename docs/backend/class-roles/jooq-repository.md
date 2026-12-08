@@ -36,18 +36,17 @@ jOOQ の Repository はトランザクションを開かない。
 トランザクションは、呼び出す CommandHandler と QueryService が開く。
 
 jOOQ の Repository は業務規則を持たない。
-状態の判定は[集約](aggregate.md)が、値の検証は値オブジェクトと `Order.restore` が担う。
+状態の判定は[集約](aggregate.md)が、値の検証は値オブジェクトと集約の `restore` が担う。
 
 ## 置き場所と命名
 
 - `com.example.demo.<feature>.infrastructure.persistence` に置く。
-- 名前は `Jooq` と集約の名前と `Repository` をつなげる（`JooqOrderRepository`）。
-- 集約を読む SQL の列の選択と変換を置く private メソッドは、`select` に集約の名前の複数形を付ける（`selectOrders`）。
+- 名前は `Jooq` と集約の名前と `Repository` をつなげる（`JooqTenantRepository`）。
+- 集約を読む SQL の列の選択と変換を置く private メソッドは、`select` に集約の名前の複数形を付ける（`selectTenants`）。
 - jOOQ の生成型は、自モジュールのスキーマの `Tables`（`com.example.demo.jooq.<スキーマ名>.Tables`）のテーブルと列を使う（[ADR-067](../../adr/ADR-067-open-jooq-generated-module.md)）。
 
-この文書の `T_ORDER`、`T_ORDER_LINE` と、その Record の `TOrderRecord`、`TOrderLineRecord` は、説明用の仮の生成型である。
-`T_ORDER` は `ORDER_ID`、`CUSTOMER_ID`、`ORDER_STATUS_TYP`、`TRACKING_NUMBER`、`DISCOUNT_JPY`、`PLACED_AT`、`LOCK_NO` の列を、`T_ORDER_LINE` は `ORDER_ID`、`LINE_NO`、`PRODUCT_CODE`、`ORDERED_COUNT`、`UNIT_PRICE_JPY`、`LOCK_NO` の列を持つとする。
-二つのテーブルは、ほかに[共通カラム](../../database/postgresql-common-columns.md)の `CREATED_*`、`UPDATED_*`、`PATCHED_*` を持つ。
+この文書の例の `M_TENANT`、`M_MEMBERSHIP` と、その Record の `MTenantRecord`、`MMembershipRecord` は、`tenancy` のスキーマの生成型である。
+`<AGGREGATE>` や `<Aggregate>` を含む名前は、状態を持つ集約を足すときの仮の名前である。
 `PLACED_AT` の生成型は、[日時とタイムゾーンの規約](../../datetime/timezone-conventions.md)のとおり `Instant` である。
 生成型の扱いは[jOOQコード生成物の管理](../../database/jooq-codegen.md)に従う。
 
@@ -65,37 +64,39 @@ jOOQ の Repository は業務規則を持たない。
 - 集約を読む SQL の列の選択と変換は、private メソッド `select<Aggregate>s()` 一つに置く。
   取り出しのメソッドは、そこへ `where` と `orderBy` を足す。
 - `nextId()` を実装する。採番の方法は、UUID v7 を主キーにする最初のテーブルを作るときに決める（[PostgreSQLの主キー](../../database/postgresql-primary-keys.md#uuidの採番)）。
-- 列は `convertFrom` で値オブジェクトと enum に変える（`T_ORDER.ORDER_ID.convertFrom(OrderId::new)`）。
+- 列は `convertFrom` で値オブジェクトと enum に変える（`M_TENANT.PUBLIC_ID.convertFrom(TenantId::new)`）。
 - 集約の状態は、読むときに状態の列の値を `Kind.valueOf` で状態の種類にし、`Kind` の switch で状態の record にする（最小の例の `state`）。
   状態のデータの列があるときは、`row(T_ORDER.ORDER_STATUS_TYP, T_ORDER.TRACKING_NUMBER).mapping(...)` で状態の列と一緒に一つの値にする。
   書くときは、状態の列に `state().kind().name()` を書き、状態のデータを record パターンの switch で取り出して書く（最小の例の `trackingNumberValue`）。
   状態にないデータの列は空文字にする（[PostgreSQLのデータ型](../../database/postgresql-data-types.md#文字列の既定値)）。
-- 子の Entity は、`multiset` の副問い合わせで集約ルートと同じ SQL で読み、`convertFrom(lines -> lines.map(Records.mapping(OrderLine::new)))` で Entity のリストにする。
+- 子の Entity は、`multiset` の副問い合わせで集約ルートと同じ SQL で読み、`convertFrom(members -> members.map(Records.mapping(TenantMember::new)))` で子のリストにする。
   副問い合わせには、子を識別する列の `orderBy` を付ける。
-- `select` に並べる列の順は、`Order.restore` と Entity のコンストラクタの引数の順に合わせる。
+- `select` に並べる列の順は、`Tenant.restore` と子のコンストラクタの引数の順に合わせる。
   集約ルートの `LOCK_NO` も選び、`restore` の `lockNo` に渡す。
-- 集約は `fetchOptional(Records.mapping(Order::restore))` か `fetch(Records.mapping(Order::restore))` で作り、`Order.place` を使わない。
+- 集約は `fetchOptional(Records.mapping(Tenant::restore))` か `fetch(Records.mapping(Tenant::restore))` で作り、作成の static メソッドを使わない。
 - 集約の形は、クラスの定数として一度だけ宣言する。
-  `AggregateTable.of(T_ORDER, T_ORDER.PUBLIC_ID, order -> order.id().value(), T_ORDER.ORDER_ID, LINES)` は、ルートのテーブル、ルートを一つに決める一意の列、集約ルートからその列の値を取る関数、内部の主キー、子を渡す。
+  `AggregateTable.of(M_TENANT, M_TENANT.PUBLIC_ID, tenant -> tenant.id().value(), M_TENANT.TENANT_ID, MEMBERSHIPS)` は、ルートのテーブル、ルートを一つに決める一意の列、集約ルートからその列の値を取る関数、内部の主キー、子を渡す。
   関数を宣言に持つため、`insert` と `update` に一意の列の値を別に渡さず、別の集約ルートの値と組にして渡す誤りが書けない。
-  定数の型は `AggregateTable<TOrderRecord, UUID, Order>` のように、第 3 型引数に集約ルートのクラスを指定する。`update` が版の持ち主をこの型で受け取るため、版の数値を返すラムダは渡せない。
-  `ChildTable.of(T_ORDER_LINE, T_ORDER_LINE.ORDER_ID, Tables.H_ORDER_LINE, T_ORDER_LINE.LINE_NO)` は、子のテーブル、親の内部の主キーを持つ外部キーの列、削除する前の行を写す履歴の表、親の中で行を同定する自然キーの列を渡す（[履歴の表](../../database/postgresql-logical-design.md#履歴の表)）。
+  定数の型は `AggregateTable<MTenantRecord, UUID, Tenant>` のように、第 3 型引数に集約ルートのクラスを指定する。
+  `update` が版の持ち主をこの型で受け取るため、版の数値を返すラムダは渡せない。
+  `ChildTable.of(M_MEMBERSHIP, M_MEMBERSHIP.TENANT_ID, H_MEMBERSHIP, M_MEMBERSHIP.USER_ID)` は、子のテーブル、親の内部の主キーを持つ外部キーの列、削除する前の行を写す履歴の表、親の中で行を同定する自然キーの列を渡す（[履歴の表](../../database/postgresql-logical-design.md#履歴の表)）。
   自然キーの列の型は `Integer`、`Long`、`Short`、`String`、`UUID` に限り、その列の組を子のテーブルの一意制約で裏づける。
   外部キーの列は、親の内部の主キーと同じ型（`Long`）であることしかコンパイルで確かめられない。正しい列を渡したことは、`@DatabaseTest` の往復で確かめる。
-- `add` は、`tableWriter.insert(ORDER, order, ルートの列の値, 子の全行)` を呼ぶ。
+- `add` は、`tableWriter.insert(USER, user, ルートの列の値, 子の全行)` を呼ぶ（`JooqUserRepository`）。
   ルートの列の値は、ラムダで `ColumnValues` に `set(列, 値)` で渡す。一意の列、内部の主キー、共通カラムは書かない（渡すと `IllegalArgumentException` になる）。
-  子の全行は、`LINES.rows(order.lines(), (line, set) -> ...)` で作って渡す。子の自然キーの列も `set` で書く。
+  子の全行は、`IDENTITIES.rows(user.identities(), (identity, set) -> ...)` で作って渡す。
+  子の自然キーの列も `set` で書く。
   子を宣言していない集約は、子の行を渡さない。
   内部の主キーは `TableWriter` が `RETURNING` で受けて子の外部キーに書くため、読み直さない。
   一意制約の違反（`23505`）は `Kind.UNIQUE` の、`lock_timeout` までに行のロックを取れないこと（`55P03`）は `Kind.LOCK` の `ConflictException` に、`TableWriter` が変える。
   値オブジェクトと enum は、アクセサ（`value()`、`amount()`、`name()`）で列の値に直す。
-- 同じ集約の 2 回目の保存を処理済みとして正常に終える集約は、`of` の代わりに `AggregateTable.ofIdempotentOn(T_PAYMENT, T_PAYMENT.PUBLIC_ID, payment -> payment.id().value(), T_PAYMENT.PAYMENT_ID, List.of(T_PAYMENT.TENANT_PUBLIC_ID, T_PAYMENT.ORDER_PUBLIC_ID))` で宣言する（`JooqPaymentRepository`）。
+- 同じ集約の 2 回目の保存を処理済みとして正常に終える集約は、`of` の代わりに `AggregateTable.ofIdempotentOn(T_<RECORD>, T_<RECORD>.PUBLIC_ID, record -> record.id().value(), T_<RECORD>.<RECORD>_ID, List.of(T_<RECORD>.TENANT_PUBLIC_ID, T_<RECORD>.<SOURCE>_PUBLIC_ID))` で宣言する。
   5 番目の引数は重複を許す一意索引の列で、子はその後ろに渡す。
   列は、述語と式のない一意索引の列とちょうど同じ組にし（テナントの列を含む）、ルートを一つに決める一意の列を含めない。
   その `add` は `boolean` を返し、`tableWriter.insert(...)` の戻り値をそのまま返す。衝突したら何も書かずに `false` が返り、ほかの一意制約の違反は `ConflictException` になる。
   `of` で宣言した集約の `insert` は常に `true` を返すため、戻り値を使わない。
-- `update` は、`tableWriter.update(ORDER, order, ルートの列の値, 子の全行)` を呼ぶ。
-  `order` は `Versioned` を実装する集約ルートで、`TableWriter` がその `lockNo()` を期待する版にする。
+- `update` は、`tableWriter.update(TENANT, tenant, ルートの列の値, 子の全行)` を呼ぶ。
+  `tenant` は `Versioned` を実装する集約ルートで、`TableWriter` がその `lockNo()` を期待する版にする。
   ルートの列の値と子の全行は、`add` と同じラムダと変換を共有する。
   集約ルートの業務の列が変わらなくても、集約ルートの行を更新して版を進める。
   0 件のとき、行がなければ `shared.failure` の `NotFoundException` が、行があれば `shared.concurrency` の `ConflictException` が投げられる。
@@ -107,7 +108,8 @@ jOOQ の Repository は業務規則を持たない。
   別のメソッドを経由すると、ArchUnit の検査が呼び出しを見つけられない。
 - 集約ルートを受け取る public メソッドは `add` と `update` だけにする。
   期待する版を持つ書き込みは、集約ルートを受け取る `update` に限る。識別子と版を受け取るメソッドを作らない。
-  `delete` と、版を比べない更新（在庫の引き当てなど）は、`TableWriter` に入口がない。必要になったときに [ADR-054](../../adr/ADR-054-detect-optimistic-lock-conflicts-by-update-count.md) を更新して入口を足す。
+  `delete` と、版を比べない更新（数量の引き当てなど）は、`TableWriter` に入口がない。
+  必要になったときに [ADR-054](../../adr/ADR-054-detect-optimistic-lock-conflicts-by-update-count.md) を更新して入口を足す。
 - jOOQ の `executeWithOptimisticLocking` と `recordVersionFields` を使わない。
   これらは `UpdatableRecord.store()` でしか働かず、この役割は UPDATE を `TableWriter` で書く（[PostgreSQL の排他制御](../../database/postgresql-concurrency-control.md)）。
 - 共通カラムのうち、このクラスが参照するのは、集約の復元のために読む `LOCK_NO` だけにし、`LOCK_NO` を書かず、`CREATED_*`、`UPDATED_*`、`PATCHED_*` の列を参照しない（[ADR-048](../../adr/ADR-048-add-shared-module-for-jooq-common-code.md)）。
@@ -131,7 +133,7 @@ PostgreSQL には MULTISET がなく、jOOQ は `jsonb_agg` による JSON の�
 
 ## 並び順の許可リスト
 
-一覧の取り出しは、並び順を `domain.model` の enum（`OrderSortKey`）と record（`OrderSort`）のリストで受け取ることがある。
+一覧の取り出しは、並び順を `domain.model` の enum（`<Aggregate>SortKey`）と record（`<Aggregate>Sort`）のリストで受け取ることがある。
 jOOQ の Repository は、`default` のない `switch` 式で enum の定数ごとに生成済みの列を返す。
 この `switch` 式が許可リストであり、enum に定数を足して列を足し忘れると、コンパイルが失敗する。
 並び順の最後には主キーを一意な tie-breaker として足し、指定がなければ Repository のインタフェースの Javadoc に書いた既定の並び順で並べる（[ADR-013](../../adr/ADR-013-standardize-http-api-contracts.md)）。
@@ -139,26 +141,26 @@ jOOQ の Repository は、`default` のない `switch` 式で enum の定数ご�
 列を名前で作る API の扱いは[jOOQのSQLの書き方](../../database/jooq-usage.md)に従う。
 
 ```java
-// com.example.demo.ordering.domain.model.OrderSortKey
-/** 注文の一覧を並べられる項目。 */
-public enum OrderSortKey {
-  /** 受け付けた時刻。 */
-  PLACED_AT,
-  /** 注文の状態。 */
+// com.example.demo.<feature>.domain.model.<Aggregate>SortKey
+/** <集約>の一覧を並べられる項目。 */
+public enum <Aggregate>SortKey {
+  /** 作った時刻。 */
+  CREATED_AT,
+  /** <集約>の状態。 */
   STATUS
 }
 
-// com.example.demo.ordering.domain.model.OrderSort
+// com.example.demo.<feature>.domain.model.<Aggregate>Sort
 /**
- * 注文の一覧の並び順の一つ。
+ * <集約>の一覧の並び順の一つ。
  *
  * @param key 並べる項目
  * @param descending 降順なら true
  */
-public record OrderSort(OrderSortKey key, boolean descending) {
+public record <Aggregate>Sort(<Aggregate>SortKey key, boolean descending) {
 
   /** 項目のない並び順を拒否する。 */
-  public OrderSort {
+  public <Aggregate>Sort {
     if (key == null) {
       throw new IllegalArgumentException("key must not be null");
     }
@@ -167,35 +169,35 @@ public record OrderSort(OrderSortKey key, boolean descending) {
 ```
 
 ```java
-// com.example.demo.ordering.infrastructure.persistence.JooqOrderRepository（抜粋）
+// com.example.demo.<feature>.infrastructure.persistence.Jooq<Aggregate>Repository（抜粋）
 @Override
-public List<Order> findByCustomerSortedBy(
-    final CustomerId customerId, final List<OrderSort> sorts) {
-  return selectOrders()
-      .where(T_ORDER.CUSTOMER_ID.eq(customerId.value()))
+public List<<Aggregate>> findByUserSortedBy(
+    final UserId userId, final List<<Aggregate>Sort> sorts) {
+  return select<Aggregate>s()
+      .where(T_<AGGREGATE>.OWNER_ID.eq(userId.value()))
       .orderBy(orderByOf(sorts))
-      .fetch(Records.mapping(Order::restore));
+      .fetch(Records.mapping(<Aggregate>::restore));
 }
 
 /** 並び順を生成済みの列の SortField にし、最後に主キーを足す。 */
-private static List<SortField<?>> orderByOf(final List<OrderSort> sorts) {
+private static List<SortField<?>> orderByOf(final List<<Aggregate>Sort> sorts) {
   final List<SortField<?>> fields = new ArrayList<>();
-  for (final OrderSort sort : sorts) {
+  for (final <Aggregate>Sort sort : sorts) {
     final Field<?> column = columnOf(sort.key());
     fields.add(sort.descending() ? column.desc() : column.asc());
   }
   if (sorts.isEmpty()) {
-    fields.add(T_ORDER.PLACED_AT.desc());
+    fields.add(T_<AGGREGATE>.CREATED_AT.desc());
   }
-  fields.add(T_ORDER.ORDER_ID.desc());
+  fields.add(T_<AGGREGATE>.ORDER_ID.desc());
   return fields;
 }
 
 /** 並べる項目を生成済みの列に写す。この switch 式が並び順の許可リストである。 */
-private static Field<?> columnOf(final OrderSortKey key) {
+private static Field<?> columnOf(final <Aggregate>SortKey key) {
   return switch (key) {
-    case PLACED_AT -> T_ORDER.PLACED_AT;
-    case STATUS -> T_ORDER.ORDER_STATUS_TYP;
+    case CREATED_AT -> T_<AGGREGATE>.CREATED_AT;
+    case STATUS -> T_<AGGREGATE>.STATUS_TYP;
   };
 }
 ```
@@ -207,161 +209,123 @@ private static Field<?> columnOf(final OrderSortKey key) {
 
 ## 最小の例と典型的な例
 
-最小の例は、`findById`、`add`、`update` を実装した `JooqOrderRepository` である。
+最小の例は、`findById` と `update` を実装した `JooqTenantRepository` である（`backend/src/main/java/com/example/demo/tenancy/infrastructure/persistence/JooqTenantRepository.java`）。
+`tenancy` は RLS の外に表を置くため、`M_TENANT` と `M_MEMBERSHIP` はテナントの列を持たない（[PostgreSQLのマルチテナント設計](../../database/postgresql-multitenancy.md)）。
 
 ```java
-package com.example.demo.ordering.infrastructure.persistence;
+package com.example.demo.tenancy.infrastructure.persistence;
 
-import static com.example.demo.jooq.ordering.Tables.T_ORDER;
-import static com.example.demo.jooq.ordering.Tables.T_ORDER_LINE;
-import static org.jooq.impl.DSL.multiset;
-import static org.jooq.impl.DSL.row;
-import static org.jooq.impl.DSL.select;
-
-import com.example.demo.jooq.ordering.Tables;
-import com.example.demo.shared.persistence.AggregateTable;
-import com.example.demo.shared.persistence.ChildTable;
-import com.example.demo.shared.persistence.ColumnValues;
-import com.example.demo.shared.persistence.TableWriter;
-
-/** 注文の集約を jOOQ で保存し、取り出す。 */
+/** テナントの集約を jOOQ で取り出し、所属の変更を保存する。 */
 @Repository
-class JooqOrderRepository implements OrderRepository {
+class JooqTenantRepository implements TenantRepository {
 
-  /** 注文の明細。親の中の行は、明細番号で同定する。 */
-  private static final ChildTable<TOrderLineRecord> LINES =
-      ChildTable.of(T_ORDER_LINE, T_ORDER_LINE.ORDER_ID, Tables.H_ORDER_LINE, T_ORDER_LINE.LINE_NO);
+  /**
+   * テナントの所属。親の中の行は、利用者の内部の主キーで同定する（所属は利用者とテナントの組が一意）。
+   *
+   * <p>所属を外すと、誰がどの役割でいつまで所属していたかが消えるため、外す前の行を h_membership に残す（ADR-131）。
+   */
+  private static final ChildTable<MMembershipRecord> MEMBERSHIPS =
+      ChildTable.of(M_MEMBERSHIP, M_MEMBERSHIP.TENANT_ID, H_MEMBERSHIP, M_MEMBERSHIP.USER_ID);
 
-  /** 注文の集約。ルートは公開 ID で一つに決める。 */
-  private static final AggregateTable<TOrderRecord, UUID, Order> ORDER =
+  /** テナントの集約。ルートは公開 ID で一つに決める。 */
+  private static final AggregateTable<MTenantRecord, UUID, Tenant> TENANT =
       AggregateTable.of(
-          T_ORDER, T_ORDER.PUBLIC_ID, order -> order.id().value(), T_ORDER.ORDER_ID, LINES);
+          M_TENANT,
+          M_TENANT.PUBLIC_ID,
+          tenant -> tenant.id().value(),
+          M_TENANT.TENANT_ID,
+          MEMBERSHIPS);
 
   /** SQL を組み立てて実行する jOOQ のコンテキスト。 */
   private final DSLContext dsl;
 
-  /** 注文の集約を INSERT と UPDATE で書く shared の入口。 */
+  /** テナントの集約を UPDATE する shared の入口。 */
   private final TableWriter tableWriter;
 
   /** jOOQ のコンテキストと shared の入口を受け取る。 */
-  /* package */ JooqOrderRepository(final DSLContext dsl, final TableWriter tableWriter) {
+  /* package */ JooqTenantRepository(final DSLContext dsl, final TableWriter tableWriter) {
     this.dsl = dsl;
     this.tableWriter = tableWriter;
   }
 
   @Override
-  public Optional<Order> findById(final OrderId id) {
-    return selectOrders()
-        .where(T_ORDER.PUBLIC_ID.eq(id.value()))
-        .fetchOptional(Records.mapping(Order::restore));
-  }
-
-  @Override
-  public void add(final Order order) {
-    tableWriter.insert(
-        ORDER,
-        order,
-        set -> rootColumns(order, set),
-        LINES.rows(order.lines(), JooqOrderRepository::lineColumns));
-  }
-
-  @Override
-  public void update(final Order order) {
-    tableWriter.update(
-        ORDER,
-        order,
-        set -> rootColumns(order, set),
-        LINES.rows(order.lines(), JooqOrderRepository::lineColumns));
-  }
-
-  /** 注文の列の値。公開 ID と内部の主キー、共通カラムは TableWriter が書く。 */
-  private static void rootColumns(final Order order, final ColumnValues<TOrderRecord> set) {
-    set.set(T_ORDER.CUSTOMER_ID, order.customerId().value())
-        .set(T_ORDER.ORDER_STATUS_TYP, order.state().kind().name())
-        .set(T_ORDER.TRACKING_NUMBER, trackingNumberValue(order.state()))
-        .set(T_ORDER.DISCOUNT_JPY, order.discount().amount())
-        .set(T_ORDER.PLACED_AT, order.placedAt());
-  }
-
-  /** 明細の列の値。自然キーの明細番号は書き、親の外部キーは TableWriter が書く。 */
-  private static void lineColumns(final OrderLine line, final ColumnValues<TOrderLineRecord> set) {
-    set.set(T_ORDER_LINE.LINE_NO, line.lineNumber())
-        .set(T_ORDER_LINE.PRODUCT_CODE, line.productCode().value())
-        .set(T_ORDER_LINE.ORDERED_COUNT, line.quantity().value())
-        .set(T_ORDER_LINE.UNIT_PRICE_JPY, line.unitPrice().amount());
-  }
-
-  // findByCustomer と countUnshippedByCustomer は典型的な例に示す。
-  // nextId() の採番は、最初の UUID v7 の主キーのテーブルを作るときに決めるため、ここには示さない。
-
-  /** 注文の列と明細を、Order.restore の引数の型と順に選ぶ。 */
-  private SelectJoinStep<
-          Record7<OrderId, CustomerId, OrderState, List<OrderLine>, Money, Instant, Long>>
-      selectOrders() {
+  public Optional<Tenant> findById(final TenantId id) {
     return dsl.select(
-            T_ORDER.ORDER_ID.convertFrom(OrderId::new),
-            T_ORDER.CUSTOMER_ID.convertFrom(CustomerId::new),
-            row(T_ORDER.ORDER_STATUS_TYP, T_ORDER.TRACKING_NUMBER)
-                .mapping(
-                    (code, trackingNumber) ->
-                        state(OrderState.Kind.valueOf(code), trackingNumber)),
-            multiset(
-                    select(
-                            T_ORDER_LINE.LINE_NO,
-                            T_ORDER_LINE.PRODUCT_CODE.convertFrom(ProductCode::new),
-                            T_ORDER_LINE.ORDERED_COUNT.convertFrom(Quantity::new),
-                            T_ORDER_LINE.UNIT_PRICE_JPY.convertFrom(Money::new))
-                        .from(T_ORDER_LINE)
-                        .where(T_ORDER_LINE.ORDER_ID.eq(T_ORDER.ORDER_ID))
-                        .orderBy(T_ORDER_LINE.LINE_NO))
-                .convertFrom(lines -> lines.map(Records.mapping(OrderLine::new))),
-            T_ORDER.DISCOUNT_JPY.convertFrom(Money::new),
-            T_ORDER.PLACED_AT,
-            T_ORDER.LOCK_NO)
-        .from(T_ORDER);
+            M_TENANT.PUBLIC_ID.convertFrom(TenantId::new),
+            DSL.multiset(
+                    DSL.select(
+                            M_USER.PUBLIC_ID.convertFrom(UserId::new),
+                            M_MEMBERSHIP.ROLE_TYP.convertFrom(Role::valueOf))
+                        .from(M_MEMBERSHIP)
+                        .join(M_USER)
+                        .on(M_USER.USER_ID.eq(M_MEMBERSHIP.USER_ID))
+                        .where(M_MEMBERSHIP.TENANT_ID.eq(M_TENANT.TENANT_ID))
+                        .orderBy(M_MEMBERSHIP.MEMBERSHIP_ID))
+                .convertFrom(members -> members.map(Records.mapping(TenantMember::new))),
+            M_TENANT.LOCK_NO)
+        .from(M_TENANT)
+        .where(M_TENANT.PUBLIC_ID.eq(id.value()))
+        .fetchOptional(Records.mapping(Tenant::restore));
   }
 
-  /** 追跡番号の列の値。出荷でない状態は空文字にする。 */
-  private static String trackingNumberValue(final OrderState state) {
-    return switch (state) {
-      case Shipped(TrackingNumber trackingNumber) -> trackingNumber.value();
-      case Placed _, Confirmed _ -> "";
-    };
+  @Override
+  public void update(final Tenant tenant) {
+    final Map<UUID, Long> userIds = internalUserIds(tenant);
+    tableWriter.update(
+        TENANT,
+        tenant,
+        set -> {},
+        MEMBERSHIPS.rows(
+            tenant.members(),
+            (member, set) ->
+                set.set(M_MEMBERSHIP.USER_ID, userId(userIds, member))
+                    .set(M_MEMBERSHIP.ROLE_TYP, member.role().name())));
   }
 
-  /** 状態の列の種類と追跡番号の列から、注文の状態を作る。 */
-  private static OrderState state(final OrderState.Kind kind, final String trackingNumber) {
-    return switch (kind) {
-      case PLACED -> new Placed();
-      case CONFIRMED -> new Confirmed();
-      case SHIPPED -> new Shipped(new TrackingNumber(trackingNumber));
-    };
-  }
+  // internalUserIds は所属の利用者の公開 ID から内部の主キーを引き、userId は引けない利用者を IllegalStateException にする（省略）。
 }
 ```
 
-典型的な例は、複数の注文を返す `findByCustomer` と、件数を返す `countUnshippedByCustomer` である（抜粋）。
-`findByCustomer` は `selectOrders` に条件と並び順を足し、明細も同じ SQL で読む。
+典型的な例は、子の条件で集約を探す `findByIdentity` と、子と一緒に新しい集約を保存する `add` である（`JooqUserRepository` の抜粋）。
 
 ```java
 @Override
-public List<Order> findByCustomer(final CustomerId customerId) {
-  return selectOrders()
-      .where(T_ORDER.CUSTOMER_ID.eq(customerId.value()))
-      .orderBy(T_ORDER.PLACED_AT.desc(), T_ORDER.ORDER_ID.desc())
-      .fetch(Records.mapping(Order::restore));
+public Optional<User> findByIdentity(final ExternalIdentity identity) {
+  return dsl.select(
+          M_USER.PUBLIC_ID.convertFrom(UserId::new),
+          DSL.multiset(
+                  DSL.select(M_USER_IDENTITY.ISSUER_URL, M_USER_IDENTITY.SUBJECT_CODE)
+                      .from(M_USER_IDENTITY)
+                      .where(M_USER_IDENTITY.USER_ID.eq(M_USER.USER_ID))
+                      .orderBy(M_USER_IDENTITY.USER_IDENTITY_ID))
+              .convertFrom(identities -> identities.map(Records.mapping(ExternalIdentity::new))),
+          M_USER.LOCK_NO)
+      .from(M_USER)
+      .where(
+          DSL.exists(
+              DSL.selectOne()
+                  .from(M_USER_IDENTITY)
+                  .where(M_USER_IDENTITY.USER_ID.eq(M_USER.USER_ID))
+                  .and(M_USER_IDENTITY.ISSUER_URL.eq(identity.issuer()))
+                  .and(M_USER_IDENTITY.SUBJECT_CODE.eq(identity.subject()))))
+      .fetchOptional(Records.mapping(User::restore));
 }
 
 @Override
-public long countUnshippedByCustomer(final CustomerId customerId) {
-  return dsl.fetchCount(
-      T_ORDER,
-      T_ORDER.CUSTOMER_ID.eq(customerId.value())
-          .and(
-              T_ORDER.ORDER_STATUS_TYP.in(
-                  OrderState.Kind.PLACED.name(), OrderState.Kind.CONFIRMED.name())));
+public void add(final User user) {
+  tableWriter.insert(
+      USER,
+      user,
+      set -> {},
+      IDENTITIES.rows(
+          user.identities(),
+          (identity, set) ->
+              set.set(M_USER_IDENTITY.ISSUER_URL, identity.issuer())
+                  .set(M_USER_IDENTITY.SUBJECT_CODE, identity.subject())));
 }
 ```
+
+状態を持つ集約は、状態の種類を `state().kind().name()` で状態の列に書き、読むときは `Kind.valueOf` と `Kind` の switch で状態の record を作る（[集約](aggregate.md)の「`kind()` と `restore` を呼ぶ側」）。
 
 ## 対応するテスト
 
@@ -370,7 +334,7 @@ public long countUnshippedByCustomer(final CustomerId customerId) {
 Repository のテストは列と集約の往復と子の行の差分だけを確かめ、競合と行がない場合のテストを Repository ごとには書かない。
 版の条件、件数の判定、競合と行なしの区別、ロック待ちの変換は、`shared` の `TableWriterTest` と `TableWriterConcurrencyTest` が実 PostgreSQL で確かめる。
 共通カラムの値はテストの検証対象にする（[PostgreSQL の共通カラム](../../database/postgresql-common-columns.md)）。
-テストは同じ `infrastructure.persistence` パッケージのテストソースに置き、`new JooqOrderRepository(dsl, new TableWriter(dsl, commonColumns))` でテスト対象を作る。
+テストは同じ `infrastructure.persistence` パッケージのテストソースに置き、`new JooqTenantRepository(dsl, new TableWriter(dsl, commonColumns))` でテスト対象を作る。
 テストの例は [Repository](repository.md) の「対応するテスト」に示す。
 列と集約の変換は、この往復で確かめる。
 ロールバックの扱いは[バックエンドのDBテスト](../testing-database.md)に従う。
@@ -381,10 +345,10 @@ Repository のテストは列と集約の往復と子の行の差分だけを確
 - 明細の行を、集約ルートと別のメソッドで保存する。
   集約の不変条件を保ったまま保存できない。
 - `INSERT ... ON CONFLICT` の UPSERT で、`add` と `update` を一つの SQL で兼ねる。
-  `lock_no` の比較を通らずに上書きし、他の人が消した注文を作り直す。
+  `lock_no` の比較を通らずに上書きし、他の人が消した集約を作り直す。
 - `dsl.insertInto`、`dsl.update`、`dsl.deleteFrom`、`UpdatableRecord.store()` などで、`TableWriter` を通さずに INSERT、UPDATE、DELETE を書く。
   版の条件か件数の判定を忘れると、他の人の更新を黙って上書きし、一意制約の違反が 409 ではなく 500 になる。
-- `update` で、`TableWriter.update` を呼ばずに保存する、または `OrderId` と `long lockNo` を受け取るメソッドを作って版を比べない保存をする。
+- `update` で、`TableWriter.update` を呼ばずに保存する、または `TenantId` と `long lockNo` を受け取るメソッドを作って版を比べない保存をする。
   版は進むが、古い集約の保存を止めない。
 - 子の一部だけを `ChildRows` に渡して、残りを残そうとする。
   渡した子の全行が保存後の姿になるため、渡さなかった子は削除される。
@@ -392,16 +356,16 @@ Repository のテストは列と集約の往復と子の行の差分だけを確
   子の `CREATED_*` が保存のたびに変わる。
 - `CREATED_*`、`UPDATED_*`、`PATCHED_*` の列に、`Clock` やトレースの値を直接書く。
   共通カラムの値の作り方が Repository ごとに食い違う。
-- 一覧の取り出しで、注文ごとに明細を読む SQL を発行する。
-  注文の件数だけ SQL が増える。
+- 一覧の取り出しで、集約ごとに子を読む SQL を発行する。
+  集約の件数だけ SQL が増える。
 - 列の選択と変換を取り出しのメソッドごとに書き、同じ変換を何か所にも置く。
-- 集約を作るときに `Order.place` を使う。
+- 集約を作るときに作成の static メソッド（`<Aggregate>.draft`）を使う。
   保存済みの状態と割引額が、受付の初期値に戻る。
 - 変換の中で、業務規則を判定する、または既定値を補う。
 - 並び順の項目を、応答 JSON の項目名の文字列のまま Repository に渡し、`Map<String, Field<?>>` で列を引く（[ADR-081](../../adr/ADR-081-map-list-sort-via-domain-enum-and-exhaustive-switch.md)）。
 - `into(Class)`、`fetchInto(Class)`、`fetchMap(Field, Class)`、`from(Object)`、`DefaultRecordMapper`、ModelMapper、Dozer で、列と項目を名前のリフレクションで対応づける。
   列や項目の名前を変えたときの誤りが、コンパイルで見つからない。
-  集約が `Order.restore` と値オブジェクトの検証を通らず、private のフィールドへ直接書き込まれることがある。
+  集約が `restore` と値オブジェクトの検証を通らず、private のフィールドへ直接書き込まれることがある。
   書き込みの `from(Object)` では、ドメインのフィールド名を変えると、その列だけが例外を出さずに保存されなくなる。
   理由の詳細は [ADR-050](../../adr/ADR-050-define-backend-class-roles-and-naming.md) の選択肢14に示す。
 - 変換を別の Mapper のクラスや MapStruct に切り出す。
@@ -427,8 +391,8 @@ Repository のテストは列と集約の往復と子の行の差分だけを確
 - [ ] package-private の class にし、`DSLContext` と `shared` の `TableWriter` をコンストラクタで受け取る。［自分で点検］
 - [ ] 列の選択と変換を `select<Aggregate>s()` 一つに置き、列を `convertFrom` で値オブジェクトと enum に変える。［自分で点検］
 - [ ] 状態は、列から読むときに `Kind` の switch で record を作り、列に書くときに record パターンの switch でデータを取り出す。［自分で点検］
-- [ ] 子の Entity を `multiset` で集約ルートと同じ SQL で読み、集約を `Records.mapping(Order::restore)` で作る。［自分で点検］
-- [ ] `multiset` の副問い合わせに、子を識別する列の `orderBy` を付ける（`orderBy(T_ORDER_LINE.LINE_NO)`）。［自分で点検］
+- [ ] 子の Entity を `multiset` で集約ルートと同じ SQL で読み、集約を `Records.mapping(Tenant::restore)` のように `restore` で作る。［自分で点検］
+- [ ] `multiset` の副問い合わせに、子を識別する列の `orderBy` を付ける（`orderBy(M_MEMBERSHIP.MEMBERSHIP_ID)`）。［自分で点検］
 - [ ] 集約ルートの `LOCK_NO` を選び、`restore` の `lockNo` に渡す。［自分で点検］
 - [ ] 集約の形を `AggregateTable` と `ChildTable` のクラスの定数として一度だけ宣言し、子の外部キーの列に親の内部の主キーを指す列を渡す。同じ子のテーブルを別の集約で宣言しない。［テストで検査：AggregateDeclarationsTest（宣言の重複）、AggregateDeclarationInspectionTest（外部キーとの突き合わせ）］
 - [ ] Spring の例外（`CannotAcquireLockException`、`DuplicateKeyException`）を catch して `ConflictException` に変えない。［自分で点検］
@@ -452,7 +416,7 @@ Repository のテストは列と集約の往復と子の行の差分だけを確
 - [ ] jOOQ の `Settings` の `statementType` と `paramType` を変えない。［ArchUnit で検査：DatabaseConventionsArchTest.statementTypeAndParamTypeAreNotChanged］
 - [ ] 自分のモジュールのスキーマ以外の jOOQ の生成クラスを使わない。［ArchUnit で検査：DatabaseConventionsArchTest.persistenceAdaptersUseOnlyOwnGeneratedSchema］
 - [ ] `JdbcTemplate` と生の JDBC を使わず、`DSLContext` の `set`、`connection` などを呼ばない。［ArchUnit で検査：DatabaseConventionsArchTest.moduleCodeDoesNotUseJdbc、moduleCodeDoesNotChangeConnectionSettings］
-- [ ] 変換で `Order.place`、業務規則、既定値、Mapper のクラス、次の ArchUnit の規則が検査しないリフレクションの対応づけを使わない。［自分で点検］
+- [ ] 変換で作成の static メソッド、業務規則、既定値、Mapper のクラス、次の ArchUnit の規則が検査しないリフレクションの対応づけを使わない。［自分で点検］
 - [ ] jOOQ の `into`、`intoMap`、`intoGroups`、`fetchMap`、`fetchGroups`、名前が `Into` で終わるメソッドを `Class` を渡して呼ばず、`Record` の `into(Object)` と `from(Object)`、`DSLContext.newRecord(Table, Object)` を呼ばない。［ArchUnit で検査：ClassRoleArchTest.jooqReflectionMappingIsNotUsed］
 - [ ] MapStruct、ModelMapper、Dozer、`DefaultRecordMapper`、`DefaultRecordUnmapper` に依存しない。［ArchUnit で検査：ClassRoleArchTest.mappingLibrariesAreNotUsed］
 - [ ] クラス、フィールド、コンストラクタに Javadoc を書く。［自分で点検］

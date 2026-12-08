@@ -18,7 +18,7 @@ Controller は Result の ID から、作成したリソースの `Location` を
 **Result**（`<UseCase>Result`）は、[CommandHandler](command-handler.md) が一つのユースケースの結果を呼び出し元へ返す record である。
 Controller と Listener が受け取り、Controller は作成の応答の `Location` に使う。
 
-Result は、業務の状態に記録して正常に終える結果を、呼び出し元へ値で伝える手段でもある（決済の拒否、契約の不備、請求しない、処理済み）。
+Result は、業務の状態に記録して正常に終える結果を、呼び出し元へ値で伝える手段でもある（外部システムの拒否、処理済み、何もしない）。
 要求を断り、書いたものを取り消す失敗は Result にせず、[業務上の失敗の例外](business-exception.md)で投げる。
 使い分けの基準は[業務上の失敗の例外](business-exception.md)の「例外と値の使い分け」に従う。
 
@@ -31,8 +31,8 @@ Result は集約を返す手段でもない。
 ## 置き場所と命名
 
 - `com.example.demo.<feature>.application` に置く。
-- 名前は [Command](command.md) と同じ `<UseCase>` に `Result` を付ける（`PlaceOrderResult`、`ConfirmOrderResult`、`CancelOrderResult`）。
-- 集約の ID の component は、モジュールルートの record と同じ名前にする（`orderId`）。
+- 名前は [Command](command.md) と同じ `<UseCase>` に `Result` を付ける（`ChangeMemberRoleResult`、`RemoveMemberResult`、`SignInUserResult`）。
+- 集約の ID の component は、モジュールルートの record と同じ名前にする（`tenantId`、`userId`）。
 
 ## 必須の記述
 
@@ -42,7 +42,7 @@ Result は集約を返す手段でもない。
   場合ごとに record を作る。
 - アノテーションを付けない。
 - component は Java の標準型だけにし、状態を変えた集約があるときは、その ID を持つ。
-  何も変えなかった場合（`NotCharged`）は、component を持たなくてよい。
+  何も変えなかった場合（下の例の `Skipped`）は、component を持たなくてよい。
 - 返す値がないユースケースも `handle` を `void` にせず、ID だけの Result か、場合を表す Result を返す。
 - ID 以外の component は、呼び出し元が処理の続きで使う値だけにする。
 - record に Javadoc を書く。
@@ -51,77 +51,49 @@ Result は集約を返す手段でもない。
 ## 依存してよい型、してはいけない型
 
 - **依存してよい型**：`java..` の標準型、`org.jspecify..`。
-- **依存してはいけない型**：Domain の型（`Order`、`OrderId`）、モジュールルートの型、`presentation.web` の Response、jOOQ の生成型、Spring と Jackson の型、他モジュールの型。
+- **依存してはいけない型**：Domain の型（`Tenant`、`UserId`）、モジュールルートの型、`presentation.web` の Response、jOOQ の生成型、Spring と Jackson の型、他モジュールの型。
 
 ## 最小の例と典型的な例
 
-最小の例は、取り消した注文の ID だけを持つ `CancelOrderResult` である。
+最小の例は、変えたテナントと利用者の ID だけを持つ `ChangeMemberRoleResult` である（`backend/src/main/java/com/example/demo/tenancy/application/ChangeMemberRoleResult.java`）。
 
 ```java
-package com.example.demo.ordering.application;
+package com.example.demo.tenancy.application;
 
-/** 注文を取り消すユースケースの結果。 */
-public record CancelOrderResult(String orderId) {}
+/**
+ * テナントに所属している利用者の役割を変えるユースケースの結果。
+ *
+ * @param tenantId 変えたテナントの ID
+ * @param userId 役割を変えた利用者の ID
+ */
+public record ChangeMemberRoleResult(String tenantId, String userId) {}
 ```
 
-`PlaceOrderResult(String orderId)`、`ConfirmOrderResult(String orderId)` も同じ形である。
+`RemoveMemberResult(String tenantId, String userId)`、`SignInUserResult(String userId)` も同じ形である。
 
 場合が閉じているときは、sealed interface と入れ子の record で表す。
-`ChargeOrderResult` は、請求して記録した場合、すでに記録があった場合、確定していないので請求しなかった場合を表す。
+次の形は、処理して記録した場合、すでに記録があった場合、何もしなかった場合を表す。
 
 ```java
-package com.example.demo.payment.application;
+/** <UseCase> のユースケースの結果。 */
+public sealed interface <UseCase>Result {
 
-/** 確定した注文の代金を請求するユースケースの結果。 */
-public sealed interface ChargeOrderResult {
+  /** 処理して記録した。 */
+  record Recorded(String <aggregate>Id) implements <UseCase>Result {}
 
-  /** 請求して決済記録を保存した。 */
-  record Charged(String paymentId) implements ChargeOrderResult {}
+  /** すでに記録があり、処理しなかった。 */
+  record AlreadyRecorded(String <aggregate>Id) implements <UseCase>Result {}
 
-  /** 注文の決済記録がすでにあり、請求しなかった。 */
-  record AlreadyRecorded(String paymentId) implements ChargeOrderResult {}
-
-  /** 注文が確定しておらず、請求しなかった。 */
-  record NotCharged() implements ChargeOrderResult {}
+  /** 処理の条件を満たさず、何もしなかった。 */
+  record Skipped() implements <UseCase>Result {}
 }
 ```
 
 sealed interface の Result を JSON に保存するときの形（Jackson の型の情報）は確かめていない。
 HTTP の要求の Result を sealed にするときは、[Idempotency-Key の保存の形](../../adr/ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md#処理の流れ)で読み書きできることを確かめる。
-`ChargeOrderResult` はリスナーから呼ばれる CommandHandler の Result で、その保存の対象に入らない。
+リスナーから呼ばれる CommandHandler の Result は、その保存の対象に入らない。
 
-典型的な例は、Controller が `PlaceOrderResult` の ID で作成した注文の URI を作り、201 の `Location` に入れる場面である。
-
-```java
-// com.example.demo.ordering.presentation.web.OrderController（抜粋）
-/**
- * 注文を受け付ける。
- *
- * <p>作成した注文の URI を Location に入れて返す。
- *
- * @param request 受け付ける注文の内容
- * @return 本文のない 201 の応答
- */
-@Operation(operationId = "placeOrder")
-@ApiResponse(
-    responseCode = "201",
-    headers =
-        @Header(
-            name = "Location",
-            description = "作成した注文の URI",
-            schema = @Schema(type = "string", format = "uri")))
-@PostMapping
-/* package */ ResponseEntity<Void> place(@Valid @RequestBody final PlaceOrderRequest request) {
-  final PlaceOrderResult result = placeOrder.handle(request.toCommand());
-  final URI location =
-      ServletUriComponentsBuilder.fromCurrentRequest()
-          .path("/{orderId}")
-          .buildAndExpand(result.orderId())
-          .toUri();
-  return ResponseEntity.created(location).build();
-}
-```
-
+新しい集約を作るユースケースでは、Controller が Result の ID から作成したリソースの URI を作り、201 の `Location` に入れる。
 作成の応答の規約は[HTTPメソッドの使い分け](../../web-api/http-methods.md)の「作成」に従う。
 
 ## 対応するテスト
@@ -131,7 +103,7 @@ ArchUnit が形を検査し、この record を使う側のテストが中身を
 
 ## アンチパターン
 
-- `handle` を `void` にする、または集約（`Order`）を返す。
+- `handle` を `void` にする、または集約（`Tenant`）を返す。
   Controller が作成したリソースの URI を作れない、または Domain に依存する。
 - Result に画面の表示項目を詰め、参照の代わりにする。
   更新の結果と参照の結果が一つの record に混ざり、片方の変更がもう片方に及ぶ。

@@ -27,7 +27,7 @@ jOOQ で画面ごとの射影を読まず、[Repository](repository.md) が返�
 ## 置き場所と命名
 
 - `com.example.demo.<feature>.application` に置く。
-- 名前は `<Feature>Queries` の `Queries` を `QueryService` に替える（`OrderQueries` の実装は `OrderQueryService`）。
+- 名前は `<Feature>Queries` の `Queries` を `QueryService` に替える（`TenancyQueries` の実装は `TenancyQueryService`）。
 - 機能モジュールに一つ作る。
 
 ## 必須の記述
@@ -37,45 +37,45 @@ jOOQ で画面ごとの射影を読まず、[Repository](repository.md) が返�
 - public メソッドすべてに `@Transactional(readOnly = true)` を付け、クラスには付けない。
 - 依存は `<Aggregate>Repository` だけにし、package-private のコンストラクタで受け取る。
 - 引数の標準型を値オブジェクトに変換して Repository を呼ぶ（`new CustomerId(criteria.customerId())`）。
-- 集約は、状態を `order.state().kind().name()`、金額を `Money.amount()` のような標準型の値にして、ルートの record に変換する。
-  状態の意味の項目は、集約ルートの `is<意味>()` の値（`order.isConfirmed()`）を写し、`kind()` で分岐して作らない（[集約](aggregate.md)）。
+- 集約は、状態を `<aggregate>.state().kind().name()`、役割を `role().name()` のような標準型の値にして、ルートの record に変換する。
+  状態の意味の項目は、集約ルートの `is<意味>()` の値（`<aggregate>.isConfirmed()`）を写し、`kind()` で分岐して作らない（[集約](aggregate.md)）。
 - クラス、フィールド、コンストラクタに Javadoc を書く。
   `@Override` のメソッドの説明は `<Feature>Queries` の Javadoc に書く。
 - `application` のパッケージの `package-info.java` は Command と共有する。
 
 ## 並び順の変換
 
-並べ替えできる一覧では、QueryService が検索条件の `sort` の要素（[クエリパラメータ](../../web-api/query-parameters.md#ソート)の `項目名:desc` など）を、Repository が受け取る `domain.model` の `OrderSort` に直す。
+並べ替えできる一覧では、QueryService が検索条件の `sort` の要素（[クエリパラメータ](../../web-api/query-parameters.md#ソート)の `項目名:desc` など）を、Repository が受け取る `domain.model` の `<Aggregate>Sort` に直す。
 許可値にない要素は Controller の Bean Validation が 400 で拒否するので、QueryService には検査済みの要素だけが届く。
 列への写し方は [jOOQ の Repository](jooq-repository.md#並び順の許可リスト) に、この写し方を選んだ理由は [ADR-081](../../adr/ADR-081-map-list-sort-via-domain-enum-and-exhaustive-switch.md) に示す。
 
 - 要素は最後の `:` で項目名と方向に分け、方向は `asc` と `desc` を `switch` 式で降順かどうかに写す。
-- 項目名と enum（`OrderSortKey`）の対応は、enum から応答 JSON の項目名を返す `default` のない `switch` 式一つに書く。
+- 項目名と enum（`<Aggregate>SortKey`）の対応は、enum から応答 JSON の項目名を返す `default` のない `switch` 式一つに書く。
   enum に定数を足して項目名を書き忘れると、コンパイルが失敗する。
-- 項目名（`placedAt`）は定数名（`PLACED_AT`）と違うので、`valueOf` を使わず、`OrderSortKey.values()` をその `switch` 式で項目名に写して enum を探す。
+- 項目名（`createdAt`）は定数名（`CREATED_AT`）と違うので、`valueOf` を使わず、`<Aggregate>SortKey.values()` をその `switch` 式で項目名に写して enum を探す。
 - 対応のない項目名と方向は、Controller の検査とこの対応がずれたプログラムの誤りなので、`IllegalStateException` を投げて 500 にする。
 - Controller で OpenAPI に `enum`、`style: form`、`explode: false` を出す書き方は未決である。
   `@Pattern` で検査すると OpenAPI には `enum` ではなく `pattern` が出るので、並べ替えできる最初の一覧 API を作るときに書き方を [Controller](controller.md) に足す。
 
 ```java
-// com.example.demo.ordering.application.OrderQueryService（抜粋）
+// com.example.demo.<feature>.application.<Feature>QueryService（抜粋）
 @Override
 @Transactional(readOnly = true)
-public List<OrderSummary> search(final OrderSearchCriteria criteria) {
-  final List<OrderSort> sorts = criteria.sort().stream().map(OrderQueryService::toSort).toList();
-  return orderRepository
-      .findByCustomerSortedBy(new CustomerId(criteria.customerId()), sorts)
+public List<<Feature>Summary> search(final <Feature>SearchCriteria criteria) {
+  final List<<Aggregate>Sort> sorts = criteria.sort().stream().map(<Feature>QueryService::toSort).toList();
+  return repository
+      .findByUserSortedBy(new UserId(UUID.fromString(criteria.userId())), sorts)
       .stream()
-      .map(OrderQueryService::toSummary)
+      .map(<Feature>QueryService::toSummary)
       .toList();
 }
 
 /** Controller が検査した sort の要素を並び順に直す。 */
-private static OrderSort toSort(final String element) {
+private static <Aggregate>Sort toSort(final String element) {
   final int colon = element.lastIndexOf(':');
   final String itemName = element.substring(0, colon);
-  final OrderSortKey key =
-      Arrays.stream(OrderSortKey.values())
+  final <Aggregate>SortKey key =
+      Arrays.stream(<Aggregate>SortKey.values())
           .filter(candidate -> itemNameOf(candidate).equals(itemName))
           .findFirst()
           .orElseThrow(() -> new IllegalStateException("unknown sort item: " + itemName));
@@ -85,13 +85,13 @@ private static OrderSort toSort(final String element) {
         case "desc" -> true;
         default -> throw new IllegalStateException("unknown sort direction: " + element);
       };
-  return new OrderSort(key, descending);
+  return new <Aggregate>Sort(key, descending);
 }
 
 /** 並べる項目を応答 JSON の項目名に写す。項目名と enum の対応はここだけに書く。 */
-private static String itemNameOf(final OrderSortKey key) {
+private static String itemNameOf(final <Aggregate>SortKey key) {
   return switch (key) {
-    case PLACED_AT -> "placedAt";
+    case CREATED_AT -> "createdAt";
     case STATUS -> "status";
   };
 }
@@ -104,81 +104,81 @@ private static String itemNameOf(final OrderSortKey key) {
 
 ## 最小の例と典型的な例
 
-最小の例は、Repository の集約を一覧の1行に変換する `search` である（抜粋）。
+最小の例は、Repository の集約を一覧の1行に変換する `memberships` である（`TenancyQueryService` の抜粋）。
 
 ```java
-// com.example.demo.ordering.application.OrderQueryService（抜粋）
+// com.example.demo.tenancy.application.TenancyQueryService（抜粋）
 @Override
 @Transactional(readOnly = true)
-public List<OrderSummary> search(final OrderSearchCriteria criteria) {
-  return orderRepository.findByCustomer(new CustomerId(criteria.customerId())).stream()
-      .map(OrderQueryService::toSummary)
+public List<MembershipSummary> memberships(final String userId) {
+  return membershipRepository.findByUser(new UserId(UUID.fromString(userId))).stream()
+      .map(TenancyQueryService::toSummary)
       .toList();
 }
 ```
 
-典型的な例は、`OrderQueries` の二つのメソッドを実装した `OrderQueryService` の全体である。
+典型的な例は、`TenancyQueries` の三つのメソッドを実装した `TenancyQueryService` の全体である（`backend/src/main/java/com/example/demo/tenancy/application/TenancyQueryService.java`）。
 
 ```java
-package com.example.demo.ordering.application;
+package com.example.demo.tenancy.application;
 
-/** 注文の参照を、Repository で読んだ集約から作る。 */
+/** 利用者の所属とテナントの所属の一覧の参照を、Repository で読んだ集約から作る。 */
 @Service
-class OrderQueryService implements OrderQueries {
+class TenancyQueryService implements TenancyQueries {
 
-  /** 注文を取り出す Repository。 */
-  private final OrderRepository orderRepository;
+  /** 所属を取り出す Repository。 */
+  private final MembershipRepository membershipRepository;
 
-  /** 注文を取り出す Repository を受け取る。 */
-  /* package */ OrderQueryService(final OrderRepository orderRepository) {
-    this.orderRepository = orderRepository;
+  /** テナントを取り出す Repository。 */
+  private final TenantRepository tenantRepository;
+
+  /** 所属とテナントを取り出す Repository を受け取る。 */
+  /* package */ TenancyQueryService(
+      final MembershipRepository membershipRepository, final TenantRepository tenantRepository) {
+    this.membershipRepository = membershipRepository;
+    this.tenantRepository = tenantRepository;
   }
 
   @Override
   @Transactional(readOnly = true)
-  public Optional<OrderDetails> findDetails(final String orderId) {
-    return orderRepository.findById(new OrderId(UUID.fromString(orderId))).map(OrderQueryService::toDetails);
-  }
-
-  @Override
-  @Transactional(readOnly = true)
-  public List<OrderSummary> search(final OrderSearchCriteria criteria) {
-    return orderRepository.findByCustomer(new CustomerId(criteria.customerId())).stream()
-        .map(OrderQueryService::toSummary)
+  public List<MembershipSummary> memberships(final String userId) {
+    return membershipRepository.findByUser(new UserId(UUID.fromString(userId))).stream()
+        .map(TenancyQueryService::toSummary)
         .toList();
   }
 
-  private static OrderSummary toSummary(final Order order) {
-    return new OrderSummary(
-        order.id().value().toString(),
-        order.state().kind().name(),
-        order.total().amount(),
-        order.placedAt(),
-        order.lockNo());
+  @Override
+  @Transactional(readOnly = true)
+  public Optional<MembershipSummary> membership(final String userId, final String tenantId) {
+    return membershipRepository
+        .findByUserAndTenant(
+            new UserId(UUID.fromString(userId)), new TenantId(UUID.fromString(tenantId)))
+        .map(TenancyQueryService::toSummary);
   }
 
-  private static OrderDetails toDetails(final Order order) {
-    final List<OrderDetails.Line> lines =
-        order.lines().stream()
-            .map(
-                line ->
-                    new OrderDetails.Line(
-                        line.lineNumber(),
-                        line.productCode().value(),
-                        line.quantity().value(),
-                        line.unitPrice().amount()))
-            .toList();
-    return new OrderDetails(
-        order.id().value().toString(),
-        order.customerId().value(),
-        order.state().kind().name(),
-        order.isConfirmed(),
-        lines,
-        order.subtotal().amount(),
-        order.discount().amount(),
-        order.total().amount(),
-        order.placedAt(),
-        order.lockNo());
+  @Override
+  @Transactional(readOnly = true)
+  public Optional<TenantMembersDetails> findMembers(final String tenantId) {
+    return tenantRepository
+        .findById(new TenantId(UUID.fromString(tenantId)))
+        .map(TenancyQueryService::toMembersDetails);
+  }
+
+  private static TenantMembersDetails toMembersDetails(final Tenant tenant) {
+    return new TenantMembersDetails(
+        tenant.lockNo(),
+        tenant.members().stream()
+            .map(member ->
+                new TenantMembersDetails.Member(
+                    member.userId().value().toString(), member.role().name()))
+            .toList());
+  }
+
+  private static MembershipSummary toSummary(final Membership membership) {
+    return new MembershipSummary(
+        membership.tenantId().value().toString(),
+        membership.tenantName(),
+        membership.role().name());
   }
 }
 ```
@@ -190,37 +190,29 @@ class OrderQueryService implements OrderQueries {
 書き方は[バックエンドのDBテスト](../testing-database.md)の「コミットするテスト」に従う。
 
 ```java
-/** 注文の参照を検証する。 */
+/** <集約>の参照を検証する。 */
 @ApplicationModuleTest
 @Import(SharedTestConfiguration.class)
 @ExtendWith(CleanGeneratedTablesExtension.class)
-class OrderQueryServiceTest {
+class <Feature>QueryServiceTest {
 
   /** テスト対象の参照のインタフェース。 */
-  @Autowired private OrderQueries orderQueries;
+  @Autowired private <Feature>Queries queries;
 
-  /** 参照する注文を準備する Repository。 */
-  @Autowired private OrderRepository orderRepository;
+  /** 参照する<集約>を準備する Repository。 */
+  @Autowired private <Aggregate>Repository repository;
 
   @Test
-  @DisplayName("保存した注文の詳細を、状態の名前で返す")
-  void findsDetailsOfSavedOrder() {
-    final Order order =
-        Order.place(
-            orderRepository.nextId(),
-            new CustomerId("C-1"),
-            List.of(
-                new OrderLine(
-                    1, new ProductCode("P-1"), new Quantity(2), new Money(new BigDecimal("500")))),
-            Instant.parse("2026-10-03T00:00:00Z"));
-    orderRepository.add(order);
+  @DisplayName("保存した<集約>の詳細を、状態の名前で返す")
+  void findsDetailsOfSaved<Aggregate>() {
+    final <Aggregate> saved = <Aggregate>.<作る動詞>(repository.nextId(), /* 値 */);
+    repository.add(saved);
 
-    final OrderDetails details =
-        orderQueries
-            .findDetails(order.id().value().toString())
-            .orElseThrow(
-                () -> new AssertionError("order が見つからない: orderId=" + order.id().value()));
-    assertThat(details.status()).as("orderId=%s の状態", order.id().value()).isEqualTo("PLACED");
+    final <Aggregate>Details details =
+        queries
+            .findDetails(saved.id().value().toString())
+            .orElseThrow(() -> new AssertionError("見つからない: id=" + saved.id().value()));
+    assertThat(details.status()).as("id=%s の状態", saved.id().value()).isEqualTo("DRAFT");
   }
 }
 ```

@@ -25,7 +25,7 @@ tags: [convention, backend, class-role]
 ## 置き場所と命名
 
 - モジュールルート `com.example.demo.<feature>` に置く。
-- 名前は機能名に `Queries` を付ける（`OrderQueries`、`CustomerQueries`、`ProductQueries`）。
+- 名前は機能名に `Queries` を付ける（`TenancyQueries`、`<Feature>Queries`）。
 - 1件または指定したキーの結果を返すメソッドは `find` で始める（`findDetails`、`findMembership`、`findPrices`）。
 - [検索条件](search-criteria.md)で一覧を返すメソッドは `search` にする。
 - 条件のない一覧は、空の検索条件の record を作らず、引数なしの `search()` にする。
@@ -41,78 +41,75 @@ tags: [convention, backend, class-role]
 - ルートのパッケージに `@NullMarked` を宣言する `package-info.java` を置く。
 
 ```java
-/** 注文モジュールの公開契約。 */
+/** テナント、所属、役割、利用者を扱う機能モジュール。IdP の (issuer, subject) からアプリの利用者を引き、ログインの後にテナントを 1 つ選ばせる。 */
+@ApplicationModule(allowedDependencies = {"shared :: *", "jooq"})
 @NullMarked
-package com.example.demo.ordering;
+package com.example.demo.tenancy;
 
 import org.jspecify.annotations.NullMarked;
+import org.springframework.modulith.ApplicationModule;
 ```
 
 ## 依存してよい型、してはいけない型
 
 - **依存してよい型**：`java..` の標準型、`org.jspecify..`、同じルートパッケージの record と enum。
-- **依存してはいけない型**：Domain の型（`Order`、`OrderId`）、`application` の Command と Result、`presentation.web` の Request と Response、jOOQ の生成型、Spring の型、他モジュールのルートの型。
+- **依存してはいけない型**：Domain の型（`Tenant`、`UserId`）、`application` の Command と Result、`presentation.web` の Request と Response、jOOQ の生成型、Spring の型、他モジュールのルートの型。
 
 ## 最小の例と典型的な例
 
-最小の例は、注文モジュールの `OrderQueries` である。
+最小の例は、`tenancy` モジュールの `TenancyQueries` である（`backend/src/main/java/com/example/demo/tenancy/TenancyQueries.java`）。
 
 ```java
-package com.example.demo.ordering;
+package com.example.demo.tenancy;
 
 import java.util.List;
 import java.util.Optional;
 
-/** 注文の参照を、自モジュールの Controller と他モジュールへ公開する。 */
-public interface OrderQueries {
+/** 利用者の所属の参照。 */
+public interface TenancyQueries {
 
-  /** 注文の詳細を返す。注文がなければ空を返す。 */
-  Optional<OrderDetails> findDetails(String orderId);
+  /**
+   * 利用者の所属を、テナントの名前の順に返す。所属がなければ空のリストを返す。
+   *
+   * @param userId アプリの利用者の ID
+   */
+  List<MembershipSummary> memberships(String userId);
 
-  /** 検索条件に合う注文の一覧を返す。 */
-  List<OrderSummary> search(OrderSearchCriteria criteria);
+  /**
+   * 利用者の、指定したテナントへの所属を返す。所属がなければ空を返す。
+   *
+   * @param userId アプリの利用者の ID
+   * @param tenantId テナントの ID
+   */
+  Optional<MembershipSummary> membership(String userId, String tenantId);
+
+  /**
+   * テナントに所属している利用者と、テナントのロック番号を返す。テナントがなければ空を返す。
+   *
+   * @param tenantId テナントの ID
+   */
+  Optional<TenantMembersDetails> findMembers(String tenantId);
 }
 ```
 
-典型的な例は、自モジュールの Controller と他モジュールの CommandHandler が `OrderQueries` を使う場面である。
-次の二つは抜粋であり、フィールドとコンストラクタを省いている。
+典型的な例は、自モジュールの Controller が `TenancyQueries` を使う場面である。
 
 ```java
-// com.example.demo.ordering.presentation.web.OrderController（抜粋）
-/**
- * 注文の詳細を返す。
- *
- * <p>注文がなければ 404 を返す。
- *
- * @param orderId 注文の ID
- * @return 注文の詳細
- */
-@Operation(operationId = "findOrderById")
-@ApiResponse(responseCode = "200")
-@ApiResponse(responseCode = "404", ref = "#/components/responses/NotFoundProblem")
-@GetMapping("/{orderId}")
-/* package */ OrderDetailsResponse details(@PathVariable final UUID orderId) {
-  return orderQueries
-      .findDetails(orderId.toString())
-      .map(OrderDetailsResponse::from)
-      .orElseThrow(() -> new NotFoundException("order not found: orderId=" + orderId));
+// com.example.demo.tenancy.presentation.web.CurrentTenantMemberController（抜粋）
+@Operation(operationId = "listTenantMembers")
+@GetMapping
+/* package */ TenantMembersDetailsResponse search(final Authentication authentication) {
+  final String tenantId = selectedTenantId(authentication);
+  // TenantSelectionFilter が所属を確かめた後なので、選んだテナントは必ずある。なければ実装の不備として 500 にする。
+  return tenancyQueries
+      .findMembers(tenantId)
+      .map(TenantMembersDetailsResponse::from)
+      .orElseThrow(
+          () -> new IllegalStateException("selected tenant not found: tenantId=" + tenantId));
 }
 ```
 
-```java
-// com.example.demo.inventory.application.ReserveStockCommandHandler（抜粋）
-/** 注文の明細の数量で在庫を引き当てる。 */
-@Transactional
-public ReserveStockResult handle(final ReserveStockCommand command) {
-  final OrderDetails order =
-      orderQueries
-          .findDetails(command.orderId())
-          .orElseThrow(
-              () -> new NotFoundException("order not found: orderId=" + command.orderId()));
-  // order.lines() の商品コードと数量で在庫を引き当てる。
-  return new ReserveStockResult(order.orderId());
-}
-```
+他モジュールの CommandHandler も、同じ `<Feature>Queries` を通して読み、相手のモジュールの Repository を呼ばない。
 
 ## 対応するテスト
 
@@ -125,7 +122,7 @@ public ReserveStockResult handle(final ReserveStockCommand command) {
 - 状態を変えるメソッド（`cancel`、`place`）を `<Feature>Queries` に足す。
   他モジュールの状態を同期で変更する入口になる。
   同期の状態変更が必要に見えたら、実装を止めて利用者に確認し、ADR を起こす。
-- 戻り値に集約（`Order`）や値オブジェクト（`OrderId`）を返す。
+- 戻り値に集約（`Tenant`）や値オブジェクト（`UserId`）を返す。
   他モジュールと Controller が Domain に依存する。
 - 他モジュールが使わないからといって `<Feature>Queries` を作らず、Controller が Repository や QueryService を直接使う。
 - 画面ごとに `find` のメソッドを増やし、同じ内容の参照の結果を何種類も返す。

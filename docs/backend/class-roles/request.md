@@ -25,10 +25,10 @@ CommandHandler に Request を渡さず、Request に業務の不変条件を書
 ## 置き場所と命名
 
 - `com.example.demo.<feature>.presentation.web.request` に置く。
-- 名前は Command と同じ `<UseCase>` に `Request` を付ける（`PlaceOrderRequest`、`ConfirmOrderRequest`、`CancelOrderRequest`）。
+- 名前は Command と同じ `<UseCase>` に `Request` を付ける（`ChangeMemberRoleRequest`、`RemoveMemberRequest`、`SelectTenantRequest`）。
 - 状態を変える操作ごとに作る。
-  既存の集約を変える操作（`POST /api/v1/orders/{orderId}/confirm`、`POST /api/v1/orders/{orderId}/cancel`）は、ロック番号だけを持つ Request を受ける。
-- 繰り返す項目は、ネストした record `Line` にする（`PlaceOrderRequest.Line`）。
+  既存の集約を変える操作は、変える値とロック番号を持つ Request を受ける（`PUT /api/v1/current-tenant/members/{userId}` の `ChangeMemberRoleRequest`）。
+- 繰り返す項目は、ネストした record `Line` にする（`<UseCase>Request.Line`）。
 - component の名前は Command と同じ camelCase にする。
 
 ## 必須の記述
@@ -41,7 +41,7 @@ CommandHandler に Request を渡さず、Request に業務の不変条件を書
   HTTP の Request と OpenAPI は数値のままにする。
 - `toCommand` で `new ExpectedLockNo(lockNo)` を作って Command に渡す。
   `ExpectedLockNo` を作ってよいのは `presentation.web` の Request だけであり、CommandHandler、Repository、Controller は作らない。
-- 変換はインスタンスメソッド `public <UseCase>Command toCommand(...)` 一つにし、パス変数の値（`orderId`）と、Controller が受け取った `IdempotencyKey` は引数で受け取る。
+- 変換はインスタンスメソッド `public <UseCase>Command toCommand(...)` 一つにし、パス変数の値（`userId`）と、Controller が受け取った `IdempotencyKey` は引数で受け取る。
   パス変数のない操作では引数を持たない（`toCommand()`）。
 - `List` の component は、コンパクトコンストラクタで `List.copyOf` に置き換える。
 - record、ネストした record、`toCommand` に Javadoc を書く。
@@ -68,83 +68,47 @@ DELETE は本文を持たず、ロック番号をクエリパラメータで受�
 ## 依存してよい型、してはいけない型
 
 - **依存してよい型**：`java..` の標準型、`org.jspecify..`、Jakarta Bean Validation の制約、`io.swagger.v3.oas.annotations.media.Schema`（`example` だけに使う）、自分にネストした record、同じモジュールの `application` の Command、`shared.concurrency` の `ExpectedLockNo`。
-- **依存してはいけない型**：Domain の型（`Quantity`、`ProductCode`）、CommandHandler、モジュールルートの型、Infrastructure の型、jOOQ の生成型、他モジュールの型。
+- **依存してはいけない型**：Domain の型（`UserId`、`Role`）、CommandHandler、モジュールルートの型、Infrastructure の型、jOOQ の生成型、他モジュールの型。
 
 ## 最小の例と典型的な例
 
-最小の例は、取り消す注文のロック番号だけを持つ `CancelOrderRequest` である。
-`ConfirmOrderRequest` も同じ形である。
+最小の例は、ログインの後に選ぶテナントの ID だけを持つ `SelectTenantRequest` である（`backend/src/main/java/com/example/demo/tenancy/presentation/web/request/SelectTenantRequest.java`）。
+
+典型的な例は、新しい役割とロック番号を持つ `ChangeMemberRoleRequest` である（`backend/src/main/java/com/example/demo/tenancy/presentation/web/request/ChangeMemberRoleRequest.java`）。
 
 ```java
-package com.example.demo.ordering.presentation.web;
-
-import com.example.demo.shared.concurrency.ExpectedLockNo;
-import java.util.UUID;
+package com.example.demo.tenancy.presentation.web.request;
 
 /**
- * 注文を取り消す API の本文。
+ * テナントに所属している利用者の役割を変える API の本文。
  *
- * @param lockNo 画面が読んだ注文のロック番号
+ * @param role 新しい役割のコード値（ADMIN、MEMBER）
+ * @param lockNo 画面が読んだテナントのロック番号
  */
-public record CancelOrderRequest(@Min(1) @Schema(example = "1") long lockNo) {
+public record ChangeMemberRoleRequest(
+    @NotNull @Pattern(regexp = "^(ADMIN|MEMBER)$") @Schema(example = "MEMBER") String role,
+    @NotNull @Min(1) @Schema(example = "1") long lockNo) {
 
-  /** パス変数の注文 ID と合わせて Command へ変換する。 */
-  public CancelOrderCommand toCommand(final UUID orderId) {
-    return new CancelOrderCommand(orderId.toString(), new ExpectedLockNo(lockNo));
+  /** パス変数の利用者の ID、ヘッダーの冪等性キーと合わせて Command へ変換する。 */
+  public ChangeMemberRoleCommand toCommand(final UUID userId, final IdempotencyKey idempotencyKey) {
+    return new ChangeMemberRoleCommand(
+        userId.toString(), role, new ExpectedLockNo(lockNo), idempotencyKey);
   }
 }
 ```
 
-典型的な例は、明細をネストした record で持つ `PlaceOrderRequest` である。
+Controller は `@Valid @RequestBody` で受け取り、パス変数とキーを `toCommand` に渡す。
 
 ```java
-package com.example.demo.ordering.presentation.web;
-
-/**
- * 注文を受け付ける API の本文。
- *
- * @param customerId 注文する顧客の ID
- * @param lines 注文の明細
- */
-public record PlaceOrderRequest(
-    @NotNull @Schema(example = "3a9d6e1f-8b2c-4d7e-a5f0-6c1b2e3d4f5a") UUID customerId,
-    @NotEmpty List<@Valid PlaceOrderLineRequest> lines) {
-
-  /** 明細を変更できないリストとして持つ。 */
-  public PlaceOrderRequest {
-    lines = List.copyOf(lines);
-  }
-
-  /** Command へ変換する。 */
-  public PlaceOrderCommand toCommand() {
-    return new PlaceOrderCommand(
-        customerId.toString(),
-        lines.stream()
-            .map(line -> new PlaceOrderCommand.Line(line.productCode(), line.quantity()))
-            .toList());
-  }
-
-  /**
-   * 注文する商品と数量。
-   *
-   * @param productCode 注文する商品のコード
-   * @param quantity 注文する数量
-   */
-  public record PlaceOrderLineRequest(
-      @NotBlank @Schema(example = "P-0001") String productCode,
-      @Min(1) @Schema(example = "2") int quantity) {}
-}
-```
-
-Controller は `@Valid @RequestBody` で受け、`toCommand(...)` の結果を CommandHandler に渡す。
-
-```java
-// com.example.demo.ordering.presentation.web.OrderController（抜粋。Javadoc と 201 の @ApiResponse は Controller の例を参照）
-@Operation(operationId = "placeOrder")
-@PostMapping
-/* package */ ResponseEntity<Void> place(@Valid @RequestBody final PlaceOrderRequest request) {
-  final PlaceOrderResult result = placeOrder.handle(request.toCommand());
-  // Location を作って 201 を返す。
+// com.example.demo.tenancy.presentation.web.CurrentTenantMemberController（抜粋。Javadoc と @ApiResponse は Controller の例を参照）
+@Operation(operationId = "changeTenantMemberRole")
+@PutMapping("/{userId}")
+/* package */ ResponseEntity<Void> changeRole(
+    @PathVariable final UUID userId,
+    final IdempotencyKey idempotencyKey,
+    @Valid @RequestBody final ChangeMemberRoleRequest request) {
+  changeMemberRole.handle(request.toCommand(userId, idempotencyKey));
+  return ResponseEntity.noContent().build();
 }
 ```
 
@@ -161,7 +125,7 @@ Controller の MockMvc のテストで、制約に違反する本文が 400 の 
 - マスタの存在や在庫を、DB を読む Bean Validation の独自の制約で確かめる。
 - 確定や取消で、ロック番号をクエリパラメータやヘッダで受ける。
   [更新の競合制御](../../web-api/optimistic-locking.md)は、DELETE 以外ではロック番号をリクエストボディで受け渡すと定めている。
-- Request に Domain の型（`Quantity`）を持たせる。
+- Request に Domain の型（`Role`）を持たせる。
   Domain の型が Application の外へ出て、HTTP API の形と Domain を独立に変えられなくなる。
 - 変換を Controller の private メソッドや Mapper のクラスに書く。
 - 作成と更新で一つの Request を兼ね、片方で使わない項目を任意にする。

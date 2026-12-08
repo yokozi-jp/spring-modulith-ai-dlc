@@ -24,11 +24,11 @@ tags: [convention, backend, class-role]
 ## 置き場所と命名
 
 - モジュールルート `com.example.demo.<feature>` に置く。
-- 名前は機能名に `SearchCriteria` を付ける（`OrderSearchCriteria`）。
-- component の名前は、絞り込む業務の項目の名前にする（`customerId`）。
+- 名前は機能名に `SearchCriteria` を付ける（`<Feature>SearchCriteria`）。
+- component の名前は、絞り込む業務の項目の名前にする（`userId`）。
 - ページングする一覧では、component に `cursor` と `limit` を加える。
   `limit` の既定値と上限は ADR-013 に、クエリパラメータの語彙は[クエリパラメータ](../../web-api/query-parameters.md)に従う。
-- 並べ替えできる一覧では、component に `sort`（`List<String>`）を加え、クエリパラメータの要素（`placedAt:desc`）をそのまま入れる。
+- 並べ替えできる一覧では、component に `sort`（`List<String>`）を加え、クエリパラメータの要素（`createdAt:desc`）をそのまま入れる。
   要素を Domain の並び順に直すのは [QueryService](query-service.md#並び順の変換) である。
 
 ## 必須の記述
@@ -43,58 +43,23 @@ tags: [convention, backend, class-role]
 ## 依存してよい型、してはいけない型
 
 - **依存してよい型**：`java..` の標準型、`org.jspecify..`、同じルートパッケージの record と enum。
-- **依存してはいけない型**：Domain の型（`CustomerId`）、`application` の Command と Result、`presentation.web` の Request と Response、jOOQ の生成型と `org.jooq.Condition`、Spring の型、他モジュールのルートの型。
+- **依存してはいけない型**：Domain の型（`UserId`）、`application` の Command と Result、`presentation.web` の Request と Response、jOOQ の生成型と `org.jooq.Condition`、Spring の型、他モジュールのルートの型。
 
 ## 最小の例と典型的な例
 
-最小の例は、顧客で絞り込む `OrderSearchCriteria` である。
+今の本番のコードには、検索条件で絞る一覧がない。
+`tenancy` の一覧（`TenancyQueries.memberships`）は、利用者の ID だけを引数に取る。
+次の形は、利用者で絞る一覧を足すときの最小の例である。
 
 ```java
-package com.example.demo.ordering;
+package com.example.demo.<feature>;
 
-/** 注文の一覧の検索条件。 */
-public record OrderSearchCriteria(String customerId) {}
+/** <集約>の一覧の検索条件。 */
+public record <Feature>SearchCriteria(String userId) {}
 ```
 
-典型的な例は、Controller が検索条件を作り、QueryService が値オブジェクトに直す流れである。
-次の二つは抜粋である。
-
-```java
-// com.example.demo.ordering.presentation.web.OrderController（抜粋）
-/**
- * 顧客の注文の一覧を返す。
- *
- * @param customerId 注文した顧客の ID
- * @return 顧客の注文の一覧
- */
-@Operation(operationId = "listOrders")
-@GetMapping
-/* package */ OrderSummaryListResponse search(@RequestParam final UUID customerId) {
-  final List<OrderSummaryResponse> items =
-      orderQueries.search(new OrderSearchCriteria(customerId.toString())).stream()
-          .map(OrderSummaryResponse::from)
-          .toList();
-  return new OrderSummaryListResponse(items);
-}
-```
-
-```java
-// com.example.demo.ordering.application.OrderQueryService（抜粋）
-@Override
-@Transactional(readOnly = true)
-public List<OrderSummary> search(final OrderSearchCriteria criteria) {
-  return orderRepository.findByCustomer(new CustomerId(criteria.customerId())).stream()
-      .map(
-          order ->
-              new OrderSummary(
-                  order.id().value().toString(),
-                  order.state().kind().name(),
-                  order.total().amount(),
-                  order.placedAt(),
-                  order.lockNo()))
-      .toList();
-}
-```
+Controller はクエリパラメータから `new <Feature>SearchCriteria(userId.toString())` を作り、`<Feature>Queries.search` に渡す。
+`<Feature>QueryService` は `criteria.userId()` を `UserId` に直して Repository のメソッドを呼び、集約から[参照の結果](query-result.md)を作る。
 
 ## 対応するテスト
 
@@ -106,9 +71,9 @@ ArchUnit が形を検査し、この record を使う側のテストが中身を
 - 条件を `Map<String, Object>` や文字列の SQL 断片で渡す。
   渡せる条件が型から分からず、Repository の実装が条件を解釈することになる。
 - Presentation の Request や jOOQ の `Condition` を検索条件として使う。
-- 値オブジェクト（`CustomerId`）を component に持つ。
+- 値オブジェクト（`UserId`）を component に持つ。
   他モジュールが Domain に依存する。
-- 条件ごとに `search` のメソッドを増やす（`searchByCustomer`、`searchByStatus`）。
+- 条件ごとに `search` のメソッドを増やす（`searchByUser`、`searchByStatus`）。
   条件は検索条件の component として足す。
 
 ## 作成時のチェックリスト

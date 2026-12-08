@@ -31,20 +31,20 @@ Presentation は Repository を使わない。
 ## 置き場所と命名
 
 - 集約と同じ `com.example.demo.<feature>.domain.model` に置く。
-- 名前は集約ルートの名前に `Repository` を付ける（`OrderRepository`）。
+- 名前は集約ルートの名前に `Repository` を付ける（`TenantRepository`）。
 - 1件の取り出しは `findById`、条件での取り出しは `findBy<条件>`、件数は `count<条件>`、新しい ID の採番は `nextId`、新しい集約の保存は `add`、既存の集約の保存は `update` にする。
-  条件の名前は業務の語にする（`findByCustomer`、`countUnshippedByCustomer`）。
-- 実装は `infrastructure.persistence` の `Jooq<Aggregate>Repository` にする（`JooqOrderRepository`）。
+  条件の名前は業務の語にする（`findByUser`、`findByIdentity`）。
+- 実装は `infrastructure.persistence` の `Jooq<Aggregate>Repository` にする（`JooqTenantRepository`）。
 
 ## 必須の記述
 
 - `public interface` にし、アノテーションを付けない。
 - 引数と戻り値は、集約ルート、値オブジェクト、Java の標準型にする。
-- 主キーが UUID のテーブルの集約だけが、新しい集約の ID を `OrderId nextId()` で採番する。
+- 主キーが UUID のテーブルの集約だけが、新しい集約の ID を `<Aggregate>Id nextId()` で採番する。
   実装は `infrastructure.persistence` の `Jooq<Aggregate>Repository` に置き、DB の DEFAULT では採番しない（[PostgreSQLの主キー](../../database/postgresql-primary-keys.md#uuidの採番)）。
 - 1件の取り出しは `Optional<集約ルート>` を、複数の取り出しは `List<集約ルート>` を返す。
 - 新しい集約の保存は `void add(集約ルート)` に、既存の集約の保存は `void update(集約ルート)` にする。
-  同じ集約の 2 回目の保存を例外にせず処理済みとして終える集約（同じイベントの 2 回目の配信で保存する決済記録など）は、`add` が保存したかを `boolean` で返してよい（`PaymentRepository.add`）。
+  同じ集約の 2 回目の保存を例外にせず処理済みとして終える集約（同じイベントの 2 回目の配信で保存する記録など）は、`add` が保存したかを `boolean` で返してよい。
   その `add` は、保存しなかった場合を `@return` に書く。名前は `add` のまま変えない。`TableWriterArchTest` が `add` の名前で書き込みの入口を見分けるためである。
   新規と更新を一つの `save` にしない。
 - `update` は、[PostgreSQL の排他制御](../../database/postgresql-concurrency-control.md)の楽観的ロックで保存する。
@@ -67,119 +67,92 @@ Presentation は Repository を使わない。
 ## 依存してよい型、してはいけない型
 
 - **依存してよい型**：`java.lang..`、`java.util..`、`java.math..`、`java.time..` の標準型、`org.jspecify..`、同じ `domain.model` の集約ルート、値オブジェクト、enum、`shared.concurrency` の `ConflictException` と `shared.failure` の `NotFoundException`（Javadoc の `@throws` のため）。
-- **依存してはいけない型**：jOOQ の API と生成型（`DSLContext`、`Condition`、説明用の仮の生成型 `TOrderRecord`）、Spring の型（`Pageable`、`@Repository`）、JPA と Jackson の型、`application`、モジュールルートの型（参照の結果、検索条件）。
+- **依存してはいけない型**：jOOQ の API と生成型（`DSLContext`、`Condition`、生成型の `MTenantRecord`）、Spring の型（`Pageable`、`@Repository`）、JPA と Jackson の型、`application`、モジュールルートの型（参照の結果、検索条件）。
 
 ## 最小の例と典型的な例
 
-最小の例は、ID で取り出し、新しい注文と既存の注文を保存する `OrderRepository` である。
+最小の例は、ID で取り出し、既存のテナントを保存する `TenantRepository` である（`backend/src/main/java/com/example/demo/tenancy/domain/model/TenantRepository.java`）。
+テナントを作るユースケースがないため、`nextId` と `add` を持たない。
 
 ```java
-package com.example.demo.ordering.domain.model;
+package com.example.demo.tenancy.domain.model;
 
-import com.example.demo.shared.concurrency.ConflictException;
-import com.example.demo.shared.failure.NotFoundException;
+import com.example.demo.shared.tenancy.TenantId;
 import java.util.Optional;
 
-/** 注文の集約を保存し、取り出す。 */
-public interface OrderRepository {
+/** テナントの集約を取り出して保存する。 */
+public interface TenantRepository {
 
-  /** 新しい注文の ID を採番する。 */
-  OrderId nextId();
-
-  /** ID で注文を探す。 */
-  Optional<Order> findById(OrderId id);
-
-  /** 新しい注文を保存する。 */
-  void add(Order order);
+  /** テナントを、所属している利用者とともに返す。なければ空を返す。 */
+  Optional<Tenant> findById(TenantId id);
 
   /**
-   * 既存の注文を保存する。
+   * テナントの所属の変更を保存する。外した利用者の所属を消し、役割が変わった所属を更新する。
    *
-   * @throws NotFoundException 注文の行がないとき
-   * @throws ConflictException 更新の時点の注文の行のロック番号が order と違うとき、または lock_timeout までに行をロックできないとき
+   * @throws com.example.demo.shared.concurrency.ConflictException 読んだ後に、ほかのリクエストがテナントを更新した場合
    */
-  void update(Order order);
+  void update(Tenant tenant);
 }
 ```
 
-典型的な例は、参照と Domain Service のためのメソッドを足した `OrderRepository` と、その実装の宣言である。
+典型的な例は、業務の語の条件で取り出し、新しい集約を保存する `UserRepository` と、テナントの実装の宣言である。
 
 ```java
-/** 注文の集約を保存し、取り出す。 */
-public interface OrderRepository {
+/** 利用者の集約を保存し、取り出す。 */
+public interface UserRepository {
 
-  /** 新しい注文の ID を採番する。 */
-  OrderId nextId();
+  /** IdP の識別に対応づけた利用者を返す。なければ空を返す。 */
+  Optional<User> findByIdentity(ExternalIdentity identity);
 
-  /** ID で注文を探す。 */
-  Optional<Order> findById(OrderId id);
-
-  /** 顧客の注文を返す。 */
-  List<Order> findByCustomer(CustomerId customerId);
-
-  /** 顧客の未出荷の注文を数える。 */
-  long countUnshippedByCustomer(CustomerId customerId);
-
-  /** 新しい注文を保存する。 */
-  void add(Order order);
-
-  /** 既存の注文を保存する。Javadoc の例外は最小の例と同じである。 */
-  void update(Order order);
+  /**
+   * 新しい利用者を、対応づけた IdP の識別と一緒に保存する。
+   *
+   * @throws ConflictException 同じ IdP の識別が別の利用者に対応づけてある場合
+   */
+  void add(User user);
 }
 ```
 
 ```java
-// com.example.demo.ordering.infrastructure.persistence.JooqOrderRepository（宣言だけ）
+// com.example.demo.tenancy.infrastructure.persistence.JooqTenantRepository（宣言だけ）
 @Repository
-class JooqOrderRepository implements OrderRepository {
-  // DSLContext と shared の TableWriter を受け取り、jOOQ の列と Order の変換もこのクラスに書く。
+class JooqTenantRepository implements TenantRepository {
+  // DSLContext と shared の TableWriter を受け取り、jOOQ の列と Tenant の変換もこのクラスに書く。
 }
 ```
 
 ## 対応するテスト
 
 インタフェース自体の専用のテストは作らない。
-実装の `JooqOrderRepository` を `@DatabaseTest` で、保存してから読み戻す往復で確かめる。
+実装の `JooqTenantRepository` を `@DatabaseTest` で、保存してから読み戻す往復で確かめる。
 `update` と `delete` の競合と行がない場合は、Repository ごとには確かめず、`shared` の `TableWriterTest` と `TableWriterConcurrencyTest` が確かめる（[jOOQ の Repository](jooq-repository.md) の「対応するテスト」）。
 jOOQ の列と集約の変換も、この往復で確かめる。
-テストは実装と同じ `com.example.demo.ordering.infrastructure.persistence` パッケージのテストソースに置く。
+テストは実装と同じ `com.example.demo.tenancy.infrastructure.persistence` パッケージのテストソースに置く。
 
 `CommonColumns` は、trace と `*_pgm_cd` の束縛がないと登録を失敗させる（[ADR-051](../../adr/ADR-051-bind-pgm-cd-with-scoped-value-and-aspect.md)）。
 Spring のテストではどちらもないため、`shared` のテストの補助 `TestCommonColumns` で、時刻と trace ID を固定した共通処理を作り、`*_pgm_cd` を束縛して保存する。
 
 ```java
-/** 注文の保存と読み戻しを検証する。 */
-@DatabaseTest
-class JooqOrderRepositoryTest {
+// com.example.demo.tenancy.infrastructure.persistence.JooqTenantRepositoryTest（抜粋）
+@Test
+@DisplayName("役割の変更と所属の取り外しを保存し、残る所属の行を更新して、テナントのロック番号を進める")
+void savesRoleChangeAndRemoval() {
+  final UUID tenantId = UUID.randomUUID();
+  final String first = joinNewUser(tenantId, ADMIN);
+  final String second = joinNewUser(tenantId, MEMBER);
+  final String third = joinNewUser(tenantId, MEMBER);
+  final Tenant tenant = find(tenantId);
+  tenant.changeRole(userId(second), Role.ADMIN);
+  tenant.removeMember(userId(third));
 
-  /** テスト対象が使う jOOQ のコンテキスト。 */
-  @Autowired private DSLContext dsl;
+  TestCommonColumns.runAs(() -> repository().update(tenant));
 
-  @Test
-  @DisplayName("保存した注文を ID で読み戻せる")
-  void savesAndFindsOrder() {
-    final CommonColumns commonColumns = TestCommonColumns.at(Instant.parse("2026-10-03T00:00:00Z"));
-    final OrderRepository repository =
-        new JooqOrderRepository(dsl, new TableWriter(dsl, commonColumns));
-    final Order order =
-        Order.place(
-            repository.nextId(),
-            new CustomerId("C-1"),
-            List.of(
-                new OrderLine(
-                    1, new ProductCode("P-1"), new Quantity(2), new Money(new BigDecimal("500")))),
-            Instant.parse("2026-10-03T00:00:00Z"));
-    TestCommonColumns.runAs(() -> repository.add(order));
-
-    final Order found =
-        repository
-            .findById(order.id())
-            .orElseThrow(
-                () -> new AssertionError("order が見つからない: orderId=" + order.id().value()));
-    assertThat(found.total())
-        .as("orderId=%s の保存往復", order.id().value())
-        .isEqualTo(order.total());
-  }
+  final Tenant saved = find(tenantId);
+  assertThat(saved.members())
+      .containsExactly(
+          new TenantMember(userId(first), Role.ADMIN),
+          new TenantMember(userId(second), Role.ADMIN));
+  assertThat(saved.lockNo()).isEqualTo(2L);
 }
 ```
 
@@ -187,7 +160,7 @@ class JooqOrderRepositoryTest {
 
 ## アンチパターン
 
-- Entity ごとの Repository（`OrderLineRepository`）を作り、集約の一部だけを保存する。
+- Entity ごとの Repository（`<Aggregate>LineRepository`）を作り、集約の一部だけを保存する。
   集約の不変条件を保ったまま保存できない。
 - メソッドを SQL の語彙で名付ける（`selectByStatusNotAndCustomerId`、`insert`、`upsert`）。
 - 新規と更新を `save` 一つで兼ねる。

@@ -16,7 +16,7 @@ tags: [convention, backend, class-role]
 
 ## 定義
 
-Listener から呼ばれる CommandHandler は、決済のような外部システムを[外部システムのインタフェース](external-system-interface.md)で呼び、HTTP の詳細を知らない。
+Listener から呼ばれる CommandHandler は、メールの送信のような外部システムを[外部システムのインタフェース](external-system-interface.md)で呼び、HTTP の詳細を知らない。
 **外部システムの Client**（`<ExternalSystem>Client`）は、そのインタフェースを、外部システムの HTTP API の呼び出しで実装するクラスである。
 URL、JSON の形、タイムアウト、サーキットブレーカー、リトライは、Client だけが扱う。
 
@@ -30,37 +30,38 @@ Client はユースケースの進行役でもない。
 ## 置き場所と命名
 
 - `com.example.demo.<feature>.infrastructure.client` に置く。
-- 名前は外部システムのインタフェースの名前に `Client` を付ける（`PaymentGateway` の実装は `PaymentGatewayClient`）。
-- Resilience4j の instance の名前と設定のキーは、外部システムの名前の kebab-case にする（`payment-gateway`、`payment-gateway.base-url`）。
-- 外部 API の JSON の形は、Client にネストした private の record にする（`ChargeBody`、`ChargeReply`）。
+- 名前は外部システムのインタフェースの名前に `Client` を付ける（`MailSender` の実装は `MailSenderClient`、テストの harness の `HarnessGateway` の実装は `HarnessGatewayClient`）。
+- Resilience4j の instance の名前と設定のキーは、外部システムの名前の kebab-case にする（`harness-gateway`、`harness-gateway.base-url`）。
+- 外部 API の JSON の形は、Client にネストした private の record にする（`<Operation>Body`、`<Operation>Reply`）。
   名前を `Request` や `Response` で終えない。
 
 ## 必須の記述
 
 - `@Component` を付けた package-private の `class` にし、`final` を付けず、外部システムのインタフェースを実装する。
-- コンストラクタは一つにし、Boot の自動構成の `RestClient.Builder`、`ClientHttpRequestFactoryBuilder<?>`、`HttpClientSettings` と、`@Value("${payment-gateway.base-url}") final String baseUrl` と、`@Value` の `Duration` の `connect-timeout` と `read-timeout` を受け取る。
-  `application.yaml` の `base-url` は既定値のない環境変数（`${PAYMENT_GATEWAY_BASE_URL}`）にし、未設定なら起動に失敗させる。
+- コンストラクタは一つにし、Boot の自動構成の `RestClient.Builder`、`ClientHttpRequestFactoryBuilder<?>`、`HttpClientSettings` と、`@Value("${<external-system>.base-url}") final String baseUrl` と、`@Value` の `Duration` の `connect-timeout` と `read-timeout` を受け取る。
+  `application.yaml` の `base-url` は既定値のない環境変数（`${<EXTERNAL_SYSTEM>_BASE_URL}`）にし、未設定なら起動に失敗させる。
   WireMock の URL は env の例と compose ファイルにだけ書く。
 - コンストラクタで、注入された `ClientHttpRequestFactoryBuilder` に、`HttpClientSettings` へ接続のタイムアウト（1 秒）と呼び出しのタイムアウト（2 秒）を足した値（`settings.withTimeouts(...)`）を渡して request factory を作る。
   それを `RestClient.Builder` の `baseUrl` と `requestFactory` に渡し、`build()` で `RestClient` を作る。
-  request factory の種類とリダイレクトなどの共通設定は `application.yaml` の `spring.http.clients` が持つ。今は JDK の `HttpClient` に固定し、リダイレクトは辿らない（請求の POST を設定にない URL へ送り直さない）。
+  request factory の種類とリダイレクトなどの共通設定は `application.yaml` の `spring.http.clients` が持つ。
+  今は JDK の `HttpClient` に固定し、リダイレクトは辿らない（更新の POST を設定にない URL へ送り直さない）。
   `RestClient.builder()`、`RestClient.create()`、`ClientHttpRequestFactoryBuilder.jdk()` などは、Boot の計測と `spring.http.clients.*` を通らないため使わない。
-  値は `application.yaml` の `payment-gateway` に固定値で書き、テストが同じ値を読めるようにする。
+  値は `application.yaml` の `<external-system>` に固定値で書き、テストが同じ値を読めるようにする。
 - トランザクションの中で呼ぶ Client は、最悪の時間を `idle_in_transaction_session_timeout` より短くする。
   [ADR-050](../../adr/ADR-050-define-backend-class-roles-and-naming.md) により、Listener は CommandHandler のトランザクションの中で外部システムを呼ぶ。
   最悪の時間は、(接続のタイムアウト + 呼び出しのタイムアウト) × retry の試行の回数 + 再試行の待ちの合計である。
   これが `DB_IDLE_IN_TRANSACTION_TIMEOUT_MS`（[ADR-055](../../adr/ADR-055-set-db-time-limits-per-connection.md)）以上だと、待つ間に PostgreSQL が接続を切り、結果を記録できない。
-  今の値は 1 × (1 秒 + 2 秒) + 0 = 3 秒で、ローカルとテストの 10 秒より短い。
+  接続 1 秒、呼び出し 2 秒、試行 1 回なら 1 × (1 秒 + 2 秒) + 0 = 3 秒で、ローカルとテストの 10 秒より短い。
   `DemoApplicationTest` が束縛した設定からこれを確かめる。
-- 実装するメソッドに `@CircuitBreaker(name = "payment-gateway")` と `@Retry(name = "payment-gateway")` を付ける。
+- 実装するメソッドに `@CircuitBreaker(name = "<external-system>")` と `@Retry(name = "<external-system>")` を付ける。
   リトライはこの層だけで行い、CommandHandler や HTTP クライアントで重ねない。
 - instance の設定は、`application.yaml` の `resilience4j` に、既定の設定を継承して書く。
   冪等性キーを渡さない更新の操作は `retry` の `default` を、GET などの冪等な操作は `idempotent` を継承する。
-  `charge` は冪等性キーで重複を防げるが、`ChargeOrderCommandHandler` のトランザクションの中で呼ぶため、`default` を継承して試行を一回にし、失敗した請求はイベント出版の再投入でやり直す。
-- 冪等性キーを受け取る操作は、キーを外部システムの API が定めるヘッダー（決済システムの例では `Idempotency-Key`）で送る。
-- 外部システムの応答は、Domain の型（`ChargeOutcome`、`GatewayPaymentCode`）に変換して返す。
+  冪等性キーで重複を防げる操作も、Listener が呼ぶ CommandHandler のトランザクションの中で呼ぶなら、`default` を継承して試行を一回にし、失敗した呼び出しはイベント出版の再投入でやり直す（`harness-gateway`）。
+- 冪等性キーを受け取る操作は、キーを外部システムの API が定めるヘッダー（`HarnessGatewayClient` の例では `Idempotency-Key`）で送る。
+- 外部システムの応答は、Domain の型（`MailOutcome`、`MailMessageId`）に変換して返す。
 - 応答は `toEntity` で状態のコードと本文を受け取り、契約に合うことを確かめてから変換する。
-  決済代行の契約では、状態のコードが `201` で、JSON の本文に空でない `chargeId` と既知の `status`（`SUCCEEDED` か `DECLINED`）があることを確かめる。
+  たとえば、状態のコードが契約の値で、本文に空でない識別子と既知の状態の値があることを確かめる。
   合わない応答は例外にせず、契約の不備の結果にする。
 - 呼び出しの結果は、次の節の四つに分けて扱う。
 - クラス、定数、フィールド、コンストラクタ、実装するメソッドに Javadoc を書く。
@@ -69,17 +70,17 @@ Client はユースケースの進行役でもない。
 タイムアウト、リトライ、サーキットブレーカーの値は [ADR-019](../../adr/ADR-019-define-resilience-and-capacity-guardrails.md) に従う。
 
 ```yaml
-payment-gateway:
-  base-url: ${PAYMENT_GATEWAY_BASE_URL}
+<external-system>:
+  base-url: ${<EXTERNAL_SYSTEM>_BASE_URL}
   connect-timeout: 1s
   read-timeout: 2s
 
 resilience4j:
   circuitbreaker:
     instances:
-      payment-gateway:
+      <external-system>:
         base-config: default
-        ignore-exception-predicate: com.example.demo.payment.infrastructure.client.IgnoredClientErrorPredicate
+        ignore-exception-predicate: com.example.demo.<feature>.infrastructure.client.IgnoredClientErrorPredicate
   retry:
     configs:
       idempotent:
@@ -90,7 +91,7 @@ resilience4j:
           - org.springframework.web.client.HttpServerErrorException$ServiceUnavailable
           - org.springframework.web.client.HttpServerErrorException$GatewayTimeout
     instances:
-      payment-gateway:
+      <external-system>:
         base-config: default
 ```
 
@@ -139,7 +140,7 @@ SDK と生成した型は、Client の中だけで使う。
 - **計測は SDK の機構に従う。** SDK の呼び出しは `RestClient` を通らないので、Boot の `http.client.requests` の計測は付かない。チェックリストの「Boot の計測が付く」は、SDK を使う Client では対象外にする（[ADR-125](../../adr/ADR-125-send-mail-with-ses-v2-api-and-fake-it-with-wiremock.md)）。
 
 `domain.model` と `application` が外部ライブラリの型に依存すると、ArchUnit の `domainModelDependsOnlyOnAllowedTypes` と `applicationDependsOnlyOnAllowedTypes` が落ちる（[ArchUnit の規則](../architecture-tests.md)）。
-`PaymentGatewayClient` は、手書きの private record `ChargeReply`（項目は `@Nullable`）で応答を受け、`toOutcome` で検査してから `ChargeOutcome` に写す。
+`RestClient` の Client は、手書きの private record（項目は `@Nullable`）で応答を受け、検査してから Domain の型に写す。
 SDK を使う Client も、同じ形にする。
 SDK を使う例は、`mail` モジュールの `MailSenderClient`（AWS SDK の `SesV2Client`）である。
 SDK の Client は同じパッケージの `@Configuration` が Bean として作り、タイムアウトと試行の回数をそこで設定する。
@@ -147,107 +148,55 @@ SDK の Client は同じパッケージの `@Configuration` が Bean として�
 
 ## 最小の例と典型的な例
 
-最小の例は、決済システムに代金を請求する `PaymentGatewayClient` である。
-成功の応答だけを受付にし、ほかの応答は契約の不備にする。
-4xx と 5xx の分類とログは省いている。
+最小の例は、テストの harness の外部システムに冪等性キーを付けて値を送る `HarnessGatewayClient` である（`backend/src/test/java/com/example/demo/harness/infrastructure/client/HarnessGatewayClient.java` の抜粋）。
+harness の Client は検査の対象を持つためのテストのコードなので、応答を Domain の型に写さない。
 
 ```java
-package com.example.demo.payment.infrastructure.client;
+/**
+ * Boot の自動構成の {@code RestClient.Builder} から、接続先とタイムアウトを持つ HTTP クライアントを作る。
+ *
+ * @param builder 計測（トレースとメトリクス）が入った、Boot の自動構成の builder
+ * @param factoryBuilder {@code spring.http.clients.imperative.*} で選んだ request factory の builder
+ * @param settings {@code spring.http.clients.*} の共通設定。タイムアウトだけをこの Client の値で上書きする
+ * @param baseUrl 外部システムの URL
+ * @param connectTimeout 接続の確立を待つ上限
+ * @param readTimeout 一回の呼び出しの応答を待つ上限
+ */
+/* package */ HarnessGatewayClient(
+    final RestClient.Builder builder,
+    final ClientHttpRequestFactoryBuilder<?> factoryBuilder,
+    final HttpClientSettings settings,
+    @Value("${harness-gateway.base-url}") final String baseUrl,
+    @Value("${harness-gateway.connect-timeout:1s}") final Duration connectTimeout,
+    @Value("${harness-gateway.read-timeout:2s}") final Duration readTimeout) {
+  this.restClient =
+      builder
+          .baseUrl(baseUrl)
+          .requestFactory(
+              factoryBuilder.build(settings.withTimeouts(connectTimeout, readTimeout)))
+          .build();
+}
 
-/** 決済システムの HTTP API で、注文 ID を冪等性キーにして注文の代金を請求する。 */
-@Component
-class PaymentGatewayClient implements PaymentGateway {
-
-  /** 決済システムが冪等性キーを受け取るヘッダー。 */
-  private static final String IDEMPOTENCY_KEY = "Idempotency-Key";
-
-  /** 決済システムを呼ぶ HTTP クライアント。 */
-  private final RestClient restClient;
-
-  /** 自動構成の builder から、決済システムの URL とタイムアウトを持つ HTTP クライアントを作る。 */
-  /* package */ PaymentGatewayClient(
-      final RestClient.Builder builder,
-      final ClientHttpRequestFactoryBuilder<?> factoryBuilder,
-      final HttpClientSettings settings,
-      @Value("${payment-gateway.base-url}") final String baseUrl,
-      @Value("${payment-gateway.connect-timeout}") final Duration connectTimeout,
-      @Value("${payment-gateway.read-timeout}") final Duration readTimeout) {
-    final ClientHttpRequestFactory requestFactory =
-        factoryBuilder.build(settings.withTimeouts(connectTimeout, readTimeout));
-    this.restClient = builder.baseUrl(baseUrl).requestFactory(requestFactory).build();
-  }
-
-  /** 注文の代金を請求し、結果を返す。 */
-  @CircuitBreaker(name = "payment-gateway")
-  @Retry(name = "payment-gateway")
-  @Override
-  public ChargeOutcome charge(final OrderId orderId, final Money amount) {
-    final ResponseEntity<ChargeReply> response =
-        restClient
-            .post()
-            .uri("/v1/charges")
-            .header(IDEMPOTENCY_KEY, orderId.value().toString())
-            .body(new ChargeBody(orderId.value().toString(), amount.amount()))
-            .retrieve()
-            .toEntity(ChargeReply.class);
-    final ChargeReply reply = response.getBody();
-    if (response.getStatusCode().value() != HttpStatus.CREATED.value()
-        || reply == null
-        || reply.chargeId() == null
-        || !"SUCCEEDED".equals(reply.status())) {
-      return ChargeOutcome.failed();
-    }
-    return ChargeOutcome.paid(new GatewayPaymentCode(reply.chargeId()));
-  }
-
-  /** 請求の API に送る本文。 */
-  private record ChargeBody(String orderId, BigDecimal amount) {}
-
-  /** 請求の API が返す本文。 */
-  private record ChargeReply(@Nullable String chargeId, @Nullable String status) {}
+@CircuitBreaker(name = "harness-gateway")
+@Retry(name = "harness-gateway")
+@Override
+public void send(final UUID key, final int amount) {
+  restClient
+      .post()
+      .uri(PATH)
+      .header("Idempotency-Key", key.toString())
+      .contentType(MediaType.APPLICATION_JSON)
+      .body(Map.of("amount", amount))
+      .retrieve()
+      .toBodilessEntity();
 }
 ```
 
-典型的な例は、`payment` モジュールの `PaymentGatewayClient` が結果を分類し、`ChargeOrderCommandHandler` がインタフェースを通してその結果を記録する場面である。
-CommandHandler は `PaymentGateway` に依存し、`PaymentGatewayClient` と HTTP の例外を知らない。
+本番の Client の `@Value` には既定値を書かず、`application.yaml` の値を読む。
 
-```java
-// com.example.demo.payment.infrastructure.client.PaymentGatewayClient（抜粋）
-private static ChargeOutcome contractError(
-    final String key, final HttpClientErrorException exception) {
-  final int status = exception.getStatusCode().value();
-  if (status == HttpStatus.UNAUTHORIZED.value()
-      || status == HttpStatus.FORBIDDEN.value()
-      || status == HttpStatus.TOO_MANY_REQUESTS.value()) {
-    throw exception;
-  }
-  log.warn(
-      "Payment gateway rejected the charge request as a contract error: orderId={}, status={}",
-      key,
-      status);
-  return ChargeOutcome.failed();
-}
-
-// toOutcome（抜粋）
-if (httpStatus != HttpStatus.CREATED.value() || reply == null) {
-  return contractViolation(key, httpStatus, reply == null ? null : reply.status());
-}
-// chargeId の検査（略）
-if (SUCCEEDED.equals(reply.status())) {
-  return ChargeOutcome.paid(code);
-}
-if (DECLINED.equals(reply.status())) {
-  return ChargeOutcome.declined(code);
-}
-return contractViolation(key, httpStatus, reply.status());
-```
-
-```java
-// com.example.demo.payment.application.ChargeOrderCommandHandler（抜粋）
-final ChargeOutcome outcome = paymentGateway.charge(orderId, amount);
-final Payment payment = Payment.record(orderId, amount, outcome, Instant.now(clock));
-paymentRepository.add(payment);
-```
+典型的な例は、`mail` モジュールの `MailSenderClient` が SES の応答を分類し、`MailOutcome` で返す場面である（`backend/src/main/java/com/example/demo/mail/infrastructure/client/MailSenderClient.java`）。
+呼ぶ側は `MailSender` に依存し、`MailSenderClient` と SDK の例外を知らない。
+結果の分け方は[メールを送る Client](../../mail/sending.md)に示す。
 
 ## 対応するテスト
 
@@ -261,68 +210,28 @@ HTTP の本文と Domain の型の変換を確かめ、応答を遅らせたと�
 結果の分類（拒否、契約の不備の 4xx、契約に合わない応答、例外を投げる 401、403、429）も同じ方法で確かめる。
 Spring を起動しないため、このテストでは `@CircuitBreaker` と `@Retry` は働かない。
 
-```java
-/** 決済システムの Client の HTTP の呼び出しを検証する。 */
-class PaymentGatewayClientTest {
-
-  @Test
-  @DisplayName("注文 ID を冪等性キーにして請求し、決済システムが返した識別子付きの受付を返す")
-  void chargesWithOrderIdAsIdempotencyKey() throws IOException {
-    final UUID orderUuid = UUID.fromString("00000000-0000-4000-8000-000000000001");
-    final AtomicReference<String> idempotencyKey = new AtomicReference<>();
-    final LoopbackHttpServer server =
-        LoopbackHttpServer.start()
-            .handle(
-                "/v1/charges",
-                exchange -> {
-                  idempotencyKey.set(exchange.getRequestHeaders().getFirst("Idempotency-Key"));
-                  LoopbackHttpServer.reply(
-                      exchange, 201, "{\"chargeId\":\"ch_1\",\"status\":\"SUCCEEDED\"}");
-                });
-    try {
-      final PaymentGatewayClient client =
-          new PaymentGatewayClient(
-              RestClient.builder(),
-              ClientHttpRequestFactoryBuilder.jdk(),
-              HttpClientSettings.defaults(),
-              server.url(),
-              Duration.ofSeconds(1),
-              Duration.ofSeconds(2));
-
-      final ChargeOutcome outcome =
-          client.charge(new OrderId(orderUuid), new Money(new BigDecimal("1000")));
-
-      assertThat(outcome)
-          .as("orderId の請求の結果")
-          .isEqualTo(ChargeOutcome.paid(new GatewayPaymentCode("ch_1")));
-      assertThat(idempotencyKey).as("orderId の請求の冪等性キー").hasValue(orderUuid.toString());
-    } finally {
-      server.stop();
-    }
-  }
-}
-```
+例は `MailSenderClientTest` で、`LoopbackHttpServer` を SES の偽物にして、送った要求と返した `MailOutcome` を確かめる（`backend/src/test/java/com/example/demo/mail/infrastructure/client/MailSenderClientTest.java`）。
 
 ### WireMock の結合テスト
 
 SDK を使う Client の結合テストは、`@SpringBootTest` で `testkit` の `InfrastructureContainers` が起動する共有の WireMock を指す。
-例は `MailSenderClientIntegrationTest` で、`PaymentGatewayClientIntegrationTest` と違い、テストごとに `WireMockServer` を起動しない。
+例は `MailSenderClientIntegrationTest` で、`HarnessGatewayClientTest` と違い、テストごとに `WireMockServer` を起動しない。
 共有の WireMock の記録は、テストごとに一意の宛先で絞って読む。
 以下は `RestClient` を使う Client の手順である。
 
-リトライ、circuit breaker、イベント出版の状態は、`@ApplicationModuleTest` の中で Client を WireMock（`org.wiremock:wiremock-standalone`、`testImplementation` だけ）に向けて確かめる。
-例は `PaymentGatewayClientIntegrationTest` である。
+リトライ、circuit breaker、Boot の計測は、Spring のテストの中で Client を WireMock（`org.wiremock:wiremock-standalone`、`testImplementation` だけ）に向けて確かめる。
+例は、テストの harness の `HarnessGatewayClientTest` である。
 
 - `WireMockServer` を static のフィールドの初期化で起動し、`@AfterAll` で止める。
   `@RegisterExtension` の `WireMockExtension` は、Spring のコンテキストが `@DynamicPropertySource` で URL を読む時点でまだサーバを起動していないため使わない。
-- `@DynamicPropertySource` で `payment-gateway.base-url` を WireMock の URL に向ける。
+- `@DynamicPropertySource` で `<external-system>.base-url` を WireMock の URL に向ける。
 - `http2PlainDisabled(true)` を指定する。
   JDK の `HttpClient` は平文の HTTP で HTTP/2 への upgrade（h2c）を試み、WireMock（Jetty）では本文付きの POST が切れるためである。
-- `usingFilesUnderDirectory("../docker/wiremock")` で、compose の WireMock と同じ成功のスタブを読む。
+- compose の WireMock と同じ成功のスタブを使うときは、`usingFilesUnderDirectory("../docker/wiremock")` で読む。
   Gradle の `test` タスクは `docker/wiremock` を入力（`inputs.dir`）に宣言しているため、スタブを変えるとテストがやり直される。
-- 失敗と拒否は、冪等性キーに一致する注文ごとのスタブを `atPriority(1)` で共有のスタブより優先して足す。
-  `@BeforeEach` で `resetToDefaultMappings()` と `resetRequests()` を呼び、circuit breaker を `reset()` する。
-- 四つの分類ごとに、公開の境界（注文の確定から始まるイベント）から出版の状態（`COMPLETED` か `FAILED`）、決済記録、circuit breaker の失敗の件数を確かめる。
+- `@BeforeEach` で WireMock のスタブと受けた要求を消し、circuit breaker を `reset()` する。
+- 結果の分類ごとに、試行の回数と circuit breaker の失敗の件数を確かめる。
+  イベント出版の状態（`COMPLETED` か `FAILED`）は、Listener の結合テストで公開の境界のイベントから確かめる（`LedgerOpenedResubmissionTest`）。
 - テストの依存の jar の版は、compose の WireMock のイメージのタグと同じにする。
 
 ## アンチパターン
@@ -357,16 +266,16 @@ SDK を使う Client の結合テストは、`@SpringBootTest` で `testkit` の
 - [ ] `@Transactional` を付けない。［ArchUnit で検査：PackageByFeatureOnionArchitectureTest.transactionalMethodsArePublicApplicationMethods］
 - [ ] `@Component` を付けた package-private の class にし、URL を `@Value` で受け取る。［自分で点検］
 - [ ] `RestClient` を、注入された `RestClient.Builder` から作る（`RestClient.builder()`、`RestClient.create()`、`ClientHttpRequestFactoryBuilder.jdk()` などを使わない）。［ArchUnit で検査：GeneralCodingRulesArchTest.restClientIsBuiltFromInjectedBuilder］
-- [ ] 呼び出しに Boot の計測が付く（SDK を使う Client は対象外）。［結合テストで検査：DemoApplicationTest.paymentGatewayCallIsObserved］
+- [ ] 呼び出しに Boot の計測が付く（SDK を使う Client は対象外）。［テスト で検査：HarnessGatewayClientTest.successIsGuardedAndObserved］
 - [ ] 接続 1 秒、呼び出し 2 秒のタイムアウトを `application.yaml` に書き、コンストラクタで受け取る。［自分で点検］
 - [ ] トランザクションの中で呼ぶなら、最悪の時間を `DB_IDLE_IN_TRANSACTION_TIMEOUT_MS` より短くする。［結合テストで検査：DemoApplicationTest.externalClientWorstCaseFitsIdleInTransactionTimeout］
 - [ ] 名前付きの instance の `@CircuitBreaker` と `@Retry` をメソッドに付け、`application.yaml` に設定を書く。［自分で点検］
-- [ ] circuit breaker の instance に、429 以外の 4xx を無視する `ignore-exception-predicate` を指定する。［結合テストで検査：PaymentGatewayClientIntegrationTest］
-- [ ] 業務上の拒否と契約の不備を結果で返し、一時障害と資格情報の不備を例外で投げる。［結合テストで検査：PaymentGatewayClientIntegrationTest］
+- [ ] circuit breaker の instance に、429 以外の 4xx を無視する `ignore-exception-predicate` を指定する。［テスト で検査：HarnessGatewayClientTest.clientErrorsOtherThanTooManyRequestsAreNotCounted］
+- [ ] 業務上の拒否と契約の不備を結果で返し、一時障害と資格情報の不備を例外で投げる。［テスト で検査：MailSenderClientTest］
 - [ ] 外部システムの応答を Domain の型に変換して返す。［自分で点検］
 - [ ] SDK と生成した型を Client の中に閉じ、引数、戻り値、`domain.model` の型に出さない。［自分で点検（`domain.model` と `application` への流入は ArchUnit が止める：PackageByFeatureOnionArchitectureTest.domainModelDependsOnlyOnAllowedTypes、PackageByFeatureOnionArchitectureTest.applicationDependsOnlyOnAllowedTypes）］
 - [ ] 応答を、必須の項目も `null` や型違いを許す前提で検査してから Domain の型へ写す。［自分で点検］
-- [ ] 契約に合わない応答（201 以外の 2xx、本文がない、状態が未知、識別子がない）を契約の不備の結果にする。［結合テストで検査：PaymentGatewayClientIntegrationTest］
+- [ ] 契約に合わない応答（契約にない状態のコード、本文がない、状態が未知、識別子がない）を契約の不備の結果にする。［テスト で検査：MailSenderClientTest］
 - [ ] クラス、定数、フィールド、コンストラクタ、実装するメソッドに Javadoc を書く。［自分で点検］
 - [ ] 冪等性キーを受け取る操作は、キーをヘッダーで送る。［自分で点検］
 - [ ] `LoopbackHttpServer` で、HTTP の呼び出しと冪等性キーのヘッダーを確かめるテストを書く。［自分で点検］

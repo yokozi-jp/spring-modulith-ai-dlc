@@ -47,7 +47,7 @@ Tasklet は業務処理の置き場所ではない。
 ## 最小の例
 
 ```java
-// com.example.demo.ordering.batch.SummarizeMonthTasklet（抜粋）
+// com.example.demo.<module>.batch.SummarizeMonthTasklet（抜粋）
 @Override
 public RepeatStatus execute(final StepContribution contribution, final ChunkContext chunkContext) {
   final String period = chunkContext.getStepContext().getJobParameters().get("period").toString();
