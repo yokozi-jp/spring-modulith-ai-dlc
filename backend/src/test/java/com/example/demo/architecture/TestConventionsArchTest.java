@@ -1,6 +1,7 @@
 package com.example.demo.architecture;
 
 import static com.tngtech.archunit.core.domain.JavaCall.Predicates.target;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.belongToAnyOf;
 import static com.tngtech.archunit.core.domain.properties.CanBeAnnotated.Predicates.annotatedWith;
 import static com.tngtech.archunit.core.domain.properties.HasName.Predicates.name;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
@@ -8,6 +9,11 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 import com.example.demo.DemoApplication;
+import com.example.demo.ordering.infrastructure.persistence.OrderSeeds;
+import com.example.demo.payment.infrastructure.persistence.PaymentSeeds;
+import com.example.demo.product.ProductSeeds;
+import com.example.demo.testkit.BusinessSeeds;
+import com.example.demo.testkit.SeedValues;
 import com.example.demo.testkit.SharedTestConfiguration;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaAccess;
@@ -168,6 +174,31 @@ class TestConventionsArchTest {
                   + "書き込みで共通カラムが例外にするため。"
                   + "直し方：com.example.demo.testkit.AppUsers.oidcLogin() を使う。規約："
                   + TESTING_CODE_STYLE_DOC)
+          .allowEmptyShould(true);
+
+  /** 開発用の代表データを作るクラスは、シーダー（{@code LocalDataSeeder}）だけが使う。テストは、代表データの値と件数に頼らず、必要な行を自分で入れる。 */
+  @ArchTest
+  /* package */ static final ArchRule devSeedDataIsUsedOnlyByLocalDataSeeder =
+      noClasses()
+          .that()
+          .haveNameNotMatching(
+              "com\\.example\\.demo\\.(LocalDataSeeder|architecture\\.TestConventionsArchTest"
+                  + "|testkit\\.BusinessSeeds|testkit\\.SeedValues"
+                  + "|testkit\\.SeedValuesTest|product\\.ProductSeeds"
+                  + "|ordering\\.infrastructure\\.persistence\\.OrderSeeds"
+                  + "|payment\\.infrastructure\\.persistence\\.PaymentSeeds)(\\$.*)?")
+          .should()
+          .dependOnClassesThat(
+              belongToAnyOf(
+                  BusinessSeeds.class,
+                  SeedValues.class,
+                  ProductSeeds.class,
+                  OrderSeeds.class,
+                  PaymentSeeds.class))
+          .because(
+              "開発用の代表データの値や件数を変えると、それに頼るテストが落ちるため。"
+                  + "直し方：テストが要る行は、TestProducts のような補助か jOOQ の insert で、そのテストが入れる。"
+                  + "規約：docs/tooling/dev-workflow.md")
           .allowEmptyShould(true);
 
   /** {@code assertTimeoutPreemptively} を禁止する。別スレッド実行で本番経路と文脈が変わるため。 */

@@ -617,6 +617,7 @@ changesetの検査は`modulith`スキーマを、スキーマ検査は`modulith`
 - `@Test`メソッドとテストクラスがpublicではない。
 - `@Test`を持つクラス名が`Test`で終わる。
 - `@SpringBootTest`を直接付けたクラスが`SharedTestConfiguration`を`@Import`する。
+- 開発用の代表データを作るクラス（`BusinessSeeds`、`SeedValues`、`ProductSeeds`、`OrderSeeds`、`PaymentSeeds`）を、`LocalDataSeeder`のほかが使わない。
 - `assertTimeoutPreemptively`を呼ばない。
 - `Thread.sleep`と`TimeUnit.sleep`を、呼び出しでもメソッド参照でも使わない。同名の別のメソッドは対象にしない。
 - テストコードでレガシー日時型を使わない。

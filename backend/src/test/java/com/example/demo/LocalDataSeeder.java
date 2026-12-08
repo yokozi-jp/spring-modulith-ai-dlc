@@ -24,13 +24,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
-import java.util.Random;
-import java.util.UUID;
 import java.util.function.Function;
-import java.util.function.Supplier;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
-import net.datafaker.Faker;
 import org.jooq.DSLContext;
 import org.jooq.SQLDialect;
 import org.jooq.Schema;
@@ -93,9 +89,6 @@ public final class LocalDataSeeder {
 
   /** テナントと所属の表。業務データの有無によらず、毎回 {@link TenancySeeds} が足りない行だけを入れる。reset でも消さない。 */
   private static final List<Table<?>> TENANCY_TABLES = List.of(M_TENANT, M_MEMBERSHIP);
-
-  /** Datafaker と UUID の乱数の seed。 */
-  private static final long RANDOM_SEED = 114L;
 
   /** 日時の基準。実行日によらず同じ値にする。 */
   private static final Clock SEED_CLOCK =
@@ -180,11 +173,7 @@ public final class LocalDataSeeder {
       return Outcome.SKIPPED_NOT_EMPTY;
     }
     final Instant base = Instant.now(clock);
-    final Random random = new Random(RANDOM_SEED);
-    final Faker faker = new Faker(Locale.ENGLISH, random);
-    final Supplier<UUID> ids = () -> uuidV4(random);
-    // faker と ids は同じ random を引く。テナントの順（TenancySeeds.TENANTS）を変えると値が変わる。
-    TenancySeeds.TENANTS.forEach(tenant -> BusinessSeeds.insert(dsl, tenant, faker, ids, base));
+    TenancySeeds.TENANTS.forEach(tenant -> BusinessSeeds.insert(dsl, tenant, base));
     return Outcome.SEEDED;
   }
 
@@ -312,12 +301,5 @@ public final class LocalDataSeeder {
   private static String name(final Table<?> table) {
     final Schema schema = table.getSchema();
     return (schema == null ? "" : schema.getName() + ".") + table.getName();
-  }
-
-  /** 乱数の 2 つの long から UUID v4（ADR-060）の形の値を作る。 */
-  private static UUID uuidV4(final Random random) {
-    final long most = (random.nextLong() & ~0xF000L) | 0x4000L;
-    final long least = (random.nextLong() & 0x3FFF_FFFF_FFFF_FFFFL) | 0x8000_0000_0000_0000L;
-    return new UUID(most, least);
   }
 }

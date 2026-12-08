@@ -1,12 +1,12 @@
 package com.example.demo.product;
 
 import com.example.demo.shared.persistence.TestCommonColumns;
+import com.example.demo.testkit.SeedValues;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Supplier;
 import net.datafaker.Faker;
 import org.jooq.DSLContext;
 
@@ -31,23 +31,21 @@ public final class ProductSeeds {
    */
   public record Seeded(String productCode, UUID publicId, BigDecimal unitPrice, boolean onSale) {}
 
-  /** 商品を入れ、P01〜P05 の順に返す。乱数は各商品で名前、単価、ID の順に引く。 */
+  /** 商品を入れ、P01〜P05 の順に返す。名前、単価、ID は商品コードから決まるので、商品を足しても、ほかの商品の値は変わらない。 */
   public static List<Seeded> insert(
-      final DSLContext dsl,
-      final Faker faker,
-      final Supplier<UUID> ids,
-      final Instant registeredAt) {
+      final DSLContext dsl, final SeedValues values, final Instant registeredAt) {
     final List<Seeded> seeded = new ArrayList<>();
     TestCommonColumns.runAs(
         PGM_CD,
         () -> {
           for (int n = 1; n <= COUNT; n++) {
+            final String productCode = "SEED-P0" + n;
+            final Faker faker = values.faker(productCode);
             final String productName = faker.commerce().productName();
             final BigDecimal unitPrice =
                 BigDecimal.valueOf(faker.number().numberBetween(10, 500) * 10L).setScale(2);
-            final UUID publicId = ids.get();
+            final UUID publicId = values.id(productCode);
             final boolean onSale = n < COUNT;
-            final String productCode = "SEED-P0" + n;
             TestProducts.insert(
                 dsl,
                 publicId,
