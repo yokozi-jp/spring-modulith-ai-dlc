@@ -14,7 +14,7 @@ describe("not found の表示", () => {
     expect(screen.queryByRole("button", { name: "ログアウト" })).toBeNull();
   });
 
-  it.each(["/orders/new/foo", "/members/foo"])(
+  it.each(["/members/foo"])(
     "ログインが要る route の配下の %s では、アプリシェルの main の中に出す",
     async (path) => {
       await renderRoute(path);

@@ -39,7 +39,7 @@ tasks:
       - cd ../infrastructure && vp check
       # e2e の補助は、Playwright の外から Node が直接 import する（検証スキルの drive.mjs）。相対の import に拡張子がないと、ここでしか壊れない。
       - |
-        E2E_USERNAME=check E2E_PASSWORD=check PAYMENT_GATEWAY_BASE_URL=http://127.0.0.1:1 \
+        E2E_USERNAME=check E2E_PASSWORD=check \
           node --input-type=module -e 'import { readdirSync } from "node:fs"; for (const dir of ["support", "page-objects"]) for (const file of readdirSync(`./apps/web/e2e/${dir}`)) await import(`./apps/web/e2e/${dir}/${file}`)'
 
   fe-storybook-build:

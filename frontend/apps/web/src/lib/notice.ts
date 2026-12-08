@@ -10,7 +10,7 @@ export interface Notice {
 }
 
 /** backend の title を見出しに、操作ごとの catalog の文を説明にする（docs/frontend/update-conflicts.md）。 */
-export const problemNotice = (t: TFunction, error: unknown, description: string): Notice => {
+const problemNotice = (t: TFunction, error: unknown, description: string): Notice => {
   const title = error instanceof ApiProblemError ? error.problem?.title : undefined;
   return { heading: title ?? t("notice.generalTitle"), description };
 };

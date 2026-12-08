@@ -66,13 +66,7 @@ const layoutViolations = (files) =>
 
 // Hook は component のテストを通して確かめるため、検査の対象にしない（docs/frontend/test-strategy.md）。
 /** @type {Record<string, string>} */
-const untestedModules = {
-  "features/orders/order-status.ts":
-    "表示名は form.test.ts が、一覧の引数は orders-page.test.tsx の絞り込みが確かめる",
-  "features/orders/schemas.ts": "送信時の検証の文言を order-new-page.test.tsx が欄ごとに確かめる",
-  "features/orders/server-errors.ts":
-    "400 の errors の振り分けを order-new-page.test.tsx の「400 の errors」が確かめる",
-};
+const untestedModules = {};
 
 /** @param {string} root */
 const filesUnder = (root) =>

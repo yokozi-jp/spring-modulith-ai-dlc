@@ -8,8 +8,6 @@ const readRepoFile = (path: string): string =>
 
 const quotedUuid = /^"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"$/u;
 
-const orderId = "5f0c2a8e-7d1b-4c3a-9e6f-1a2b3c4d5e6f";
-const productId = "0b6c8f6e-2f4a-4c1e-9d3b-7a1e5c2d4f60";
 const adminId = "11111111-1111-4111-8111-111111111111";
 const memberId = "22222222-2222-4222-8222-222222222222";
 
@@ -123,31 +121,21 @@ const listed = (items: unknown[]): string => JSON.stringify({ items });
 describe("ZAP の valid-inputs.js", () => {
   it("一覧の応答から保存した ID で、パスとクエリの変数名を置き換える", () => {
     const { send, receive } = loadScript();
-    receive({ url: `${target}/api/v1/orders`, body: listed([{ orderId }]) });
-    receive({ url: `${target}/api/v1/products`, body: listed([{ productId }]) });
     receive({
-      url: `${target}/api/v1/current-tenant/members`,
+      url: members,
       body: listed([
         { role: "ADMIN", userId: adminId },
         { role: "MEMBER", userId: memberId },
       ]),
     });
 
-    expect(send({ url: `${target}/api/v1/orders/orderId/lines` }).sentUrl()).toBe(
-      `${target}/api/v1/orders/${orderId}/lines`,
+    expect(send({ method: "DELETE", url: `${members}/userId?lockNo=1` }).sentUrl()).toBe(
+      `${members}/${memberId}?lockNo=1`,
     );
-    expect(send({ url: `${target}/api/v1/payments?orderId=orderId` }).sentUrl()).toBe(
-      `${target}/api/v1/payments?orderId=${orderId}`,
+    // 今の契約にクエリの UUID の変数はないが、足したときに同じ規則で置き換わることを確かめる。
+    expect(send({ url: `${members}?userId=userId` }).sentUrl()).toBe(
+      `${members}?userId=${memberId}`,
     );
-    expect(send({ url: `${target}/api/v1/products/productId` }).sentUrl()).toBe(
-      `${target}/api/v1/products/${productId}`,
-    );
-    expect(
-      send({
-        method: "DELETE",
-        url: `${target}/api/v1/current-tenant/members/userId?lockNo=1`,
-      }).sentUrl(),
-    ).toBe(`${target}/api/v1/current-tenant/members/${memberId}?lockNo=1`);
   });
 
   it("変数名と完全に一致しない攻撃の入力は置き換えない", () => {

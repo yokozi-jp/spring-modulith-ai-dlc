@@ -59,56 +59,6 @@ export const screens: { name: string; open: (app: App) => Promise<void> }[] = [
     },
   },
   {
-    // 空の一覧ではなく表を検査するため、自分の注文を 1 つ作ってから開く。
-    name: "注文の一覧",
-    open: async ({ createOrder, orderListPage }) => {
-      const { code } = await createOrder();
-      await orderListPage.goto();
-      await expect(orderListPage.codeCell(code)).toBeVisible();
-    },
-  },
-  {
-    name: "注文の作成",
-    open: async ({ orderCreatePage }) => {
-      await orderCreatePage.goto();
-      await expect(orderCreatePage.heading).toBeVisible();
-    },
-  },
-  {
-    name: "注文の作成の検証エラー",
-    open: async ({ orderCreatePage }) => {
-      await orderCreatePage.goto();
-      await orderCreatePage.submitButton.click();
-      // 文言を欄に結び付ける方法そのものを axe が検査するので、待つのは誤りの印だけにする。
-      await expect(orderCreatePage.customerOrderCodeInput).toHaveAttribute("aria-invalid", "true");
-    },
-  },
-  {
-    name: "下書きの注文の詳細",
-    open: async ({ createOrder, orderDetailPage }) => {
-      await createOrder();
-      await expect(orderDetailPage.cancelButton).toBeVisible();
-    },
-  },
-  {
-    name: "確定済みの注文の詳細",
-    open: async ({ createOrder, orderDetailPage }) => {
-      await createOrder({ status: "確定済み" });
-      // 決済の欄は自分で読み直す間に文言を変えるので、決済済みになってから検査する。
-      await expect(orderDetailPage.paymentStatus).toHaveText("決済済み", {
-        timeout: orderDetailPage.paymentTextTimeoutMs,
-      });
-    },
-  },
-  {
-    name: "注文の詳細の 404",
-    open: async ({ page }) => {
-      await page.goto(`/orders/${crypto.randomUUID()}`);
-      await expect(notFoundHeading(page)).toBeVisible();
-      await expect(logoutButton(page)).toBeVisible();
-    },
-  },
-  {
     // test-user はどちらのテナントでも管理者でないので、権限がないことを示す画面になる。
     name: "メンバー",
     open: async ({ page }) => {
