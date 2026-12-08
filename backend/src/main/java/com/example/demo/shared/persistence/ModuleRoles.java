@@ -65,9 +65,10 @@ public final class ModuleRoles {
         schemas.stream()
             .collect(Collectors.toUnmodifiableMap(Schema::getName, Function.identity()));
     this.tenantScoped =
-        this.schemas.keySet().stream()
-            .filter(module -> !RLS_EXEMPT_MODULES.contains(module))
-            .collect(Collectors.toUnmodifiableSet());
+        Set.copyOf(
+            this.schemas.keySet().stream()
+                .filter(module -> !RLS_EXEMPT_MODULES.contains(module))
+                .toList());
   }
 
   /**
