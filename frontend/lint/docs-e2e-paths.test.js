@@ -21,8 +21,9 @@ const referring = [
 const historical = path.join("docs", "adr") + path.sep;
 
 // e2e/ の中のファイルを指す参照。docs/e2e/ のように前に / が付くものは、別のディレクトリなので除く。
+// ../ からたどる frontend/apps/web/e2e/ と、検証スキルの drive.mjs が e2e/ からの相対パスで読む e2e("...") も参照にする。
 const e2eFile =
-  /(?<![\w./-])(?:(?:frontend\/)?apps\/web\/)?e2e\/(?<rest>[\w.-]+(?:\/[\w.-]+)*\.(?:ts|mjs|js))/gu;
+  /(?:(?<![\w./-])(?:(?:frontend\/)?apps\/web\/)?|(?<=\.\.\/)frontend\/apps\/web\/)e2e\/(?<rest>[\w.-]+(?:\/[\w.-]+)*\.(?:ts|mjs|js))|(?<![\w.])e2e\(\s*["'`](?<call>[\w.-]+(?:\/[\w.-]+)*\.(?:ts|mjs|js))["'`]\s*\)/gu;
 
 /**
  * @param {string} entry リポジトリのルートからのパス（ファイルかディレクトリ）
@@ -48,12 +49,11 @@ const filesUnder = (entry) => {
  * @returns {string[]}
  */
 const staleReferences = (file, text, exists) =>
-  [...text.matchAll(e2eFile)].flatMap(({ 0: reference, groups }) =>
+  [...text.matchAll(e2eFile)].flatMap(({ 0: reference, groups }) => {
+    const rest = String(groups?.rest ?? groups?.call);
     // 認証の保存先は、実行で作られるのでリポジトリにない。
-    groups?.rest.startsWith(".auth/") === true || exists(String(groups?.rest))
-      ? []
-      : [`${file}: ${reference}`],
-  );
+    return rest.startsWith(".auth/") || exists(rest) ? [] : [`${file}: ${reference}`];
+  });
 
 describe("docs、スキル、検査が指す E2E のファイル", () => {
   it("実在する", () => {
@@ -79,6 +79,17 @@ describe("docs、スキル、検査が指す E2E のファイル", () => {
     ["e2e/support/each-test.ts を読む", ["support/each-test.ts"], []],
     ["docs/e2e/testing-strategy.md を読む", [], []],
     ["e2e/.auth/user.json に保存する", [], []],
+    [
+      'await e2e("support/api.ts") と e2e("support/fixtures.ts")',
+      ["support/fixtures.ts"],
+      ['e2e("support/api.ts")'],
+    ],
+    [
+      'import("../../../../frontend/apps/web/e2e/page-objects/order-page.ts")',
+      [],
+      ["frontend/apps/web/e2e/page-objects/order-page.ts"],
+    ],
+    ['await loade2e("support/api.ts")', [], []],
   ])("%s の参照を判定する", (text, existing, expected) => {
     expect(
       staleReferences("docs/example.md", text, (rest) => existing.includes(rest)).map((line) =>
