@@ -39,7 +39,7 @@ import org.yaml.snakeyaml.Yaml;
  * Testcontainers の Ryuk が片付ける。 イメージと WireMock のコマンドは {@code docker/compose-test.yml} から読み、E2E
  * とスモークの依存と版をそろえる。 ポートは compose と同じく {@code 127.0.0.1} だけで待ち受ける。
  */
-final class InfrastructureContainers {
+public final class InfrastructureContainers {
 
   /** compose のテスト用スタック。イメージとコマンドの正本。作業ディレクトリは {@code backend}。 */
   private static final Path COMPOSE_FILE = Path.of("../docker/compose-test.yml");
@@ -50,8 +50,8 @@ final class InfrastructureContainers {
   /** モジュールのロールを作る初期化のスクリプト。テスト専用のモジュールのロールも、この手順で作る。 */
   private static final String MODULE_ROLES_SCRIPT = "03-create-module-roles.sh";
 
-  /** 初期化のスクリプトの、ロールを作るモジュールの一覧の行。 */
-  private static final Pattern MODULES_LINE = Pattern.compile("(?m)^modules=\"[^\"]+\"$");
+  /** 初期化のスクリプトの、ロールを作るモジュールの一覧の行。1 番目のグループは空白で区切ったモジュールの名前である。{@code ModuleRolesTest} も読む。 */
+  public static final Pattern MODULES_LINE = Pattern.compile("(?m)^modules=\"([^\"]+)\"$");
 
   /** コンテナの初期化のスクリプトを置くディレクトリ。 */
   private static final String INITDB_TARGET = "/docker-entrypoint-initdb.d/";

@@ -7,6 +7,7 @@ import com.example.demo.DemoApplication;
 import com.example.demo.harness.HarnessModule;
 import com.example.demo.jooq.DefaultCatalog;
 import com.example.demo.jooq.harness.Harness;
+import com.example.demo.testkit.InfrastructureContainers;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -134,8 +135,7 @@ class ModuleRolesTest {
         java.nio.file.Files.readString(
             java.nio.file.Path.of("..", "docker", "initdb", "03-create-module-roles.sh"));
 
-    final java.util.regex.Matcher matcher =
-        java.util.regex.Pattern.compile("(?m)^modules=\"([^\"]+)\"$").matcher(script);
+    final java.util.regex.Matcher matcher = InfrastructureContainers.MODULES_LINE.matcher(script);
 
     assertThat(matcher.find()).as("03-create-module-roles.sh の modules=").isTrue();
     assertThat(Set.of(matcher.group(1).split(" "))).isEqualTo(ModuleRoles.MODULES);
