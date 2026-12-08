@@ -53,19 +53,20 @@ WSL2 の仮想ディスク（`ext4.vhdx`）は、既定では Ubuntu 側でフ�
 スパースにすると、空いた領域を Windows が自動で回収します。
 Docker のイメージとビルドキャッシュで大きくなるので、最初にスパースにしておきます。
 
-Ubuntu のターミナルを `exit` で閉じ、PowerShell で次を実行します。
+Ubuntu のターミナルを `exit` で閉じ、`$distro` を決めた PowerShell で次を実行します。
+PowerShell を開き直したときは、`$distro` をもう一度決めてから実行します。
 動いているインスタンスには設定できないので、先に `wsl --shutdown` で止めます。
 
 ``` powershell
 wsl --shutdown
-wsl --manage dev --set-sparse true   # dev は上で決めたインスタンス名
+wsl --manage $distro --set-sparse true   # $distro は上で決めたインスタンス名
 ```
 
 最近の WSL は、データ破損の恐れがあるとして、このコマンドを拒否します（WSL 2.5.8 で確認）。
 拒否されたときは、`--allow-unsafe` を付けて実行します。
 
 ``` powershell
-wsl --manage dev --set-sparse true --allow-unsafe
+wsl --manage $distro --set-sparse true --allow-unsafe
 ```
 
 拒否時のメッセージは `wsl.exe --manage <DistributionName> --set-sparse --allow-unsafe` と案内しますが、`true` が抜けていて、そのままでは「有効な boolean ではない」と失敗します（[microsoft/WSL#13075](https://github.com/microsoft/wsl/issues/13075)）。
