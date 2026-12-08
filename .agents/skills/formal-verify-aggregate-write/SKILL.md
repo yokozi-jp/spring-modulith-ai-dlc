@@ -153,6 +153,7 @@ git diff --name-only --diff-filter=A "$(sed -n 's/^同期コミット：`\([0-9a
 本番のモジュールは `tenancy` だけで、RLS の外にあるので、テナントの保存はこの拒否の対象にならない。
 035 の差分は `h_order_line` を消しただけで、`h_membership` は変わらない。
 テスト専用の harness の `JooqLedgerRepository` は `TableWriter.insert` だけを呼び、`update` を呼ばないので、範囲に入れない。
+`docs/database/postgresql-concurrency-control.md` の差分は、UPDATE の例の表を `m_tenant` に替えたもので、`lock_no` を比べて 1 進める一文は変わらず、モデルと設定は変えていない。
 
 前の同期（`c5002fc926cc6b4c40e7591becdb9584f56844f3`）
 
