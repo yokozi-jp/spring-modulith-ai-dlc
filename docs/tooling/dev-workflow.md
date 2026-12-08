@@ -285,7 +285,7 @@ task be-seed-tenancy                   # テナントと所属だけを入れる
 
 `task be-seed`は業務データが空のときだけ代表データを入れ、`task be-seed-tenancy`は業務データを入れずにテナントと所属を毎回入れるので、テナントと所属だけが要るE2Eは`task be-seed-tenancy`を使う（[DB操作コマンドのリファレンス](../database/commands.md)）。
 
-代表データ（商品5件、注文6件、決済2件）は、`TenancySeeds`の2つのテナント（サンプル商事、サンプル物産）の両方に入る（[ADR-107](../adr/ADR-107-isolate-tenants-with-rls-set-per-transaction.md)）。
+代表データ（商品、注文、決済）は、`TenancySeeds`の2つのテナント（サンプル商事、サンプル物産）の両方に入る（[ADR-107](../adr/ADR-107-isolate-tenants-with-rls-set-per-transaction.md)）。
 業務データが空かの判定とresetの削除は、`tenancy.m_tenant`のテナントごとに、そのテナントを設定して行う。
 業務テーブルはRLSでテナントごとに分かれ、テナントを設定しないまま読むとエラーになるからである（[PostgreSQLのマルチテナント設計](../database/postgresql-multitenancy.md#全テナントの行を書き換える処理)）。
 
@@ -294,6 +294,38 @@ reset は業務テーブルの6表（`product.m_product`、`product.t_idempotenc
 消した注文を指す出版が残ることがあり、手での1回の再投入（`EVENT_PUBLICATION_RESUBMIT_ONCE_TARGET`）で再投入しても注文がないか状態が違うので、決済代行は呼ばれない。
 出版も消したいときは`task compose-reset CONFIRM_RESET=yes`でDBを作り直す。
 接続先がローカルかテストでないとき（`OTEL_DEPLOYMENT_ENVIRONMENT_NAME`が`local`か`test`でない、または`DB_HOST`がloopbackでない）は、DBに触れずに失敗する。
+
+## 代表データを足すとき
+
+代表データのコードは`backend/src/test`にあり、`LocalDataSeeder`（`task be-seed`の入口）だけが呼ぶ。
+商品、注文、決済の行を足す手順は次のとおり。
+
+1. 行を足すモジュールの`<Module>Seeds`に書く。
+   商品と注文は、`ProductSeeds`と`OrderSeeds`の`SPECS`に1行足す。
+   決済は`BusinessSeeds`の`PAYMENTS`に、決済記録を付ける注文の客先注文番号を足す。
+   Seedsは、Repositoryがpackage-privateでSeedsがそれを使うモジュール（`ordering`の`OrderSeeds`、`payment`の`PaymentSeeds`）なら、Repositoryと同じ`infrastructure.persistence`に置く。
+   Repositoryを使わないSeeds（`product`の`ProductSeeds`は`TestProducts`で入れる）は、モジュールのルートのpackageに置く。
+2. 行の`public_id`と、名前や金額のFakerの値は、[SeedValues](../../backend/src/test/java/com/example/demo/testkit/SeedValues.java)に、その行の自然キー（商品コード、客先注文番号など）を渡して作る。
+   値はseedとテナントとキーだけで決まるので、行を足しても、ほかの行の値は変わらない。
+   乱数を行の順に引かず、行の位置や件数から値を決めない。
+   キーは、テナントの中で、表をまたいで一意にする。
+3. 新しいモジュールのSeedsは、[BusinessSeeds](../../backend/src/test/java/com/example/demo/testkit/BusinessSeeds.java)の`insert`に呼び出しを足す。
+   新しい表は`LocalDataSeeder.BUSINESS_TABLES`に、子から順に足す。
+   足し忘れは、`LocalDataSeederTest`の`businessTablesCoverAllBusinessTables`（resetの対象が全表と一致する）と`seedsRepresentativeDataOnlyWhenEmpty`（各表に行がある）が止める。
+   RLSでテナントを分ける表を足したときは、`TenantIsolationTest`が別のテナントの行を入れる処理にも、その表の行を足す。
+   足さないと、`otherTenantRowsAreInvisible`が落ちる。
+4. 手元のDBは`task be-seed-reset CONFIRM_RESET=yes`で入れ直す。
+
+注文`SEED-C01`から`SEED-C06`の状態と決済の状態は、検証スキル（`/verify-demo`）が読む。
+変えると`LocalDataSeederTest`が落ちるので、`/verify-demo`も`/maintain-verification-skill`で直す。
+`SEED-C07`以降の注文と、商品は、`/verify-demo`の前提を変えずに足せる。
+
+テストは代表データの値と件数に頼らない。
+テストが要る行は、そのテストが`TestProducts`のような補助か、`AsModule`を通したjOOQのinsertで入れる。
+`TestConventionsArchTest`の`devSeedDataIsUsedOnlyByLocalDataSeeder`が、`LocalDataSeeder`のほかが`BusinessSeeds`、`SeedValues`、`ProductSeeds`、`OrderSeeds`、`PaymentSeeds`を使うことを止める。
+名前が`Seeds`で終わるクラスを足したら、この規則の`DEV_SEED_CLASSES`にも足す。
+足し忘れは、`seedsClassesAreListedAsDevSeedClasses`が止める。
+代表データではないクラス（`TenancySeeds`など）は、その規則の除外に名前を足す。
 
 ## changesetを追加するとき
 

@@ -9,104 +9,123 @@ import com.example.demo.ordering.domain.model.Quantity;
 import com.example.demo.shared.persistence.CommonColumns;
 import com.example.demo.shared.persistence.TableWriter;
 import com.example.demo.shared.persistence.TestCommonColumns;
+import com.example.demo.testkit.SeedValues;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.UUID;
-import java.util.function.Supplier;
+import java.util.Map;
 import org.jooq.DSLContext;
 
 /**
- * 開発用の代表データ（#114）の注文 C01〜C06 を入れる。DRAFT 2 件、CONFIRMED 3 件、CANCELLED 1 件にする。
+ * 開発用の代表データ（#114）の注文を入れる。注文を足すときは {@link #SPECS} に 1 行足す。
  *
- * <p>CONFIRMED は、決済済み（C03）、決済代行が拒否した決済（C05）、決済記録の無い再投入待ち（C06）の 3 つの状態に使う（#167）。
+ * <p>注文 ID は客先注文番号から決まるので、足しても、ほかの注文の ID は変わらない。C01〜C06 の状態は、検証スキル（verify-demo）が読む。 DRAFT が C01 と
+ * C02、CONFIRMED が C03 と C05 と C06、CANCELLED が C04 である。 CONFIRMED
+ * は、決済済み（C03）、決済代行が拒否した決済（C05）、決済記録の無い再投入待ち（C06）の 3 つの状態に使う（#167）。
  */
 public final class OrderSeeds {
 
   /** シーダーが書く {@code *_pgm_cd}。 */
   private static final String PGM_CD = "ordering.SeedLocalData";
 
-  /** 受け取る商品の数（P01〜P04）。 */
-  private static final int OFFER_COUNT = 4;
+  /** 入れる注文。 */
+  private static final List<Spec> SPECS =
+      List.of(
+          new Spec(
+              "SEED-C01",
+              new OrderState.Draft(),
+              6,
+              List.of(new Line("SEED-P01", 1), new Line("SEED-P02", 2))),
+          new Spec("SEED-C02", new OrderState.Draft(), 5, List.of(new Line("SEED-P03", 1))),
+          new Spec(
+              "SEED-C03",
+              new OrderState.Confirmed(),
+              4,
+              List.of(new Line("SEED-P01", 2), new Line("SEED-P04", 1))),
+          new Spec("SEED-C04", new OrderState.Cancelled(), 3, List.of(new Line("SEED-P02", 1))),
+          new Spec("SEED-C05", new OrderState.Confirmed(), 2, List.of(new Line("SEED-P03", 2))),
+          new Spec(
+              "SEED-C06",
+              new OrderState.Confirmed(),
+              1,
+              List.of(new Line("SEED-P04", 1), new Line("SEED-P03", 1))));
 
   private OrderSeeds() {}
 
   /**
-   * 注文を入れ、決済記録を付ける CONFIRMED の C03 と C05 を返す。
+   * 入れる注文。
    *
-   * @param offers P01〜P04 の順の販売中の商品
-   * @param ids 注文 ID を C01〜C06 の順に 1 つずつ引く
-   * @param base {@code ordered_at} の基準。C01〜C06 は 6〜1 時間前にする
+   * @param customerOrderCode 客先注文番号。テナントの中で、ほかの表の行のキーと重ならない値にする
+   * @param state 注文の状態
+   * @param beforeBase {@code ordered_at} を、基準の時刻の何時間前にするか
+   * @param lines 明細
    */
-  public static Confirmed insert(
+  private record Spec(
+      String customerOrderCode, OrderState state, long beforeBase, List<Line> lines) {}
+
+  /**
+   * 明細。
+   *
+   * @param productCode 商品コード。販売中の商品から引く
+   * @param quantity 数量
+   */
+  private record Line(String productCode, int quantity) {}
+
+  /**
+   * 注文を入れ、客先注文番号から引ける形で、{@link #SPECS} の順に返す。
+   *
+   * @param offers 商品コードから引く、販売中の商品
+   * @param values 注文 ID を客先注文番号から決める
+   * @param base {@code ordered_at} の基準
+   */
+  public static Map<String, Order> insert(
       final DSLContext dsl,
-      final List<ProductOffer> offers,
-      final Supplier<UUID> ids,
+      final Map<String, ProductOffer> offers,
+      final SeedValues values,
       final Instant base) {
-    if (offers.size() != OFFER_COUNT || !offers.stream().allMatch(ProductOffer::onSale)) {
-      throw new IllegalArgumentException(
-          "offers must be 4 products on sale: size=" + offers.size());
-    }
-    final ProductOffer p01 = offers.get(0);
-    final ProductOffer p02 = offers.get(1);
-    final ProductOffer p03 = offers.get(2);
-    final ProductOffer p04 = offers.get(3);
-    final List<Order> orders = new ArrayList<>();
+    final Map<String, Order> orders = new LinkedHashMap<>();
     TestCommonColumns.runAs(
         PGM_CD,
-        () -> {
-          orders.add(add(dsl, ids, base, 1, new OrderState.Draft(), line(p01, 1), line(p02, 2)));
-          orders.add(add(dsl, ids, base, 2, new OrderState.Draft(), line(p03, 1)));
-          orders.add(
-              add(dsl, ids, base, 3, new OrderState.Confirmed(), line(p01, 2), line(p04, 1)));
-          orders.add(add(dsl, ids, base, 4, new OrderState.Cancelled(), line(p02, 1)));
-          // C05 と C06 は C04 の後に引き、C01〜C04 の ID を変えない。
-          orders.add(add(dsl, ids, base, 5, new OrderState.Confirmed(), line(p03, 2)));
-          orders.add(
-              add(dsl, ids, base, 6, new OrderState.Confirmed(), line(p04, 1), line(p03, 1)));
-        });
-    return new Confirmed(orders.get(2), orders.get(4));
+        () ->
+            SPECS.forEach(spec ->
+                orders.put(spec.customerOrderCode(), add(dsl, offers, values, base, spec))));
+    return orders;
   }
 
   private static Order add(
       final DSLContext dsl,
-      final Supplier<UUID> ids,
+      final Map<String, ProductOffer> offers,
+      final SeedValues values,
       final Instant base,
-      final int number,
-      final OrderState state,
-      final Line... lines) {
+      final Spec spec) {
     final List<OrderLine> orderLines = new ArrayList<>();
-    for (int i = 0; i < lines.length; i++) {
-      final Line line = lines[i];
+    for (final Line line : spec.lines()) {
+      final ProductOffer offer = offers.get(line.productCode());
+      if (offer == null) {
+        throw new IllegalArgumentException(
+            spec.customerOrderCode() + " の明細の商品が販売中でない: " + line.productCode());
+      }
       orderLines.add(
           new OrderLine(
-              i + 1,
-              line.offer().productId(),
+              orderLines.size() + 1,
+              offer.productId(),
               new Quantity(line.quantity()),
-              line.offer().unitPrice()));
+              offer.unitPrice()));
     }
-    final Instant orderedAt = base.minus(Duration.ofHours(7L - number));
+    final Instant orderedAt = base.minus(Duration.ofHours(spec.beforeBase()));
     final Order order =
-        Order.restore(new OrderId(ids.get()), "SEED-C0" + number, state, orderLines, orderedAt, 1L);
+        Order.restore(
+            new OrderId(values.id(spec.customerOrderCode())),
+            spec.customerOrderCode(),
+            spec.state(),
+            orderLines,
+            orderedAt,
+            1L);
     // JooqOrderRepository は CommonColumns の Clock から時刻を取るので、注文ごとに作る。
     final CommonColumns commonColumns = TestCommonColumns.at(orderedAt);
     new JooqOrderRepository(dsl, new TableWriter(dsl, commonColumns)).add(order);
     return order;
   }
-
-  private static Line line(final ProductOffer offer, final int quantity) {
-    return new Line(offer, quantity);
-  }
-
-  /**
-   * 決済記録を付ける CONFIRMED の注文。
-   *
-   * @param paid 決済済みにする C03
-   * @param declined 決済代行が拒否した決済にする C05
-   */
-  public record Confirmed(Order paid, Order declined) {}
-
-  /** 明細の商品と数量。 */
-  private record Line(ProductOffer offer, int quantity) {}
 }

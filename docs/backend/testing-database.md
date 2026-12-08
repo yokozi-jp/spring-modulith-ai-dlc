@@ -58,7 +58,10 @@ Gradleのforkごとに別のDBになるため、forkどうしの後始末は衝�
 - **`@ApplicationModuleTest`や`@SpringBootTest`で、CommandHandlerやQueryServiceをテストのスレッドから直接呼ぶとき**：テストクラスに`@ExtendWith`で[BindTestTenantExtension](../../backend/src/test/java/com/example/demo/testkit/BindTestTenantExtension.java)を付ける。
   `@BeforeEach`とテストのメソッドが`AsTenant.TENANT`の束縛の中で動き、トランザクションマネージャーがそのテナントを設定する。
 - **別のテナントの行を読み書きするとき**：`AsModule`の`call`か`run`にそのテナントを渡す。
-  別のテナントの業務データ一式は、開発用のシーダーと同じ[BusinessSeeds](../../backend/src/test/java/com/example/demo/testkit/BusinessSeeds.java)で入れる。
+  別のテナントの行は、そのテストが必要な行だけを`AsModule`の`run`で入れる（[TenantIsolationTest](../../backend/src/test/java/com/example/demo/persistence/TenantIsolationTest.java)）。
+  開発用のシーダーの[BusinessSeeds](../../backend/src/test/java/com/example/demo/testkit/BusinessSeeds.java)は呼ばない。
+  開発用の代表データの値と件数を変えても、テストが落ちないようにするためである。
+  `TestConventionsArchTest`の`devSeedDataIsUsedOnlyByLocalDataSeeder`が検査する。
 - **テナントを使わない処理と、テナントのない読み書きの失敗を確かめるとき**：`AsModule.callWithoutTenant`で、ロールだけを設定して本体を実行する。
   RLSの外の`tenancy`の表とカタログを読む処理と、DBがテナントの設定忘れを止めることを確かめるテストが使う。
   テナントのない読み取りのエラーを確かめるテストは、テナントのある間に作った実行計画がプールの接続に残ると空の表から0件を返しうるため（[ADR-107](../adr/ADR-107-isolate-tenants-with-rls-set-per-transaction.md#consequences)の2段目の防御）、読み取りの直前に`AsModule.discardCachedPlans`で計画を捨てる。

@@ -4,6 +4,7 @@ import static com.example.demo.jooq.ordering.Tables.H_ORDER_LINE;
 import static com.example.demo.jooq.ordering.Tables.T_IDEMPOTENCY_KEY;
 import static com.example.demo.jooq.ordering.Tables.T_ORDER;
 import static com.example.demo.jooq.ordering.Tables.T_ORDER_LINE;
+import static com.example.demo.jooq.payment.Tables.T_PAYMENT;
 import static com.example.demo.jooq.product.Tables.M_PRODUCT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
@@ -17,7 +18,6 @@ import com.example.demo.shared.persistence.TestCommonColumns;
 import com.example.demo.shared.tenancy.TenantId;
 import com.example.demo.testkit.AsModule;
 import com.example.demo.testkit.AsTenant;
-import com.example.demo.testkit.BusinessSeeds;
 import com.example.demo.testkit.DatabaseTest;
 import com.example.demo.testkit.MigrationRoleConnections;
 import java.math.BigDecimal;
@@ -25,13 +25,10 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
-import java.util.Random;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.IntStream;
-import net.datafaker.Faker;
 import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.SQLDialect;
@@ -64,6 +61,9 @@ class TenantIsolationTest {
   /** product のスキーマの Idempotency-Key の表。 */
   private static final TIdempotencyKey PRODUCT_IDEMPOTENCY_KEY =
       com.example.demo.jooq.product.Tables.T_IDEMPOTENCY_KEY;
+
+  /** 決済のモジュール。 */
+  private static final String PAYMENT_MODULE = "payment";
 
   /** 業務の表のテナントの列。 */
   private static final String TENANT_COLUMN = "tenant_public_id";
@@ -120,9 +120,7 @@ class TenantIsolationTest {
 
     @BeforeEach
     void seedOtherTenant() {
-      BusinessSeeds.insert(
-          dsl, OTHER, new Faker(Locale.ENGLISH, new Random(377L)), UUID::randomUUID, SEEDED_AT);
-      // Idempotency-Key の表は代表データに含めないので、ここで 1 行ずつ入れる。
+      insertBusinessRowsOfOtherTenant();
       AsModule.run(
           dsl,
           ORDERING_MODULE,
@@ -152,7 +150,53 @@ class TenantIsolationTest {
       seedArchivedOrderLine();
     }
 
-    /** 別のテナントの、削除した明細の履歴の行を入れる。代表データは明細を削除しないため、ここで足す。 */
+    /** 別のテナントの、商品、注文、明細、決済の行を 1 件ずつ入れる。開発用の代表データには頼らない。 */
+    private void insertBusinessRowsOfOtherTenant() {
+      final UUID product = TestProducts.onSale(dsl, OTHER, "TENANT-OTHER-P", "100.00");
+      final UUID order = UUID.randomUUID();
+      AsModule.run(
+          dsl,
+          ORDERING_MODULE,
+          OTHER,
+          tx ->
+              TestCommonColumns.runAs(() -> {
+                final long orderId =
+                    tx.insertInto(T_ORDER)
+                        .set(T_ORDER.PUBLIC_ID, order)
+                        .set(T_ORDER.CUSTOMER_ORDER_CODE, "TENANT-OTHER-C")
+                        .set(T_ORDER.ORDER_STATUS_TYP, "DRAFT")
+                        .set(T_ORDER.ORDERED_AT, SEEDED_AT)
+                        .set(TestCommonColumns.at(SEEDED_AT).forInsert(T_ORDER))
+                        .returning(T_ORDER.ORDER_ID)
+                        .fetchSingle()
+                        .getOrderId();
+                tx.insertInto(T_ORDER_LINE)
+                    .set(T_ORDER_LINE.ORDER_ID, orderId)
+                    .set(T_ORDER_LINE.LINE_NO, 1)
+                    .set(T_ORDER_LINE.PRODUCT_PUBLIC_ID, product)
+                    .set(T_ORDER_LINE.ORDERED_COUNT, 1)
+                    .set(T_ORDER_LINE.ORDERED_UNIT_PRICE_JPY, new BigDecimal("100.00"))
+                    .set(TestCommonColumns.at(SEEDED_AT).forInsert(T_ORDER_LINE))
+                    .execute();
+              }));
+      AsModule.run(
+          dsl,
+          PAYMENT_MODULE,
+          OTHER,
+          tx ->
+              TestCommonColumns.runAs(() ->
+                  tx.insertInto(T_PAYMENT)
+                      .set(T_PAYMENT.PUBLIC_ID, UUID.randomUUID())
+                      .set(T_PAYMENT.ORDER_PUBLIC_ID, order)
+                      .set(T_PAYMENT.CHARGED_AMOUNT_JPY, new BigDecimal("100.00"))
+                      .set(T_PAYMENT.PAYMENT_STATUS_TYP, "PAID")
+                      .set(T_PAYMENT.GATEWAY_PAYMENT_CODE, "ch_" + order)
+                      .set(T_PAYMENT.RECORDED_AT, SEEDED_AT)
+                      .set(TestCommonColumns.at(SEEDED_AT).forInsert(T_PAYMENT))
+                      .execute()));
+    }
+
+    /** 別のテナントの、削除した明細の履歴の行を入れる。 */
     private void seedArchivedOrderLine() {
       AsModule.run(
           dsl,

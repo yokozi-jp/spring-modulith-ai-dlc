@@ -48,6 +48,8 @@ final class FixtureExemptions {
           entry("springBootTestsImportSharedConfiguration", TEST_CODE),
           entry("containersAreStartedOnlyByTestkit", TEST_CODE),
           entry("oidcLoginComesFromTestkit", TEST_CODE),
+          entry("devSeedDataIsUsedOnlyByLocalDataSeeder", TEST_CODE),
+          entry("seedsClassesAreListedAsDevSeedClasses", TEST_CODE),
           entry("assertTimeoutPreemptivelyIsNotUsed", TEST_CODE),
           entry("legacyDateTimeTypesAreNotUsedInTests", TEST_CODE),
           entry("disabledTestMethodsRequireReason", TEST_CODE),
