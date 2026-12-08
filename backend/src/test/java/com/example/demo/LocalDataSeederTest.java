@@ -77,7 +77,7 @@ class LocalDataSeederTest {
 
   @Test
   @DisplayName(
-      "空の DB の 2 つのテナントのそれぞれに、履歴の表を除く BUSINESS_TABLES のすべての表の行と、画面で確かめる主要な状態の注文と決済を入れ、2 回目は何も入れない")
+      "空の DB の 2 つのテナントのそれぞれに、履歴の表を除く BUSINESS_TABLES のすべての表の行と、検証スキルが読む代表の注文と決済を入れ、2 回目は何も入れない")
   void seedsRepresentativeDataOnlyWhenEmpty() {
     for (final TenantId tenant : TENANTS) {
       LocalDataSeeder.BUSINESS_TABLES.forEach(table ->
@@ -270,16 +270,22 @@ class LocalDataSeederTest {
         .as("商品の販売状態")
         .contains("ON_SALE", "DISCONTINUED");
     assertThat(
-            this.<Set<String>>inModule(
+            this.<Map<String, String>>inModule(
                 tenant,
                 ORDERING,
                 tx ->
-                    Set.copyOf(
-                        tx.selectDistinct(T_ORDER.ORDER_STATUS_TYP)
-                            .from(T_ORDER)
-                            .fetch(T_ORDER.ORDER_STATUS_TYP))))
-        .as("注文の状態")
-        .contains("DRAFT", "CONFIRMED", "CANCELLED");
+                    tx.select(T_ORDER.CUSTOMER_ORDER_CODE, T_ORDER.ORDER_STATUS_TYP)
+                        .from(T_ORDER)
+                        .fetchMap(T_ORDER.CUSTOMER_ORDER_CODE, T_ORDER.ORDER_STATUS_TYP)))
+        .as("verify-demo が読む代表の注文 SEED-C01〜SEED-C06 の状態（C07 以降は足してよい）")
+        .containsAllEntriesOf(
+            Map.of(
+                "SEED-C01", "DRAFT",
+                "SEED-C02", "DRAFT",
+                "SEED-C03", "CONFIRMED",
+                "SEED-C04", "CANCELLED",
+                "SEED-C05", "CONFIRMED",
+                "SEED-C06", "CONFIRMED"));
     assertThat(
             this.<Integer>inModule(
                 tenant,
@@ -294,19 +300,21 @@ class LocalDataSeederTest {
         .as("明細のない注文")
         .isZero();
     assertThat(
-            this.<Set<String>>inModule(
+            this.<Map<String, String>>inModule(
                 tenant,
                 PAYMENT,
                 tx ->
-                    Set.copyOf(
-                        tx.select(DSL.coalesce(T_PAYMENT.PAYMENT_STATUS_TYP, DSL.inline("NONE")))
-                            .from(T_ORDER)
-                            .leftJoin(T_PAYMENT)
-                            .on(T_PAYMENT.ORDER_PUBLIC_ID.eq(T_ORDER.PUBLIC_ID))
-                            .where(T_ORDER.ORDER_STATUS_TYP.eq("CONFIRMED"))
-                            .fetch(0, String.class))))
-        .as("確定した注文の決済の状態（NONE は決済記録なし）")
-        .contains("PAID", "DECLINED", "NONE");
+                    tx.select(
+                            T_ORDER.CUSTOMER_ORDER_CODE,
+                            DSL.coalesce(T_PAYMENT.PAYMENT_STATUS_TYP, DSL.inline("NONE")))
+                        .from(T_ORDER)
+                        .leftJoin(T_PAYMENT)
+                        .on(T_PAYMENT.ORDER_PUBLIC_ID.eq(T_ORDER.PUBLIC_ID))
+                        .where(T_ORDER.ORDER_STATUS_TYP.eq("CONFIRMED"))
+                        .fetchMap(Record2::value1, Record2::value2)))
+        .as("verify-demo が読む確定した代表の注文の決済の状態（NONE は決済記録なし）")
+        .containsAllEntriesOf(
+            Map.of("SEED-C03", "PAID", "SEED-C05", "DECLINED", "SEED-C06", "NONE"));
     final Result<Record3<String, BigDecimal, BigDecimal>> amounts =
         inModule(
             tenant,

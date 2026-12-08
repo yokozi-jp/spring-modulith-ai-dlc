@@ -163,6 +163,8 @@ class TenantIsolationTest {
                 final long orderId =
                     tx.insertInto(T_ORDER)
                         .set(T_ORDER.PUBLIC_ID, order)
+                        .set(T_ORDER.CUSTOMER_ORDER_CODE, "TENANT-OTHER-C")
+                        .set(T_ORDER.ORDER_STATUS_TYP, "DRAFT")
                         .set(T_ORDER.ORDERED_AT, SEEDED_AT)
                         .set(TestCommonColumns.at(SEEDED_AT).forInsert(T_ORDER))
                         .returning(T_ORDER.ORDER_ID)

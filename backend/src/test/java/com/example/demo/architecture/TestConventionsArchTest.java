@@ -9,6 +9,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 import com.example.demo.DemoApplication;
+import com.example.demo.LocalDataSeeder;
 import com.example.demo.ordering.infrastructure.persistence.OrderSeeds;
 import com.example.demo.payment.infrastructure.persistence.PaymentSeeds;
 import com.example.demo.product.ProductSeeds;
@@ -176,25 +177,27 @@ class TestConventionsArchTest {
                   + TESTING_CODE_STYLE_DOC)
           .allowEmptyShould(true);
 
+  /** 開発用の代表データを作るクラス。{@code LocalDataSeeder} のほかは使わない。 */
+  private static final DescribedPredicate<JavaClass> DEV_SEED_CLASSES =
+      belongToAnyOf(
+          BusinessSeeds.class,
+          SeedValues.class,
+          ProductSeeds.class,
+          OrderSeeds.class,
+          PaymentSeeds.class);
+
   /** 開発用の代表データを作るクラスは、シーダー（{@code LocalDataSeeder}）だけが使う。テストは、代表データの値と件数に頼らず、必要な行を自分で入れる。 */
   @ArchTest
   /* package */ static final ArchRule devSeedDataIsUsedOnlyByLocalDataSeeder =
       noClasses()
-          .that()
-          .haveNameNotMatching(
-              "com\\.example\\.demo\\.(LocalDataSeeder|architecture\\.TestConventionsArchTest"
-                  + "|testkit\\.BusinessSeeds|testkit\\.SeedValues"
-                  + "|testkit\\.SeedValuesTest|product\\.ProductSeeds"
-                  + "|ordering\\.infrastructure\\.persistence\\.OrderSeeds"
-                  + "|payment\\.infrastructure\\.persistence\\.PaymentSeeds)(\\$.*)?")
+          .that(DescribedPredicate.not(DEV_SEED_CLASSES))
+          .and(DescribedPredicate.not(belongToAnyOf(LocalDataSeeder.class)))
+          .and()
+          .doNotHaveSimpleName("SeedValuesTest")
+          .and()
+          .resideOutsideOfPackage(ARCHITECTURE_PACKAGE)
           .should()
-          .dependOnClassesThat(
-              belongToAnyOf(
-                  BusinessSeeds.class,
-                  SeedValues.class,
-                  ProductSeeds.class,
-                  OrderSeeds.class,
-                  PaymentSeeds.class))
+          .dependOnClassesThat(DEV_SEED_CLASSES)
           .because(
               "開発用の代表データの値や件数を変えると、それに頼るテストが落ちるため。"
                   + "直し方：テストが要る行は、TestProducts のような補助か jOOQ の insert で、そのテストが入れる。"

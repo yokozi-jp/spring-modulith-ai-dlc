@@ -58,7 +58,7 @@ Gradleのforkごとに別のDBになるため、forkどうしの後始末は衝�
 - **`@ApplicationModuleTest`や`@SpringBootTest`で、CommandHandlerやQueryServiceをテストのスレッドから直接呼ぶとき**：テストクラスに`@ExtendWith`で[BindTestTenantExtension](../../backend/src/test/java/com/example/demo/testkit/BindTestTenantExtension.java)を付ける。
   `@BeforeEach`とテストのメソッドが`AsTenant.TENANT`の束縛の中で動き、トランザクションマネージャーがそのテナントを設定する。
 - **別のテナントの行を読み書きするとき**：`AsModule`の`call`か`run`にそのテナントを渡す。
-  別のテナントの行は、そのテストが必要な行だけを`AsModule`の`run`で入れる（[TenantIsolationTest](../../backend/src/test/java/com/example/demo/persistence/TenantIsolationTest.java)の`insertBusinessRowsOfOtherTenant`）。
+  別のテナントの行は、そのテストが必要な行だけを`AsModule`の`run`で入れる（[TenantIsolationTest](../../backend/src/test/java/com/example/demo/persistence/TenantIsolationTest.java)）。
   開発用のシーダーの[BusinessSeeds](../../backend/src/test/java/com/example/demo/testkit/BusinessSeeds.java)は呼ばない。
   開発用の代表データの値と件数を変えても、テストが落ちないようにするためである。
   `TestConventionsArchTest`の`devSeedDataIsUsedOnlyByLocalDataSeeder`が検査する。

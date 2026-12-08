@@ -301,21 +301,31 @@ reset は業務テーブルの6表（`product.m_product`、`product.t_idempotenc
 商品、注文、決済の行を足す手順は次のとおり。
 
 1. 行を足すモジュールの`<Module>Seeds`に書く。
-   Repositoryがpackage-privateのモジュール（`ordering`の`OrderSeeds`、`payment`の`PaymentSeeds`）は、Repositoryと同じ`infrastructure.persistence`に置く。
-   Repositoryで行を入れるためである。
-   Repositoryを使わないモジュール（`product`の`ProductSeeds`）は、モジュールのルートのpackageに置く。
+   商品と注文は、`ProductSeeds`と`OrderSeeds`の`SPECS`に1行足す。
+   決済は`BusinessSeeds`の`PAYMENTS`に、決済記録を付ける注文の客先注文番号を足す。
+   Seedsは、Repositoryがpackage-privateでSeedsがそれを使うモジュール（`ordering`の`OrderSeeds`、`payment`の`PaymentSeeds`）なら、Repositoryと同じ`infrastructure.persistence`に置く。
+   Repositoryを使わないSeeds（`product`の`ProductSeeds`は`TestProducts`で入れる）は、モジュールのルートのpackageに置く。
 2. 行の`public_id`と、名前や金額のFakerの値は、[SeedValues](../../backend/src/test/java/com/example/demo/testkit/SeedValues.java)に、その行の自然キー（商品コード、客先注文番号など）を渡して作る。
    値はseedとテナントとキーだけで決まるので、行を足しても、ほかの行の値は変わらない。
-   乱数を行の順に引かない。
-   キーはテナントの中で行ごとに一意にする。
-3. [BusinessSeeds](../../backend/src/test/java/com/example/demo/testkit/BusinessSeeds.java)の`insert`に、そのSeedsの呼び出しを足す。
+   乱数を行の順に引かず、行の位置や件数から値を決めない。
+   キーは、テナントの中で、表をまたいで一意にする。
+3. 新しいモジュールのSeedsは、[BusinessSeeds](../../backend/src/test/java/com/example/demo/testkit/BusinessSeeds.java)の`insert`に呼び出しを足す。
    新しい表は`LocalDataSeeder.BUSINESS_TABLES`に、子から順に足す。
    足し忘れは、`LocalDataSeederTest`の`businessTablesCoverAllBusinessTables`（resetの対象が全表と一致する）と`seedsRepresentativeDataOnlyWhenEmpty`（各表に行がある）が止める。
+   RLSでテナントを分ける表を足したときは、`TenantIsolationTest`が別のテナントの行を入れる処理にも、その表の行を足す。
+   足さないと、`otherTenantRowsAreInvisible`が落ちる。
 4. 手元のDBは`task be-seed-reset CONFIRM_RESET=yes`で入れ直す。
+
+注文`SEED-C01`から`SEED-C06`の状態と決済の状態は、検証スキル（`/verify-demo`）が読む。
+変えると`LocalDataSeederTest`が落ちるので、`/verify-demo`も`/maintain-verification-skill`で直す。
+`SEED-C07`以降の注文を足すと、`/verify-demo`の`stack.sh doctor`が数える「代表の注文6件」と合わなくなるので、先に直す。
+商品は、`/verify-demo`の前提を変えずに足せる。
 
 テストは代表データの値と件数に頼らない。
 テストが要る行は、そのテストが`TestProducts`のような補助か、`AsModule`を通したjOOQのinsertで入れる。
-`TestConventionsArchTest`の`devSeedDataIsUsedOnlyByLocalDataSeeder`が、`LocalDataSeeder`以外が`BusinessSeeds`、`SeedValues`、`ProductSeeds`、`OrderSeeds`、`PaymentSeeds`を使うことを止める。
+`TestConventionsArchTest`の`devSeedDataIsUsedOnlyByLocalDataSeeder`が、`LocalDataSeeder`のほかが`BusinessSeeds`、`SeedValues`、`ProductSeeds`、`OrderSeeds`、`PaymentSeeds`を使うことを止める。
+新しいSeedsクラスを足したら、この規則の`DEV_SEED_CLASSES`にも足す。
+足さないと、テストがそのクラスに依存しても、規則は止めない。
 
 ## changesetを追加するとき
 
