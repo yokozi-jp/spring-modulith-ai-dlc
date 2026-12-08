@@ -67,7 +67,7 @@ DB とリスナーの検査は、テストのコードにだけあるモジュ�
   参照業務機能だけの changeset 10 件を消し、025 と 035 から参照業務機能の部分を除く。
   消した changeset と書き換えた changeset は、`tooling/applied-changesets/baseline-reset.tsv` に、作り直す前の main での blob と組にして並べる。
   `task applied-changesets-check` は、merge base がその blob を持つ間だけ、その changeset の削除と書き換えを通す。
-  main に入った一覧を書き換えると、検査は失敗する。
+  `check.sh` は一覧の中身の sha256 を固定し、中身が違う一覧があれば、merge base が一覧を持つかに関わらず失敗する。
 - E2E は、ADR-130 のとおり各テストが自分のデータを作り、共有するのはテナントと所属、Keycloak の利用者だけにする。
   テナントと所属は `task be-seed-tenancy` で入れる。
   商品を登録する API は、商品のモジュールと一緒に消す。
@@ -84,6 +84,7 @@ DB とリスナーの検査は、テストのコードにだけあるモジュ�
   参照業務機能を消した後の backend の全体のテストは 1,725 件がすべて通り、JaCoCo の下限は変えていない。
 - `ModuleRolesTest` と `ModulePrivilegeConventions` は、例外なしにモジュールの一覧とロールの一致を確かめ続ける。
 - 一覧の行は blob で中身を指すので、作り直しが main に入った後は効かず、ほかの changeset の書き換えも通さない。
+  一覧の中身も固定するので、一覧を消した後に行を足して戻しても、適用した changeset の書き換えは通らない。
 
 ### Negative
 
@@ -104,7 +105,8 @@ DB とリスナーの検査は、テストのコードにだけあるモジュ�
 ### Neutral
 
 - 作り直しが main に入った後は、`baseline-reset.tsv` を消してよい。
-  消すことは検査が止めない。
+  消すときは、同じ変更で `check.sh` の固定した hash と一覧を読む処理、`test.sh` の作り直しのケースも消す。
+  一覧の無い例外の処理は何も通さず、読む人に効く例外があると思わせるためである。
 - 最初の業務のモジュールを足すときは、`MODULES`、initdb のロールの一覧、`database.gradle` のスキーマに名前を足す。
   形式検証のスキルのうち、集約の保存のモデルは、そのモジュールの Repository を写す対象に足す。
 

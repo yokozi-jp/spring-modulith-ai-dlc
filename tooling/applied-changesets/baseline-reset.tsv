@@ -1,6 +1,7 @@
 # 一度だけの Liquibase の基準の作り直し（ADR-151）で消した、または書き換えた、適用済みの changeset。
 # 列はパスと、作り直す前の main での blob（git rev-parse <commit>:<パス>）。
-# check.sh は、merge base がその blob を持つ間だけ、その changeset の削除と書き換えを通す。merge base に入った後は、この一覧を変えられない。
+# check.sh は、merge base がその blob を持つ間だけ、その changeset の削除と書き換えを通す。
+# check.sh がこの一覧の中身の sha256 を固定するので、行を足すと検査が失敗する。消すときは check.sh の例外の処理も消す。
 backend/src/main/resources/db/changelog/changesets/003-create-product-tables.yaml	e58e891ffb642a2b3f05e0a2f8f77fcbb738dda9
 backend/src/main/resources/db/changelog/changesets/004-create-order-tables.yaml	2f4a0adc415af0d75923c6249c42de6d207db3f8
 backend/src/main/resources/db/changelog/changesets/006-create-payment-tables.yaml	5074f1dd3c4efa8a1f8c926cae57e3fa109032f0

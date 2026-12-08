@@ -12,9 +12,10 @@ failures=0
 changesets="backend/src/main/resources/db/changelog/changesets"
 
 # expect <label> <exit code> <output fragment> [実行するディレクトリ（リポジトリの根からの相対）]
+# 実行するのは、check.sh が固定する一覧の hash を、この検査の一覧の hash に替えた写し（下の check）。
 expect() {
   local label="$1" want="$2" fragment="$3" from="${4:-.}" code
-  (cd "$tmp/repo/$from" && CHANGESETS_DIFF_BASE=main "$dir/check.sh") >"$out" 2>&1
+  (cd "$tmp/repo/$from" && CHANGESETS_DIFF_BASE=main "$tmp/check.sh") >"$out" 2>&1
   code=$?
   if [ "$code" != "$want" ] || ! grep -qF -- "$fragment" "$out"; then
     echo "FAIL: $label (exit $code, want $want; fragment '$fragment')"
@@ -33,6 +34,23 @@ mkdir -p "$tmp/repo/$changesets"
 git -C "$tmp/repo" init -q -b main
 printf '# 状態の列を足す。\nchanges: []\n' >"$tmp/repo/$changesets/008-add-status.yaml"
 git -C "$tmp/repo" add -A && git -C "$tmp/repo" commit -q -m base
+
+# 一度だけの基準の作り直し（ADR-151）の一覧。
+reset_list="tooling/applied-changesets/baseline-reset.tsv"
+cs008="$changesets/008-add-status.yaml"
+blob008="$(git -C "$tmp/repo" rev-parse "main:$cs008")"
+reset_rows() {
+  printf '# 作り直した changeset\n'
+  printf '%s\t%s\n' "$@"
+}
+write_reset_list() {
+  mkdir -p "$tmp/repo/tooling/applied-changesets"
+  reset_rows "$@" >"$tmp/repo/$reset_list"
+}
+# 固定する一覧は 008 の 1 行だけ。替え損ねると、一覧で通すケースが固定した hash と合わずに失敗する。
+pinned="$(reset_rows "$cs008" "$blob008" | sha256sum | cut -d' ' -f1)"
+sed "s/^reset_sha256=.*/reset_sha256=$pinned/" "$dir/check.sh" >"$tmp/check.sh"
+chmod +x "$tmp/check.sh"
 
 reset_branch
 printf 'changes: []\n' >"$tmp/repo/$changesets/009-new.yaml"
@@ -54,16 +72,8 @@ reset_branch
 git -C "$tmp/repo" mv "$changesets/008-add-status.yaml" "$changesets/008-renamed.yaml" && git -C "$tmp/repo" commit -q -m rename
 expect "適用した changeset の rename を止める" 1 "D	$changesets/008-add-status.yaml"
 
-# 一度だけの基準の作り直し（ADR-151）：baseline-reset.tsv の行（パスと merge base での blob）の changeset だけを通す。
-reset_list="tooling/applied-changesets/baseline-reset.tsv"
-cs008="$changesets/008-add-status.yaml"
-blob008="$(git -C "$tmp/repo" rev-parse "main:$cs008")"
-write_reset_list() {
-  mkdir -p "$tmp/repo/tooling/applied-changesets"
-  printf '# 作り直した changeset\n' >"$tmp/repo/$reset_list"
-  printf '%s\t%s\n' "$@" >>"$tmp/repo/$reset_list"
-}
 
+# 一度だけの基準の作り直し（ADR-151）：固定した中身の一覧の行（パスと merge base での blob）の changeset だけを通す。
 reset_branch
 write_reset_list "$cs008" "$blob008"
 git -C "$tmp/repo" rm -q "$cs008" && git -C "$tmp/repo" add -A && git -C "$tmp/repo" commit -q -m reset
@@ -75,11 +85,6 @@ printf '# 書き換えた\nchanges: []\n' >"$tmp/repo/$cs008"
 git -C "$tmp/repo" add -A && git -C "$tmp/repo" commit -q -m reset
 expect "一覧の blob を merge base が持つ changeset の書き換えは通す" 0 "（ADR-151）"
 
-reset_branch
-write_reset_list "$cs008" "0000000000000000000000000000000000000000"
-git -C "$tmp/repo" rm -q "$cs008" && git -C "$tmp/repo" add -A && git -C "$tmp/repo" commit -q -m reset
-expect "一覧の blob と merge base の中身が違えば止める" 1 "D	$cs008"
-
 # 一覧に無い changeset は、一覧があっても止める。
 git -C "$tmp/repo" checkout -q main
 printf 'changes: []\n' >"$tmp/repo/$changesets/010-other.yaml"
@@ -88,6 +93,12 @@ reset_branch
 write_reset_list "$cs008" "$blob008"
 git -C "$tmp/repo" rm -q "$cs008" "$changesets/010-other.yaml" && git -C "$tmp/repo" add -A && git -C "$tmp/repo" commit -q -m reset
 expect "一覧に無い changeset の削除は止める" 1 "D	$changesets/010-other.yaml"
+
+# merge base に一覧が無くても、固定した中身と違う一覧の行は効かない。
+reset_branch
+write_reset_list "$cs008" "$blob008" "$changesets/010-other.yaml" "$(git -C "$tmp/repo" rev-parse "main:$changesets/010-other.yaml")"
+git -C "$tmp/repo" rm -q "$cs008" "$changesets/010-other.yaml" && git -C "$tmp/repo" add -A && git -C "$tmp/repo" commit -q -m reset
+expect "固定した中身と違う一覧は止める" 1 "で固定した中身と違います"
 
 reset_branch
 write_reset_list "$cs008" "$blob008"
@@ -108,10 +119,17 @@ expect "作り直しが main に入った後の書き換えは止める" 1 "M	$c
 reset_branch
 write_reset_list "$cs008" "$blob008" "$changesets/010-other.yaml" "$(git -C "$tmp/repo" rev-parse "main:$changesets/010-other.yaml")"
 git -C "$tmp/repo" rm -q "$changesets/010-other.yaml" && git -C "$tmp/repo" add -A && git -C "$tmp/repo" commit -q -m append
-expect "main に入った一覧に行を足せば止める" 1 "$reset_list を書き換えています"
+expect "main に入った一覧に行を足せば止める" 1 "で固定した中身と違います"
 
 reset_branch
 git -C "$tmp/repo" rm -q "$reset_list" && git -C "$tmp/repo" commit -q -m drop
 expect "main に入った一覧を消すのは通す" 0 "OK   applied-changesets: 適用した changeset は変わっていない"
+
+# 一覧を消した後に、今の main の blob の行を足して戻し、適用した changeset を消す道を塞ぐ。
+git -C "$tmp/repo" checkout -q main && git -C "$tmp/repo" merge -q --ff-only work
+reset_branch
+write_reset_list "$cs008" "$blob008" "$changesets/010-other.yaml" "$(git -C "$tmp/repo" rev-parse "main:$changesets/010-other.yaml")"
+git -C "$tmp/repo" rm -q "$changesets/010-other.yaml" && git -C "$tmp/repo" add -A && git -C "$tmp/repo" commit -q -m readd
+expect "消した一覧に行を足して戻せば止める" 1 "で固定した中身と違います"
 
 [ "$failures" -eq 0 ] && echo "all passed" || exit 1

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # check.sh: origin/main との merge base にある Liquibase の changeset を、HEAD までに書き換え、消し、rename していれば失敗する。
 # 新しい changeset の追加は止めない。理由と、上書きする手段を持たないことは docs/database/migrations.md にある。
-# 例外は baseline-reset.tsv の一度だけの基準の作り直し（ADR-151）で、merge base がその行の元の中身を持つ間だけ効く。
+# 例外は baseline-reset.tsv の一度だけの基準の作り直し（ADR-151）で、一覧が下の hash の中身のときだけ、merge base がその行の元の中身を持つ間だけ効く。
 # 環境変数: CHANGESETS_DIFF_BASE（既定 origin/main）。比較の起点が無いときは理由を出して通す（task adr-check と同じ形）。
 set -u
 cd "$(git rev-parse --show-toplevel)" || exit 1
@@ -9,19 +9,21 @@ cd "$(git rev-parse --show-toplevel)" || exit 1
 base="${CHANGESETS_DIFF_BASE:-origin/main}"
 dir="backend/src/main/resources/db/changelog/changesets/"
 reset_list="tooling/applied-changesets/baseline-reset.tsv"
+# 一覧の中身の sha256。一覧に行を足すと上書きの手段になるので、merge base が一覧を持つかに関わらず、中身が違えば止める。
+# 一覧を消すときは、この値と一覧を読む処理、test.sh の作り直しのケースも一緒に消す（ADR-151）。
+reset_sha256=2e0dc89124cd95ea1017397d39d291cf85dad6893253cad5ed57ea2b4e776f95
 
 merge_base="$(git merge-base "$base" HEAD 2>/dev/null)" || {
   echo "applied-changesets: 比較起点 $base との merge base を求められないためスキップします。" >&2
   exit 0
 }
 
-# 一覧が merge base に入った後に行を足すと、上書きの手段になるため、変えることを止める（消すのは通す）。
-if git cat-file -e "$merge_base:$reset_list" 2>/dev/null && git cat-file -e "HEAD:$reset_list" 2>/dev/null &&
-  [ "$(git rev-parse "$merge_base:$reset_list")" != "$(git rev-parse "HEAD:$reset_list")" ]; then
+if git cat-file -e "HEAD:$reset_list" 2>/dev/null &&
+  [ "$(git show "HEAD:$reset_list" | sha256sum | cut -d' ' -f1)" != "$reset_sha256" ]; then
   {
-    echo "✗ $reset_list を書き換えています（$base との merge base $merge_base から）。"
+    echo "✗ $reset_list の中身が、check.sh で固定した中身と違います。"
     echo "  理由：この一覧は ADR-151 の一度だけの基準の作り直しの記録で、行を足すと適用した changeset の書き換えを通してしまう。"
-    echo "  直し方：git checkout $merge_base -- $reset_list で戻し、変えたい内容は新しい changeset として足す。"
+    echo "  直し方：一覧の変更を戻し、変えたい内容は新しい changeset として足す。"
   } >&2
   exit 1
 fi

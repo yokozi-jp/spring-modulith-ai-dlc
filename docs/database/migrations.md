@@ -111,8 +111,9 @@ rollback:
 消したchangesetと書き換えたchangesetは、`tooling/applied-changesets/baseline-reset.tsv`に、作り直す前のmainでのblobと組にして並べています。
 `task applied-changesets-check`は、merge baseがその行のblobを持つ間だけ、そのchangesetの削除と書き換えを通します。
 作り直しがmainに入った後は、merge baseが新しい中身を持つので、一覧の行は効きません。
-mainに入った一覧を書き換えると、検査が失敗します。
-行を足して、適用したchangesetの書き換えを通す手段にしないためです。
+`check.sh`は一覧の中身のsha256を固定し、中身が違う一覧があれば、merge baseが一覧を持つかに関わらず検査が失敗します。
+一覧を消した後に行を足して戻し、適用したchangesetの書き換えを通す手段にしないためです。
+一覧を消すときは、同じ変更で`check.sh`の固定したhashと一覧を読む処理、`test.sh`の作り直しのケースも消します。
 作り直しの前に作ったDB（開発環境のボリューム）は、025と035のchecksumが合わないので、`task compose-reset CONFIRM_RESET=yes`で作り直します。
 
 ## CIでの検証
