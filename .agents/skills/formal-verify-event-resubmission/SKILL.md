@@ -154,7 +154,17 @@ Java では `ResubmissionPoliciesTest` の `abandonAndDueFollowListenerLimit` �
 
 ## 同期の記録
 
-同期コミット：`c5002fc926cc6b4c40e7591becdb9584f56844f3`（main）
+同期コミット：`883edd43e8b42c274adb1aff221fdb1412812852`（main。参照業務機能を消す Pull Request の土台）
+
+参照業務機能を消す変更（ADR-151）の `application.yaml` の `event-publication.resubmission` の差分を読んだ。
+消したのは決済のリスナーの方針 `payment`（`multiplier` が 2、`max-wait` が PT1H、`abandon-after-attempts` なし）で、`default` と同じ値だった。
+残る方針は `default` だけで、モデルの設定の `Multiplier`、`MaxWait`、`PolicyAbandon` の範囲は変わらない。
+本番のリスナーは無くなり、方針を選ぶ `@ResubmissionPolicy` もテストのコードにだけ残る。
+ほかの関わるファイルと、Spring Boot、Spring Modulith、ShedLock の版は変わっていない。
+`check.sh` の 7 つの設定は通り、`mutants.py` の 10 の変異はすべて捕まった。
+モデルと設定は変えていない。
+
+前の同期（`c5002fc926cc6b4c40e7591becdb9584f56844f3`）
 
 前の同期コミット（`9787a47d276a18204556ae7224ecf9401818d74a`）からの関わるファイルの変更を読み、`covered-files.txt` に今の内容のハッシュを書いた。
 #899 が、関わるファイルの `@SuppressWarnings` と、その理由のコメントを消した。差分は注釈とコメントだけで、コードの振る舞いは変わらず、モデルと設定は変えていない。

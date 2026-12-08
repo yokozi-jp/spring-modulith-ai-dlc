@@ -21,7 +21,7 @@ tooling/formal-verify/mutants.py .agents/skills/formal-verify-idempotency-key
 
 | 名前                      | 約束                                                                                                                                         | 破れたときの害                                                   |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `AtMostOnce`              | 同じキーで commit した二つの業務の処理は、後の claim が先のキーの期限の後に来る。                                                            | 再送のたびに注文や決済が二重に作られる。                         |
+| `AtMostOnce`              | 同じキーで commit した二つの業務の処理は、後の claim が先のキーの期限の後に来る。                                                            | 再送のたびに業務の処理（所属の変更など）が二重に実行される。     |
 | `OnlyExpectedOutcomes`    | 再送は、実行、返し直し、ペイロードの不一致の 400、処理中の 409、業務の失敗のどれかで終わる。 | 再送が `NoDataFoundException` や `IllegalStateException` の 500 になる。 |
 | `ReplayMatches`           | 返し直すのは、同じペイロードで commit した処理の Result だけである。ペイロードが違う再送は不一致の 400 になる。                              | 別の操作の Result が返り、成功したように見える。                 |
 | `PurgeDeletesOnlyExpired` | 掃除は、現在時刻で期限を過ぎた行だけを消す。                                                                                                 | 有効なキーが消え、再送が新しい操作として二重に実行される。       |
@@ -158,7 +158,19 @@ grep -rn "idempotency.execute(" backend/src/main/java --include=*.java
 
 ## 同期の記録
 
-同期コミット：`c5002fc926cc6b4c40e7591becdb9584f56844f3`（main）
+同期コミット：`883edd43e8b42c274adb1aff221fdb1412812852`（main。参照業務機能を消す Pull Request の土台）
+
+参照業務機能を消す変更（ADR-151）の、関わるファイルの差分を読んだ。
+`JooqIdempotency` と `IdempotencyKeyPurge` は、キーの表を jOOQ の生成したカタログからでなく、Bean の `ModuleRoles` のスキーマから引く。
+`IdempotencyKeyPurge` は、テナントを一つずつ束縛するかを `ModuleRoles` の値で決める。
+`ModuleRoleTransactionManager` は、テナントを要するかを同じ値で決める。
+どれも表とモジュールの集め方だけの変更で、`claim`、`saveResult`、`select`、掃除の DELETE の文と順序は変わらない。
+モデルはモジュールごとの表とテナントを扱わないため、モデルと設定は変えていない。
+キーの表の changeset のうち、注文と商品の 029 と 033 は消え、残るのは `tenancy` の表である。
+`idempotency.execute` の呼び出しは、テナントの CommandHandler の `handle` の中だけである。
+`check.sh` の 4 つの設定は通り、`mutants.py` の 9 つの変異はすべて捕まった。
+
+前の同期（`c5002fc926cc6b4c40e7591becdb9584f56844f3`）
 
 前の同期コミット（`9787a47d276a18204556ae7224ecf9401818d74a`）からの関わるファイルの変更を読み、`covered-files.txt` に今の内容のハッシュを書いた。
 #899 が、関わるファイルの `@SuppressWarnings` と、その理由のコメントを消した。差分は注釈とコメントだけで、コードの振る舞いは変わらず、モデルと設定は変えていない。

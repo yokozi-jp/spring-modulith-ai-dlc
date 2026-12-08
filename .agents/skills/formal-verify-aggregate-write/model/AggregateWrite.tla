@@ -2,12 +2,11 @@
 (***************************************************************************)
 (* Two requests save the same aggregate (a root row and its child rows) at *)
 (* the same time, under PostgreSQL READ COMMITTED with row locks.          *)
-(* The write path is JooqOrderRepository.update through TableWriter        *)
+(* The write path is JooqTenantRepository.update through TableWriter       *)
 (* .update and ChildWriter.replace, in the order that                      *)
 (* docs/database/postgresql-concurrency-control.md ("親子のテーブルの保存の *)
-(* 順序") prescribes. The root is ordering.t_order and the children are    *)
-(* ordering.t_order_line, unique on (tenant_public_id, order_id, line_no)  *)
-(* (uk_t_order_line).                                                      *)
+(* 順序") prescribes. The root is tenancy.m_tenant and the children are    *)
+(* tenancy.m_membership, unique on (user_id, tenant_id) (uk_m_membership). *)
 (* The children are written as a difference: one DELETE of the saved rows  *)
 (* the aggregate no longer has (keys fixed from the SELECT), one UPDATE    *)
 (* per remaining row, one multi-row INSERT of the new rows.                *)
@@ -33,7 +32,7 @@
 (* taken when the statement starts.                                        *)
 (*                                                                         *)
 (* The model leaves out the foreign key check of a child INSERT            *)
-(* (fk_t_order_line). It locks the parent row FOR KEY SHARE, which only    *)
+(* (fk_2_m_membership). It locks the parent row FOR KEY SHARE, which only  *)
 (* FOR UPDATE (a DELETE, or an UPDATE of a unique-key column) conflicts    *)
 (* with. In the order checked here the request already holds the root row  *)
 (* lock, so the check never waits.                                         *)
@@ -41,14 +40,14 @@
 EXTENDS Naturals, Sequences, FiniteSets
 
 Writers == {1, 2}
-Keys == {1, 2}        \* line_no of the children
+Keys == {1, 2}        \* user_id of the children (the child key)
 None == 0
 NonEmpty == SUBSET Keys \ {{}}
 
 VARIABLES
-  root,      \* committed t_order row: lock_no, and which write it holds
+  root,      \* committed m_tenant row: lock_no, and which write it holds
   rootPend,  \* uncommitted UPDATE of the root: holder, lock_no, write
-  child,     \* committed t_order_line rows: exists, and which write
+  child,     \* committed m_membership rows: exists, and which write
   childPend, \* uncommitted write of each child row: holder, exists, write
   w          \* each request: program counter, plan, expected lock_no, ...
 
@@ -68,9 +67,11 @@ Init ==
   /\ \E start \in NonEmpty:
        child = [k \in Keys |-> [exists |-> k \in start, tag |-> None]]
   /\ childPend = [k \in Keys |-> [holder |-> None, exists |-> FALSE, tag |-> None]]
-  \* Each request replaces the lines with a non-empty set (Order.changeLines
-  \* requires lines; confirm and cancel keep them).
-  /\ \E plan \in [Writers -> NonEmpty]:
+  \* Each request replaces the memberships with any set. Tenant.changeRole
+  \* keeps them all and removeMember drops one; LAST_ADMIN guards only a
+  \* tenant that has an ADMIN, so removing the last MEMBER leaves none.
+  \* Plans that add a key are more than the code does today.
+  /\ \E plan \in [Writers -> SUBSET Keys]:
        w = [i \in Writers |->
               [pc |-> "screen", plan |-> plan[i], expected |-> 0,
                ops |-> <<>>, idx |-> 1, outcome |-> "none"]]
@@ -113,15 +114,15 @@ Fail(i, why) ==
 
 -----------------------------------------------------------------------------
 
-\* The screen reads the order (GET) and keeps lock_no, which it sends back
-\* as expectedLockNo. This is a separate, earlier request.
+\* The screen reads the tenant's members (GET) and keeps lock_no, which it
+\* sends back as expectedLockNo. This is a separate, earlier request.
 ScreenRead(i) ==
   /\ w[i].pc = "screen"
   /\ w' = [w EXCEPT ![i].pc = "find", ![i].expected = root.lock]
   /\ UNCHANGED <<root, rootPend, child, childPend>>
 
-\* In the command's transaction: JooqOrderRepository.findById (one SELECT
-\* with multiset), then Order.ensureLockNo. A mismatch is a
+\* In the command's transaction: JooqTenantRepository.findById (one SELECT
+\* with multiset), then Tenant.ensureLockNo. A mismatch is a
 \* ConflictException (VERSION).
 Find(i) ==
   /\ w[i].pc = "find"
@@ -130,8 +131,8 @@ Find(i) ==
             /\ UNCHANGED <<root, rootPend, child, childPend>>
        ELSE Fail(i, "conflict")
 
-\* TableWriter.update: UPDATE t_order SET ..., lock_no = expected + 1 WHERE
-\* public_id = ? AND lock_no = expected RETURNING order_id. Zero rows: the
+\* TableWriter.update: UPDATE m_tenant SET lock_no = expected + 1 WHERE
+\* public_id = ? AND lock_no = expected RETURNING tenant_id. Zero rows: the
 \* row exists, so requireOneRow throws ConflictException (VERSION).
 UpdateRoot(i) ==
   /\ w[i].pc = "root" /\ ~Blocked(i)
@@ -141,11 +142,11 @@ UpdateRoot(i) ==
             /\ UNCHANGED <<root, child, childPend>>
        ELSE Fail(i, "conflict")
 
-\* ChildWriter.replace: SELECT line_no FROM t_order_line WHERE order_id = ?
+\* ChildWriter.replace: SELECT user_id FROM m_membership WHERE tenant_id = ?
 \* (the saved set), then, in this order: one DELETE of the saved rows the
 \* aggregate no longer has (removed = saved \ plan; skipped when empty), one
 \* UPDATE per remaining row (kept = saved \cap plan; the code updates them in
-\* the order the lines were passed, the model in ascending line_no),
+\* the order the members were passed, the model in ascending key),
 \* and one multi-row INSERT of the new rows (added = plan \ saved; skipped
 \* when empty).
 Ascending(S) ==
@@ -253,8 +254,8 @@ NoLostUpdate ==
     (i # j /\ w[i].outcome = "committed" /\ w[j].outcome = "committed")
       => w[i].expected # w[j].expected
 
-\* The committed aggregate is one save as a whole: its lines are exactly
-\* that save's lines, all written by it.
+\* The committed aggregate is one save as a whole: its memberships are
+\* exactly that save's memberships, all written by it.
 AggregateWhole ==
   \/ root.tag = None
   \/ \A k \in Keys:

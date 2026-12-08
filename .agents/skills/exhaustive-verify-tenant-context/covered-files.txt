@@ -2,7 +2,7 @@
 # 書き方と直し方は docs/agents/formal-verification.md の「関わるファイルを書く」と「同期コミットを進める」にある。
 473498a5800381e850fe3ca82af33f44fd8a162f87fe0cf5e9395bf8856251fc backend/src/main/java/com/example/demo/shared/tenancy/TenantContext.java
 6d2d9ab2cb9699dc890cdfe43bb593ec40d52d0527b12c9c42d9f5cbb553737b backend/src/main/java/com/example/demo/shared/tenancy/TenantListenerAspect.java
-b52066e9f26432176d48d99be030735d1964235c47e4249f8c3a163dcc017c5b backend/src/main/java/com/example/demo/shared/persistence/ModuleRoleTransactionManager.java
+d0fc041c7a8643c19e75bc192baff10ff3f34e60774db802d50ba0708f2ee833 backend/src/main/java/com/example/demo/shared/persistence/ModuleRoleTransactionManager.java
 4a23f7dd0da295f0493bf37fe74a2922ba3cc9f1608e21f22809cd47e61f7527 backend/src/main/java/com/example/demo/tenancy/presentation/security/TenantSelectionFilter.java
 aabcb741756375553405b7456f9c80ad0bc3e34451c0599a87e52b8931b1408a backend/src/main/resources/logback-spring.xml
 d705343eb255e4d962bfb7aef59155693bfa88bf8b4e2fb63ab31e65cfa0b90d backend/src/main/resources/application.yaml spring.threads.virtual.enabled

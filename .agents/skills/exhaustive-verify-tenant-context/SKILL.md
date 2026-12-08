@@ -139,7 +139,16 @@ grep -rn "TenantContext.call\|TenantContext\.<" backend/src/main/java --include=
 
 ## 同期の記録
 
-同期コミット：`9787a47d276a18204556ae7224ecf9401818d74a`（main）
+同期コミット：`883edd43e8b42c274adb1aff221fdb1412812852`（main。参照業務機能を消す Pull Request の土台）
+
+参照業務機能を消す変更（ADR-151）の `ModuleRoleTransactionManager` の差分を読んだ。
+テナントを要するかの規則を静的なメソッドから Bean の `ModuleRoles` に移しただけで、`prepareTransactionalConnection` が `findCurrent()` を一度読み、その値を `set_config` に渡す形は変わらない。
+`TenantContext.call` の本番の呼び出し元は `TenantSelectionFilter`、`TenantListenerAspect`、`IdempotencyKeyPurge` のままである。
+本番のリスナーは無くなり、`TenantListenerAspect` を通るのはテスト専用の harness のリスナーだけになった。
+`check.sh` は通り、`mutants.py` の九つの変異はすべて捕まった。
+列挙の式と変異は変えていない。
+
+前の同期（`9787a47d276a18204556ae7224ecf9401818d74a`）
 
 前の同期コミット（`f5ef3cf0937c45060d56e15451b18f71b414eef8`）からの関わるファイルの変更を読み、`covered-files.txt` に今の内容のハッシュを書いた。
 `TenantSelectionFilter` の変更（#883）は `@SuppressWarnings` から `PMD.ExceptionAsFlowControl` を外しただけで、`TenantContext.call` を呼ぶ形は変わらない。
