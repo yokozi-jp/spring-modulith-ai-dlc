@@ -2,14 +2,14 @@
 // features/login-logout.md の `auth-login-failed`。
 export const login = false;
 
-export default async function ({ page, expect, step, record, webOrigin, idpOrigin, helpers }) {
+export default async function ({ page, expect, step, record, webOrigin, idpOrigin }) {
   await page.goto("/oauth2/authorization/web");
   await expect(page).toHaveURL((url) => url.origin === idpOrigin);
   const state = new URL(page.url()).searchParams.get("state");
   expect(state, "Keycloak への認可リクエストの state").not.toBeNull();
   await step("keycloak");
 
-  const marker = helpers.uniqueCode("VERIFY");
+  const marker = `VERIFY-${crypto.randomUUID()}`;
   record("errorDescriptionMarker", marker);
   const denied = new URLSearchParams({ error: "access_denied", error_description: marker, state });
   await page.goto(`${webOrigin}/login/oauth2/code/web?${denied}`);

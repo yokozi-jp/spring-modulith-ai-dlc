@@ -1,3 +1,3 @@
-import { useListOrders } from "@frontend/api/endpoints/ordering/ordering";
+import { useListTenantMembers } from "@frontend/api/endpoints/tenancy/tenancy";
 
-export const useOrderQuery = (): ReturnType<typeof useListOrders> => useListOrders();
+export const useOrderQuery = (): ReturnType<typeof useListTenantMembers> => useListTenantMembers();

@@ -1,8 +1,8 @@
-import { getListOrdersQueryKey } from "@frontend/api/endpoints/ordering/ordering";
+import { getListTenantMembersQueryKey } from "@frontend/api/endpoints/tenancy/tenancy";
 import type { QueryClient } from "@tanstack/react-query";
 
 export const writeCache = async (queryClient: QueryClient, items: Set<string>): Promise<unknown> => {
-  const queryKey = getListOrdersQueryKey();
+  const queryKey = getListTenantMembersQueryKey();
   queryClient.setQueryData(queryKey, []);
   queryClient.setQueriesData({ queryKey }, []);
   await queryClient.invalidateQueries({ queryKey });

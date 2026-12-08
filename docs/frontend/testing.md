@@ -39,11 +39,12 @@ routeの描画は`src/testing/render-route.tsx`の`renderRoute`を使い、`main
 
 ファイルの直下で書き換える状態（`let`）を持たない。
 
-- 1 つのテストの準備は、`prepare<対象>()`（`prepareOrderDetail()` など）としてファイルの直下に置き、テストの最初の文で呼ぶ。準備が作った値は、ファイルの変数に入れず、戻り値で返す。
+- 1 つのテストの準備は、`prepare<対象>()`（`prepareMembers()` など）としてファイルの直下に置き、テストの最初の文で呼ぶ。
+  準備が作った値は、ファイルの変数に入れず、戻り値で返す。
 - `prepare` の関数が `each-test.ts` にない後片付けを要するときは、関数の中で `onTestFinished` に登録する。
 - `vitest/no-hooks` と `vitest/require-hook` が、テストのファイルと `src/testing/` の補助で hook とファイルの直下の処理を禁止する。`each-test.ts` だけが外れる。
 - `vitest/require-hook` の文言は hook へ移すよう促すが、hook ではなく `prepare` の関数へ移す。
-- 複数のテストのファイルが使う `prepare` の関数は、`src/testing/` に置く（`prepareOrderScreen` など）。
+- 複数のテストのファイルが使う `prepare` の関数は、`src/testing/` に置く（`prepare<画面>Screen` など）。
 - E2E の追加の規則は[E2Eテストの方針と書き方](../e2e/testing-strategy.md#準備と後片付け)にある。
 
 ## 利用者視点の期待

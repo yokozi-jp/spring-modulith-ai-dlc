@@ -11,7 +11,7 @@ import type { Mock } from "vite-plus/test";
 import { createGate } from "@/testing/gate";
 import { recordKeysAndRespond } from "@/testing/idempotency-keys";
 import { server } from "@/testing/msw";
-import { problemResponse } from "@/testing/orders";
+import { problemResponse } from "@/testing/problem-response";
 import { createTestQueryClient } from "@/testing/query-client";
 
 // Node の fetch は相対 URL を解決しないため、絶対 URL にする。

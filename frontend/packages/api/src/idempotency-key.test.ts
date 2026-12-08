@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { draftOrderHeaderIdempotencyKeyRegExp } from "./generated/zod/ordering/ordering.zod";
+import { removeTenantMemberHeaderIdempotencyKeyRegExp } from "./generated/zod/tenancy/tenancy.zod";
 import { idempotencyKeyHeaders } from "./idempotency-key";
 
 describe("idempotencyKeyHeaders", () => {
@@ -8,8 +8,8 @@ describe("idempotencyKeyHeaders", () => {
     const first = idempotencyKeyHeaders()["Idempotency-Key"];
     const second = idempotencyKeyHeaders()["Idempotency-Key"];
 
-    expect(first).toMatch(draftOrderHeaderIdempotencyKeyRegExp);
-    expect(second).toMatch(draftOrderHeaderIdempotencyKeyRegExp);
+    expect(first).toMatch(removeTenantMemberHeaderIdempotencyKeyRegExp);
+    expect(second).toMatch(removeTenantMemberHeaderIdempotencyKeyRegExp);
     expect(second).not.toBe(first);
   });
 });

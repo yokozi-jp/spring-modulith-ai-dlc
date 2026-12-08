@@ -7,7 +7,7 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vite-plus/test";
 
 import { server } from "@/testing/msw";
-import { problemResponse } from "@/testing/orders";
+import { problemResponse } from "@/testing/problem-response";
 import { renderRoute } from "@/testing/render-route";
 import { tenantNotSelected } from "@/testing/tenancy";
 

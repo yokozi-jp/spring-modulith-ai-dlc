@@ -1,8 +1,8 @@
-import { useListOrders } from "@frontend/api/endpoints/ordering/ordering";
+import { useListTenantMembers } from "@frontend/api/endpoints/tenancy/tenancy";
 import type { ReactElement } from "react";
 
 export const RefreshButton = ({ label }: { label: string }): ReactElement => {
-  const { refetch } = useListOrders();
+  const { refetch } = useListTenantMembers();
 
   return (
     <button

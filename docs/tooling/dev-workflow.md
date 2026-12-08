@@ -70,7 +70,7 @@ Kiro Web（8コア）で測った所要時間は次のとおりである（各3�
 - **`@ApplicationModuleTest`の1クラス**：`./gradlew test --tests '*ConfirmOrderCommandHandlerTest'`で27から28秒
 - **1モジュールのパッケージ**（6クラス、54ケース）：`./gradlew test --tests 'com.example.demo.ordering.*'`で40から41秒
 - **frontendの全体**：`task fe-coverage`で約24.5秒
-- **`apps/web`の1ファイル**：`vp test run src/features/orders/form.test.ts`で1.3秒
+- **`apps/web`の1ファイル**：Node環境のunit testの1ファイルを`vp test run <ファイル>`で1.3秒
 
 `vp test related --run`は、測った例で18ファイル中10ファイルを5.9秒で流した。
 package全体の6.8秒と差が小さいので、ファイルが少ないときは`vp test run <ファイル>`で足りる。

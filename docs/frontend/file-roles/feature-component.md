@@ -17,20 +17,22 @@ UI primitive は `@frontend/ui` から使い、文言は catalog から引き、
 **feature の component** は、[feature の画面](feature-page.md)から責務ごとに分けた、特定の業務機能の data とロジックを持つ component である（[共通componentと業務component](../component-design.md#共通componentと業務component)）。
 業務に依存しない UI primitive は、`packages/ui`（`@frontend/ui`）に置き、feature の component にしない。
 
-今の feature の component は、次の三つの形のどれかである。
+feature の component は、次の三つの形のどれかである。
 
-- **props で受ける component**：data と callback を props で受けて描画する（`orders-table.tsx`、`order-summary.tsx`、`conflict-choices.tsx`、`members-table.tsx`）。
-- **form の field group**：TanStack Form の `withFieldGroup` で作り、複数の form が共有する入力欄を描画する（`customer-order-code-field.tsx`、`order-lines-fields.tsx`）。
+- **props で受ける component**：data と callback を props で受けて描画する（`members-table.tsx`）。
+- **form の field group**：TanStack Form の `withFieldGroup` で作り、複数の form が共有する入力欄を描画する。
   `withFieldGroup` は [feature の form の組み立て](feature-form.md)が作る。
-- **補足の欄**：画面の主な内容とは別の情報を、suspense なしの生成 Hook で自分で読み、Loading と Error を欄の中で出す（`payment-status.tsx`）。
+- **補足の欄**：画面の主な内容とは別の情報を、suspense なしの生成 Hook で自分で読み、Loading と Error を欄の中で出す。
   この形を使える条件は[状態表示の分担](../routing-and-state.md#状態表示の分担)の例外に限る。
+
+今のアプリにあるのは props で受ける component だけで、field group の例は架空の品目の feature（`features/items/`）で書く。
 
 ## 置き場所と命名
 
 - `frontend/apps/web/src/features/<feature>/components/` に置く。
   `components/` は、feature に component ができた時点で作る。
-- component の名前は PascalCase で業務か役割を表し、ファイル名はその kebab-case にする（`OrdersTable` は `orders-table.tsx`）。
-- props は camelCase にし、event を受ける props は `on` で始める（`onDiscard`、`onConfirm`、`onChangeRole`）。
+- component の名前は PascalCase で業務か役割を表し、ファイル名はその kebab-case にする（`MembersTable` は `members-table.tsx`）。
+- props は camelCase にし、event を受ける props は `on` で始める（`onChangeRole`、`onRemove`）。
 - 命名の正文は [componentの命名と設計](../component-design.md#命名)にある。
 
 ## 必須の記述
@@ -38,11 +40,11 @@ UI primitive は `@frontend/ui` から使い、文言は catalog から引き、
 - `export const <名前> = ({ ... }: { ... }): ReactElement => { ... }` のアロー関数で書く。
   field group だけは `export const <名前> = withFieldGroup({ ... })` にし、`render` に `<名前>Render` の名前付きの関数式を渡す。
 - props は引数の分割代入で受け、props の型は引数に型の literal で書く。
-  同じファイルに props の名前付きの型（`type OrdersTableProps`）を宣言しない。
+  同じファイルに props の名前付きの型（`type MembersTableProps`）を宣言しない。
   import した型（`ErrorComponentProps`）と、`Omit` などの型の関数は使ってよい。
 - boolean の props は `is`、`has`、`can`、`should` で始める（`isPending`、`hasError`）。
 - component の中で定義して event の props に渡す関数は、`handle<操作>` と名付ける（`handleSelect`）。
-  props で受けた callback は、名前を変えずにそのまま渡してよい（`onClick={onDiscard}`）。
+  props で受けた callback は、名前を変えずにそのまま渡してよい（`onClick={onRemove}`）。
 - 一つのファイルに component を一つだけ置き、component 以外を export しない。
 - 文言は `useTranslation` の `t` で catalog から引く。
 - 区分値の表示名は、[feature の module](feature-module.md) の関数か、catalog の key の対応で引く（[区分値の表示](../component-design.md#区分値の表示)）。
@@ -56,75 +58,99 @@ UI primitive は `@frontend/ui` から使い、文言は catalog から引き、
 
 ## 依存してよいもの、してはいけないもの
 
-- **依存してよいもの**：`@frontend/ui/<部品>`、`@frontend/api/models` の型、`@tanstack/react-router` の `Link`、`react`（`useId`、`useState`）、`react-i18next`、同じ feature の module と component、同じ feature の Hook の型（`ReturnType<typeof useOrderLinesEditor>`）。
+- **依存してよいもの**：`@frontend/ui/<部品>`、`@frontend/api/models` の型、`@tanstack/react-router` の `Link`、`react`（`useId`、`useState`）、`react-i18next`、同じ feature の module と component、同じ feature の Hook の型（`ReturnType<typeof useMemberActions>`）。
   補足の欄だけは、`@frontend/api/endpoints/<tag>/<tag>` の suspense なしの生成 Hook を使う。
 - **依存してはいけないもの**：`@/routes/**` と `@/routeTree.gen`、他の feature、Base UI（`@base-ui/**`）、テスト用の部品、テレメトリの SDK、global の `fetch` と `XMLHttpRequest`。
 
 ## 最小の例と典型的な例
 
-最小の例は、409 の後の二つの選択肢を出す `features/orders/components/conflict-choices.tsx` である。
-操作は二つの callback の props で受け、選んだ後の処理は Hook が持つ。
+最小の例は、所属の一覧を描画する `features/tenancy/components/members-table.tsx` である（抜粋）。
+data と操作の callback を props で受け、役割の表示名は catalog の key の対応で引き、操作の後の処理は Hook が持つ。
 
 ```tsx
-import { Button } from "@frontend/ui/button";
-import type { ReactElement } from "react";
-import { useTranslation } from "react-i18next";
+const roles = ["ADMIN", "MEMBER"] as const;
 
-/** 409 の後の 2 つの選択肢。live region の外（直後）に置き、読み上げに button の名前を混ぜない。 */
-export const ConflictChoices = ({
-  onDiscard,
-  onReapply,
+const roleLabels = {
+  ADMIN: "tenancy.members.role.admin",
+  MEMBER: "tenancy.members.role.member",
+} as const satisfies Record<(typeof roles)[number], string>;
+
+export const MembersTable = ({
+  items,
+  isPending,
+  onChangeRole,
+  onRemove,
 }: {
-  onDiscard: () => void;
-  onReapply: () => void;
+  items: readonly TenantMemberResponse[];
+  isPending: boolean;
+  onChangeRole: (userId: string, role: string) => void;
+  onRemove: (userId: string) => void;
 }): ReactElement => {
   const { t } = useTranslation();
 
   return (
-    <div className="flex flex-wrap gap-2">
-      <Button type="button" variant="outline" onClick={onDiscard}>
-        {t("orders.detail.discardChanges")}
-      </Button>
-      <Button type="button" onClick={onReapply}>
-        {t("orders.detail.reapplyChanges")}
-      </Button>
-    </div>
+    <Table>
+      {/* 見出しの行は省略 */}
+      <TableBody>
+        {items.map(({ userId, role }) => (
+          <TableRow key={userId}>
+            <TableCell>
+              <code>{userId}</code>
+            </TableCell>
+            <TableCell>
+              <NativeSelect
+                aria-label={t("tenancy.members.roleOf", { userId })}
+                value={role}
+                disabled={isPending}
+                onChange={(event) => {
+                  onChangeRole(userId, event.currentTarget.value);
+                }}
+              >
+                {roles.map((value) => (
+                  <NativeSelectOption key={value} value={value}>
+                    {t(roleLabels[value])}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </TableCell>
+            {/* 所属を外す button は省略 */}
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 };
 ```
 
-典型的な例は、作成の form の客先注文番号の入力欄を描画する field group の `features/orders/components/customer-order-code-field.tsx` である（抜粋）。
+典型的な例は、品目の名前の入力欄を描画する field group である（架空の `features/items/components/item-name-field.tsx`）。
 送信時の検証の誤りとサーバーの 400 の誤りを欄の直下に出し、上限の文字数は入力 schema と同じ定数を `maxLength` に渡す。
 
 ```tsx
-/** 作成の客先注文番号の入力欄。409 では重複と断定できないため aria-invalid を付けない。 */
-export const CustomerOrderCodeField = withFieldGroup({
-  defaultValues: { customerOrderCode: "" },
+export const ItemNameField = withFieldGroup({
+  defaultValues: { name: "" },
   props: defaultProps,
   // oxlint-disable-next-line eslint/func-name-matching -- React の component として hook を呼ぶため、名前を大文字で始める。
-  render: function CustomerOrderCodeFieldRender({ group, idPrefix, serverError, onFieldChange }) {
+  render: function ItemNameFieldRender({ group, idPrefix, serverError, onFieldChange }) {
     const { t } = useTranslation();
-    const id = `${idPrefix}-customer-order-code`;
+    const id = `${idPrefix}-name`;
     const errorId = `${id}-error`;
 
     return (
-      <group.Field name="customerOrderCode">
+      <group.Field name="name">
         {(field) => {
           const error = firstErrorMessage(field.state.meta.errors) ?? serverError;
           return (
             <div className="flex flex-col gap-1">
-              <label htmlFor={id}>{t("orders.fields.customerOrderCode")}</label>
-              <input
+              <Label htmlFor={id}>{t("items.fields.name")}</Label>
+              <Input
                 id={id}
-                className="h-8 max-w-sm rounded-md border bg-background px-2 aria-invalid:border-destructive"
                 required
-                maxLength={customerOrderCodeMax}
-                autoComplete="off"
+                maxLength={nameMax}
                 value={field.state.value}
                 onBlur={field.handleBlur}
                 onChange={(event) => {
                   field.handleChange(event.target.value);
-                  onFieldChange("customerOrderCode");
+                  onFieldChange("name");
                 }}
                 {...(error === undefined
                   ? {}
@@ -148,31 +174,31 @@ export const CustomerOrderCodeField = withFieldGroup({
 
 ## 対応するテスト
 
-今の feature の component は、それぞれのテストファイルを持たず、使う画面のテストで確かめる（[feature の画面](feature-page.md#対応するテスト)）。
+feature の component は、それぞれのテストファイルを持たず、使う画面のテストで確かめる（[feature の画面](feature-page.md#対応するテスト)）。
 role と label で操作し、表示の変化、送った要求、読み上げの領域の文言を確かめる（[観点ごとのテスト](../test-strategy.md#観点ごとのテスト)）。
 coverage のファイルごとの下限は component にもかかる（[coverage](../testing.md#coverage)）。
 
-次は、field group の誤りの表示を確かめる `features/orders/pages/order-new-page.test.tsx` のテストである（抜粋）。
+次は、`MembersTable` の役割の選択を確かめる `features/tenancy/pages/tenant-members-page.test.tsx` のテストである（抜粋）。
 
 ```tsx
-  it("送信時の検証の誤りを入力欄の直下に出し、送信しない", async () => {
-    const sent = serveDraftOrder(() => new HttpResponse(undefined, { status: 201 }));
-    const { user } = await renderRoute("/orders/new");
-    await user.clear(await screen.findByLabelText("数量"));
+  it("役割を選ぶと、一覧で読んだ lockNo と選んだ役割を送り、変更を通知する", async () => {
+    const sent: unknown[] = [];
+    server.use(
+      getListTenantMembersMockHandler(members),
+      http.put(memberPath, async ({ request }) => {
+        sent.push(await request.json());
+        return new HttpResponse(undefined, { status: 204 });
+      }),
+    );
+    const { user } = await renderRoute("/members");
 
-    await user.click(screen.getByRole("button", { name: "作成する" }));
+    await user.selectOptions(
+      await screen.findByRole("combobox", { name: `利用者 ${memberId} の役割` }),
+      "ADMIN",
+    );
 
-    await waitFor(() => {
-      expect(screen.getByLabelText("客先注文番号").getAttribute("aria-invalid")).toBe("true");
-    });
-    expect(
-      ["客先注文番号", "商品", "数量"].map((label) => errorMessageOf(screen.getByLabelText(label))),
-    ).toStrictEqual([
-      "客先注文番号を入力してください。",
-      "商品を選んでください。",
-      "数量を入力してください。",
-    ]);
-    expect(sent).toHaveLength(0);
+    await expect(screen.findByText("役割を変更しました。")).resolves.toBeTruthy();
+    expect(sent).toStrictEqual([{ role: "ADMIN", lockNo: 3 }]);
   });
 ```
 
