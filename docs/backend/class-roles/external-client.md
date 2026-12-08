@@ -149,7 +149,8 @@ SDK の Client は同じパッケージの `@Configuration` が Bean として�
 ## 最小の例と典型的な例
 
 最小の例は、テストの harness の外部システムに冪等性キーを付けて値を送る `HarnessGatewayClient` である（`backend/src/test/java/com/example/demo/harness/infrastructure/client/HarnessGatewayClient.java` の抜粋）。
-harness の Client は検査の対象を持つためのテストのコードなので、応答を Domain の型に写さない。
+応答を確かめて `domain.model` の `SendOutcome`（受付、拒否、契約の不備）に写し、一時障害と資格情報の不備は例外のまま投げる。
+harness の Bean はアプリの部品の走査が読むベースパッケージの下のテストのコードにあるので、`@Component` の代わりに `@TestComponent` を付ける（[ADR-151](../../adr/ADR-151-remove-sample-features-and-reset-the-liquibase-baseline.md)）。
 
 ```java
 /**
@@ -180,17 +181,36 @@ harness の Client は検査の対象を持つためのテストのコードな�
 @CircuitBreaker(name = "harness-gateway")
 @Retry(name = "harness-gateway")
 @Override
-public void send(final UUID key, final int amount) {
-  restClient
-      .post()
-      .uri(PATH)
-      .header("Idempotency-Key", key.toString())
-      .contentType(MediaType.APPLICATION_JSON)
-      .body(Map.of("amount", amount))
-      .retrieve()
-      .toBodilessEntity();
+public SendOutcome send(final UUID key, final int amount) {
+  final ResponseEntity<SendReply> reply;
+  try {
+    reply =
+        restClient
+            .post()
+            .uri(PATH)
+            .header("Idempotency-Key", key.toString())
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(new SendBody(amount))
+            .retrieve()
+            .toEntity(SendReply.class);
+  } catch (HttpClientErrorException exception) {
+    return clientError(exception);
+  } catch (UnknownContentTypeException exception) {
+    // 本文が JSON でない応答は契約に合わない。
+    return contractViolation(exception.getStatusCode().value(), null);
+  } catch (RestClientException exception) {
+    // 本文の JSON が読めないときだけ契約の不備にする。接続の失敗、タイムアウト、5xx は一時障害として投げ直す。
+    if (exception.getCause() instanceof HttpMessageNotReadableException) {
+      return contractViolation(null, null);
+    }
+    throw exception;
+  }
+  return toOutcome(reply);
 }
 ```
+
+`clientError` は 401、403、429 を投げ直し、ほかの 4xx を契約の不備にする。
+`toOutcome` は 201 と本文の `status` と `receiptId` を確かめて受付か拒否に写し、合わない応答を契約の不備にする。
 
 本番の Client の `@Value` には既定値を書かず、`application.yaml` の値を読む。
 
@@ -270,7 +290,7 @@ SDK を使う Client の結合テストは、`@SpringBootTest` で `testkit` の
 - [ ] 接続 1 秒、呼び出し 2 秒のタイムアウトを `application.yaml` に書き、コンストラクタで受け取る。［自分で点検］
 - [ ] トランザクションの中で呼ぶなら、最悪の時間を `DB_IDLE_IN_TRANSACTION_TIMEOUT_MS` より短くする。［結合テストで検査：DemoApplicationTest.externalClientWorstCaseFitsIdleInTransactionTimeout］
 - [ ] 名前付きの instance の `@CircuitBreaker` と `@Retry` をメソッドに付け、`application.yaml` に設定を書く。［自分で点検］
-- [ ] circuit breaker の instance に、429 以外の 4xx を無視する `ignore-exception-predicate` を指定する。［テスト で検査：HarnessGatewayClientTest.clientErrorsOtherThanTooManyRequestsAreNotCounted］
+- [ ] circuit breaker の instance に、429 以外の 4xx を無視する `ignore-exception-predicate` を指定する。［テスト で検査：HarnessGatewayClientTest.credentialErrorsAreThrownAndNotCounted］
 - [ ] 業務上の拒否と契約の不備を結果で返し、一時障害と資格情報の不備を例外で投げる。［テスト で検査：MailSenderClientTest］
 - [ ] 外部システムの応答を Domain の型に変換して返す。［自分で点検］
 - [ ] SDK と生成した型を Client の中に閉じ、引数、戻り値、`domain.model` の型に出さない。［自分で点検（`domain.model` と `application` への流入は ArchUnit が止める：PackageByFeatureOnionArchitectureTest.domainModelDependsOnlyOnAllowedTypes、PackageByFeatureOnionArchitectureTest.applicationDependsOnlyOnAllowedTypes）］

@@ -1,10 +1,10 @@
-package com.example.demo.harness;
+package com.example.demo.harness.infrastructure.persistence;
 
 import static com.example.demo.jooq.harness.Harness.T_LEDGER;
 import static com.example.demo.jooq.harness.Harness.T_LEDGER_ENTRY;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.example.demo.harness.JooqLedgerRepository.Ledger;
+import com.example.demo.harness.infrastructure.persistence.JooqLedgerRepository.Ledger;
 import com.example.demo.shared.persistence.TableWriter;
 import com.example.demo.shared.persistence.TestCommonColumns;
 import com.example.demo.testkit.AsTenant;

@@ -2,7 +2,7 @@ package com.example.demo;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.example.demo.harness.LedgerOpenedListenerExample;
+import com.example.demo.harness.application.LedgerOpenedListenerExample;
 import com.example.demo.testkit.CommittedDatabaseTest;
 import com.example.demo.testkit.idempotency.ListenerExample;
 import com.example.demo.testkit.idempotency.ListenerIdempotencyChecker;

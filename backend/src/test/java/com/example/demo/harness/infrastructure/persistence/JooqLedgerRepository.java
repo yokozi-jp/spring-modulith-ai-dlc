@@ -1,4 +1,4 @@
-package com.example.demo.harness;
+package com.example.demo.harness.infrastructure.persistence;
 
 import static com.example.demo.jooq.harness.Harness.H_LEDGER_ENTRY;
 import static com.example.demo.jooq.harness.Harness.T_LEDGER;

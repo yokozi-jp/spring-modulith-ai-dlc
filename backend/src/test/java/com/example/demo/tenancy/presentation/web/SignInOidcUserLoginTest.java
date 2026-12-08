@@ -7,7 +7,8 @@ import static com.example.demo.jooq.tenancy.Tables.M_USER_IDENTITY;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.demo.harness.HarnessModule;
-import com.example.demo.harness.RecordLedgerEntryCommandHandler;
+import com.example.demo.harness.application.RecordLedgerEntryCommand;
+import com.example.demo.harness.application.RecordLedgerEntryCommandHandler;
 import com.example.demo.shared.persistence.TestCommonColumns;
 import com.example.demo.testkit.AsModule;
 import com.example.demo.testkit.BindTestTenantExtension;
@@ -142,7 +143,7 @@ class SignInOidcUserLoginTest {
     SecurityContextHolder.getContext()
         .setAuthentication(new OAuth2AuthenticationToken(user, user.getAuthorities(), "web"));
 
-    recordLedgerEntry.handle(ledger);
+    recordLedgerEntry.handle(new RecordLedgerEntryCommand(ledger));
 
     final List<String> operators =
         AsModule.call(

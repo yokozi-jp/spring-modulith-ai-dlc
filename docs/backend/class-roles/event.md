@@ -66,23 +66,26 @@ tags: [convention, backend, class-role]
 
 今の本番のコードには、イベントがない。
 最小の例は、テストの harness の元帳を開いたことを表す `LedgerOpened` である（`backend/src/test/java/com/example/demo/harness/LedgerOpened.java`）。
+元帳の識別子と、元帳を開いた時刻を持つ。
 `@ApplicationModuleListener` で受けるイベントなので、`TenantScoped` を実装し、テナントを持つ。
-harness は検査の対象を持つためのテストのコードなので、出来事の時刻を持たない。
 
 ```java
 package com.example.demo.harness;
 
 import com.example.demo.shared.tenancy.TenantId;
 import com.example.demo.shared.tenancy.TenantScoped;
+import java.time.Instant;
 import java.util.UUID;
 
 /**
  * 元帳を開いたことを、後続の処理へ通知するイベント。
  *
  * @param ledgerId 開いた元帳の公開ID
+ * @param openedAt 元帳を開いた時刻
  * @param tenantId 元帳を開いたテナント
  */
-public record LedgerOpened(UUID ledgerId, TenantId tenantId) implements TenantScoped {}
+public record LedgerOpened(UUID ledgerId, Instant openedAt, TenantId tenantId)
+    implements TenantScoped {}
 ```
 
 典型的な例は、発行と受信である。
@@ -97,14 +100,14 @@ events.publishEvent(
 return new Confirm<Aggregate>Result(<aggregate>.id().value().toString());
 ```
 
-受信は、受信側のモジュールの `<Event>Listener` が行い、自モジュールの CommandHandler を一つ呼ぶ（`backend/src/test/java/com/example/demo/harness/LedgerOpenedListener.java`）。
+受信は、受信側のモジュールの `<Event>Listener` が行い、自モジュールの CommandHandler を一つ呼ぶ（`backend/src/test/java/com/example/demo/harness/application/LedgerOpenedListener.java`）。
 
 ```java
-// com.example.demo.harness.LedgerOpenedListener（抜粋）
+// com.example.demo.harness.application.LedgerOpenedListener（抜粋）
 /** イベントの元帳の最初の明細を記録する。 */
 @ApplicationModuleListener
 public void on(final LedgerOpened event) {
-  recordEntry.handle(event.ledgerId());
+  recordEntry.handle(new RecordLedgerEntryCommand(event.ledgerId()));
 }
 ```
 

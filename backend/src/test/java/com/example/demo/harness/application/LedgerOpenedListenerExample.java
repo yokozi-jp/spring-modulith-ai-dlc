@@ -1,7 +1,9 @@
-package com.example.demo.harness;
+package com.example.demo.harness.application;
 
 import static com.example.demo.jooq.harness.Harness.T_LEDGER;
 
+import com.example.demo.harness.HarnessModule;
+import com.example.demo.harness.LedgerOpened;
 import com.example.demo.shared.persistence.TestCommonColumns;
 import com.example.demo.shared.tenancy.TenantId;
 import com.example.demo.testkit.AsModule;
@@ -45,6 +47,6 @@ public final class LedgerOpenedListenerExample implements ListenerExample {
                     .set(T_LEDGER.BALANCE, 0)
                     .set(TestCommonColumns.at(OPENED_AT).forInsert(T_LEDGER))
                     .execute()));
-    return new LedgerOpened(ledgerId, tenant);
+    return new LedgerOpened(ledgerId, OPENED_AT, tenant);
   }
 }

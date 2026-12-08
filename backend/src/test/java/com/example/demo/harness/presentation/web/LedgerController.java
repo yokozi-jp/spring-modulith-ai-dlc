@@ -1,5 +1,6 @@
-package com.example.demo.harness;
+package com.example.demo.harness.presentation.web;
 
+import com.example.demo.harness.HarnessQueries;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.boot.test.context.TestComponent;
@@ -18,22 +19,23 @@ class LedgerController {
   /* package */ static final String PATH = "/api/v{version}/ledgers";
 
   /** 元帳を読む。 */
-  private final LedgerQueries ledgers;
+  private final HarnessQueries queries;
 
-  /* package */ LedgerController(final LedgerQueries ledgers) {
-    this.ledgers = ledgers;
+  /** 元帳を読む参照のインタフェースを受け取る。 */
+  /* package */ LedgerController(final HarnessQueries queries) {
+    this.queries = queries;
   }
 
   /** 元帳の公開IDの一覧を items で包んで返す。 */
   @GetMapping
   /* package */ LedgerListResponse list() {
-    return new LedgerListResponse(ledgers.list());
+    return new LedgerListResponse(queries.ledgers());
   }
 
   /** 元帳の状態を返す。元帳がなければ 404 にする。 */
   @GetMapping("/{ledgerId}")
   /* package */ LedgerResponse get(@PathVariable final UUID ledgerId) {
-    return new LedgerResponse(ledgers.status(ledgerId));
+    return new LedgerResponse(queries.ledgerStatus(ledgerId));
   }
 
   /**

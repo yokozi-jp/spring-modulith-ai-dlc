@@ -3,7 +3,6 @@ package com.example.demo.harness.idempotencycheck;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-import com.example.demo.harness.HarnessGatewayModule;
 import com.example.demo.harness.idempotencycheck.SerializingProbes.ForUpdateListener;
 import com.example.demo.harness.idempotencycheck.SerializingProbes.LockNoUpdateListener;
 import com.example.demo.harness.idempotencycheck.SerializingProbes.OnConflictListener;
@@ -18,6 +17,7 @@ import com.example.demo.harness.idempotencycheck.ViolatingProbes.PlainInsertList
 import com.example.demo.harness.idempotencycheck.ViolatingProbes.StalledSecondListener;
 import com.example.demo.harness.idempotencycheck.ViolatingProbes.UncoveredListener;
 import com.example.demo.harness.idempotencycheck.ViolatingProbes.UnlockedSelectListener;
+import com.example.demo.harness.infrastructure.client.HarnessGatewayModule;
 import com.example.demo.testkit.AsTenant;
 import com.example.demo.testkit.CommittedDatabaseTest;
 import com.example.demo.testkit.LoopbackHttpServer;
@@ -140,7 +140,13 @@ class ListenerIdempotencyCheckerTest {
   private static LoopbackHttpServer startGateway() {
     try {
       return LoopbackHttpServer.start()
-          .handle("/", exchange -> LoopbackHttpServer.reply(exchange, HttpStatus.OK.value(), ""));
+          .handle(
+              "/",
+              exchange ->
+                  LoopbackHttpServer.reply(
+                      exchange,
+                      HttpStatus.CREATED.value(),
+                      "{\"receiptId\":\"receipt-1\",\"status\":\"ACCEPTED\"}"));
     } catch (IOException e) {
       throw new UncheckedIOException("外部システムの代わりのサーバを起動できない", e);
     }

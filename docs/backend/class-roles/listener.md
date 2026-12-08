@@ -75,11 +75,12 @@ Listener は Infrastructure の Adapter でもない。
 ## 最小の例と典型的な例
 
 今の本番のコードには、Listener がない。
-最小の例は、テストの harness の元帳を開いたことを受けて最初の明細を記録する `LedgerOpenedListener` である（`backend/src/test/java/com/example/demo/harness/LedgerOpenedListener.java`）。
-harness は検査の対象を持つためのテストのコードなので、Bean を `@TestComponent` にし、Command を作らずに元帳の ID を渡す。
+最小の例は、テストの harness の元帳を開いたことを受けて最初の明細を記録する `LedgerOpenedListener` である（`backend/src/test/java/com/example/demo/harness/application/LedgerOpenedListener.java`）。
+harness の Bean はアプリの部品の走査が読むベースパッケージの下のテストのコードにあるので、`@Service` の代わりに `@TestComponent` を付け、`HarnessModule` を `@Import` したテストの文脈にだけ載せる（[ADR-151](../../adr/ADR-151-remove-sample-features-and-reset-the-liquibase-baseline.md)）。
+本番のモジュールの Listener は `@Service` を付ける。
 
 ```java
-package com.example.demo.harness;
+package com.example.demo.harness.application;
 
 /** 元帳を開いたことを受け取り、最初の明細を記録する。 */
 @TestComponent
@@ -88,6 +89,7 @@ class LedgerOpenedListener {
   /** 明細を記録する CommandHandler。 */
   private final RecordLedgerEntryCommandHandler recordEntry;
 
+  /** 明細を記録する CommandHandler を受け取る。 */
   /* package */ LedgerOpenedListener(final RecordLedgerEntryCommandHandler recordEntry) {
     this.recordEntry = recordEntry;
   }
@@ -95,18 +97,8 @@ class LedgerOpenedListener {
   /** イベントの元帳の最初の明細を記録する。 */
   @ApplicationModuleListener
   public void on(final LedgerOpened event) {
-    recordEntry.handle(event.ledgerId());
+    recordEntry.handle(new RecordLedgerEntryCommand(event.ledgerId()));
   }
-}
-```
-
-本番のモジュールの Listener は `@Component` にし、イベントの値で Command を作って渡す。
-
-```java
-// com.example.demo.<feature>.application.<Event>Listener（抜粋）
-@ApplicationModuleListener
-public void on(final <Event> event) {
-  <useCase>.handle(new <UseCase>Command(event.<id>()));
 }
 ```
 
@@ -178,7 +170,8 @@ Listener を足したら、次の手順で入力例を足す。
 
 ```java
 @Transactional
-public void handle(final UUID ledgerId) {
+public void handle(final RecordLedgerEntryCommand command) {
+  final UUID ledgerId = command.ledgerId();
   final Long id =
       dsl.select(T_LEDGER.LEDGER_ID)
           .from(T_LEDGER)
@@ -197,19 +190,16 @@ public void handle(final UUID ledgerId) {
 先読みをすり抜けた二つ目の配信が同じ引数で呼んでも、外部システムが同じキーの要求を二重に処理しなければ、結果は一回分になる。
 
 ```java
-@CircuitBreaker(name = "harness-gateway")
-@Retry(name = "harness-gateway")
-@Override
-public void send(final UUID key, final int amount) {
-  restClient
-      .post()
-      .uri(PATH)
-      .header("Idempotency-Key", key.toString())
-      .contentType(MediaType.APPLICATION_JSON)
-      .body(Map.of("amount", amount))
-      .retrieve()
-      .toBodilessEntity();
-}
+// HarnessGatewayClient.send（抜粋）
+reply =
+    restClient
+        .post()
+        .uri(PATH)
+        .header("Idempotency-Key", key.toString())
+        .contentType(MediaType.APPLICATION_JSON)
+        .body(new SendBody(amount))
+        .retrieve()
+        .toEntity(SendReply.class);
 ```
 
 ## アンチパターン

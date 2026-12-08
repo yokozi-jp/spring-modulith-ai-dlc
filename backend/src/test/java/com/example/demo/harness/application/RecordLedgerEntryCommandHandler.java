@@ -1,4 +1,4 @@
-package com.example.demo.harness;
+package com.example.demo.harness.application;
 
 import static com.example.demo.jooq.harness.Harness.T_LEDGER;
 import static com.example.demo.jooq.harness.Harness.T_LEDGER_ENTRY;
@@ -24,6 +24,7 @@ public class RecordLedgerEntryCommandHandler {
   /** 明細の共通カラム。 */
   private final CommonColumns commonColumns;
 
+  /** 元帳を読み明細を書く jOOQ のコンテキストと、明細の共通カラムを受け取る。 */
   /* package */ RecordLedgerEntryCommandHandler(
       final DSLContext dsl, final CommonColumns commonColumns) {
     this.dsl = dsl;
@@ -33,10 +34,11 @@ public class RecordLedgerEntryCommandHandler {
   /**
    * 元帳の最初の明細を {@code INSERT ... ON CONFLICT DO NOTHING} で記録し、INFO のログを出す。
    *
-   * @param ledgerId 元帳の公開ID
+   * @param command 明細を記録する元帳
    */
   @Transactional
-  public void handle(final UUID ledgerId) {
+  public void handle(final RecordLedgerEntryCommand command) {
+    final UUID ledgerId = command.ledgerId();
     final Long id =
         dsl.select(T_LEDGER.LEDGER_ID)
             .from(T_LEDGER)

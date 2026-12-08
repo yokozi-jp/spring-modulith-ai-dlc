@@ -1,4 +1,4 @@
-package com.example.demo.harness;
+package com.example.demo.harness.application;
 
 import static com.example.demo.jooq.harness.Harness.T_LEDGER;
 import static com.example.demo.jooq.harness.Harness.T_LEDGER_ENTRY;
@@ -6,6 +6,8 @@ import static com.example.demo.jooq.modulith.Tables.EVENT_PUBLICATION;
 import static com.example.demo.jooq.modulith.Tables.EVENT_PUBLICATION_ARCHIVE;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.demo.harness.HarnessModule;
+import com.example.demo.harness.LedgerOpened;
 import com.example.demo.shared.persistence.TestCommonColumns;
 import com.example.demo.shared.tenancy.TenantId;
 import com.example.demo.testkit.AsModule;
@@ -139,7 +141,7 @@ class LedgerOpenedResubmissionTest {
   /** テナント B の元帳を開いたイベントを、コミットするトランザクションで出版する。元帳はまだ入れない。 */
   private void publish(final UUID ledger) {
     transactions.executeWithoutResult(
-        status -> publisher.publishEvent(new LedgerOpened(ledger, TENANT_B)));
+        status -> publisher.publishEvent(new LedgerOpened(ledger, Instant.now(clock), TENANT_B)));
   }
 
   /** テナント B に元帳を入れる。 */

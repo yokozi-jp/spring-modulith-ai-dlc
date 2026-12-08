@@ -1,7 +1,8 @@
-package com.example.demo.harness;
+package com.example.demo.harness.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.demo.harness.LedgerOpened;
 import com.example.demo.shared.tenancy.TenantId;
 import com.example.demo.testkit.AppUsers;
 import com.example.demo.testkit.AsTenant;
@@ -68,7 +69,7 @@ class LedgerOpenedListenerTest {
         Awaitility.await("ledger=" + event.ledgerId() + " の明細を記録したログ")
             .atMost(AWAIT_LIMIT)
             .until(() -> entryLog(event.ledgerId()), Optional::isPresent)
-            .orElseThrow();
+            .orElseThrow(() -> new AssertionError("ledger=" + event.ledgerId() + " の明細を記録したログがない"));
     assertThat(log.getAttributes().get(AttributeKey.stringKey("tenant.id")))
         .as("リスナーのログのテナント")
         .isEqualTo(TENANT_B.toString());

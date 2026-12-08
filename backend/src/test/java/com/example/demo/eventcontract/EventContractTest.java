@@ -36,8 +36,8 @@ class EventContractTest {
   }
 
   /**
-   * main のクラスと、テスト専用の harness のパッケージの直下のクラスを ArchUnit で読み、{@code @ApplicationModuleListener}
-   * を付けたメソッドの引数の型を全件集める。出版を保存するのは、リスナーのある型だけである。harness のサブパッケージには、検査の自己検査のリスナーがあるため読まない。
+   * main のクラスと、テスト専用の harness のモジュールのクラス（{@link HarnessModule#moduleClasses()}）を ArchUnit
+   * で読み、{@code @ApplicationModuleListener} を付けたメソッドの引数の型を全件集める。出版を保存するのは、リスナーのある型だけである。
    *
    * <p>{@code testkit.idempotency.ListenerId} と同じく、{@code @ApplicationModuleListener}
    * を合成した注釈を付けたメソッドも集める。
@@ -48,10 +48,7 @@ class EventContractTest {
                     .withImportOption(new ProductionCodeOnly())
                     .importPackagesOf(DemoApplication.class)
                     .stream(),
-            new ClassFileImporter()
-                .importPackagesOf(HarnessModule.class).stream()
-                    .filter(
-                        type -> type.getPackageName().equals(HarnessModule.class.getPackageName())))
+            HarnessModule.moduleClasses().stream())
         .flatMap(type -> type.getMethods().stream())
         .filter(method ->
             method.isAnnotatedWith(ApplicationModuleListener.class)

@@ -25,9 +25,9 @@ class ModuleRolesTest {
   @CsvSource({
     "com.example.demo.tenancy.application.ChangeMemberRoleCommandHandler.handle, tenancy_module",
     "com.example.demo.tenancy.Transactions.run, tenancy_module",
-    "com.example.demo.harness.RecordLedgerEntryCommandHandler.handle, harness_module",
-    "com.example.demo.harness.LedgerOpenedListener.on, harness_module",
-    "com.example.demo.harness.JooqLedgerRepositoryTest, harness_module"
+    "com.example.demo.harness.application.RecordLedgerEntryCommandHandler.handle, harness_module",
+    "com.example.demo.harness.application.LedgerOpenedListener.on, harness_module",
+    "com.example.demo.harness.infrastructure.persistence.JooqLedgerRepositoryTest, harness_module"
   })
   @DisplayName("モジュールのパッケージの名前は、そのモジュールのロールを引く")
   void resolvesModuleRole(final String transactionName, final String role) {
@@ -50,9 +50,9 @@ class ModuleRolesTest {
 
   @ParameterizedTest(name = "{0} はテナントが要る: {1}")
   @CsvSource({
-    "com.example.demo.harness.LedgerQueries.list, true",
-    "com.example.demo.harness.RecordLedgerEntryCommandHandler.handle, true",
-    "com.example.demo.harness.LedgerOpenedListener.on, true",
+    "com.example.demo.harness.application.HarnessQueryService.ledgers, true",
+    "com.example.demo.harness.application.RecordLedgerEntryCommandHandler.handle, true",
+    "com.example.demo.harness.application.LedgerOpenedListener.on, true",
     "com.example.demo.tenancy.application.SignInUserCommandHandler.handle, false",
     "com.example.demo.shared.eventresubmission.EventPublicationResubmitter.run, false",
     "org.springframework.modulith.events.jdbc.JdbcEventPublicationRepository.markCompleted, false"
@@ -82,7 +82,8 @@ class ModuleRolesTest {
   @DisplayName("足したモジュールは、本番のモジュールと同じ規則でロールを引き、テナントを要し、本番の値は変えない")
   void withAddsTenantScopedModule() {
     final ModuleRoles roles = ModuleRoles.PRODUCTION.with(Harness.HARNESS);
-    final String name = "com.example.demo.harness.application.RecordEntryCommandHandler.handle";
+    final String name =
+        "com.example.demo.harness.application.RecordLedgerEntryCommandHandler.handle";
 
     assertThat(roles.modules()).containsAll(ModuleRoles.MODULES).contains("harness");
     assertThat(roles.roleFor(name)).contains("harness_module");

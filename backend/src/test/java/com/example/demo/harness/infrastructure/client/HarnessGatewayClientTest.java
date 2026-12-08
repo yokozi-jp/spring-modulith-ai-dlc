@@ -5,11 +5,12 @@ import static com.example.demo.jooq.modulith.Tables.EVENT_PUBLICATION_ARCHIVE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.example.demo.harness.HarnessGatewayModule;
 import com.example.demo.harness.HarnessModule;
 import com.example.demo.harness.LedgerOpened;
-import com.example.demo.harness.LedgerOpenedListenerExample;
+import com.example.demo.harness.application.LedgerOpenedListenerExample;
 import com.example.demo.harness.domain.model.HarnessGateway;
+import com.example.demo.harness.domain.model.ReceiptId;
+import com.example.demo.harness.domain.model.SendOutcome;
 import com.example.demo.shared.eventresubmission.EventPublicationResubmitOnce;
 import com.example.demo.shared.eventresubmission.EventPublicationResubmitOnce.Target;
 import com.example.demo.testkit.AsTenant;
@@ -37,6 +38,7 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.awaitility.Awaitility;
 import org.jooq.DSLContext;
 import org.junit.jupiter.api.AfterAll;
@@ -45,6 +47,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -91,6 +95,9 @@ class HarnessGatewayClientTest {
 
   /** Resilience4j の instance の名前。 */
   private static final String INSTANCE = "harness-gateway";
+
+  /** 外部システムが採番する受付の識別子。 */
+  private static final String RECEIPT_ID = "receipt-1";
 
   /** 出版の状態を待つ上限。 */
   private static final Duration AWAIT_LIMIT = Duration.ofSeconds(10);
@@ -147,20 +154,20 @@ class HarnessGatewayClientTest {
 
   @Test
   @DisplayName(
-      "成功した呼び出しは、circuit breaker と retry が 1 件ずつ数え、http.client.requests に 1 件記録され、冪等性キーを 1 回送る")
+      "成功した呼び出しは、受付の識別子を返し、circuit breaker と retry が 1 件ずつ数え、http.client.requests に 1 件記録され、冪等性キーを 1 回送る")
   void successIsGuardedAndObserved() {
-    stub(WireMock.ok());
+    stub(accepted());
     final Retry retry = retryRegistry.retry(INSTANCE);
     final long retryBefore = retry.getMetrics().getNumberOfSuccessfulCallsWithoutRetryAttempt();
-    final long observedBefore = requestCount("200");
+    final long observedBefore = requestCount("201");
     final UUID key = UUID.randomUUID();
 
-    gateway.send(key, 1);
+    assertThat(gateway.send(key, 1)).isEqualTo(new SendOutcome.Accepted(new ReceiptId(RECEIPT_ID)));
 
     assertThat(circuitBreaker.getMetrics().getNumberOfSuccessfulCalls()).isEqualTo(1);
     assertThat(retry.getMetrics().getNumberOfSuccessfulCallsWithoutRetryAttempt())
         .isEqualTo(retryBefore + 1);
-    assertThat(requestCount("200")).as("http.client.requests").isEqualTo(observedBefore + 1);
+    assertThat(requestCount("201")).as("http.client.requests").isEqualTo(observedBefore + 1);
     WIREMOCK.verify(
         1,
         WireMock.postRequestedFor(WireMock.urlEqualTo(HarnessGatewayClient.PATH))
@@ -223,9 +230,9 @@ class HarnessGatewayClientTest {
   }
 
   @ParameterizedTest(name = "{0}")
-  @ValueSource(ints = {400, 401, 403, 404, 409, 422})
-  @DisplayName("429 以外の 4xx は、続けても circuit breaker が失敗に数えず閉じたままで、再試行もしない")
-  void clientErrorsOtherThanTooManyRequestsAreNotCounted(final int status) {
+  @ValueSource(ints = {401, 403})
+  @DisplayName("資格情報の不備の 401 と 403 は、例外を投げ、続けても circuit breaker が失敗に数えず閉じたままで、再試行もしない")
+  void credentialErrorsAreThrownAndNotCounted(final int status) {
     stub(WireMock.status(status));
     final int calls = circuitBreaker.getCircuitBreakerConfig().getMinimumNumberOfCalls();
 
@@ -238,6 +245,50 @@ class HarnessGatewayClientTest {
     assertThat(circuitBreaker.getState()).isEqualTo(CircuitBreaker.State.CLOSED);
     WIREMOCK.verify(
         calls, WireMock.postRequestedFor(WireMock.urlEqualTo(HarnessGatewayClient.PATH)));
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @ValueSource(ints = {400, 404, 409, 422})
+  @DisplayName("401、403、429 以外の 4xx は、契約の不備の結果を返し、circuit breaker が失敗に数えず、再試行もしない")
+  void contractErrorsReturnInvalid(final int status) {
+    stub(WireMock.status(status));
+
+    assertThat(gateway.send(UUID.randomUUID(), 1)).isEqualTo(new SendOutcome.Invalid());
+
+    assertThat(circuitBreaker.getMetrics().getNumberOfFailedCalls()).isZero();
+    WIREMOCK.verify(1, WireMock.postRequestedFor(WireMock.urlEqualTo(HarnessGatewayClient.PATH)));
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("contractViolations")
+  @DisplayName("契約に合わない応答は、契約の不備の結果を返し、circuit breaker が失敗に数えない")
+  void contractViolationsReturnInvalid(
+      final String name, final ResponseDefinitionBuilder response) {
+    stub(response);
+
+    assertThat(gateway.send(UUID.randomUUID(), 1)).as(name).isEqualTo(new SendOutcome.Invalid());
+
+    assertThat(circuitBreaker.getMetrics().getNumberOfFailedCalls()).as(name).isZero();
+  }
+
+  private static Stream<Arguments> contractViolations() {
+    return Stream.of(
+        Arguments.of("201 以外の 2xx", reply(200, "ACCEPTED", RECEIPT_ID)),
+        Arguments.of("本文がない", WireMock.status(201)),
+        Arguments.of("JSON でない本文", WireMock.status(201).withBody("accepted")),
+        Arguments.of(
+            "読めない JSON",
+            WireMock.status(201).withHeader("Content-Type", "application/json").withBody("{")),
+        Arguments.of("未知の状態", reply(201, "PENDING", RECEIPT_ID)),
+        Arguments.of("空白だけの受付の識別子", reply(201, "ACCEPTED", " ")));
+  }
+
+  @Test
+  @DisplayName("外部システムが拒否した応答は、拒否の結果を返す")
+  void rejectedReplyReturnsRejected() {
+    stub(reply(201, "REJECTED", RECEIPT_ID));
+
+    assertThat(gateway.send(UUID.randomUUID(), 1)).isEqualTo(new SendOutcome.Rejected());
   }
 
   @Test
@@ -271,7 +322,7 @@ class HarnessGatewayClientTest {
 
     // 2. 外部システムを成功に戻し、本番と同じくトランザクションの外から 1 回の再投入を呼ぶ。リスナーの完了まで待ってから戻る。
     WIREMOCK.resetMappings();
-    stub(WireMock.ok());
+    stub(accepted());
     assertThat(resubmitOnce.run(new Target.Policy("default")).succeeded())
         .as("ledger=%s の 1 回の再投入の結果", event.ledgerId())
         .isTrue();
@@ -297,6 +348,19 @@ class HarnessGatewayClientTest {
                 .from(EVENT_PUBLICATION_ARCHIVE)
                 .where(EVENT_PUBLICATION_ARCHIVE.LISTENER_ID.eq(listener)))
         .fetch(row -> row.value1() + " attempts=" + row.value2());
+  }
+
+  /** 契約に合う受付の応答。 */
+  private static ResponseDefinitionBuilder accepted() {
+    return reply(201, "ACCEPTED", RECEIPT_ID);
+  }
+
+  /** JSON の本文の応答。 */
+  private static ResponseDefinitionBuilder reply(
+      final int status, final String replyStatus, final String receiptId) {
+    return WireMock.status(status)
+        .withHeader("Content-Type", "application/json")
+        .withBody("{\"receiptId\":\"" + receiptId + "\",\"status\":\"" + replyStatus + "\"}");
   }
 
   private static void stub(final ResponseDefinitionBuilder response) {
