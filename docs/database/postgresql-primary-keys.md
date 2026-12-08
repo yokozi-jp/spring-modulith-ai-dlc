@@ -39,7 +39,7 @@ Spring Modulithのイベント出版テーブルのように、フレームワ�
 
 複合主キーは使わない。
 適用期間付きのマスタも、別のサロゲートキーを主キーにし、業務キーと適用終了日の組にユニークインデックスを張る。
-たとえば商品マスタは商品IDを主キーにし、商品コードと適用終了日をユニークにする。
+たとえば品目マスタは品目IDを主キーにし、品目コードと適用終了日をユニークにする。
 理由は[ADR-112](../adr/ADR-112-forbid-composite-primary-keys.md)に示す。
 
 ### 複合主キーを使わない理由
@@ -53,7 +53,7 @@ Spring Modulithのイベント出版テーブルのように、フレームワ�
 - 業務キーの項目が多いと、SQLの条件句が冗長になる。
 
 適用期間付きのマスタでは、取り込み元は「別のサロゲートキー＋適用終了日」を複合主キーにする設計も成り立つとしたうえで、フロントエンドからの扱いやすさを考えて、別のサロゲートキーを一律に払い出し、複合キーを使わないことを推奨する。
-「商品ID＋取引先ID」のように粒度の異なる組を単価の主キーにする案は、主キーの粒度が変わる要件変更の可能性があるとして非推奨にしている。
+「品目ID＋取引先ID」のように粒度の異なる組を単価の主キーにする案は、主キーの粒度が変わる要件変更の可能性があるとして非推奨にしている。
 この規約は、この推奨をそのまま採る。
 
 このリポジトリには、次の事情もある。
@@ -102,7 +102,7 @@ UUID v7を主キーにする最初のテーブルを作るときに決める。
 連番の主キーとは別に`public_id`のカラムを作ってUUIDを格納し、ユニークインデックスを張る。
 URLにはUUIDをBase64などで短く変換した値を使ってよい。
 
-`public_id`はUUID v4とし、集約を作るDomainのファクトリで`UUID.randomUUID()`により採番して、値オブジェクト（たとえば[値オブジェクト](../backend/class-roles/value-object.md)の`OrderId(UUID value)`）で包む。
+`public_id`はUUID v4とし、集約を作るDomainのファクトリで`UUID.randomUUID()`により採番して、値オブジェクト（たとえば[値オブジェクト](../backend/class-roles/value-object.md)の`UserId(UUID value)`）で包む。
 UUID v7は作成時刻が値に含まれて見えるため、公開用IDに使わない（[RFC 9562](https://www.rfc-editor.org/rfc/rfc9562.html)）。
 `public_id`のユニークインデックスもB-treeなので、v4では挿入効率が下がるが、作成時刻を外に見せないことを優先する。
 テストは値を固定せず、nullでないことと`version()`が4であることを確かめる。
@@ -124,10 +124,10 @@ UUID v7は作成時刻が値に含まれて見えるため、公開用IDに使�
 今後加えるテナントのような横断の概念も、テーブル、イベント、ログ、トレース、キャッシュのキー、APIのすべてで`public_id`を使う。
 理由は[ADR-089](../adr/ADR-089-keep-primary-keys-inside-modules-and-expose-public-ids.md)に示す。
 
-同じモジュールのテーブルどうしは、主キーの列で参照する（`ordering.t_order_line.order_id`）。
-別のモジュールの行を指す列は、`<対象>_public_id`という名前の`uuid`にする（`payment.t_payment.order_public_id`）。
+同じモジュールのテーブルどうしは、主キーの列で参照する（`tenancy.m_membership.tenant_id`）。
+別のモジュールの行を指す列は、`<対象>_public_id`という名前の`uuid`にする（テストの harness の`harness.t_ledger.tenant_public_id`）。
 スキーマをまたぐ外部キーは作らない。
-外部のシステムが採番した識別子を持つ列は、行を指さないため、名前を`_id`ではなく`_code`で終える（`payment.t_payment.gateway_payment_code`）。
+外部のシステムが採番した識別子を持つ列は、行を指さないため、名前を`_id`ではなく`_code`で終える（IdPが採番した`tenancy.m_user_identity.subject_code`）。
 
 トレースIDとスパンID（`traceId`、`spanId`）は、行を指す識別子ではないため、この使い分けの対象にしない。
 トレースIDは32桁の16進数であり、UUIDではない。
@@ -135,7 +135,7 @@ Problem Detailsの`traceId`拡張は[ADR-013](../adr/ADR-013-standardize-http-ap
 ログとトレースに行の識別子を載せるときは、`public_id`を使う。
 
 Javaでは、主キーの値をRepositoryの外に返さない。
-モジュールの外に出る型は、IDを`public_id`の値（UUID、その文字列の形、それを包む値オブジェクトの`OrderId(UUID value)`）で持ち、主キーの数値で持たない。
+モジュールの外に出る型は、IDを`public_id`の値（UUID、その文字列の形、それを包む値オブジェクトの`UserId(UUID value)`）で持ち、主キーの数値で持たない。
 対象の型の範囲は、次の「[使い分けの検査](#使い分けの検査)」のArchUnitの項に示す。
 
 ### 使い分けの検査

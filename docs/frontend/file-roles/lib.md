@@ -136,7 +136,7 @@ Node 環境の unit test を対象と同じディレクトリに置く。
       type: "about:blank",
       title: "Internal Server Error",
       status: 500,
-      detail: "SQLException: relation orders",
+      detail: "SQLException: relation m_tenant",
     });
 
     expect(failureNotice(t, error, descriptions)).toStrictEqual(general);

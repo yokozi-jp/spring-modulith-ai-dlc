@@ -31,18 +31,6 @@ task be-release-migrate
 
 破壊的変更はexpand-and-contractで分割し、旧バージョンと新バージョンが併存する時間帯に必要な列やテーブルを先に削除しない構成にします。
 
-012 changesetは、アプリケーション用ロールの業務のスキーマの権限を取り上げる破壊的変更で、expand-and-contractに分けられません。
-旧版のアプリケーションはモジュールのロールへ切り替えず、012を適用すると業務の表を読むことも書くこともできなくなります。
-新版は012の前のDBでは権限エラーになるため、012の適用から新版のデプロイが終わるまで、業務のAPIを止めます（[ADR-094](../adr/ADR-094-switch-to-module-database-roles.md)）。
-DBを`schema-v5`以前へ切り戻すと012が戻るため、同時に旧版のアプリケーションへ戻し、その間は業務のAPIを止めます。
-
-018から020のchangesetは、商品、注文、明細、決済の表を消し、テナントの列とRLSを持つ形に作り直す破壊的変更で、expand-and-contractに分けられません。
-旧版のアプリケーションはトランザクションにテナントを設定しないため、018から020を適用すると、作り直した表を読むことも書くこともできなくなります。
-018の適用から新版のデプロイが終わるまで、業務のAPIを止めます（[ADR-107](../adr/ADR-107-isolate-tenants-with-rls-set-per-transaction.md)）。
-未完了の`OrderConfirmed`のイベント出版がある環境では、`schema-v9`を適用する前に、それらを完了させるか、[再投入しない出版の片付け](../observability/runbook-event-publication-resubmission.md#再投入しない出版の片付け)の手順で消します（テナントを持たない出版は、再投入しても`FAILED`に残り、上限を超えると`ABANDONED`になって`Event publication resubmission exhausted`のERRORになるからです）。
-DBを`schema-v8`以前へ切り戻すと、rollbackが4つの表を消して`schema-v8`の形で空のまま作り直すため、4つの表の業務データはすべて消えます。
-切り戻すときは同時に旧版のアプリケーションへ戻し、その間は業務のAPIを止めます。
-
 023のchangeset（`schema-v10`）はセッションの表を作ります（[ADR-111](../adr/ADR-111-store-sessions-in-postgresql-until-user-growth-needs-redis.md)）。
 新版は表がないとセッションを保存できずログインが失敗するため、023を適用してから新版をデプロイします。
 Redisにあったセッションは引き継がないので、新版へ切り替えると全員がログインし直します。
@@ -55,7 +43,7 @@ DBを`schema-v9`以前へ切り戻すとセッションの表が消えるため�
 適用が途中で止まると無効な索引が残りますが、次の`task be-release-migrate`がそれを消してから作り直します。
 DBを`schema-v11`以前へ切り戻すと索引だけが消え、行は失われません。
 
-035のchangeset（`schema-v16`）は、子の履歴の表`tenancy.h_membership`、`tenancy.h_user_identity`、`ordering.h_order_line`を作ります（[ADR-131](../adr/ADR-131-archive-removed-child-rows-in-table-writer.md)）。
+035のchangeset（`schema-v16`）は、子の履歴の表`tenancy.h_membership`、`tenancy.h_user_identity`を作ります（[ADR-131](../adr/ADR-131-archive-removed-child-rows-in-table-writer.md)）。
 新版は、子の行を削除するときにこの表へ書くため、035を適用してから新版をデプロイします。
 表がないまま新版を動かすと、子を削除する保存が`relation does not exist`で失敗し、トランザクションごと戻ります。
 DBを`schema-v15`以前へ切り戻すと表が消え、それまでに退避した行は失われます。

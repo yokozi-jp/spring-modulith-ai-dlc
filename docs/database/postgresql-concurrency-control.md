@@ -59,9 +59,9 @@ Repositoryは集約の形を、クラスの定数として一度だけ宣言す�
 `update`は、期待する版が6の行に対して次のSQLを実行する。
 
 ```sql
-UPDATE t_order SET order_status_typ = 'PAID', updated_at = ..., updated_by = ..., updated_pgm_cd = ..., updated_tx_id = ..., lock_no = 7
+UPDATE m_tenant SET updated_at = ..., updated_by = ..., updated_pgm_cd = ..., updated_tx_id = ..., lock_no = 7
 WHERE public_id = ? AND lock_no = 6
-RETURNING order_id;
+RETURNING tenant_id;
 ```
 
 どのUPDATEも`lock_no`を1進める。

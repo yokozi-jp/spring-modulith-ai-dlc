@@ -66,7 +66,7 @@ jOOQ の Repository は業務規則を持たない。
 - `nextId()` を実装する。採番の方法は、UUID v7 を主キーにする最初のテーブルを作るときに決める（[PostgreSQLの主キー](../../database/postgresql-primary-keys.md#uuidの採番)）。
 - 列は `convertFrom` で値オブジェクトと enum に変える（`M_TENANT.PUBLIC_ID.convertFrom(TenantId::new)`）。
 - 集約の状態は、読むときに状態の列の値を `Kind.valueOf` で状態の種類にし、`Kind` の switch で状態の record にする（最小の例の `state`）。
-  状態のデータの列があるときは、`row(T_ORDER.ORDER_STATUS_TYP, T_ORDER.TRACKING_NUMBER).mapping(...)` で状態の列と一緒に一つの値にする。
+  状態のデータの列があるときは、`row(T_<AGGREGATE>.STATUS_TYP, T_<AGGREGATE>.CLOSING_REASON).mapping(...)` で状態の列と一緒に一つの値にする。
   書くときは、状態の列に `state().kind().name()` を書き、状態のデータを record パターンの switch で取り出して書く（最小の例の `trackingNumberValue`）。
   状態にないデータの列は空文字にする（[PostgreSQLのデータ型](../../database/postgresql-data-types.md#文字列の既定値)）。
 - 子の Entity は、`multiset` の副問い合わせで集約ルートと同じ SQL で読み、`convertFrom(members -> members.map(Records.mapping(TenantMember::new)))` で子のリストにする。
@@ -144,8 +144,8 @@ jOOQ の Repository は、`default` のない `switch` 式で enum の定数ご�
 // com.example.demo.<feature>.domain.model.<Aggregate>SortKey
 /** <集約>の一覧を並べられる項目。 */
 public enum <Aggregate>SortKey {
-  /** 作った時刻。 */
-  CREATED_AT,
+  /** 確定した時刻。 */
+  CONFIRMED_AT,
   /** <集約>の状態。 */
   STATUS
 }
@@ -187,16 +187,16 @@ private static List<SortField<?>> orderByOf(final List<<Aggregate>Sort> sorts) {
     fields.add(sort.descending() ? column.desc() : column.asc());
   }
   if (sorts.isEmpty()) {
-    fields.add(T_<AGGREGATE>.CREATED_AT.desc());
+    fields.add(T_<AGGREGATE>.CONFIRMED_AT.desc());
   }
-  fields.add(T_<AGGREGATE>.ORDER_ID.desc());
+  fields.add(T_<AGGREGATE>.<AGGREGATE>_ID.desc());
   return fields;
 }
 
 /** 並べる項目を生成済みの列に写す。この switch 式が並び順の許可リストである。 */
 private static Field<?> columnOf(final <Aggregate>SortKey key) {
   return switch (key) {
-    case CREATED_AT -> T_<AGGREGATE>.CREATED_AT;
+    case CONFIRMED_AT -> T_<AGGREGATE>.CONFIRMED_AT;
     case STATUS -> T_<AGGREGATE>.STATUS_TYP;
   };
 }

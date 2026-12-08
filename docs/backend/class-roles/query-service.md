@@ -52,7 +52,7 @@ jOOQ で画面ごとの射影を読まず、[Repository](repository.md) が返�
 - 要素は最後の `:` で項目名と方向に分け、方向は `asc` と `desc` を `switch` 式で降順かどうかに写す。
 - 項目名と enum（`<Aggregate>SortKey`）の対応は、enum から応答 JSON の項目名を返す `default` のない `switch` 式一つに書く。
   enum に定数を足して項目名を書き忘れると、コンパイルが失敗する。
-- 項目名（`createdAt`）は定数名（`CREATED_AT`）と違うので、`valueOf` を使わず、`<Aggregate>SortKey.values()` をその `switch` 式で項目名に写して enum を探す。
+- 項目名（`confirmedAt`）は定数名（`CONFIRMED_AT`）と違うので、`valueOf` を使わず、`<Aggregate>SortKey.values()` をその `switch` 式で項目名に写して enum を探す。
 - 対応のない項目名と方向は、Controller の検査とこの対応がずれたプログラムの誤りなので、`IllegalStateException` を投げて 500 にする。
 - Controller で OpenAPI に `enum`、`style: form`、`explode: false` を出す書き方は未決である。
   `@Pattern` で検査すると OpenAPI には `enum` ではなく `pattern` が出るので、並べ替えできる最初の一覧 API を作るときに書き方を [Controller](controller.md) に足す。
@@ -91,7 +91,7 @@ private static <Aggregate>Sort toSort(final String element) {
 /** 並べる項目を応答 JSON の項目名に写す。項目名と enum の対応はここだけに書く。 */
 private static String itemNameOf(final <Aggregate>SortKey key) {
   return switch (key) {
-    case CREATED_AT -> "createdAt";
+    case CONFIRMED_AT -> "confirmedAt";
     case STATUS -> "status";
   };
 }

@@ -45,11 +45,11 @@ JSON-RPCは採用しない。
 operationIdは、Orvalが生成する関数名とHook名の元になる。
 各operationに次の形のoperationIdを付ける。
 
-- **状態を変える操作**：Commandと同じ`<UseCase>`をlowerCamelCaseにした名前（`placeOrder`、`confirmOrder`、`cancelOrder`）。
+- **状態を変える操作**：Commandと同じ`<UseCase>`をlowerCamelCaseにした名前（`changeTenantMemberRole`、`removeTenantMember`）。
   作成も`create<Resource>`ではなくユースケース名にする。
   `<UseCase>`の付け方は[クラスの役割：Command](../backend/class-roles/command.md)に従う。
-- **一覧の取得**：`list<Resource>`（`listOrders`）。
-- **1件の取得**：`find<Resource>ById`（`findOrderById`）。
+- **一覧の取得**：`list<Resource>`（`listTenantMembers`、`listMemberships`）。
+- **1件の取得**：`find<Resource>ById`。
 
 operationIdはControllerのハンドラメソッドに`@Operation(operationId = "...")`で明示し、springdocにメソッド名から作らせない。
 ハンドラメソッドの名前は操作の動詞（`place`、`details`、`search`）であり（[クラスの役割：Controller](../backend/class-roles/controller.md)）、そのままでは1語のoperationIdになるためである。
@@ -71,7 +71,7 @@ operationIdはControllerのハンドラメソッドに`@Operation(operationId = 
 親子関係を持たず独立したリソースは、フラットに表す（`/comments/{commentId}`）。
 
 同じリソースでも、操作ごとにネストとフラットを使い分けてよい。
-たとえば受注の作成は取引先が必須なので`POST /customers/{customerId}/orders`とし、取引先との取引が止まっても残る受注の編集と取り消しは`PUT /orders/{orderId}`と`DELETE /orders/{orderId}`にする。
+たとえばコメントの作成は記事が必須なので`POST /articles/{articleId}/comments`とし、記事と独立に扱うコメントの編集と取り消しは`PUT /comments/{commentId}`と`DELETE /comments/{commentId}`にする。
 同じ操作をネストとフラットの両方で提供するのは、利用者のユースケースが見えない場合に限り、最小限にする。
 
 ## カスタムメソッド
@@ -82,7 +82,7 @@ operationIdはControllerのハンドラメソッドに`@Operation(operationId = 
 次の場合に限り、カスタムメソッドを使う。
 
 - `copy`、`move`、`cancel`、`undelete`、`batch`のように、HTTPメソッドで表しにくい操作である。
-- 既存の機能とパスが重複する（単件登録の`POST /orders`の後に一括登録を追加する場合など）。
+- 既存の機能とパスが重複する（単件登録の`POST /users`の後に一括登録を追加する場合など）。
 
 カスタムメソッドは次の形式にする。
 
@@ -100,8 +100,8 @@ operationIdはControllerのハンドラメソッドに`@Operation(operationId = 
 ```json
 {
   "items": [
-    { "id": "0b6c8f6e-2f4a-4c1e-9d3b-7a1e5c2d4f60", "name": "商品1", "price": 100 },
-    { "id": "5f0c2a8e-7d1b-4c3a-9e6f-1a2b3c4d5e6f", "name": "商品2", "price": 200 }
+    { "id": "0b6c8f6e-2f4a-4c1e-9d3b-7a1e5c2d4f60", "name": "利用者1", "role": "ADMIN" },
+    { "id": "5f0c2a8e-7d1b-4c3a-9e6f-1a2b3c4d5e6f", "name": "利用者2", "role": "MEMBER" }
   ]
 }
 ```

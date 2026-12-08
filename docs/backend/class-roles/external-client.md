@@ -108,7 +108,7 @@ Client は、外部システムの呼び出しの結果を次の四つに分け�
 | 資格情報の不備 | 401、403                                     | 例外を投げる         | 数えない        | `FAILED`     |
 | 契約の不備     | 401、403、429 以外の 4xx、契約に合わない応答 | 失敗を表す結果を返す | 数えない        | `COMPLETED`  |
 
-- 結果は `domain.model` の型（`Paid`、`Declined`、`Failed` の三つの record を持つ sealed interface の `ChargeOutcome`）で返す。
+- 結果は `domain.model` の型（受付、拒否、契約の不備の三つの record を持つ sealed interface の `<Operation>Outcome`）で返す。
   CommandHandler は結果を集約に記録して正常に返し、リスナーを正常終了させる。
 - SDK を使う Client は、この分類のうち、結果と例外の分け方を自分の文書に持ってよい。
   `MailSenderClient` は、4xx の多くを例外にして `FAILED` に残し、回復しない拒否と契約に合わない応答だけを結果にする（[メールを送る Client](../../mail/sending.md#結果と失敗の扱い)）。

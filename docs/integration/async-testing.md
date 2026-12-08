@@ -64,10 +64,11 @@ CommandHandler の判定を任意の入力に対する不変条件として書�
 
 プロセスの中のイベントは届く順序を保証しないため、リスナーごとのテストに次の二つを足す（[順序保証と冪等性](async-ordering-and-idempotency.md)の「プロセスの中のイベント」）。
 
-- **順序が逆に届くケース**：発行側の状態を先に進め（注文の取消など）、その後で古い状態のイベント（`OrderConfirmed`）を発行する。副作用がなく、出版が完了になることを確かめる。
+- **順序が逆に届くケース**：発行側の状態を先に進め（集約の取消など）、その後で古い状態のイベント（`<Aggregate>Confirmed`）を発行する。
+  副作用がなく、出版が完了になることを確かめる。
 - **再投入で遅れて届くケース**：イベントの出版を `FAILED` にしておき、その間に発行側の状態を進め、再投入で届ける。今の状態で判定した結果になることを確かめる。
 
-書き方の例は、`OrderConfirmedListenerTest.cancelledOrderIsNotCharged`（[Listener](../backend/class-roles/listener.md)の「順序のテスト」）である。
+書き方は[Listener](../backend/class-roles/listener.md)の「順序のテスト」にある。
 
 ## 結合テスト
 

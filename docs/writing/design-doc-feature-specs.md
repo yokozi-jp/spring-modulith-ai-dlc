@@ -14,7 +14,7 @@ tags: [convention, writing, design-doc, documentation, future-arch-guidelines]
 
 ## 設計書の単位と識別子
 
-設計書は次の単位で1文書ずつ作り、H1 を「識別子 機能名」にする（例：`# placeOrder 注文の受付`）。
+設計書は次の単位で1文書ずつ作り、H1 を「識別子 機能名」にする（例：`# changeTenantMemberRole 所属している利用者の役割の変更`）。
 
 - **画面**：route のパス（[フロントエンドのルーティングと状態管理](../frontend/routing-and-state.md)）。
 - **Web API**：OpenAPI の `operationId`（[Orval と API 境界](../frontend/api-client-orval.md)）。
@@ -67,22 +67,22 @@ I/F の設計書には書き写さず、[連携の一覧と定義書](../integra
 ## Web API の設計書の例
 
 ````markdown
-# placeOrder 注文の受付
+# changeTenantMemberRole 所属している利用者の役割の変更
 
 ## 処理概要
 
-- 会員が選んだ商品の注文を受け付け、支払金額を確定する。
-- 注文画面の確定操作で呼ばれ、支払金額を計算して注文を登録する。
+- 選んだテナントの管理者が、所属している利用者の役割を変える。
+- 所属の一覧の画面の役割の変更で呼ばれ、管理者が 1 人以上残るときだけ役割を更新する。
 
 ## 処理シーケンス
 
 ```mermaid
 sequenceDiagram
-    participant API as 注文 API
+    participant API as 所属 API
     participant DB
-    API->>DB: 商品の単価を取得 [product]
-    API->>API: 支払金額を計算（ビジネスロジック1）
-    API->>DB: 登録 [orders]
+    API->>DB: テナントの所属を取得 [m_membership]
+    API->>API: 管理者が残るかを判定（ビジネスロジック1）
+    API->>DB: 更新 [m_membership]
 ```
 
 ## ビジネスロジック
@@ -90,9 +90,9 @@ sequenceDiagram
 ### ビジネスロジック1
 
 ```text
-支払金額 = 単価 * 数量
-IF 会員区分 = 03
-  支払金額 = 支払金額 * 0.95
+変更後の管理者の人数 = 役割を変えた後の所属のうち、役割が ADMIN の人数
+IF 変更前の管理者の人数 >= 1 AND 変更後の管理者の人数 = 0
+  422（/problems/tenancy/last-admin）を返す
 END
 ```
 
@@ -100,31 +100,24 @@ END
 
 ### 参照
 
-- product.unit_price
+- m_membership.user_id
+- m_membership.role_typ
 
 抽出条件：
 
-- product.product_id = リクエストの商品 ID
+- m_membership.tenant_id = 選んだテナントの内部の主キー
 
 ### 登録
 
-- orders.product_id = リクエストの商品 ID
-- orders.payment_amount = ビジネスロジック1
+なし
 
 ### 更新
 
-なし
+- m_membership.role_typ = リクエストの役割
 
 ### 削除
 
 なし
-
-## 応答項目の由来
-
-| 項目          | 説明 | 取得元  | 備考             |
-| ------------- | ---- | ------- | ---------------- |
-| orderId       |      | orders  |                  |
-| paymentAmount |      | orders  | ビジネスロジック1 |
 ````
 
 ## 出典

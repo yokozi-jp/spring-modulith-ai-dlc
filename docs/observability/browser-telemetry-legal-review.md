@@ -61,7 +61,7 @@ Spring Boot のアプリケーションは経路に入らない。
 
 | signal     | 本文の値                                                                                                                              |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| すべて     | アプリの名前、namespace、版、環境の名前、匿名の session ID、画面の route template（`/orders/$orderId/` の形で、実際の ID を含まない） |
+| すべて     | アプリの名前、namespace、版、環境の名前、匿名の session ID、画面の route template（`/members/$userId/` の形で、実際の ID を含まない） |
 | 例外       | 例外の型、メッセージ、stack frame（ファイル名、関数名、行、列）、`Error.cause` を文字列にした値、時刻                                 |
 | 画面遷移   | 遷移の前と後の route template、時刻                                                                                                   |
 | Web Vitals | LCP、INP、CLS のいずれか一つの値、時刻                                                                                                |

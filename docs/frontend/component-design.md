@@ -21,7 +21,7 @@ linkの文言は遷移先を表し、操作要素は十分なtarget sizeを確�
 
 ## 命名
 
-- component名はPascalCaseにし、業務（`UserProfileCard`、`OrderListItem`）または種類と役割（`SearchInput`）を表す。
+- component名はPascalCaseにし、業務（`UserProfileCard`、`MemberListItem`）または種類と役割（`SearchInput`）を表す。
 - componentのファイル名は、component名をkebab-caseにした名前にする（`MembersTable` は `members-table.tsx`）。
   Oxlintの `unicorn/filename-case` が検査する。
 - `packages/ui/src` のファイル名は、shadcn CLIが生成する名前（`button.tsx`）に従う。

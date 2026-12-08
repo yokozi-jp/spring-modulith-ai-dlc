@@ -79,9 +79,9 @@ rollback させたい失敗は、例外にする。
 
 ## 必須の記述
 
-- メッセージは開発者向けの英語にし、対象と識別子を `order not found: orderId=...` の形で含める。
+- メッセージは開発者向けの英語にし、対象と識別子を `tenant not found: tenantId=...` の形で含める。
   メッセージは応答の本文に出ず、ログにだけ出る。
-- `Optional` からは `orElseThrow(() -> new NotFoundException("order not found: orderId=" + orderId))` で取り出す。
+- `Optional` からは `orElseThrow(() -> new NotFoundException("tenant not found: tenantId=" + tenantId))` で取り出す。
 - 集約の状態遷移と Domain Service の業務規則の違反は `BusinessRuleViolationException` で投げる。
 - Repository の実装は、Spring と jOOQ の例外（`CannotAcquireLockException`、`DuplicateKeyException`）を Repository の外へ出さず、自分で catch して変えることもしない。
   書き込みは `TableWriter` が、SQLSTATE で見分けて、原因を付けずに種類を付けた `ConflictException` に変える（[jOOQ の Repository](jooq-repository.md)）。

@@ -91,11 +91,11 @@ Spring Modulith 2.2.0 のイベント出版は、次の状態を持つ（[Spring
   分類の詳細は[外部システムの Client](../backend/class-roles/external-client.md)に従う。
   この基準は、失敗の前に書いた行とイベントの出版を commit してよいかで決める、[例外と値の使い分け](../backend/class-roles/business-exception.md)と同じである。
 - 出版の `FAILED` に残すのは、再投入で回復できる失敗と、内部の不変条件の違反である。
-  内部の不変条件の違反は、確定のイベントを受けたのに注文がないような、不具合でしか起きない状態である。
+  内部の不変条件の違反は、確定のイベントを受けたのに集約がないような、不具合でしか起きない状態である。
   業務の状態に記録すると不具合が隠れるため、例外を投げ、上限まで再投入した後に `ABANDONED`（DLQ）へ意図して残す。
   出版はイベントを保ち、ERROR のログが運用者に届き、不具合を直したあとに再投入できる。
   定期の再投入は失敗の原因を見分けないため、この出版も回数の上限まで再投入する（[ADR-079](../adr/ADR-079-resubmit-failed-event-publications-periodically-with-shedlock.md)）。
-- リスナーが動く前に業務の状態が変わったとき（確定のあとに取り消した注文）は、業務の結果として処理せずに正常終了させる。
+- リスナーが動く前に業務の状態が変わったとき（確定のあとに取り消した集約）は、業務の結果として処理せずに正常終了させる。
   再投入しても結果は変わらないため、`FAILED` に残さない。
 
 失敗した出版は、定期のジョブ（`shared.eventresubmission` の `EventPublicationResubmitter`）が、リスナーの方針の待ち時間を過ぎたものを回数の上限まで自動で再投入する（[ADR-079](../adr/ADR-079-resubmit-failed-event-publications-periodically-with-shedlock.md)）。
@@ -105,7 +105,8 @@ n 回目の再投入の前に、最後の試行から `min(wait-age × multiplie
 上限の回数目の再投入でまた失敗した出版は、Spring Modulith が `abandon-after-attempts` で `ABANDONED` にし、定期のジョブが出版ごとの ERROR のログで知らせる。
 運用者は、`FAILED` に戻して手での 1 回の再投入（`EventPublicationResubmitOnce`）で再投入するか片付ける。
 調べ方と手順は[イベント出版の再投入のログイベント](../observability/runbook-event-publication-resubmission.md)にある。
-再投入の検証は、決済の `PaymentGatewayClientIntegrationTest` が、本番の Client と手での 1 回の再投入で、一時障害の `FAILED` から試行の回数 2 の `COMPLETED` になり決済記録が 1 件になることを確かめる。
+再投入の検証は、テストの harness の `LedgerOpenedResubmissionTest` が、失敗した出版を再投入するとイベントのテナントで明細を記録することと、テナントを持たない古い出版が `FAILED` に残ることを確かめる。
+手での 1 回の再投入の起動と終了コードは、`EventPublicationResubmitOnceRunTest` と `ResubmitOnceStartupTest` が確かめる。
 `completion-mode: archive` で完了した出版を移す archive の表は、`COMPLETED` の行を 7 日で消し、`ABANDONED` の行を残す（[ADR-120](../adr/ADR-120-keep-abandoned-event-publications-out-of-archive-retention.md)、[改廃の方法](../database/table-retention-and-personal-data.md#改廃の方法)）。
 
 ## DLQ
@@ -146,7 +147,7 @@ Spring Modulith 2.2.0 には `ABANDONED` を `FAILED` に戻す API がないた
 - **手動リカバリ**：失敗したら通知し、不整合を一時的に許容して、運用担当者がデータの修正で回復する。
 
 方式を選ぶ前に、設計で非同期の箇所を減らせないかを検討する。
-例として、売上に直結する決済サービスへの登録までを同期で行い、遅れても影響の小さい顧客管理への連携だけを非同期にすれば、失敗しても後から登録し直す一方向の回復で済む。
+例として、業務の結果に直結する外部システムへの登録までを同期で行い、遅れても影響の小さい分析基盤への連携だけを非同期にすれば、失敗しても後から登録し直す一方向の回復で済む。
 
 - 在庫引当のように、失敗を放置すると業務上許容できない損失になる場合だけ Saga を採用する。
 - 取り消し API を用意しにくい場合や発生頻度が低い場合は、手動リカバリで様子を見る。送信済みのメールのように取り消せない副作用は、訂正の連絡など別の処理で打ち消す。

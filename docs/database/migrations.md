@@ -66,14 +66,14 @@ LiquibaseはPostgreSQLの`COMMENT ON TABLE`と`COMMENT ON COLUMN`を出します
 
 ```yaml
 - createTable:
-    schemaName: ordering
-    tableName: t_order
-    remarks: 注文
+    schemaName: <module>
+    tableName: t_<表>
+    remarks: <表の論理名>
     columns:
       - column:
-          name: ordered_at
+          name: confirmed_at
           type: timestamptz
-          remarks: 注文日時
+          remarks: 確定日時
 ```
 
 適用済みのDBでLiquibaseのchecksumの検査が失敗するため、適用したchangesetは書き換えません。
@@ -85,15 +85,15 @@ PostgreSQLは空の文字列のコメントを、コメントの削除として�
 ```yaml
 changes:
   - setColumnRemarks:
-      schemaName: ordering
-      tableName: t_order
-      columnName: ordered_at
-      remarks: 注文日時
+      schemaName: <module>
+      tableName: t_<表>
+      columnName: confirmed_at
+      remarks: 確定日時
 rollback:
   - setColumnRemarks:
-      schemaName: ordering
-      tableName: t_order
-      columnName: ordered_at
+      schemaName: <module>
+      tableName: t_<表>
+      columnName: confirmed_at
       remarks: ""
 ```
 

@@ -19,7 +19,7 @@ tags: [runbook, observability, logging, operations, integration, spring-modulith
 
 方針は `application.yaml` の `event-publication.resubmission.policies.<名前>` にあり、`multiplier`（倍率）と `max-wait`（待ち時間の上限）を持つ。
 リスナーの `on` に付けた `@ResubmissionPolicy("<名前>")` で選び、付けないリスナーは `default` になる。
-main では `payment.application.OrderConfirmedListener` が `payment` を使い、`default` と `payment` はどちらも 2 倍、1 時間である。
+main の方針は `default` だけで、2 倍、1 時間である。
 回数の上限の既定は全リスナーに共通で、`spring.modulith.events.resubmission.abandon-after-attempts`（main では 5）である。
 2 未満にすると起動に失敗する。
 
@@ -50,7 +50,7 @@ n 回目の再投入の前に、最後の試行から `min(wait-age × multiplie
 `PROCESSING` と `RESUBMITTED` の出版を戻すまでの `in-flight-staleness` は環境変数 `EVENT_PUBLICATION_RESUBMISSION_IN_FLIGHT_STALENESS` で、本番は `PT25M` である。
 `in-flight-staleness` は最後の出版か再投入の時刻から測り、`lock-at-most-for`（10 分）の 2 倍より長くしないと起動に失敗する。
 
-出版の `listener_id` は、リスナーのメソッドの完全修飾名と引数の型である（例：`com.example.demo.payment.application.OrderConfirmedListener.on(com.example.demo.ordering.OrderConfirmed)`）。
+出版の `listener_id` は、リスナーのメソッドの完全修飾名と引数の型である（例：`com.example.demo.<feature>.application.<Event>Listener.on(com.example.demo.<feature>.<Event>)`）。
 
 ## Event publication resubmission exhausted
 
@@ -256,21 +256,9 @@ SELECT event_type, listener_id, count(*) AS publications, min(publication_date) 
 `ABANDONED` の出版は、原因を直したら「上限に達した出版の戻し方」で戻し、再投入しないと決めたら「再投入しない出版の片付け」で消す。
 リスナーを足したら、この節にそのリスナーの行を足す（[Listener](../backend/class-roles/listener.md)）。
 
-### `com.example.demo.payment.application.OrderConfirmedListener.on(com.example.demo.ordering.OrderConfirmed)`
-
-| ログの例外                                                                                                                  | 原因                                                                                                                           | 直し方                                     | 戻すか片付けるか                                                         | 戻すと外部の呼び出しを繰り返すか                                                                      |
-| --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| `ResourceAccessException`（接続の失敗、タイムアウト）、`HttpServerErrorException`（5xx）、`HttpClientErrorException` の 429 | 決済代行の障害か流量の制限が、待ち時間と上限の回数を超えて続いた                                                               | 決済代行の回復を待つ                       | 戻す                                                                     | 繰り返す。接続の失敗は請求が届いていない。タイムアウトと 5xx は届いたか分からず、同じ冪等性キーで呼ぶ |
-| `CallNotPermittedException`（circuit breaker が open）                                                                      | 失敗が続いて `payment-gateway` の circuit breaker が open になり、外部を呼ばずに試行の回数を 1 消費した（ADR-079 の Negative） | 決済代行の回復を待つ                       | 戻す                                                                     | 繰り返さない。請求は一度も呼ばれていないので、戻して初めて請求する                                    |
-| `HttpClientErrorException` の 401、403                                                                                      | 決済代行の資格情報の不備                                                                                                       | 資格情報を直す                             | 直してから戻す                                                           | 繰り返さない。戻して初めて請求する                                                                    |
-| `NotFoundException`（`order not found`）                                                                                    | 確定のイベントがあるのに注文がない。内部の不変条件の違反（不具合）で、上限まで再投入される                                     | 注文の確定と注文の行を調べ、不具合を直す   | 注文が本当にないなら戻さずに片付ける。不具合を直して注文が読めるなら戻す | 繰り返さない。注文がなければ請求しておらず、戻して注文があれば初めて請求する                          |
-| DB のアクセスの例外（接続の失敗、権限のエラー、タイムアウト）                                                               | DB かモジュールのロール（`payment_module`）の不備                                                                              | DB とロールを直す                          | 直してから戻す                                                           | 請求の後、決済記録の commit の前に失敗していると繰り返す。請求の前なら繰り返さない                    |
-| `IllegalStateException`（`payment was not inserted but not found`）                                                         | 決済記録の追加が重複で 0 件なのに、既存の記録が読めない。内部の不変条件の違反（不具合）                                        | 決済記録の行と一意索引を調べ、不具合を直す | 記録が読めるなら片付ける。直してから戻すなら、請求は済んでいる           | 繰り返す。請求の後の失敗である                                                                        |
-
-請求の後に失敗した出版を戻すと、決済代行をもう一度呼ぶ。
-呼び出しは注文 ID を冪等性キーにするので、決済代行が契約どおりに扱えば二重に請求しない。
-実際の決済代行の扱いは、ADR-072 の未決事項 3 で確かめる。
-確かめるまでは、請求の後に失敗した出版を戻す前に、決済代行でその注文の請求の有無を確かめる。
+今の本番のコードには Listener がない。
+Listener を足したら、`### <listener_id>` の見出しと、ログの例外、原因、直し方、戻すか片付けるか、戻すと外部の呼び出しを繰り返すかの列を持つ表を足す。
+外部システムを呼ぶ Listener では、接続の失敗、タイムアウト、5xx、429、circuit breaker の open、資格情報の不備を行に分け、外部の呼び出しの後に失敗した出版を戻すと外部システムをもう一度呼ぶことを書く。
 
 ## 上限に達した出版の戻し方
 
@@ -315,8 +303,8 @@ SELECT id, listener_id, event_type, serialized_event, publication_date,
 対象は次のいずれかである。
 
 - **`all`**：すべての `FAILED` の出版。
-- **`policy:<名前>`**：その方針のリスナーの出版（例：`policy:payment`）。
-- **`event-type:<クラス>`**：そのイベントの出版（例：`event-type:com.example.demo.ordering.OrderConfirmed`）。
+- **`policy:<名前>`**：その方針のリスナーの出版（例：`policy:default`）。
+- **`event-type:<クラス>`**：そのイベントの出版（例：`event-type:com.example.demo.<feature>.<Event>`）。
 
 対象は空白なら通常の起動で、空白以外なら `false` を含めて手での再投入の求めと読む。
 `all`、`policy:<名前>`、`event-type:<クラス>` のどれでもない値は、起動して何もしない状態にはならず、終了コード 1 で失敗する。
@@ -335,7 +323,7 @@ SELECT id, listener_id, event_type, serialized_event, publication_date,
 
 ```bash
 cd backend
-EVENT_PUBLICATION_RESUBMIT_ONCE_TARGET=policy:payment ./gradlew bootRun
+EVENT_PUBLICATION_RESUBMIT_ONCE_TARGET=all ./gradlew bootRun
 ```
 
 本番と STG では、同じタスク定義を ECS の RunTask で 1 回だけ動かすか、Kubernetes の Job にし、環境変数を足す。
@@ -348,14 +336,14 @@ EVENT_PUBLICATION_RESUBMIT_ONCE_TARGET=policy:payment ./gradlew bootRun
 古い出版から処理するため、残りは次の回で先に処理される。
 `lock-at-most-for` を超えるとロックが切れて他のインスタンスが動くため、その手前で止める。
 
-main の見積もりは次のとおりである。
-決済のリスナーの 1 件の最悪は、connect 1 秒 + read 2 秒の約 3 秒で、試行は 1 回である。
+見積もりは次のとおりである。
+外部システムを呼ぶリスナーの 1 件の最悪は、Client の connect 1 秒 + read 2 秒の約 3 秒で、試行は 1 回である（[外部システムの Client](../backend/class-roles/external-client.md)）。
 executor に同時実行数の上限がないため、再投入は件数（`max-per-run`）を渡した時点で戻る。1 回の実行は数秒で、`lock-at-most-for` の 10 分に収まる。
 リスナーを増やした場合は、予算で止まった回が増えていないか、`failed.oldest.age{state=retrying}` で確かめる。
 
 ## 再投入しない出版の片付け
 
-再投入しないと決めた出版（消した注文を指す出版、名前を変えたリスナーの古い出版など）は、`id` を指定して消す。
+再投入しないと決めた出版（消した集約を指す出版、名前を変えたリスナーの古い出版など）は、`id` を指定して消す。
 消す前に、上の一覧の SQL の結果を調査の記録に残す。
 上限に達した出版は archive の表から、まだ上限に達していない出版は未完了の表から消す。
 

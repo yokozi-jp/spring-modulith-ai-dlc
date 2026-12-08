@@ -25,13 +25,13 @@ sealed interface ShipmentResult {
 ```
 
 集約の状態も、この形で表す。
-データのない状態も空の record にし（`OrderState.Placed()`）、`domain.model` のフィールドと record の component に `@Nullable` を付けず、状態によってない値は、その値を持つ状態の record にだけ置く。
+データのない状態も空の record にし（`<Aggregate>State.Draft()`）、`domain.model` のフィールドと record の component に `@Nullable` を付けず、状態によってない値は、その値を持つ状態の record にだけ置く。
 状態、状態の種類、遷移、判定の書き方は[集約](class-roles/aggregate.md)に、理由は [ADR-147](../adr/ADR-147-hold-aggregate-state-in-sealed-records.md) に示す。
 
 ## 取り違えを防ぐ型は Domain の中に置く
 
-意味の違う値は、Domain の中で専用の値オブジェクトにする（`OrderId`、`Money`）。
-値の形だけで不変条件がないなら、本体の空の `public record OrderId(UUID value) {}` にする。
+意味の違う値は、Domain の中で専用の値オブジェクトにする（`UserId`、`MailSubject`）。
+値の形だけで不変条件がないなら、本体の空の `public record UserId(UUID value) {}` にする。
 不変条件があるなら、コンパクトコンストラクタ一箇所で検査する（[値オブジェクト](class-roles/value-object.md)）。
 
 Command、Result、Request、Response、モジュールルートの record は、値オブジェクトを持たず標準型で表す。
@@ -109,7 +109,7 @@ Command に変換したあとは、再び検証せず、型を信頼する。
 
 形の正本が別にあるなら、同じ形の型を手書きしない。
 
-- **DB の列**：jOOQ の生成型が正本で、Repository は `Records.mapping(Order::restore)` のようにコンパイルで列の数と型を検査して変換する（[jOOQ Repository](class-roles/jooq-repository.md)）。
+- **DB の列**：jOOQ の生成型が正本で、Repository は `Records.mapping(Tenant::restore)` のようにコンパイルで列の数と型を検査して変換する（[jOOQ Repository](class-roles/jooq-repository.md)）。
 - **HTTP の契約**：このバックエンドはコードが先で、Request と Response の record から OpenAPI を生成する。OpenAPI の定義から型を手書きしない。
 
 ## 安全でないキャストを書かない

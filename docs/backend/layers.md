@@ -22,7 +22,7 @@ tags: [architecture, backend, onion-architecture]
 - **[Entity](class-roles/entity.md)**：集約の中で識別子を持つ型。
 - **[値オブジェクト](class-roles/value-object.md)**：識別子を持たず、値と不変条件を表す record または enum。
 - **[`<Aggregate>Repository`](class-roles/repository.md)**：集約を保存し、取り出すインタフェース。
-- **[`<ExternalSystem>`](class-roles/external-system-interface.md)**：決済などの外部システムを、ドメインの語彙で表すインタフェース。
+- **[`<ExternalSystem>`](class-roles/external-system-interface.md)**：メールの送信などの外部システムを、ドメインの語彙で表すインタフェース。
 
 `domain.model` は、`java.lang..`、`java.util..`、`java.math..`、`java.time..`、`org.jspecify..`、`lombok..`、`domain.model`、`shared.concurrency`、`shared.failure`、`shared.tenancy.TenantId` の型だけに依存させる（一覧の正本は[ArchUnit の規則](architecture-tests.md)）。
 `shared.tenancy.TenantContext` は暗黙の文脈で、Domain が読むと引数に現れない入力になるため、Application が読んで引数で渡す。
