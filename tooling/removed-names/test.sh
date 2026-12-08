@@ -69,6 +69,13 @@ fi
 printf 'OldWriter ^docs/adr/ADR-001-\n' >"$tmp/names.txt"
 expect "区切りがタブでない行は失敗にする" 1 "names.txt の行が"
 
+printf 'OldWriter\t-\n' >"$tmp/names.txt"
+printf '# ADR の索引\nOldWriter を使う。\n' >"$tmp/repo/docs/adr/index.md"
+git -C "$tmp/repo" add -A
+expect "ADR の本文の外（docs/adr/index.md）に残った旧名は失敗にする" 1 "docs/adr/index.md:2"
+git -C "$tmp/repo" rm -q --cached docs/adr/index.md
+rm "$tmp/repo/docs/adr/index.md"
+
 printf 'old-task\t-\n' >"$tmp/names.txt"
 printf '# 規約\ntask old-task を使う。\n' >"$tmp/repo/docs/backend/rule.md"
 git -C "$tmp/repo" add -A

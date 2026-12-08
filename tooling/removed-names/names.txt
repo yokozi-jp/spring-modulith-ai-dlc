@@ -1,6 +1,6 @@
 # 削除した識別子の一覧。docs、.agents、AGENTS.md、.kiro/steering、backend/src（生成コード、Liquibase の changeset、ADR を除く）のどこにも残さない。
 # 形式：<識別子><TAB><残してよいパスの正規表現。なければ ->
-# ADR（docs/adr/）は判断の履歴なので、check.sh が見ない。
+# ADR の本文（docs/adr/ADR-*）は判断の履歴なので、check.sh が見ない。ADR の索引、規約、テンプレートは見る。
 # 識別子を削除、改名するときは、同じ変更でここへ足す。足すだけで、docs に残った旧名が検査で見つかる。
 # 残してよいパスは、ADR のほかの判断の履歴と、規則の fixture に限る。規約、skill、コードには残さない。
 # テンプレートを使う人のコードにも現れる一般的な語（readJson、uniqueCode のような関数名）は載せない。載せると、その人のコードで検査が失敗する。
