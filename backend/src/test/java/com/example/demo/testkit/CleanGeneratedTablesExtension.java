@@ -37,7 +37,7 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
  * lock-at-least-for} の間残したロックが、後に動く別のテストのクラスを待たせないためである。
  *
  * <p>消す前に、未完了のイベント出版（{@code PUBLISHED}、{@code PROCESSING}、{@code RESUBMITTED}）がなくなるまで待つ。非同期の
- * Listener はテストの本体が終わった後にコミットすることがあり、消した後に書いた決済記録や出版が次のテストに残るためである。{@code FAILED} は終わった状態なので待たない。
+ * Listener はテストの本体が終わった後にコミットすることがあり、消した後に書いた業務の行や出版が次のテストに残るためである。{@code FAILED} は終わった状態なので待たない。
  * 待っても未完了の出版が残るときは、消してからテストを失敗させる。消さずに失敗すると、終わらない行が残り、後のすべてのテストの待ちが上限まで延び、後始末も止まるためである。 待ちが {@code
  * Error} で失敗したときも消す。消すことも失敗したときは、待ちの失敗を投げ、消すときの例外は {@code addSuppressed} で添える。
  */
@@ -46,7 +46,7 @@ public final class CleanGeneratedTablesExtension implements AfterEachCallback {
   /** イベントの出版、ShedLock、セッションの表を持つスキーマ。 */
   private static final Schema MODULITH = Modulith.MODULITH;
 
-  /** 未完了の出版がなくなるのを待つ上限。決済代行の最悪の時間（3 秒）より長くする。 */
+  /** 未完了の出版がなくなるのを待つ上限。外部システムの Client の最悪の時間（3 秒）より長くする。 */
   private static final Duration IN_FLIGHT_TIMEOUT = Duration.ofSeconds(10);
 
   // 待ちの失敗は ConditionTimeoutException も条件の評価の DB の例外も AssertionError などの Error もあり、

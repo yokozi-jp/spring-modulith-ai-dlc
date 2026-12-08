@@ -1,0 +1,250 @@
+package com.example.demo.harness.infrastructure.client;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.example.demo.harness.HarnessGatewayModule;
+import com.example.demo.harness.domain.model.HarnessGateway;
+import com.example.demo.testkit.SharedTestConfiguration;
+import com.github.tomakehurst.wiremock.WireMockServer;
+import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
+import com.github.tomakehurst.wiremock.client.WireMock;
+import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
+import com.github.tomakehurst.wiremock.http.Fault;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
+import io.github.resilience4j.retry.Retry;
+import io.github.resilience4j.retry.RetryRegistry;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
+
+/**
+ * 外部システムの Client の形（Boot の builder の計測、Resilience4j の circuit breaker と retry）が、application.yaml の
+ * {@code default} の設定で ADR-019 と ADR-072 のとおりに動くことを、テスト専用の harness の Client と WireMock で確かめる。
+ *
+ * <p>instance は本番の外部システムの Client と同じく {@code default} を継承し、429 以外の 4xx を失敗に数えない述語だけを足す。
+ */
+@SpringBootTest(
+    properties = {
+      "resilience4j.circuitbreaker.instances.harness-gateway.base-config=default",
+      "resilience4j.circuitbreaker.instances.harness-gateway.ignore-exception-predicate="
+          + "com.example.demo.harness.infrastructure.client.IgnoredClientErrorPredicate",
+      "resilience4j.retry.instances.harness-gateway.base-config=default",
+      "harness-gateway.read-timeout=1s"
+    })
+@Import({SharedTestConfiguration.class, HarnessGatewayModule.class})
+class HarnessGatewayClientTest {
+
+  /** Resilience4j の instance の名前。 */
+  private static final String INSTANCE = "harness-gateway";
+
+  /** 外部システムの代わりの WireMock。Spring のコンテキストが URL を読むより前に起動するため、static の初期化で起動する。 */
+  private static final WireMockServer WIREMOCK = startWireMock();
+
+  /** Resilience4j の aspect を通る Client。 */
+  @Autowired private HarnessGateway gateway;
+
+  /** circuit breaker を読む。 */
+  @Autowired private CircuitBreakerRegistry circuitBreakerRegistry;
+
+  /** retry を読む。 */
+  @Autowired private RetryRegistry retryRegistry;
+
+  /** Boot の計測の記録先。 */
+  @Autowired private MeterRegistry meterRegistry;
+
+  /** harness の circuit breaker。 */
+  private CircuitBreaker circuitBreaker;
+
+  /** WireMock を止める。 */
+  @AfterAll
+  static void stopWireMock() {
+    WIREMOCK.stop();
+  }
+
+  /** Client の接続先を WireMock に向ける。 */
+  @DynamicPropertySource
+  /* package */ static void gatewayUrl(final DynamicPropertyRegistry registry) {
+    registry.add("harness-gateway.base-url", WIREMOCK::baseUrl);
+  }
+
+  /** テストの順序に依存しないよう、スタブと受けた要求を消し、circuit breaker を閉じて件数を消す。 */
+  @BeforeEach
+  void reset() {
+    WIREMOCK.resetAll();
+    circuitBreaker = circuitBreakerRegistry.circuitBreaker(INSTANCE);
+    circuitBreaker.reset();
+  }
+
+  @Test
+  @DisplayName(
+      "成功した呼び出しは、circuit breaker と retry が 1 件ずつ数え、http.client.requests に 1 件記録され、冪等性キーを 1 回送る")
+  void successIsGuardedAndObserved() {
+    stub(WireMock.ok());
+    final Retry retry = retryRegistry.retry(INSTANCE);
+    final long retryBefore = retry.getMetrics().getNumberOfSuccessfulCallsWithoutRetryAttempt();
+    final long observedBefore = requestCount("200");
+    final UUID key = UUID.randomUUID();
+
+    gateway.send(key, 1);
+
+    assertThat(circuitBreaker.getMetrics().getNumberOfSuccessfulCalls()).isEqualTo(1);
+    assertThat(retry.getMetrics().getNumberOfSuccessfulCallsWithoutRetryAttempt())
+        .isEqualTo(retryBefore + 1);
+    assertThat(requestCount("200")).as("http.client.requests").isEqualTo(observedBefore + 1);
+    WIREMOCK.verify(
+        1,
+        WireMock.postRequestedFor(WireMock.urlEqualTo(HarnessGatewayClient.PATH))
+            .withHeader("Idempotency-Key", WireMock.equalTo(key.toString())));
+  }
+
+  @Test
+  @DisplayName("5xx は再試行せず 1 回だけ呼び、circuit breaker が失敗に数える")
+  void serverErrorIsCalledOnceAndCounted() {
+    stub(WireMock.serviceUnavailable());
+
+    assertThatThrownBy(() -> gateway.send(UUID.randomUUID(), 1))
+        .isInstanceOf(HttpServerErrorException.class);
+
+    assertThat(circuitBreaker.getMetrics().getNumberOfFailedCalls()).isEqualTo(1);
+    WIREMOCK.verify(1, WireMock.postRequestedFor(WireMock.urlEqualTo(HarnessGatewayClient.PATH)));
+  }
+
+  @Test
+  @DisplayName("接続が切られれば、再試行せず 1 回だけ呼び、circuit breaker が失敗に数える")
+  void connectionResetIsCalledOnceAndCounted() {
+    stub(WireMock.aResponse().withFault(Fault.CONNECTION_RESET_BY_PEER));
+
+    assertThatThrownBy(() -> gateway.send(UUID.randomUUID(), 1))
+        .isInstanceOf(ResourceAccessException.class);
+
+    assertThat(circuitBreaker.getMetrics().getNumberOfFailedCalls()).isEqualTo(1);
+    WIREMOCK.verify(1, WireMock.postRequestedFor(WireMock.urlEqualTo(HarnessGatewayClient.PATH)));
+  }
+
+  @Test
+  @DisplayName("応答が read-timeout を超えれば、ResourceAccessException で失敗に数える")
+  void slowReplyTimesOut() {
+    stub(WireMock.ok().withFixedDelay(2_000));
+
+    assertThatThrownBy(() -> gateway.send(UUID.randomUUID(), 1))
+        .isInstanceOf(ResourceAccessException.class);
+
+    assertThat(circuitBreaker.getMetrics().getNumberOfFailedCalls()).isEqualTo(1);
+  }
+
+  @Test
+  @DisplayName("default の最小の呼び出し数だけ続けて失敗すると open になり、次の呼び出しは外部システムを呼ばずに断る")
+  void consecutiveFailuresOpenCircuitBreaker() {
+    stub(WireMock.serviceUnavailable());
+    final int callsToOpen = circuitBreaker.getCircuitBreakerConfig().getMinimumNumberOfCalls();
+
+    for (int call = 0; call < callsToOpen; call++) {
+      assertThatThrownBy(() -> gateway.send(UUID.randomUUID(), 1))
+          .isInstanceOf(HttpServerErrorException.class);
+    }
+
+    assertThat(circuitBreaker.getState())
+        .as("%d 回の失敗の後の circuit breaker", callsToOpen)
+        .isEqualTo(CircuitBreaker.State.OPEN);
+    assertThatThrownBy(() -> gateway.send(UUID.randomUUID(), 1))
+        .isInstanceOf(CallNotPermittedException.class);
+    WIREMOCK.verify(
+        callsToOpen, WireMock.postRequestedFor(WireMock.urlEqualTo(HarnessGatewayClient.PATH)));
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @ValueSource(ints = {400, 401, 403, 404, 409, 422})
+  @DisplayName("429 以外の 4xx は、続けても circuit breaker が失敗に数えず閉じたままで、再試行もしない")
+  void clientErrorsOtherThanTooManyRequestsAreNotCounted(final int status) {
+    stub(WireMock.status(status));
+    final int calls = circuitBreaker.getCircuitBreakerConfig().getMinimumNumberOfCalls();
+
+    for (int call = 0; call < calls; call++) {
+      assertThatThrownBy(() -> gateway.send(UUID.randomUUID(), 1))
+          .isInstanceOf(HttpClientErrorException.class);
+    }
+
+    assertThat(circuitBreaker.getMetrics().getNumberOfFailedCalls()).isZero();
+    assertThat(circuitBreaker.getState()).isEqualTo(CircuitBreaker.State.CLOSED);
+    WIREMOCK.verify(
+        calls, WireMock.postRequestedFor(WireMock.urlEqualTo(HarnessGatewayClient.PATH)));
+  }
+
+  @Test
+  @DisplayName("429 は一時障害なので、circuit breaker が失敗に数える")
+  void tooManyRequestsIsCounted() {
+    stub(WireMock.status(429));
+
+    assertThatThrownBy(() -> gateway.send(UUID.randomUUID(), 1))
+        .isInstanceOf(HttpClientErrorException.TooManyRequests.class);
+
+    assertThat(circuitBreaker.getMetrics().getNumberOfFailedCalls()).isEqualTo(1);
+  }
+
+  private static void stub(final ResponseDefinitionBuilder response) {
+    WIREMOCK.stubFor(
+        WireMock.post(WireMock.urlEqualTo(HarnessGatewayClient.PATH)).willReturn(response));
+  }
+
+  /** 送り先の {@code http.client.requests} の件数を返す。まだ記録がなければ 0 を返す。 */
+  private long requestCount(final String status) {
+    final Timer timer =
+        meterRegistry
+            .find("http.client.requests")
+            .tag("uri", HarnessGatewayClient.PATH)
+            .tag("status", status)
+            .timer();
+    return timer == null ? 0 : timer.count();
+  }
+
+  /**
+   * WireMock を起動し、1 回呼んでから返す。
+   *
+   * <p>最初の要求はクラスの読み込みで遅く、短くした read-timeout を超えるため、テストより先に呼ぶ。
+   */
+  private static WireMockServer startWireMock() {
+    final WireMockServer server =
+        new WireMockServer(
+            WireMockConfiguration.wireMockConfig()
+                .dynamicPort()
+                // compose の WireMock と同じく、平文の HTTP/2 への upgrade を止める。
+                .http2PlainDisabled(true));
+    server.start();
+    server.stubFor(WireMock.any(WireMock.anyUrl()).willReturn(WireMock.ok()));
+    try (HttpClient client = HttpClient.newHttpClient()) {
+      client.send(
+          HttpRequest.newBuilder(URI.create(server.baseUrl() + "/warm-up")).build(),
+          HttpResponse.BodyHandlers.discarding());
+    } catch (IOException e) {
+      throw new UncheckedIOException("WireMock を準備できない", e);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new IllegalStateException("WireMock の準備の途中で割り込まれた", e);
+    }
+    server.resetAll();
+    return server;
+  }
+}

@@ -7,10 +7,6 @@ import com.github.dockerjava.api.model.Ports;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.UncheckedIOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.DriverManager;
@@ -37,7 +33,7 @@ import org.testcontainers.utility.MountableFile;
 import org.yaml.snakeyaml.Yaml;
 
 /**
- * テストの JVM ごとに 1 つずつ起動する PostgreSQL、決済代行と SES v2 の API の WireMock のコンテナ（ADR-085）。
+ * テストの JVM ごとに 1 つずつ起動する PostgreSQL と、SES v2 の API の WireMock のコンテナ（ADR-085）。
  *
  * <p>Gradle は fork ごとに別の JVM を起動するため、fork どうしは DB を共有しない。 最初の Spring のテストのコンテキストを作るときに起動し、JVM の終了で
  * Testcontainers の Ryuk が片付ける。 イメージと WireMock のコマンドは {@code docker/compose-test.yml} から読み、E2E
@@ -63,7 +59,7 @@ final class InfrastructureContainers {
   /** 初期化のスクリプトのファイルの権限。リポジトリの初期化のスクリプトと同じ rwxr-xr-x にする。 */
   private static final int EXECUTABLE = 0b111_101_101;
 
-  /** 決済代行のスタブ。compose の WireMock と同じものを読む。 */
+  /** 外部システムのスタブ。compose の WireMock と同じものを読む。 */
   private static final Path WIREMOCK_MAPPINGS = Path.of("../docker/wiremock/mappings");
 
   /** changelog のクラスパス上の位置。 */
@@ -111,9 +107,6 @@ final class InfrastructureContainers {
 
   /** WireMock の待ち受けポート。 */
   private static final int WIREMOCK_PORT = 8080;
-
-  /** 決済代行のスタブが請求に返す status。 */
-  private static final int CHARGED = 201;
 
   /** テストの SDK が使うリージョン。WireMock はリージョンを見ない。 */
   private static final String AWS_REGION = "ap-northeast-1";
@@ -171,7 +164,6 @@ final class InfrastructureContainers {
     Startables.deepStart(postgres, wireMock).join();
 
     final String wireMockUrl = "http://" + LOOPBACK + ":" + wireMock.getMappedPort(WIREMOCK_PORT);
-    warmUp(wireMockUrl);
     final String dbPort = String.valueOf(postgres.getMappedPort(POSTGRES_PORT));
     migrate("jdbc:postgresql://" + LOOPBACK + ":" + dbPort + "/" + DB_NAME);
     return Map.ofEntries(
@@ -182,7 +174,6 @@ final class InfrastructureContainers {
         Map.entry("DB_PASSWORD", PASSWORD),
         Map.entry("MIGRATION_DB_USERNAME", MIGRATION_USER),
         Map.entry("MIGRATION_DB_PASSWORD", PASSWORD),
-        Map.entry("PAYMENT_GATEWAY_BASE_URL", wireMockUrl),
         Map.entry("AWS_ENDPOINT_URL_SESV2", wireMockUrl),
         Map.entry("AWS_REGION", AWS_REGION),
         Map.entry("AWS_ACCESS_KEY_ID", AWS_ACCESS_KEY_ID),
@@ -197,37 +188,6 @@ final class InfrastructureContainers {
             cmd.getHostConfig()
                 .withPortBindings(
                     new PortBinding(Ports.Binding.bindIp(LOOPBACK), ExposedPort.tcp(port))));
-  }
-
-  /**
-   * 決済代行のスタブを 1 回呼ぶ。
-   *
-   * <p>ponytail: WireMock の最初の請求は JsonPath とテンプレートのクラスの読み込みで遅く、負荷の下では {@code
-   * payment-gateway.read-timeout} を超えるため、テストより先に 1 回呼ぶ。温めるのは {@code /v1/charges} だけで、要求の形は {@code
-   * payment-gateway-charge.json} の照合の写しなので、スタブの照合を変えたらここも変える。 スタブが増えたら、各スタブを温めるか、テストの read-timeout
-   * を延ばす。SES の SendEmail のスタブは、呼ぶ唯一の Spring のテストの {@code MailSenderClientIntegrationTest} が温める。
-   */
-  // 割り込まれたら、割り込みの状態を戻して失敗させる。
-  private static void warmUp(final String baseUrl) {
-    final HttpRequest request =
-        HttpRequest.newBuilder(URI.create(baseUrl + "/v1/charges"))
-            .header("Idempotency-Key", "warm-up")
-            .header("Content-Type", "application/json")
-            .POST(
-                HttpRequest.BodyPublishers.ofString(
-                    "{\"orderId\":\"warm-up\",\"amount\":\"1\",\"currency\":\"JPY\"}"))
-            .build();
-    try (HttpClient client = HttpClient.newHttpClient()) {
-      final int status = client.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
-      if (status != CHARGED) {
-        throw new IllegalStateException("決済代行のスタブの準備の呼び出しが失敗した: status=" + status);
-      }
-    } catch (IOException e) {
-      throw new UncheckedIOException("決済代行のスタブを準備できない", e);
-    } catch (InterruptedException e) {
-      Thread.currentThread().interrupt();
-      throw new IllegalStateException("決済代行のスタブの準備の途中で割り込まれた", e);
-    }
   }
 
   /**

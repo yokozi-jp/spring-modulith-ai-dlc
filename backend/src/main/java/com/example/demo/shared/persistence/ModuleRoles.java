@@ -27,7 +27,7 @@ import org.jspecify.annotations.Nullable;
 public final class ModuleRoles {
 
   /** ロールとスキーマを持つ本番の機能モジュール。 */
-  public static final Set<String> MODULES = Set.of("product", "ordering", "payment", "tenancy");
+  public static final Set<String> MODULES = Set.of("tenancy");
 
   /** テナントの RLS の外に表を置くモジュール。{@code tenancy} は、テナントを選ぶ前に引く表を持つ（ADR-107）。 */
   public static final Set<String> RLS_EXEMPT_MODULES = Set.of("tenancy");

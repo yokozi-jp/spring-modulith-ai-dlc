@@ -46,9 +46,6 @@ final class ChangesetLint {
   /* package */ static final List<AllowlistEntry> ALLOWLIST =
       Stream.of(
               moduleSchemaSql("001-create-event-publication-tables", "modulith"),
-              moduleSchemaSql("003-create-product-tables", "product"),
-              moduleSchemaSql("004-create-order-tables", "ordering"),
-              moduleSchemaSql("006-create-payment-tables", "payment"),
               moduleSchemaSql("014-create-tenancy-tables", "tenancy"),
               List.of(
                   new AllowlistEntry(

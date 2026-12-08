@@ -1,6 +1,6 @@
 package archfixture.violating.ordering.infrastructure.persistence;
 
-import com.example.demo.jooq.product.Tables;
+import com.example.demo.jooq.tenancy.Tables;
 import java.sql.Connection;
 import java.sql.SQLException;
 import javax.sql.DataSource;
@@ -17,9 +17,9 @@ public final class RoleBypassingOrderAccess {
 
   private RoleBypassingOrderAccess() {}
 
-  /** 別のモジュール（product）のスキーマの生成クラスを使う。 */
+  /** 別のモジュール（tenancy）のスキーマの生成クラスを使う。 */
   public static int otherModuleSchema(final DSLContext dsl) {
-    return dsl.fetchCount(Tables.M_PRODUCT);
+    return dsl.fetchCount(Tables.M_TENANT);
   }
 
   /** {@code JdbcTemplate} で読む。 */
@@ -44,12 +44,12 @@ public final class RoleBypassingOrderAccess {
 
   /** {@code DSL.setLocal} で作った文を実行する。 */
   public static int staticSetLocal(final DSLContext dsl) {
-    return dsl.execute(DSL.setLocal("role", DSL.inline("product_module")));
+    return dsl.execute(DSL.setLocal("role", DSL.inline("tenancy_module")));
   }
 
   /** {@code DSLContext.setSchema} を呼ぶ。 */
   public static Object dslSetSchema(final DSLContext dsl) {
-    return dsl.setSchema("product");
+    return dsl.setSchema("tenancy");
   }
 
   /** {@code DSLContext.connectionResult} を呼ぶ。 */

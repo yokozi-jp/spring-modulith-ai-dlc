@@ -1,10 +1,11 @@
 package com.example.demo.shared.persistence;
 
-import static com.example.demo.jooq.ordering.Tables.T_ORDER;
+import static com.example.demo.jooq.harness.Harness.T_LEDGER;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import com.example.demo.harness.HarnessModule;
 import com.example.demo.shared.tenancy.TenantContext;
 import com.example.demo.shared.tenancy.TenantId;
 import com.example.demo.testkit.AsModule;
@@ -20,8 +21,6 @@ import org.jooq.impl.DSL;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.NestedExceptionUtils;
@@ -40,18 +39,18 @@ class ModuleRoleTransactionTest {
   /** 試す回数。プールの上限（テストは 4）より多くして、すべての接続を通す。 */
   private static final int ROUNDS = 12;
 
-  /** ordering のモジュールのロール。 */
-  private static final String ORDERING_ROLE = "ordering_module";
+  /** テスト専用の harness のモジュールのロール。harness の表はテナントの RLS で分ける（ADR-151）。 */
+  private static final String HARNESS_ROLE = "harness_module";
 
-  /** ordering のトランザクションの名前。 */
-  private static final String ORDERING = "com.example.demo.ordering.application.Probe.handle";
+  /** harness のトランザクションの名前。 */
+  private static final String HARNESS = "com.example.demo.harness.application.Probe.handle";
 
   /** 束縛するテナント。 */
   private static final TenantId TENANT =
       new TenantId(UUID.fromString("7a1c3e5f-2b4d-4f6a-8c0e-1d3f5a7b9c2e"));
 
-  /** ordering のトランザクションの中のロールとテナント。 */
-  private static final Session IN_ORDERING = new Session(ORDERING_ROLE, TENANT.toString());
+  /** harness のトランザクションの中のロールとテナント。 */
+  private static final Session IN_HARNESS = new Session(HARNESS_ROLE, TENANT.toString());
 
   /** 空文字列のテナントを uuid に変換できないときの SQLSTATE（invalid_text_representation）。 */
   private static final String INVALID_UUID = "22P02";
@@ -79,7 +78,7 @@ class ModuleRoleTransactionTest {
   @DisplayName("モジュールの名前のトランザクションは、モジュールのロールと束縛したテナントで動き、commit の後にプールの接続へ残さない")
   void commitRestoresAppRoleWithoutTenant() {
     for (int round = 0; round < ROUNDS; round++) {
-      assertThat(TenantContext.call(TENANT, () -> sessionIn(ORDERING))).isEqualTo(IN_ORDERING);
+      assertThat(TenantContext.call(TENANT, () -> sessionIn(HARNESS))).isEqualTo(IN_HARNESS);
       assertAppRoleWithoutTenant(sessionIn(null));
     }
   }
@@ -93,7 +92,7 @@ class ModuleRoleTransactionTest {
               TenantContext.call(
                   TENANT,
                   () ->
-                      template(ORDERING)
+                      template(HARNESS)
                           .execute(status -> {
                             inside.add(session());
                             throw new IllegalStateException("rollback");
@@ -102,7 +101,7 @@ class ModuleRoleTransactionTest {
           .hasMessage("rollback");
       assertAppRoleWithoutTenant(sessionIn(null));
     }
-    assertThat(inside).as("rollback したトランザクションの中").hasSize(ROUNDS).containsOnly(IN_ORDERING);
+    assertThat(inside).as("rollback したトランザクションの中").hasSize(ROUNDS).containsOnly(IN_HARNESS);
   }
 
   @Test
@@ -113,20 +112,18 @@ class ModuleRoleTransactionTest {
     assertThat(dsl.fetchValue("select current_user")).isEqualTo(appRole);
   }
 
-  @ParameterizedTest(name = "{0}")
-  @ValueSource(strings = {"product", "ordering", "payment"})
+  @Test
   @DisplayName("業務の表を持つモジュールのトランザクションは、テナントを束縛していなければ、SQL を流す前に失敗する")
-  void businessModuleTransactionWithoutTenantIsRejected(final String module) {
-    final String name = "com.example.demo." + module + ".application.Probe.handle";
+  void businessModuleTransactionWithoutTenantIsRejected() {
     final List<Object> users = new ArrayList<>();
 
-    final Throwable thrown = catchThrowable(() -> users.add(roleIn(name)));
+    final Throwable thrown = catchThrowable(() -> users.add(roleIn(HARNESS)));
 
     assertThat(users).as("始まったトランザクションの利用者").isEmpty();
     assertThat(NestedExceptionUtils.getMostSpecificCause(thrown))
         .as("例外: %s", thrown)
         .isInstanceOf(IllegalStateException.class)
-        .hasMessageContaining(name);
+        .hasMessageContaining(HARNESS);
   }
 
   @Test
@@ -143,11 +140,11 @@ class ModuleRoleTransactionTest {
         TenantContext.call(
             TENANT,
             () ->
-                template(ORDERING)
+                template(HARNESS)
                     .execute(status ->
                         dsl.transactionResult(cfg -> cfg.dsl().fetchValue("select current_user"))));
 
-    assertThat(user).isEqualTo(ORDERING_ROLE);
+    assertThat(user).isEqualTo(HARNESS_ROLE);
     assertThat(IntStream.range(0, ROUNDS).mapToObj(round -> roleIn(null)))
         .allSatisfy(role -> assertThat(role).isEqualTo(appRole));
   }
@@ -157,18 +154,18 @@ class ModuleRoleTransactionTest {
   void emptyTenantLeftOnPooledConnectionFailsClosed() {
     final List<String> leftovers = new ArrayList<>();
     for (int round = 0; round < ROUNDS; round++) {
-      TenantContext.call(TENANT, () -> sessionIn(ORDERING));
+      TenantContext.call(TENANT, () -> sessionIn(HARNESS));
       final Throwable thrown =
           catchThrowable(() ->
               template(null)
                   .executeWithoutResult(status -> {
                     leftovers.add(dsl.fetchValue(CURRENT_TENANT));
-                    // マネージャーはテナントのない ordering のトランザクションを始めないため、DB の 2 段目の防御をロールだけで確かめる。
+                    // マネージャーはテナントのない harness のトランザクションを始めないため、DB の 2 段目の防御をロールだけで確かめる。
                     dsl.connection(connection ->
                         ModuleRoleTransactionManager.setLocal(
-                            connection, ModuleRoles.roleOf("ordering"), null));
+                            connection, ModuleRoles.roleOf(HarnessModule.MODULE), null));
                     AsModule.discardCachedPlans(dsl);
-                    dsl.fetchCount(T_ORDER);
+                    dsl.fetchCount(T_LEDGER);
                   }));
 
       final String expected = leftovers.getLast() == null ? UNDEFINED_SETTING : INVALID_UUID;

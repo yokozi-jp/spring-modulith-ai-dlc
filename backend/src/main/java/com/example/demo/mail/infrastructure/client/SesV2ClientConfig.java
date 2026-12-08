@@ -29,8 +29,8 @@ class SesV2ClientConfig {
    * タイムアウトを持ち、再試行しない SES v2 の Client を作る。Spring が終了時に {@code close} を呼ぶ。
    *
    * <p>HTTP の Client は、依存を増やさない JDK の {@code HttpURLConnection} の実装にする。環境変数のプロキシ（{@code HTTP_PROXY}
-   * など）は読まない。読むと、{@code NO_PROXY} に入っていない WireMock への通信がプロキシへ向かい、決済代行の Client の挙動ともそろわない。{@code
-   * SendEmail} には冪等キーがないため、SDK の再試行を止める。
+   * など）は読まない。読むと、{@code NO_PROXY} に入っていない WireMock への通信がプロキシへ向かい、Boot の RestClient の Client
+   * の挙動ともそろわない。{@code SendEmail} には冪等キーがないため、SDK の再試行を止める。
    *
    * @param connectTimeout 接続の確立を待つ上限
    * @param readTimeout 応答の読み取りと、一回の呼び出し全体を待つ上限

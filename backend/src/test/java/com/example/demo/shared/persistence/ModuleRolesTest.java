@@ -4,12 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.demo.DemoApplication;
+import com.example.demo.harness.HarnessModule;
 import com.example.demo.jooq.DefaultCatalog;
 import com.example.demo.jooq.harness.Harness;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.jooq.Schema;
+import org.jooq.impl.DSL;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -21,15 +23,15 @@ class ModuleRolesTest {
 
   @ParameterizedTest(name = "{0} は {1} のロールで動く")
   @CsvSource({
-    "com.example.demo.ordering.application.ConfirmOrderCommandHandler.handle, ordering_module",
-    "com.example.demo.payment.application.OrderConfirmedListener.on, payment_module",
-    "com.example.demo.product.application.ProductQueryService.search, product_module",
-    "com.example.demo.ordering.infrastructure.persistence.JooqOrderRepositoryTest, ordering_module",
-    "com.example.demo.ordering.Transactions.run, ordering_module"
+    "com.example.demo.tenancy.application.ChangeMemberRoleCommandHandler.handle, tenancy_module",
+    "com.example.demo.tenancy.Transactions.run, tenancy_module",
+    "com.example.demo.harness.RecordLedgerEntryCommandHandler.handle, harness_module",
+    "com.example.demo.harness.LedgerOpenedListener.on, harness_module",
+    "com.example.demo.harness.JooqLedgerRepositoryTest, harness_module"
   })
   @DisplayName("モジュールのパッケージの名前は、そのモジュールのロールを引く")
   void resolvesModuleRole(final String transactionName, final String role) {
-    assertThat(ModuleRoles.PRODUCTION.roleFor(transactionName)).contains(role);
+    assertThat(HarnessModule.MODULE_ROLES.roleFor(transactionName)).contains(role);
   }
 
   @ParameterizedTest(name = "{0} はアプリロールのまま動く")
@@ -37,43 +39,42 @@ class ModuleRolesTest {
     "com.example.demo.shared.eventresubmission.EventPublicationResubmitter.run",
     "com.example.demo.platform.error.ApiExceptionHandler.handle",
     "com.example.demo.DemoApplication.main",
-    "com.example.demo.orderingextra.Other.run",
+    "com.example.demo.tenancyextra.Other.run",
     "org.springframework.modulith.events.jdbc.JdbcEventPublicationRepository.markCompleted",
-    "ordering.application.X.y"
+    "tenancy.application.X.y"
   })
   @DisplayName("モジュールでない名前は、ロールを引かない")
   void doesNotResolveNonModuleNames(final String transactionName) {
-    assertThat(ModuleRoles.PRODUCTION.roleFor(transactionName)).isEmpty();
+    assertThat(HarnessModule.MODULE_ROLES.roleFor(transactionName)).isEmpty();
   }
 
   @ParameterizedTest(name = "{0} はテナントが要る: {1}")
   @CsvSource({
-    "com.example.demo.product.application.ProductQueryService.search, true",
-    "com.example.demo.ordering.application.ConfirmOrderCommandHandler.handle, true",
-    "com.example.demo.payment.application.OrderConfirmedListener.on, true",
+    "com.example.demo.harness.LedgerQueries.list, true",
+    "com.example.demo.harness.RecordLedgerEntryCommandHandler.handle, true",
+    "com.example.demo.harness.LedgerOpenedListener.on, true",
     "com.example.demo.tenancy.application.SignInUserCommandHandler.handle, false",
     "com.example.demo.shared.eventresubmission.EventPublicationResubmitter.run, false",
     "org.springframework.modulith.events.jdbc.JdbcEventPublicationRepository.markCompleted, false"
   })
   @DisplayName("業務の表を持つモジュールの名前だけが、テナントを要する")
   void requiresTenantOnlyForBusinessModules(final String transactionName, final boolean required) {
-    assertThat(ModuleRoles.PRODUCTION.requiresTenant(transactionName)).isEqualTo(required);
+    assertThat(HarnessModule.MODULE_ROLES.requiresTenant(transactionName)).isEqualTo(required);
   }
 
   @Test
   @DisplayName("モジュールのロールで動かすトランザクションの名前は、そのモジュールのロールを引き、モジュールでない名前は作らない")
   void transactionNameInResolvesModuleRole() {
-    for (final String module : ModuleRoles.MODULES) {
-      final String name = ModuleRoles.PRODUCTION.transactionNameIn(module, "IdempotencyKeyPurge");
-      assertThat(ModuleRoles.PRODUCTION.roleFor(name))
+    final ModuleRoles roles = HarnessModule.MODULE_ROLES;
+    for (final String module : roles.modules()) {
+      final String name = roles.transactionNameIn(module, "IdempotencyKeyPurge");
+      assertThat(roles.roleFor(name)).as(name).contains(ModuleRoles.roleOf(module));
+      assertThat(roles.requiresTenant(name))
           .as(name)
-          .contains(ModuleRoles.roleOf(module));
-      assertThat(ModuleRoles.PRODUCTION.requiresTenant(name))
-          .as(name)
-          .isEqualTo(ModuleRoles.PRODUCTION.tenantScopedModules().contains(module));
+          .isEqualTo(roles.tenantScopedModules().contains(module));
     }
-    assertThatThrownBy(
-            () -> ModuleRoles.PRODUCTION.transactionNameIn("modulith", "IdempotencyKeyPurge"))
+    assertThat(roles.tenantScopedModules()).containsExactly("harness");
+    assertThatThrownBy(() -> roles.transactionNameIn("modulith", "IdempotencyKeyPurge"))
         .isInstanceOf(IllegalArgumentException.class);
   }
 
@@ -89,6 +90,16 @@ class ModuleRolesTest {
     assertThat(roles.idempotencyKeyTables()).containsKey("harness");
     assertThat(ModuleRoles.PRODUCTION.roleFor(name)).isEmpty();
     assertThat(ModuleRoles.PRODUCTION.modules()).isEqualTo(ModuleRoles.MODULES);
+  }
+
+  @Test
+  @DisplayName("キーの表を持たないモジュールは、ロールを引くが、キーの表を引かない")
+  void moduleWithoutKeyTableHasNoKeyTable() {
+    final ModuleRoles roles = HarnessModule.MODULE_ROLES.with(DSL.schema(DSL.name("reports")));
+
+    assertThat(roles.roleFor("com.example.demo.reports.ReportQueries.list"))
+        .contains("reports_module");
+    assertThat(roles.idempotencyKeyTables()).containsOnlyKeys("tenancy", "harness");
   }
 
   @Test

@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.demo.harness.HarnessModule;
 import com.example.demo.tenancy.TestTenancy;
 import com.example.demo.testkit.AsModule;
 import com.example.demo.testkit.CleanGeneratedTablesExtension;
@@ -83,7 +84,7 @@ import org.springframework.web.util.UriUtils;
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import({SharedTestConfiguration.class, TenantSelectionTest.FakeIdp.class})
+@Import({SharedTestConfiguration.class, HarnessModule.class, TenantSelectionTest.FakeIdp.class})
 @ExtendWith(CleanGeneratedTablesExtension.class)
 class TenantSelectionTest {
 
@@ -114,8 +115,8 @@ class TenantSelectionTest {
   /** 選んだテナントの API。 */
   private static final String CURRENT_TENANT = "/api/v1/current-tenant";
 
-  /** テナントが決まっている必要がある業務の API。 */
-  private static final String PRODUCTS = "/api/v1/products";
+  /** テナントが決まっている必要がある業務の API（テスト専用の harness の元帳）。 */
+  private static final String LEDGERS = "/api/v1/ledgers";
 
   /** 実際の Spring MVC と Security filter chain を通すクライアント。 */
   @Autowired private MockMvc mockMvc;
@@ -147,7 +148,7 @@ class TenantSelectionTest {
     perform(get("/api/v1/memberships"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.items").isEmpty());
-    perform(get(PRODUCTS))
+    perform(get(LEDGERS))
         .andExpect(status().isForbidden())
         .andExpect(jsonPath("$.type").value(TENANT_NOT_SELECTED));
     perform(get(CURRENT_TENANT))
@@ -178,7 +179,7 @@ class TenantSelectionTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.tenantId").value(tenant.toString()))
         .andExpect(jsonPath("$.tenantName").value("ひとつ商事"));
-    perform(get(PRODUCTS)).andExpect(status().isOk());
+    perform(get(LEDGERS)).andExpect(status().isOk());
     assertThat(authorities(authenticationIn(sessionId())))
         .as("所属が 1 つの利用者のログインの後のセッションの権限")
         .contains("ROLE_ADMIN")
@@ -191,7 +192,7 @@ class TenantSelectionTest {
   void twoMembershipsRequireChoosingATenant() throws Exception {
     final TwoTenants user = loginWithTwoTenants();
 
-    perform(get(PRODUCTS))
+    perform(get(LEDGERS))
         .andExpect(status().isForbidden())
         .andExpect(jsonPath("$.type").value(TENANT_NOT_SELECTED));
     perform(get("/api/v1/memberships"))
@@ -208,7 +209,7 @@ class TenantSelectionTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.tenantId").value(user.second().toString()))
         .andExpect(jsonPath("$.tenantName").value("B 物産"));
-    perform(get(PRODUCTS)).andExpect(status().isOk());
+    perform(get(LEDGERS)).andExpect(status().isOk());
     assertThat(authorities(authenticationIn(sessionId())))
         .as("MEMBER の所属のテナントを選んだ後のセッションの権限")
         .contains("ROLE_MEMBER")
@@ -229,7 +230,7 @@ class TenantSelectionTest {
         .as("選ぶ前の ID のセッション: sessionId=%s", beforeSelection)
         .isNull();
     mockMvc
-        .perform(get(PRODUCTS).cookie(new Cookie(SESSION_COOKIE, encode(beforeSelection))))
+        .perform(get(LEDGERS).cookie(new Cookie(SESSION_COOKIE, encode(beforeSelection))))
         .andExpect(status().isUnauthorized());
   }
 
@@ -274,11 +275,11 @@ class TenantSelectionTest {
   void removedMembershipIsRejectedOnTheNextRequest() throws Exception {
     final TwoTenants user = loginWithTwoTenants();
     select(user.first()).andExpect(status().isNoContent());
-    perform(get(PRODUCTS)).andExpect(status().isOk());
+    perform(get(LEDGERS)).andExpect(status().isOk());
 
     TestTenancy.leave(dsl, user.userId(), user.first());
 
-    perform(get(PRODUCTS))
+    perform(get(LEDGERS))
         .andExpect(status().isForbidden())
         .andExpect(jsonPath("$.type").value(TENANT_NOT_SELECTED));
     perform(get(CURRENT_TENANT))
@@ -297,7 +298,7 @@ class TenantSelectionTest {
     final String selectedSession = sessionId();
 
     TestTenancy.changeRole(dsl, user.userId(), user.first(), "ADMIN");
-    perform(get(PRODUCTS)).andExpect(status().isOk());
+    perform(get(LEDGERS)).andExpect(status().isOk());
 
     assertThat(sessionId()).as("役割が変わった後のセッションの ID").isEqualTo(selectedSession);
     assertThat(authorities(authenticationIn(sessionId())))
@@ -310,7 +311,7 @@ class TenantSelectionTest {
 
     TestTenancy.leave(dsl, user.userId(), user.first());
 
-    perform(get(PRODUCTS))
+    perform(get(LEDGERS))
         .andExpect(status().isForbidden())
         .andExpect(jsonPath("$.type").value(TENANT_NOT_SELECTED));
   }
@@ -331,7 +332,7 @@ class TenantSelectionTest {
         .andExpect(jsonPath("$.type").value(NOT_TENANT_MEMBER));
 
     assertThat(sessionId()).as("選べなかった後のセッションの ID").isEqualTo(beforeSelection);
-    perform(get(PRODUCTS))
+    perform(get(LEDGERS))
         .andExpect(status().isForbidden())
         .andExpect(jsonPath("$.type").value(TENANT_NOT_SELECTED));
   }
@@ -418,7 +419,7 @@ class TenantSelectionTest {
           .as("テナントを選んだ後のセッションの作成の時刻: sessionId=%s", selected)
           .isEqualTo(createdAt);
       createdAgo(selected, PAST_MAX_LIFETIME);
-      perform(get(PRODUCTS)).andExpect(status().isUnauthorized());
+      perform(get(LEDGERS)).andExpect(status().isUnauthorized());
     }
 
     @Test

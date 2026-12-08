@@ -35,7 +35,7 @@ write_env_file() {
   mkdir -p "$(dirname "$out")"
   awk -F= -v db="$(port_of "$n" $BASE_PG)" \
     -v issuer="http://127.0.0.1:$kc/realms/spring-modulith" -v wiremock="http://127.0.0.1:$wm" '
-    BEGIN { v["DB_PORT"] = db; v["OIDC_ISSUER_URI"] = issuer; v["PAYMENT_GATEWAY_BASE_URL"] = wiremock; v["AWS_ENDPOINT_URL_SESV2"] = wiremock }
+    BEGIN { v["DB_PORT"] = db; v["OIDC_ISSUER_URI"] = issuer; v["AWS_ENDPOINT_URL_SESV2"] = wiremock }
     $1 in v { print $1 "=" v[$1]; seen[$1] = 1; next }
     { print }
     END { for (k in v) if (!(k in seen)) print k "=" v[k] }
@@ -49,12 +49,10 @@ emit() {
   while IFS= read -r line; do echo "export $line"; done < <(ports "$n")
   echo "export TEST_ENV_FILE=$file"
   # vp preview と Playwright は、ルートの .env.test より環境変数を優先して読む。ホストから見たポートを持つ変数だけを渡す。
-  # Gradle のテストへは渡さない。環境変数は Spring の env ファイルの import より優先され、PAYMENT_GATEWAY_BASE_URL などが slot の WireMock を指して、テストのコンテナの接続先とずれる。
+  # Gradle のテストへは渡さない。環境変数は Spring の env ファイルの import より優先され、AWS_ENDPOINT_URL_SESV2 などが slot の WireMock を指して、テストのコンテナの接続先とずれる。
   if [ -n "$web" ]; then
     echo "export SERVER_PORT=$(port_of "$n" $BASE_BACKEND)"
-    for key in OIDC_ISSUER_URI PAYMENT_GATEWAY_BASE_URL; do
-      echo "export $(grep "^$key=" "$file")"
-    done
+    echo "export $(grep "^OIDC_ISSUER_URI=" "$file")"
   fi
   [ -z "$quiet" ] || return 0
   echo "slot $n: web http://localhost:$(port_of "$n" $BASE_WEB)、backend http://localhost:$(port_of "$n" $BASE_BACKEND)、Keycloak http://127.0.0.1:$(port_of "$n" $BASE_KEYCLOAK)、WireMock http://127.0.0.1:$(port_of "$n" $BASE_WIREMOCK)（Compose project $PROJECT_PREFIX-$n）" >&2

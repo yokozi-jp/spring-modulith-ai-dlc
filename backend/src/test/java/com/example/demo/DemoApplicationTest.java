@@ -5,24 +5,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.example.demo.payment.domain.model.Money;
-import com.example.demo.payment.domain.model.OrderId;
-import com.example.demo.payment.domain.model.PaymentGateway;
 import com.example.demo.testkit.SharedTestConfiguration;
 import com.zaxxer.hikari.HikariDataSource;
-import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import io.github.resilience4j.core.IntervalBiFunction;
 import io.github.resilience4j.core.functions.Either;
-import io.github.resilience4j.retry.Retry;
 import io.github.resilience4j.retry.RetryConfig;
 import io.github.resilience4j.retry.RetryRegistry;
 import io.github.resilience4j.timelimiter.TimeLimiterConfig;
 import io.github.resilience4j.timelimiter.TimeLimiterRegistry;
-import io.micrometer.core.instrument.MeterRegistry;
-import io.micrometer.core.instrument.Timer;
-import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -30,7 +22,6 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Map;
 import java.util.Objects;
-import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeoutException;
@@ -62,9 +53,6 @@ import org.springframework.web.client.HttpServerErrorException;
 @Import(SharedTestConfiguration.class)
 class DemoApplicationTest {
 
-  /** 決済代行の Client の Resilience4j の instance の名前。 */
-  private static final String PAYMENT_GATEWAY = "payment-gateway";
-
   /** メールの送信の Client の Resilience4j の instance の名前。 */
   private static final String MAIL_SENDER = "mail-sender";
 
@@ -86,18 +74,12 @@ class DemoApplicationTest {
   /** time limiter の実効既定値を検証する registry。 */
   @Autowired private TimeLimiterRegistry timeLimiterRegistry;
 
-  /** 計測の記録先。 */
-  @Autowired private MeterRegistry meterRegistry;
-
   /** 仮想スレッドを使うアプリケーション共通 executor。 */
   @Autowired
   @Qualifier("applicationTaskExecutor") private AsyncTaskExecutor applicationTaskExecutor;
 
   /** PKCE パラメータを検証する対象の認可リクエストリゾルバ。 */
   @Autowired private OAuth2AuthorizationRequestResolver authorizationRequestResolver;
-
-  /** resilience4j の注釈が掛かることを検証する決済代行の Client。 */
-  @Autowired private PaymentGateway paymentGateway;
 
   /** 起動確認の対象となる {@code ApplicationContext}。 */
   @Autowired private ApplicationContext applicationContext;
@@ -236,59 +218,14 @@ class DemoApplicationTest {
         "冪等操作が ADR-019 の一時障害の 429 と 503 だけを再試行し、500 と 400 を再試行しないこと");
   }
 
-  @Test
-  @DisplayName("決済代行の Client に payment-gateway の circuit breaker と retry が掛かる")
-  void paymentGatewayIsGuardedByResilience4j() {
-    // YAML の instance は注釈がなくても registry に作られるため、呼び出しの件数の増加で aspect が掛かったことを確かめる。
-    // 請求は、テストの JVM が起動する WireMock のコンテナ（InfrastructureContainers）のスタブが成功で返す。
-    final CircuitBreaker circuitBreaker = circuitBreakerRegistry.circuitBreaker(PAYMENT_GATEWAY);
-    final Retry retry = retryRegistry.retry(PAYMENT_GATEWAY);
-    final long callsBefore = circuitBreaker.getMetrics().getNumberOfSuccessfulCalls();
-    final long retryBefore = retry.getMetrics().getNumberOfSuccessfulCallsWithoutRetryAttempt();
-
-    paymentGateway.charge(new OrderId(UUID.randomUUID()), new Money(new BigDecimal("1.00")));
-
-    assertEquals(
-        callsBefore + 1,
-        circuitBreaker.getMetrics().getNumberOfSuccessfulCalls(),
-        "payment-gateway の circuit breaker が成功の呼び出しを 1 件数えること");
-    assertEquals(
-        retryBefore + 1,
-        retry.getMetrics().getNumberOfSuccessfulCallsWithoutRetryAttempt(),
-        "payment-gateway の retry が再試行なしの成功を 1 件数えること");
-  }
-
   @ParameterizedTest
-  @ValueSource(strings = {PAYMENT_GATEWAY, MAIL_SENDER})
+  @ValueSource(strings = {MAIL_SENDER})
   @DisplayName("外部システムの Client の retry の試行は 1 回で、トランザクションの中で同じ要求を重ねない")
   void externalClientRetryIsSingleAttempt(final String instance) {
     assertEquals(
         1,
         retryRegistry.retry(instance).getRetryConfig().getMaxAttempts(),
         instance + " の retry の試行が 1 回であること");
-  }
-
-  @Test
-  @DisplayName("決済代行の呼び出しに、Boot の計測（http.client.requests のメトリクス）が付く")
-  void paymentGatewayCallIsObserved() {
-    // 請求は、paymentGatewayIsGuardedByResilience4j と同じく、WireMock のスタブが成功で返す。
-    final long before = chargeRequestCount();
-
-    paymentGateway.charge(new OrderId(UUID.randomUUID()), new Money(new BigDecimal("1.00")));
-
-    assertEquals(
-        before + 1, chargeRequestCount(), "決済代行の請求の呼び出しが http.client.requests に 1 件記録されること");
-  }
-
-  /** 請求の API の {@code http.client.requests} の件数を返す。まだ記録がなければ 0 を返す。 */
-  private long chargeRequestCount() {
-    final Timer timer =
-        meterRegistry
-            .find("http.client.requests")
-            .tag("uri", "/v1/charges")
-            .tag("status", "201")
-            .timer();
-    return timer == null ? 0 : timer.count();
   }
 
   @Test
@@ -310,10 +247,11 @@ class DemoApplicationTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {PAYMENT_GATEWAY, MAIL_SENDER})
+  @ValueSource(strings = {MAIL_SENDER})
   @DisplayName("外部システムの呼び出しの最悪の時間は、トランザクション中の待機の上限より短い")
   void externalClientWorstCaseFitsIdleInTransactionTimeout(final String instance) {
-    // Listener はトランザクションの中で決済代行とメールの送信を呼ぶ（ADR-050）。待つ間に idle_in_transaction_session_timeout を超えると、
+    // Listener はトランザクションの中で外部システムとメールの送信を呼ぶ（ADR-050）。待つ間に idle_in_transaction_session_timeout
+    // を超えると、
     // PostgreSQL が接続を切り、結果を記録できない（ADR-055）。メールは SDK の呼び出し全体の上限が read-timeout なので、上の式は上限になる。
     final Duration connectTimeout =
         applicationContext

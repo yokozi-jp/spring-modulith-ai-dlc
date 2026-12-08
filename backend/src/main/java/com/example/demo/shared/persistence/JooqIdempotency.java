@@ -25,9 +25,9 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * {@link Idempotency} を、呼び出し中の CommandHandler のモジュールのキーの表で実装する（ADR-126）。
  *
- * <p>操作の名前は {@code *_pgm_cd}（{@code ordering.ConfirmOrder}）で、キーの表はそのモジュールのスキーマから引く。モジュールごとの表は起動のときに
- * {@link ModuleRoles} のスキーマから一度だけ引き、列を確かめる。ペイロードのハッシュは、操作の名前と Command の JSON の SHA-256 である。Result は
- * JSON で保存する。
+ * <p>操作の名前は {@code *_pgm_cd}（{@code
+ * tenancy.ChangeMemberRole}）で、キーの表はそのモジュールのスキーマから引く。モジュールごとの表は起動のときに {@link ModuleRoles}
+ * のスキーマから一度だけ引き、列を確かめる。ペイロードのハッシュは、操作の名前と Command の JSON の SHA-256 である。Result は JSON で保存する。
  *
  * <p>JSON は API の {@code spring.jackson.*} の設定から切り離した既定の形で作り、設定を変えてもハッシュと保存した形が変わらないようにする。保存した
  * Result は配備をまたいで読み直すので、今の Result の型にないプロパティは無視する。

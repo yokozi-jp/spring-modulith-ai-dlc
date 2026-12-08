@@ -305,11 +305,11 @@ reset は業務テーブルの6表（`product.m_product`、`product.t_idempotenc
    決済は`BusinessSeeds`の`PAYMENTS`に、決済記録を付ける注文の客先注文番号を足す。
    Seedsは、Repositoryがpackage-privateでSeedsがそれを使うモジュール（`ordering`の`OrderSeeds`、`payment`の`PaymentSeeds`）なら、Repositoryと同じ`infrastructure.persistence`に置く。
    Repositoryを使わないSeeds（`product`の`ProductSeeds`は`TestProducts`で入れる）は、モジュールのルートのpackageに置く。
-2. 行の`public_id`と、名前や金額のFakerの値は、[SeedValues](../../backend/src/test/java/com/example/demo/testkit/SeedValues.java)に、その行の自然キー（商品コード、客先注文番号など）を渡して作る。
+2. 行の`public_id`と、名前や金額のFakerの値は、`SeedValues`に、その行の自然キー（商品コード、客先注文番号など）を渡して作る。
    値はseedとテナントとキーだけで決まるので、行を足しても、ほかの行の値は変わらない。
    乱数を行の順に引かず、行の位置や件数から値を決めない。
    キーは、テナントの中で、表をまたいで一意にする。
-3. 新しいモジュールのSeedsは、[BusinessSeeds](../../backend/src/test/java/com/example/demo/testkit/BusinessSeeds.java)の`insert`に呼び出しを足す。
+3. 新しいモジュールのSeedsは、`BusinessSeeds`の`insert`に呼び出しを足す。
    新しい表は`LocalDataSeeder.BUSINESS_TABLES`に、子から順に足す。
    足し忘れは、`LocalDataSeederTest`の`businessTablesCoverAllBusinessTables`（resetの対象が全表と一致する）と`seedsRepresentativeDataOnlyWhenEmpty`（各表に行がある）が止める。
    RLSでテナントを分ける表を足したときは、`TenantIsolationTest`が別のテナントの行を入れる処理にも、その表の行を足す。

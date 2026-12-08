@@ -26,7 +26,7 @@ public @interface ContractCase {
   RequestMethod method();
 
   /**
-   * OpenAPI の path の形（{@code /api/v1/orders/{orderId}}）。
+   * OpenAPI の path の形（{@code /api/v1/current-tenant/members/{userId}}）。
    *
    * @return path の形
    */

@@ -16,13 +16,13 @@ class EventPublicationResubmitOnceTargetTest {
   @DisplayName("all、policy:<名前>、event-type:<クラス> を型に読む")
   void parsesEachForm() {
     assertThat(Target.parse("all")).isEqualTo(new Target.All());
-    assertThat(Target.parse("policy:payment")).isEqualTo(new Target.Policy("payment"));
+    assertThat(Target.parse("policy:external")).isEqualTo(new Target.Policy("external"));
     assertThat(Target.parse("event-type:java.lang.String"))
         .isEqualTo(new Target.EventType("java.lang.String"));
   }
 
   @ParameterizedTest(name = "対象 ''{0}'' は読めない")
-  @ValueSource(strings = {"", "false", "OrderConfirmed", "policy:", "event-type:", "ALL"})
+  @ValueSource(strings = {"", "false", "LedgerOpened", "policy:", "event-type:", "ALL"})
   @DisplayName("空白以外で対象として読めない値は、黙って何もしないのではなく失敗する")
   void rejectsUnreadableValues(final String raw) {
     assertThatThrownBy(() -> Target.parse(raw)).isInstanceOf(IllegalArgumentException.class);

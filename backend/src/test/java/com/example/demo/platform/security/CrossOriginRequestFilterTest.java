@@ -31,7 +31,7 @@ import org.springframework.web.filter.ForwardedHeaderFilter;
 class CrossOriginRequestFilterTest {
 
   /** {@code /api/**} の中の、更新系の要求を受ける path。 */
-  private static final String ORDERS = "/api/v1/orders";
+  private static final String LEDGERS = "/api/v1/ledgers";
 
   /** {@code Sec-Fetch-Site} の header の名前。 */
   private static final String FETCH_SITE = "Sec-Fetch-Site";
@@ -68,7 +68,7 @@ class CrossOriginRequestFilterTest {
   @DisplayName("別のオリジンを示すか、解釈できない header の更新は拒否する")
   void rejectsHeaderThatIsNotSameOrigin(final String name, final String value)
       throws ServletException, IOException {
-    final MockHttpServletRequest request = update(ORDERS);
+    final MockHttpServletRequest request = update(LEDGERS);
     request.addHeader(name, value);
 
     doFilter(request);
@@ -79,7 +79,7 @@ class CrossOriginRequestFilterTest {
   @Test
   @DisplayName("同じオリジンの Origin でも、Sec-Fetch-Site が same-site なら拒否する")
   void rejectsSameSiteFetchEvenWithSameOrigin() throws ServletException, IOException {
-    final MockHttpServletRequest request = update(ORDERS);
+    final MockHttpServletRequest request = update(LEDGERS);
     request.addHeader(HttpHeaders.ORIGIN, "http://localhost");
     request.addHeader(FETCH_SITE, "same-site");
 
@@ -108,7 +108,7 @@ class CrossOriginRequestFilterTest {
   @DisplayName("同じオリジンを示す header の更新は通す")
   void passesHeaderThatIsSameOrigin(final String name, final String value)
       throws ServletException, IOException {
-    final MockHttpServletRequest request = update(ORDERS);
+    final MockHttpServletRequest request = update(LEDGERS);
     request.addHeader(name, value);
 
     doFilter(request);
@@ -119,7 +119,7 @@ class CrossOriginRequestFilterTest {
   @Test
   @DisplayName("Origin と Sec-Fetch-Site の両方が同じオリジンを示す更新は通す")
   void passesBothHeadersThatAreSameOrigin() throws ServletException, IOException {
-    final MockHttpServletRequest request = update(ORDERS);
+    final MockHttpServletRequest request = update(LEDGERS);
     request.addHeader(HttpHeaders.ORIGIN, "http://localhost");
     request.addHeader(FETCH_SITE, "same-origin");
 
@@ -131,7 +131,7 @@ class CrossOriginRequestFilterTest {
   @Test
   @DisplayName("Origin も Sec-Fetch-Site もない更新は通し、CSRF のトークンの照合に任せる")
   void passesUpdateWithoutHeaders() throws ServletException, IOException {
-    doFilter(update(ORDERS));
+    doFilter(update(LEDGERS));
 
     assertPassed();
   }
@@ -139,7 +139,7 @@ class CrossOriginRequestFilterTest {
   @Test
   @DisplayName("X-Forwarded-Host と X-Forwarded-Proto が示す公開のオリジンの Origin は通す")
   void passesPublicOriginFromForwardedHost() throws ServletException, IOException {
-    final MockHttpServletRequest request = update(ORDERS);
+    final MockHttpServletRequest request = update(LEDGERS);
     request.addHeader("X-Forwarded-Host", PUBLIC_HOST);
     request.addHeader("X-Forwarded-Proto", "https");
     request.addHeader(HttpHeaders.ORIGIN, "https://" + PUBLIC_HOST);
@@ -176,7 +176,7 @@ class CrossOriginRequestFilterTest {
   @ValueSource(strings = {"GET", "HEAD", "OPTIONS"})
   @DisplayName("GET、HEAD、OPTIONS は、別のオリジンを示しても通す")
   void passesSafeMethods(final String method) throws ServletException, IOException {
-    final MockHttpServletRequest request = new MockHttpServletRequest(method, ORDERS);
+    final MockHttpServletRequest request = new MockHttpServletRequest(method, LEDGERS);
     request.addHeader(HttpHeaders.ORIGIN, EVIL_ORIGIN);
     request.addHeader(FETCH_SITE, "cross-site");
 
@@ -204,7 +204,7 @@ class CrossOriginRequestFilterTest {
 
   /** ALB が付ける形の要求。ALB は X-Forwarded-Host を付けず、公開のホストを Host のまま送る。 */
   private static MockHttpServletRequest albUpdate() {
-    final MockHttpServletRequest request = update(ORDERS);
+    final MockHttpServletRequest request = update(LEDGERS);
     request.addHeader(HttpHeaders.HOST, PUBLIC_HOST);
     request.addHeader("X-Forwarded-Proto", "https");
     request.addHeader("X-Forwarded-Port", "443");

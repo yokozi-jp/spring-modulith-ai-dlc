@@ -11,7 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** 元帳の最初の明細を記録する。記録済みなら何もしない。 */
 @TestComponent
-class RecordLedgerEntryCommandHandler {
+public class RecordLedgerEntryCommandHandler {
 
   /** 最初の明細の番号。 */
   private static final int FIRST_ENTRY = 1;

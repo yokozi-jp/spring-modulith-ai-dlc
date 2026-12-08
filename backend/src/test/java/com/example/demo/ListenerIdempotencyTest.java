@@ -3,7 +3,6 @@ package com.example.demo;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.demo.harness.LedgerOpenedListenerExample;
-import com.example.demo.payment.application.OrderConfirmedListenerExample;
 import com.example.demo.testkit.CommittedDatabaseTest;
 import com.example.demo.testkit.idempotency.ListenerExample;
 import com.example.demo.testkit.idempotency.ListenerIdempotencyChecker;
@@ -24,14 +23,13 @@ import org.springframework.context.annotation.Import;
  *
  * <p>リスナーを足したら、そのモジュールのテストに {@link ListenerExample} を作り、ここの {@code @Import} に足す。入力例の一覧は Spring
  * の文脈から受けるため、{@code @MethodSource} がインスタンスのメソッドを使えるよう、テストのインスタンスをクラスで 1 つにする。
+ *
+ * <p>テスト専用の harness のリスナー（{@code LedgerOpenedListener}）も、{@code @CommittedDatabaseTest}
+ * の文脈に載るため検査する（ADR-151）。
  */
 @CommittedDatabaseTest
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-@Import({
-  ListenerIdempotencyConfig.class,
-  OrderConfirmedListenerExample.class,
-  LedgerOpenedListenerExample.class
-})
+@Import({ListenerIdempotencyConfig.class, LedgerOpenedListenerExample.class})
 class ListenerIdempotencyTest {
 
   /** 検査。 */

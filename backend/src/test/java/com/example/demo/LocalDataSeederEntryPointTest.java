@@ -17,8 +17,12 @@ import org.junit.jupiter.params.provider.CsvSource;
 class LocalDataSeederEntryPointTest {
 
   @ParameterizedTest(name = "{0} を env={1}、DB_HOST={2} で拒む")
-  @DisplayName("非 local/test か loopback でない接続先の seed と reset は、DB 接続より前に拒む")
-  @CsvSource({"reset, stg, 127.0.0.1", "reset, test, db.stg.example", "seed, prod, localhost"})
+  @DisplayName("非 local/test か loopback でない接続先の明示の投入は、DB 接続より前に拒む")
+  @CsvSource({
+    "tenancy, stg, 127.0.0.1",
+    "tenancy, test, db.stg.example",
+    "tenancy, prod, localhost"
+  })
   void rejectsNonLocalBeforeDatabaseConnection(
       final String mode, final String environment, final String host) {
     final Map<String, String> env =

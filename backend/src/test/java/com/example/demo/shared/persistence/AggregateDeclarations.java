@@ -32,7 +32,8 @@ public final class AggregateDeclarations {
   /**
    * 本番のクラスとテスト専用の harness のクラスの、AggregateTable 型の static フィールドの値を、宣言したクラスごとに集める。
    *
-   * <p>テストの DB には harness の表があるため、カタログと突き合わせる宣言にも harness の宣言を含める（ADR-151）。
+   * <p>テストの DB には harness の表があるため、カタログと突き合わせる宣言にも harness の宣言を含める（ADR-151）。harness
+   * のサブパッケージには、検査の自己検査が同じ表で宣言する集約があるため読まない。
    */
   /* package */ static Map<Class<?>, List<AggregateTable<?, ?, ?>>> byOwner() {
     return Stream.concat(
@@ -40,7 +41,10 @@ public final class AggregateDeclarations {
                     .withImportOption(new ProductionCodeOnly())
                     .importPackagesOf(DemoApplication.class)
                     .stream(),
-            new ClassFileImporter().importPackagesOf(HarnessModule.class).stream())
+            new ClassFileImporter()
+                .importPackagesOf(HarnessModule.class).stream()
+                    .filter(
+                        type -> type.getPackageName().equals(HarnessModule.class.getPackageName())))
         .map(JavaClass::reflect)
         .map(owner -> Map.entry(owner, declaredIn(owner)))
         .filter(entry -> !entry.getValue().isEmpty())

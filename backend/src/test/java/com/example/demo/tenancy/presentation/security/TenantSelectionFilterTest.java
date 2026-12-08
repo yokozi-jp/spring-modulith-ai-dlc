@@ -41,7 +41,7 @@ class TenantSelectionFilterTest {
   private static final String GET = "GET";
 
   /** テナントを選んでいる必要がある API のパス。 */
-  private static final String ORDERS = "/api/v1/orders";
+  private static final String LEDGERS = "/api/v1/ledgers";
 
   /** 認証した利用者の、アプリの利用者の ID。 */
   private static final String USER = "user-1";
@@ -101,7 +101,7 @@ class TenantSelectionFilterTest {
     final List<TenantId> seen = new ArrayList<>();
 
     filter.doFilter(
-        new MockHttpServletRequest(GET, ORDERS),
+        new MockHttpServletRequest(GET, LEDGERS),
         new MockHttpServletResponse(),
         (request, response) -> seen.add(TenantContext.current()));
 
@@ -124,7 +124,7 @@ class TenantSelectionFilterTest {
   @DisplayName("利用者の ID と選んだテナントを、受信の observation の高い濃度の key value にだけ足す")
   void addsUserAndTenantToServerObservationAsHighCardinality()
       throws IOException, ServletException {
-    final MockHttpServletRequest request = new MockHttpServletRequest(GET, ORDERS);
+    final MockHttpServletRequest request = new MockHttpServletRequest(GET, LEDGERS);
     final MockHttpServletResponse response = new MockHttpServletResponse();
     final ServerRequestObservationContext context = observe(request, response);
 
@@ -140,7 +140,7 @@ class TenantSelectionFilterTest {
   @DisplayName("認証していないリクエストは、MDC にテナントの ID を、受信の observation に利用者の ID とテナントの ID を入れない")
   void unauthenticatedRequestAddsNeitherUserNorTenant() throws IOException, ServletException {
     SecurityContextHolder.clearContext();
-    final MockHttpServletRequest request = new MockHttpServletRequest(GET, ORDERS);
+    final MockHttpServletRequest request = new MockHttpServletRequest(GET, LEDGERS);
     final MockHttpServletResponse response = new MockHttpServletResponse();
     final ServerRequestObservationContext context = observe(request, response);
     final List<@Nullable String> seen = new ArrayList<>();
@@ -202,6 +202,6 @@ class TenantSelectionFilterTest {
   }
 
   private void doFilter(final FilterChain chain) throws IOException, ServletException {
-    filter.doFilter(new MockHttpServletRequest(GET, ORDERS), new MockHttpServletResponse(), chain);
+    filter.doFilter(new MockHttpServletRequest(GET, LEDGERS), new MockHttpServletResponse(), chain);
   }
 }

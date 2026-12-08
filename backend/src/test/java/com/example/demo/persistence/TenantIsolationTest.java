@@ -1,26 +1,20 @@
 package com.example.demo.persistence;
 
-import static com.example.demo.jooq.ordering.Tables.H_ORDER_LINE;
-import static com.example.demo.jooq.ordering.Tables.T_IDEMPOTENCY_KEY;
-import static com.example.demo.jooq.ordering.Tables.T_ORDER;
-import static com.example.demo.jooq.ordering.Tables.T_ORDER_LINE;
-import static com.example.demo.jooq.payment.Tables.T_PAYMENT;
-import static com.example.demo.jooq.product.Tables.M_PRODUCT;
+import static com.example.demo.jooq.harness.Harness.H_LEDGER_ENTRY;
+import static com.example.demo.jooq.harness.Harness.T_IDEMPOTENCY_KEY;
+import static com.example.demo.jooq.harness.Harness.T_LEDGER;
+import static com.example.demo.jooq.harness.Harness.T_LEDGER_ENTRY;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import com.example.demo.jooq.DefaultCatalog;
-import com.example.demo.jooq.product.tables.TIdempotencyKey;
-import com.example.demo.product.TestProducts;
+import com.example.demo.harness.HarnessModule;
 import com.example.demo.shared.persistence.ModuleRoleTransactionManager;
-import com.example.demo.shared.persistence.ModuleRoles;
 import com.example.demo.shared.persistence.TestCommonColumns;
 import com.example.demo.shared.tenancy.TenantId;
 import com.example.demo.testkit.AsModule;
 import com.example.demo.testkit.AsTenant;
 import com.example.demo.testkit.DatabaseTest;
 import com.example.demo.testkit.MigrationRoleConnections;
-import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -52,18 +46,8 @@ import org.springframework.transaction.annotation.Transactional;
 @DatabaseTest
 class TenantIsolationTest {
 
-  /** 商品のモジュール。 */
-  private static final String PRODUCT_MODULE = "product";
-
-  /** 注文のモジュール。 */
-  private static final String ORDERING_MODULE = "ordering";
-
-  /** product のスキーマの Idempotency-Key の表。 */
-  private static final TIdempotencyKey PRODUCT_IDEMPOTENCY_KEY =
-      com.example.demo.jooq.product.Tables.T_IDEMPOTENCY_KEY;
-
-  /** 決済のモジュール。 */
-  private static final String PAYMENT_MODULE = "payment";
+  /** 業務の表をテナントの RLS で分ける、テスト専用のモジュール（ADR-151）。 */
+  private static final String HARNESS = HarnessModule.MODULE;
 
   /** 業務の表のテナントの列。 */
   private static final String TENANT_COLUMN = "tenant_public_id";
@@ -104,119 +88,53 @@ class TenantIsolationTest {
   @Autowired private Environment environment;
 
   /**
-   * RLS でテナントを分けるモジュールのスキーマの表。{@code tenancy} のキーの表は {@code tenant_public_id} を持つが、RLS
-   * の外に置く（ADR-107）。
+   * RLS でテナントを分けるモジュールのスキーマの表。本番のモジュールは {@code tenancy} だけで RLS の外に置くため（ADR-107）、テスト専用の harness
+   * の表になる。
    */
   /* package */ static List<Table<?>> businessTables() {
-    return DefaultCatalog.DEFAULT_CATALOG.getSchemas().stream()
-        .filter(schema -> ModuleRoles.PRODUCTION.tenantScopedModules().contains(schema.getName()))
+    return HarnessModule.SCHEMAS.stream()
+        .filter(
+            schema -> HarnessModule.MODULE_ROLES.tenantScopedModules().contains(schema.getName()))
         .flatMap(schema -> schema.getTables().stream())
         .toList();
   }
 
-  /** 別のテナントの商品、注文、明細、決済を入れてから確かめる、読み書きと外部キー。 */
+  /** 別のテナントの元帳、明細、明細の履歴、キーを入れてから確かめる、読み書きと外部キー。 */
   /* package */ @Nested
   class OtherTenantRowsTest {
 
     @BeforeEach
     void seedOtherTenant() {
-      insertBusinessRowsOfOtherTenant();
       AsModule.run(
           dsl,
-          ORDERING_MODULE,
-          OTHER,
-          tx ->
-              TestCommonColumns.runAs(() ->
-                  tx.insertInto(T_IDEMPOTENCY_KEY)
-                      .set(T_IDEMPOTENCY_KEY.USER_PUBLIC_ID, UUID.randomUUID())
-                      .set(T_IDEMPOTENCY_KEY.IDEMPOTENCY_KEY, UUID.randomUUID())
-                      .set(T_IDEMPOTENCY_KEY.PAYLOAD_HASH, new byte[] {1})
-                      .set(T_IDEMPOTENCY_KEY.EXPIRES_AT, SEEDED_AT)
-                      .set(TestCommonColumns.at(SEEDED_AT).forInsert(T_IDEMPOTENCY_KEY))
-                      .execute()));
-      AsModule.run(
-          dsl,
-          PRODUCT_MODULE,
-          OTHER,
-          tx ->
-              TestCommonColumns.runAs(() ->
-                  tx.insertInto(PRODUCT_IDEMPOTENCY_KEY)
-                      .set(PRODUCT_IDEMPOTENCY_KEY.USER_PUBLIC_ID, UUID.randomUUID())
-                      .set(PRODUCT_IDEMPOTENCY_KEY.IDEMPOTENCY_KEY, UUID.randomUUID())
-                      .set(PRODUCT_IDEMPOTENCY_KEY.PAYLOAD_HASH, new byte[] {1})
-                      .set(PRODUCT_IDEMPOTENCY_KEY.EXPIRES_AT, SEEDED_AT)
-                      .set(TestCommonColumns.at(SEEDED_AT).forInsert(PRODUCT_IDEMPOTENCY_KEY))
-                      .execute()));
-      seedArchivedOrderLine();
-    }
-
-    /** 別のテナントの、商品、注文、明細、決済の行を 1 件ずつ入れる。開発用の代表データには頼らない。 */
-    private void insertBusinessRowsOfOtherTenant() {
-      final UUID product = TestProducts.onSale(dsl, OTHER, "TENANT-OTHER-P", "100.00");
-      final UUID order = UUID.randomUUID();
-      AsModule.run(
-          dsl,
-          ORDERING_MODULE,
+          HARNESS,
           OTHER,
           tx ->
               TestCommonColumns.runAs(() -> {
-                final long orderId =
-                    tx.insertInto(T_ORDER)
-                        .set(T_ORDER.PUBLIC_ID, order)
-                        .set(T_ORDER.CUSTOMER_ORDER_CODE, "TENANT-OTHER-C")
-                        .set(T_ORDER.ORDER_STATUS_TYP, "DRAFT")
-                        .set(T_ORDER.ORDERED_AT, SEEDED_AT)
-                        .set(TestCommonColumns.at(SEEDED_AT).forInsert(T_ORDER))
-                        .returning(T_ORDER.ORDER_ID)
-                        .fetchSingle()
-                        .getOrderId();
-                tx.insertInto(T_ORDER_LINE)
-                    .set(T_ORDER_LINE.ORDER_ID, orderId)
-                    .set(T_ORDER_LINE.LINE_NO, 1)
-                    .set(T_ORDER_LINE.PRODUCT_PUBLIC_ID, product)
-                    .set(T_ORDER_LINE.ORDERED_COUNT, 1)
-                    .set(T_ORDER_LINE.ORDERED_UNIT_PRICE_JPY, new BigDecimal("100.00"))
-                    .set(TestCommonColumns.at(SEEDED_AT).forInsert(T_ORDER_LINE))
+                final long ledgerId = insertLedger(tx, UUID.randomUUID(), "TENANT-OTHER");
+                tx.insertInto(T_LEDGER_ENTRY)
+                    .set(T_LEDGER_ENTRY.LEDGER_ID, ledgerId)
+                    .set(T_LEDGER_ENTRY.ENTRY_NO, 1)
+                    .set(TestCommonColumns.at(SEEDED_AT).forInsert(T_LEDGER_ENTRY))
+                    .execute();
+                tx.insertInto(H_LEDGER_ENTRY)
+                    .set(H_LEDGER_ENTRY.LEDGER_ENTRY_ID, 1L)
+                    .set(H_LEDGER_ENTRY.LEDGER_ID, ledgerId)
+                    .set(H_LEDGER_ENTRY.ENTRY_NO, 1)
+                    .set(TestCommonColumns.at(SEEDED_AT).forInsert(H_LEDGER_ENTRY))
+                    .set(H_LEDGER_ENTRY.ARCHIVED_AT, SEEDED_AT)
+                    .set(H_LEDGER_ENTRY.ARCHIVED_BY, "seed")
+                    .set(H_LEDGER_ENTRY.ARCHIVED_PGM_CD, "seed")
+                    .set(H_LEDGER_ENTRY.ARCHIVED_TX_ID, "seed")
+                    .execute();
+                tx.insertInto(T_IDEMPOTENCY_KEY)
+                    .set(T_IDEMPOTENCY_KEY.USER_PUBLIC_ID, UUID.randomUUID())
+                    .set(T_IDEMPOTENCY_KEY.IDEMPOTENCY_KEY, UUID.randomUUID())
+                    .set(T_IDEMPOTENCY_KEY.PAYLOAD_HASH, new byte[] {1})
+                    .set(T_IDEMPOTENCY_KEY.EXPIRES_AT, SEEDED_AT)
+                    .set(TestCommonColumns.at(SEEDED_AT).forInsert(T_IDEMPOTENCY_KEY))
                     .execute();
               }));
-      AsModule.run(
-          dsl,
-          PAYMENT_MODULE,
-          OTHER,
-          tx ->
-              TestCommonColumns.runAs(() ->
-                  tx.insertInto(T_PAYMENT)
-                      .set(T_PAYMENT.PUBLIC_ID, UUID.randomUUID())
-                      .set(T_PAYMENT.ORDER_PUBLIC_ID, order)
-                      .set(T_PAYMENT.CHARGED_AMOUNT_JPY, new BigDecimal("100.00"))
-                      .set(T_PAYMENT.PAYMENT_STATUS_TYP, "PAID")
-                      .set(T_PAYMENT.GATEWAY_PAYMENT_CODE, "ch_" + order)
-                      .set(T_PAYMENT.RECORDED_AT, SEEDED_AT)
-                      .set(TestCommonColumns.at(SEEDED_AT).forInsert(T_PAYMENT))
-                      .execute()));
-    }
-
-    /** 別のテナントの、削除した明細の履歴の行を入れる。 */
-    private void seedArchivedOrderLine() {
-      AsModule.run(
-          dsl,
-          ORDERING_MODULE,
-          OTHER,
-          tx ->
-              TestCommonColumns.runAs(() ->
-                  tx.insertInto(H_ORDER_LINE)
-                      .set(H_ORDER_LINE.ORDER_LINE_ID, 1L)
-                      .set(H_ORDER_LINE.ORDER_ID, 1L)
-                      .set(H_ORDER_LINE.LINE_NO, 1)
-                      .set(H_ORDER_LINE.PRODUCT_PUBLIC_ID, UUID.randomUUID())
-                      .set(H_ORDER_LINE.ORDERED_COUNT, 1)
-                      .set(H_ORDER_LINE.ORDERED_UNIT_PRICE_JPY, BigDecimal.TEN)
-                      .set(TestCommonColumns.at(SEEDED_AT).forInsert(H_ORDER_LINE))
-                      .set(H_ORDER_LINE.ARCHIVED_AT, SEEDED_AT)
-                      .set(H_ORDER_LINE.ARCHIVED_BY, "seed")
-                      .set(H_ORDER_LINE.ARCHIVED_PGM_CD, "seed")
-                      .set(H_ORDER_LINE.ARCHIVED_TX_ID, "seed")
-                      .execute()));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -279,30 +197,30 @@ class TenantIsolationTest {
     }
 
     @Test
-    @DisplayName("明細は、別のテナントの注文を指せず、複合の外部キーで拒否される")
-    void orderLineCannotReferToAnotherTenantsOrder() {
-      final Long otherOrder =
+    @DisplayName("明細は、別のテナントの元帳を指せず、複合の外部キーで拒否される")
+    void ledgerEntryCannotReferToAnotherTenantsLedger() {
+      final Long otherLedger =
           AsModule.call(
               dsl,
-              ORDERING_MODULE,
+              HARNESS,
               OTHER,
               tx ->
-                  tx.select(T_ORDER.ORDER_ID).from(T_ORDER).limit(1).fetchSingle(T_ORDER.ORDER_ID));
+                  tx.select(T_LEDGER.LEDGER_ID)
+                      .from(T_LEDGER)
+                      .limit(1)
+                      .fetchSingle(T_LEDGER.LEDGER_ID));
 
       assertSqlState(
           () ->
               AsModule.run(
                   dsl,
-                  ORDERING_MODULE,
+                  HARNESS,
                   tx ->
                       TestCommonColumns.runAs(() ->
-                          tx.insertInto(T_ORDER_LINE)
-                              .set(T_ORDER_LINE.ORDER_ID, otherOrder)
-                              .set(T_ORDER_LINE.LINE_NO, 99)
-                              .set(T_ORDER_LINE.PRODUCT_PUBLIC_ID, UUID.randomUUID())
-                              .set(T_ORDER_LINE.ORDERED_COUNT, 1)
-                              .set(T_ORDER_LINE.ORDERED_UNIT_PRICE_JPY, BigDecimal.TEN)
-                              .set(TestCommonColumns.at(SEEDED_AT).forInsert(T_ORDER_LINE))
+                          tx.insertInto(T_LEDGER_ENTRY)
+                              .set(T_LEDGER_ENTRY.LEDGER_ID, otherLedger)
+                              .set(T_LEDGER_ENTRY.ENTRY_NO, 99)
+                              .set(TestCommonColumns.at(SEEDED_AT).forInsert(T_LEDGER_ENTRY))
                               .execute())),
           FOREIGN_KEY_VIOLATION);
     }
@@ -311,34 +229,35 @@ class TenantIsolationTest {
   @Test
   @DisplayName("別のテナントの値の行は、INSERT も UPDATE も RLS の WITH CHECK で拒否される")
   void rowsOfAnotherTenantCannotBeWritten() {
-    final UUID own = TestProducts.onSale(dsl, "TENANT-OWN", "100");
+    final UUID own = UUID.randomUUID();
+    AsModule.run(
+        dsl, HARNESS, tx -> TestCommonColumns.runAs(() -> insertLedger(tx, own, "TENANT-OWN")));
 
     assertSqlState(
         () ->
             AsModule.run(
                 dsl,
-                PRODUCT_MODULE,
+                HARNESS,
                 tx ->
                     TestCommonColumns.runAs(() ->
-                        tx.insertInto(M_PRODUCT)
-                            .set(M_PRODUCT.TENANT_PUBLIC_ID, OTHER.value())
-                            .set(M_PRODUCT.PUBLIC_ID, UUID.randomUUID())
-                            .set(M_PRODUCT.PRODUCT_CODE, "TENANT-OTHER")
-                            .set(M_PRODUCT.PRODUCT_NAME, "other")
-                            .set(M_PRODUCT.UNIT_PRICE_JPY, BigDecimal.TEN)
-                            .set(M_PRODUCT.SALES_STATUS_TYP, "ON_SALE")
-                            .set(TestCommonColumns.at(SEEDED_AT).forInsert(M_PRODUCT))
+                        tx.insertInto(T_LEDGER)
+                            .set(T_LEDGER.TENANT_PUBLIC_ID, OTHER.value())
+                            .set(T_LEDGER.PUBLIC_ID, UUID.randomUUID())
+                            .set(T_LEDGER.LEDGER_CODE, "TENANT-OTHER")
+                            .set(T_LEDGER.LEDGER_STATUS_TYP, "OPEN")
+                            .set(T_LEDGER.BALANCE, 0)
+                            .set(TestCommonColumns.at(SEEDED_AT).forInsert(T_LEDGER))
                             .execute())),
         POLICY_VIOLATION);
     assertSqlState(
         () ->
             AsModule.run(
                 dsl,
-                PRODUCT_MODULE,
+                HARNESS,
                 tx ->
-                    tx.update(M_PRODUCT)
-                        .set(M_PRODUCT.TENANT_PUBLIC_ID, OTHER.value())
-                        .where(M_PRODUCT.PUBLIC_ID.eq(own))
+                    tx.update(T_LEDGER)
+                        .set(T_LEDGER.TENANT_PUBLIC_ID, OTHER.value())
+                        .where(T_LEDGER.PUBLIC_ID.eq(own))
                         .execute()),
         POLICY_VIOLATION);
   }
@@ -354,14 +273,14 @@ class TenantIsolationTest {
               "select set_config('enable_indexscan', 'off', true),"
                   + " set_config('enable_bitmapscan', 'off', true),"
                   + " set_config('plan_cache_mode', 'force_generic_plan', true)");
-          return tx.fetchCount(T_ORDER, T_ORDER.ORDER_STATUS_TYP.eq("NO_SUCH_STATUS"));
+          return tx.fetchCount(T_LEDGER, T_LEDGER.LEDGER_STATUS_TYP.eq("NO_SUCH_STATUS"));
         };
     // テナントのある間に、プールの接続へ汎用の計画を残す。pgjdbc は 5 回目からサーバーの prepared statement にする。
     IntStream.range(0, GENERIC_PLAN_ROUNDS)
-        .forEach(round -> AsModule.call(dsl, ORDERING_MODULE, countUnknownStatus));
+        .forEach(round -> AsModule.call(dsl, HARNESS, countUnknownStatus));
 
     // 残った計画は、漏洩のない比較で全行を落とし、RLS の式を評価しないまま 0 件を返す。
-    assertThat(AsModule.callWithoutTenant(dsl, ORDERING_MODULE, countUnknownStatus))
+    assertThat(AsModule.callWithoutTenant(dsl, HARNESS, countUnknownStatus))
         .as("テナントを設定しない読み取りの件数")
         .isZero();
     // 0 件は残った計画のためで、計画を捨てれば同じ読み取りは計画を作る時点でエラーになる。
@@ -369,7 +288,7 @@ class TenantIsolationTest {
         () ->
             AsModule.callWithoutTenant(
                 dsl,
-                ORDERING_MODULE,
+                HARNESS,
                 tx -> {
                   AsModule.discardCachedPlans(tx);
                   return countUnknownStatus.apply(tx);
@@ -402,7 +321,7 @@ class TenantIsolationTest {
     assertSqlState(
         () ->
             AsModule.callWithoutTenant(
-                dsl, PRODUCT_MODULE, tx -> tx.insertInto(M_PRODUCT).defaultValues().execute()),
+                dsl, HARNESS, tx -> tx.insertInto(T_LEDGER).defaultValues().execute()),
         UNSET,
         EMPTY);
   }
@@ -415,11 +334,11 @@ class TenantIsolationTest {
         () ->
             AsModule.callWithoutTenant(
                 dsl,
-                PRODUCT_MODULE,
+                HARNESS,
                 tx -> {
-                  AsModule.call(tx, PRODUCT_MODULE, OTHER, inner -> inner.fetchCount(M_PRODUCT));
+                  AsModule.call(tx, HARNESS, OTHER, inner -> inner.fetchCount(T_LEDGER));
                   AsModule.discardCachedPlans(tx);
-                  return tx.fetchCount(M_PRODUCT);
+                  return tx.fetchCount(T_LEDGER);
                 }),
         EMPTY);
   }
@@ -430,11 +349,11 @@ class TenantIsolationTest {
     try (Connection connection = MigrationRoleConnections.open(environment)) {
       final DSLContext owner = DSL.using(connection, SQLDialect.POSTGRES);
 
-      assertSqlState(() -> owner.fetchCount(M_PRODUCT), UNSET);
+      assertSqlState(() -> owner.fetchCount(T_LEDGER), UNSET);
       connection.setAutoCommit(false);
       ModuleRoleTransactionManager.setLocal(connection, null, OTHER.toString());
       connection.commit();
-      assertSqlState(() -> owner.fetchCount(M_PRODUCT), EMPTY);
+      assertSqlState(() -> owner.fetchCount(T_LEDGER), EMPTY);
     }
   }
 
@@ -448,24 +367,18 @@ class TenantIsolationTest {
         for (final TenantId tenant : List.of(AsTenant.TENANT, OTHER)) {
           ModuleRoleTransactionManager.setLocal(connection, null, tenant.toString());
           TestCommonColumns.runAs(() ->
-              TestProducts.insert(
-                  owner,
-                  UUID.randomUUID(),
-                  "OWNER-" + tenant.value().toString().substring(0, 8),
-                  "owner",
-                  BigDecimal.TEN,
-                  "ON_SALE",
-                  SEEDED_AT));
+              insertLedger(
+                  owner, UUID.randomUUID(), "OWNER-" + tenant.value().toString().substring(0, 8)));
         }
         ModuleRoleTransactionManager.setLocal(connection, null, OTHER.toString());
 
         assertThat(
                 owner
-                    .select(M_PRODUCT.TENANT_PUBLIC_ID)
-                    .from(M_PRODUCT)
-                    .where(M_PRODUCT.PRODUCT_CODE.startsWith("OWNER-"))
-                    .fetch(M_PRODUCT.TENANT_PUBLIC_ID))
-            .as("所有者が別のテナントを設定して読んだ商品のテナント")
+                    .select(T_LEDGER.TENANT_PUBLIC_ID)
+                    .from(T_LEDGER)
+                    .where(T_LEDGER.LEDGER_CODE.startsWith("OWNER-"))
+                    .fetch(T_LEDGER.TENANT_PUBLIC_ID))
+            .as("所有者が別のテナントを設定して読んだ元帳のテナント")
             .containsExactly(OTHER.value());
       } finally {
         connection.rollback();
@@ -480,6 +393,19 @@ class TenantIsolationTest {
         .as("例外: %s", thrown)
         .isInstanceOfSatisfying(
             SQLException.class, cause -> assertThat(cause.getSQLState()).isIn((Object[]) expected));
+  }
+
+  /** 元帳を、接続のトランザクションのテナントで入れ、内部の主キーを返す。 */
+  private static long insertLedger(final DSLContext tx, final UUID publicId, final String code) {
+    return Objects.requireNonNull(
+        tx.insertInto(T_LEDGER)
+            .set(T_LEDGER.PUBLIC_ID, publicId)
+            .set(T_LEDGER.LEDGER_CODE, code)
+            .set(T_LEDGER.LEDGER_STATUS_TYP, "OPEN")
+            .set(T_LEDGER.BALANCE, 0)
+            .set(TestCommonColumns.at(SEEDED_AT).forInsert(T_LEDGER))
+            .returning(T_LEDGER.LEDGER_ID)
+            .fetchSingle(T_LEDGER.LEDGER_ID));
   }
 
   private static Field<UUID> tenantOf(final Table<?> table) {

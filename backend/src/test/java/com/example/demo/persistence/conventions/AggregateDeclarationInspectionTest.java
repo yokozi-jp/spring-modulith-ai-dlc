@@ -16,7 +16,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 
-/** 本番の集約の宣言を、マイグレーション済みのテストDBの外部キーと一意索引と突き合わせる。 */
+/** 本番とテスト専用の harness の集約の宣言を、マイグレーション済みのテストDBの外部キーと一意索引と突き合わせる。 */
 @DatabaseTest
 class AggregateDeclarationInspectionTest {
 
@@ -67,8 +67,8 @@ class AggregateDeclarationInspectionTest {
   }
 
   @Test
-  @DisplayName("t_order_line を ORDER の子から外して独立のルートにすると、拒否する")
-  void rejectsOrderLineDeclaredAsRoot() {
+  @DisplayName("t_ledger_entry を元帳の子から外して独立のルートにすると、拒否する")
+  void rejectsLedgerEntryDeclaredAsRoot() {
     final List<DeclaredAggregate> mutated = new ArrayList<>();
     for (final DeclaredAggregate aggregate : DECLARED) {
       mutated.add(
@@ -76,15 +76,15 @@ class AggregateDeclarationInspectionTest {
               aggregate.root(),
               aggregate.key(),
               aggregate.children().stream()
-                  .filter(child -> !"ordering.t_order_line".equals(child.table()))
+                  .filter(child -> !"harness.t_ledger_entry".equals(child.table()))
                   .toList(),
               aggregate.duplicateKey()));
     }
-    mutated.add(new DeclaredAggregate("ordering.t_order_line", "line_no", List.of(), List.of()));
+    mutated.add(new DeclaredAggregate("harness.t_ledger_entry", "entry_no", List.of(), List.of()));
 
     assertThat(check(mutated))
         .extracting(ConventionViolation::key)
-        .containsExactly("AG1 ordering.t_order_line -> ordering.t_order");
+        .containsExactly("AG1 harness.t_ledger_entry -> harness.t_ledger");
   }
 
   @Test
@@ -114,16 +114,15 @@ class AggregateDeclarationInspectionTest {
   @CsvSource(
       delimiter = '|',
       value = {
-        "order_public_id | AG3 payment.t_payment(order_public_id)",
-        "tenant_public_id,public_id | AG4 payment.t_payment.public_id"
+        "ledger_code | AG3 harness.t_ledger(ledger_code)",
+        "tenant_public_id,public_id | AG4 harness.t_ledger.public_id"
       })
-  @DisplayName("t_payment の duplicateKey を一意索引とずらすと、拒否する")
-  void rejectsPaymentDuplicateKeyOutsideItsUniqueIndex(
-      final String columns, final String expected) {
+  @DisplayName("t_ledger の duplicateKey を一意索引とずらすと、拒否する")
+  void rejectsLedgerDuplicateKeyOutsideItsUniqueIndex(final String columns, final String expected) {
     final List<DeclaredAggregate> mutated =
         DECLARED.stream()
             .map(aggregate ->
-                "payment.t_payment".equals(aggregate.root())
+                "harness.t_ledger".equals(aggregate.root())
                     ? new DeclaredAggregate(
                         aggregate.root(),
                         aggregate.key(),

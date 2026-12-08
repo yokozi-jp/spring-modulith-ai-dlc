@@ -1,47 +1,30 @@
 package com.example.demo;
 
-import static com.example.demo.jooq.ordering.Tables.H_ORDER_LINE;
-import static com.example.demo.jooq.ordering.Tables.T_IDEMPOTENCY_KEY;
-import static com.example.demo.jooq.ordering.Tables.T_ORDER;
-import static com.example.demo.jooq.ordering.Tables.T_ORDER_LINE;
-import static com.example.demo.jooq.payment.Tables.T_PAYMENT;
-import static com.example.demo.jooq.product.Tables.M_PRODUCT;
 import static com.example.demo.jooq.tenancy.Tables.M_MEMBERSHIP;
 import static com.example.demo.jooq.tenancy.Tables.M_TENANT;
 
-import com.example.demo.shared.tenancy.TenantId;
 import com.example.demo.tenancy.TenancySeeds;
 import com.example.demo.testkit.AsModule;
-import com.example.demo.testkit.BusinessSeeds;
 import java.net.InetAddress;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
-import java.util.function.Function;
-import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.jooq.DSLContext;
 import org.jooq.SQLDialect;
-import org.jooq.Schema;
 import org.jooq.Table;
 import org.jooq.conf.Settings;
 import org.jooq.impl.DSL;
 
 /**
- * 開発用の代表データ（#114）を、業務データが空のローカルかテストの DB の、{@link TenancySeeds#TENANTS} の各テナントに入れる。テナントと所属（{@link
- * TenancySeeds}）は、業務データの有無によらず、足りない行だけを毎回入れる。{@link Mode#TENANCY} のモードは、テナントと所属だけを入れ、業務データを入れない。
- *
- * <p>業務テーブルは RLS でテナントごとに分かれるため（ADR-107）、「空」の判定と reset の削除は {@code tenancy.m_tenant} のテナントごとに行う。
+ * 開発用の代表データ（#114）のテナントと所属（{@link TenancySeeds}）を、ローカルかテストの DB に、足りない行だけ毎回入れる。
  *
  * <p>Gradle の {@code seedLocalData}（JavaExec、テストの runtime classpath）が {@link #main} を呼ぶ。Spring
- * を起動せず、Bean にもしないので、ほかのテストのコンテキストでは動かない。環境の確認、「空」の判定、reset の削除を 1 つのトランザクションで行う。
+ * を起動せず、Bean にもしないので、ほかのテストのコンテキストでは動かない。環境の確認と投入を 1 つのトランザクションで行う。
  */
 @Slf4j
 public final class LocalDataSeeder {
@@ -50,49 +33,20 @@ public final class LocalDataSeeder {
   /* package */ enum Mode {
     /** 起動の前の自動投入。ローカルでない、接続できない、未適用のときは何もせず正常に終わる。 */
     AUTO,
-    /** 明示の投入。「空」のときだけ入れる。 */
-    SEED,
-    /** 業務データを消してから入れ直す。 */
-    RESET,
-    /** テナントと所属だけを入れ、業務データを入れない。 */
+    /** 明示の投入。ローカルでない、接続できない、未適用のときは失敗する。 */
     TENANCY
   }
 
   /** {@link #seed} の結果。 */
   /* package */ enum Outcome {
-    /** 代表データを入れた。 */
-    SEEDED,
-    /** テナントと所属だけを入れた。 */
+    /** テナントと所属を入れた。 */
     TENANCY_SEEDED,
-    /** 業務データがあるので何もしなかった。 */
-    SKIPPED_NOT_EMPTY,
     /** マイグレーションが未適用なので何もしなかった。 */
     SKIPPED_NOT_MIGRATED
   }
 
-  /** 代表データを入れる業務テーブル。子から順に並べる。modulith と tenancy と Liquibase の表は含めない。 */
-  /* package */ static final List<Table<?>> BUSINESS_TABLES =
-      List.of(T_PAYMENT, H_ORDER_LINE, T_ORDER_LINE, T_ORDER, M_PRODUCT);
-
-  /** {@link #BUSINESS_TABLES} のうち、削除した行を写す履歴の表。代表データは行を削除しないため、入れた後も空である。 */
-  /* package */ static final List<Table<?>> HISTORY_TABLES = List.of(H_ORDER_LINE);
-
-  /**
-   * reset が消す業務テーブル。代表データを入れない {@code ordering.t_idempotency_key} と {@code
-   * product.t_idempotency_key} と、代表データを入れる業務テーブルを、この順に DELETE する（キーの表を消す理由は ADR-126）。
-   */
-  /* package */ static final List<Table<?>> RESET_TABLES =
-      Stream.concat(
-              Stream.of(T_IDEMPOTENCY_KEY, com.example.demo.jooq.product.Tables.T_IDEMPOTENCY_KEY),
-              BUSINESS_TABLES.stream())
-          .toList();
-
-  /** テナントと所属の表。業務データの有無によらず、毎回 {@link TenancySeeds} が足りない行だけを入れる。reset でも消さない。 */
+  /** テナントと所属の表。{@link TenancySeeds} が足りない行だけを入れる。 */
   private static final List<Table<?>> TENANCY_TABLES = List.of(M_TENANT, M_MEMBERSHIP);
-
-  /** 日時の基準。実行日によらず同じ値にする。 */
-  private static final Clock SEED_CLOCK =
-      Clock.fixed(Instant.parse("2026-10-01T00:00:00Z"), ZoneOffset.UTC);
 
   /** 環境の目印の変数名。 */
   private static final String ENVIRONMENT = "OTEL_DEPLOYMENT_ENVIRONMENT_NAME";
@@ -112,22 +66,18 @@ public final class LocalDataSeeder {
   /** IdP の発行者の URL の変数名。 */
   private static final String OIDC_ISSUER_URI = "OIDC_ISSUER_URI";
 
-  /** 日時の基準を取る時計。 */
-  private final Clock clock;
-
   /** test-user と test-admin を所属させる、ローカルの Keycloak の発行者の URL（ID トークンの {@code iss}）。 */
   private final String issuer;
 
-  /** 日時の基準を取る時計と、IdP の発行者の URL を受け取る。 */
-  /* package */ LocalDataSeeder(final Clock clock, final String issuer) {
-    this.clock = clock;
+  /** IdP の発行者の URL を受け取る。 */
+  /* package */ LocalDataSeeder(final String issuer) {
     this.issuer = issuer;
   }
 
-  /** 呼ぶ側のトランザクションの中で、モードに従って代表データを入れる。 */
+  /** 呼ぶ側のトランザクションの中で、テナントと所属を入れる。 */
   /* package */ Outcome seed(final DSLContext dsl, final Mode mode) {
     final boolean migrated =
-        Stream.concat(RESET_TABLES.stream(), TENANCY_TABLES.stream())
+        TENANCY_TABLES.stream()
             .allMatch(table ->
                 AsModule.callWithoutTenant(
                     dsl,
@@ -137,52 +87,19 @@ public final class LocalDataSeeder {
                             != null));
     if (!migrated) {
       if (mode == Mode.AUTO) {
-        log.warn("業務の表がないため、代表データを入れません。task be-migrate の後に実行してください");
+        log.warn("テナントの表がないため、代表データを入れません。task be-migrate の後に実行してください");
         return Outcome.SKIPPED_NOT_MIGRATED;
       }
-      throw new IllegalStateException("業務の表がありません。task be-migrate の後に実行してください");
+      throw new IllegalStateException("テナントの表がありません。task be-migrate の後に実行してください");
     }
-    final List<TenantId> tenants =
-        AsModule.callWithoutTenant(
-            dsl,
-            "tenancy",
-            tx -> {
-              TenancySeeds.insert(tx, issuer);
-              return tx.select(M_TENANT.PUBLIC_ID)
-                  .from(M_TENANT)
-                  .orderBy(M_TENANT.TENANT_ID)
-                  .fetch(row -> new TenantId(row.value1()));
-            });
-    if (mode == Mode.TENANCY) {
-      return Outcome.TENANCY_SEEDED;
-    }
-    if (mode == Mode.RESET) {
-      tenants.forEach(tenant ->
-          RESET_TABLES.forEach(
-              table -> inModuleOf(dsl, tenant, table, tx -> tx.deleteFrom(table).execute())));
-    }
-    final List<String> nonEmpty =
-        tenants.stream()
-            .flatMap(tenant ->
-                BUSINESS_TABLES.stream()
-                    .filter(table -> inModuleOf(dsl, tenant, table, tx -> tx.fetchExists(table)))
-                    .map(table -> tenant + ":" + name(table)))
-            .toList();
-    if (!nonEmpty.isEmpty()) {
-      log.info("業務データがあるため、代表データを入れません: {}", nonEmpty);
-      return Outcome.SKIPPED_NOT_EMPTY;
-    }
-    final Instant base = Instant.now(clock);
-    TenancySeeds.TENANTS.forEach(tenant -> BusinessSeeds.insert(dsl, tenant, base));
-    return Outcome.SEEDED;
-  }
-
-  private static <T> T inModuleOf(
-      final DSLContext dsl,
-      final TenantId tenant,
-      final Table<?> table,
-      final Function<DSLContext, T> body) {
-    return AsModule.call(dsl, AsModule.moduleOf(table), tenant, body);
+    AsModule.callWithoutTenant(
+        dsl,
+        "tenancy",
+        tx -> {
+          TenancySeeds.insert(tx, issuer);
+          return null;
+        });
+    return Outcome.TENANCY_SEEDED;
   }
 
   // ponytail: DB_HOST の loopback の判定は、SSH のポート転送で STG の DB を localhost に向けた場合を防げない。
@@ -209,7 +126,7 @@ public final class LocalDataSeeder {
     }
   }
 
-  /** 引数のモード（auto、seed、reset、tenancy）で代表データを入れる。異常のときは例外を投げ、終了コードを 1 にする。 */
+  /** 引数のモード（auto、tenancy）で代表データを入れる。異常のときは例外を投げ、終了コードを 1 にする。 */
   public static void main(final String[] args) throws SQLException {
     run(args, System.getenv());
   }
@@ -218,7 +135,7 @@ public final class LocalDataSeeder {
   /* package */ static void run(final String[] args, final Map<String, String> env)
       throws SQLException {
     if (args.length == 0) {
-      throw new IllegalArgumentException("引数にモード（auto、seed、reset、tenancy）を渡してください");
+      throw new IllegalArgumentException("引数にモード（auto、tenancy）を渡してください");
     }
     final Mode mode = Mode.valueOf(args[0].toUpperCase(Locale.ROOT));
     if (mode == Mode.AUTO && !isLocalEnvironment(env)) {
@@ -249,8 +166,7 @@ public final class LocalDataSeeder {
     try (connection) {
       final Outcome outcome =
           DSL.using(connection, SQLDialect.POSTGRES, SETTINGS)
-              .transactionResult(
-                  cfg -> new LocalDataSeeder(SEED_CLOCK, issuer).seed(cfg.dsl(), mode));
+              .transactionResult(cfg -> new LocalDataSeeder(issuer).seed(cfg.dsl(), mode));
       log.info("代表データの投入の結果: {}", outcome);
     }
   }
@@ -296,10 +212,5 @@ public final class LocalDataSeeder {
       throw new IllegalStateException("環境変数 " + name + " がありません");
     }
     return value;
-  }
-
-  private static String name(final Table<?> table) {
-    final Schema schema = table.getSchema();
-    return (schema == null ? "" : schema.getName() + ".") + table.getName();
   }
 }

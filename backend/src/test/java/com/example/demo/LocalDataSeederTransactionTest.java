@@ -8,9 +8,6 @@ import com.example.demo.LocalDataSeeder.Outcome;
 import com.example.demo.testkit.DatabaseTest;
 import java.sql.Connection;
 import java.sql.SQLException;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import javax.sql.DataSource;
@@ -21,12 +18,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /**
- * シーダーを、Spring のトランザクションの外で、本番の入口 {@code run} と同じ jOOQ のトランザクションで実行しても、{@code TableWriter}
- * の書き込みが通ることを確かめる。
+ * シーダーを、Spring のトランザクションの外で、本番の入口 {@code run} と同じ jOOQ のトランザクションで実行しても、書き込みが通ることを確かめる。
  *
  * <p>{@code LocalDataSeederTest} は Spring のテストのトランザクションの中で動くため、{@code run} が使う jOOQ
- * 自身のトランザクションを通らない。{@code TableWriter} がトランザクションの有無を Spring の状態で調べると、{@code task e2e-up} と {@code
- * task be-seed} だけが失敗する。
+ * 自身のトランザクションを通らない。書き込みがトランザクションの有無を Spring の状態で調べると、{@code task e2e-up} と {@code task
+ * be-seed-tenancy} だけが失敗する。
  */
 @DatabaseTest
 class LocalDataSeederTransactionTest {
@@ -38,7 +34,7 @@ class LocalDataSeederTransactionTest {
   @Autowired private DataSource dataSource;
 
   @Test
-  @DisplayName("run と同じ jOOQ のトランザクションで業務データを入れ直せる")
+  @DisplayName("run と同じ jOOQ のトランザクションでテナントと所属を入れられる")
   void seedsInsideJooqTransactionOutsideSpring() throws SQLException {
     final List<Outcome> outcomes = new ArrayList<>();
     try (Connection connection = dataSource.getConnection()) {
@@ -46,16 +42,12 @@ class LocalDataSeederTransactionTest {
       assertThatThrownBy(() ->
               DSL.using(connection, SQLDialect.POSTGRES)
                   .transactionResult(cfg -> {
-                    outcomes.add(
-                        new LocalDataSeeder(
-                                Clock.fixed(Instant.parse("2026-10-01T00:00:00Z"), ZoneOffset.UTC),
-                                ISSUER)
-                            .seed(cfg.dsl(), Mode.RESET));
+                    outcomes.add(new LocalDataSeeder(ISSUER).seed(cfg.dsl(), Mode.TENANCY));
                     throw new IllegalStateException("rollback");
                   }))
           .hasMessage("rollback");
     }
 
-    assertThat(outcomes).containsExactly(Outcome.SEEDED);
+    assertThat(outcomes).containsExactly(Outcome.TENANCY_SEEDED);
   }
 }

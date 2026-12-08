@@ -6,6 +6,7 @@ databaseChangeLog:
         テスト専用の harness モジュールのスキーマと、テナントの RLS で分ける表を作る（ADR-151）。
         元帳（t_ledger）、子の元帳明細（t_ledger_entry）とその履歴（h_ledger_entry）、Idempotency-Key（t_idempotency_key）は、
         業務のモジュールの表と同じ規約で作り、RLS、複合の外部キー、集約の宣言、モジュールのロール、キーの掃除、リスナーの冪等性の検査に本物の表を与える。
+        harness は tenancy に依存するモジュールとして、tenancy の表の SELECT だけを持つ。
         スキーマの権限は、ログインできないモジュールのロール harness_module に与える。ロールはテストの DB を作るときに先に作る（InfrastructureContainers）。
       preConditions:
         - dbms:
@@ -21,6 +22,12 @@ databaseChangeLog:
             sql: |
               GRANT USAGE ON SCHEMA modulith TO harness_module;
               GRANT INSERT ON TABLE modulith.event_publication TO harness_module;
+        # harness は tenancy に依存し、tenancy の表を読む。依存の方向の SELECT の検査に本物の辺を与える。
+        - sql:
+            sql: |
+              GRANT USAGE ON SCHEMA tenancy TO harness_module;
+              GRANT SELECT ON ALL TABLES IN SCHEMA tenancy TO harness_module;
+              ALTER DEFAULT PRIVILEGES IN SCHEMA tenancy GRANT SELECT ON TABLES TO harness_module;
         - createTable:
             tableName: t_ledger
             schemaName: harness
@@ -561,6 +568,11 @@ databaseChangeLog:
               ALTER TABLE harness.t_idempotency_key FORCE ROW LEVEL SECURITY;
               CREATE POLICY tenant_isolation ON harness.t_idempotency_key AS PERMISSIVE FOR ALL TO PUBLIC USING (tenant_public_id = current_setting('app.current_tenant')::uuid);
       rollback:
+        - sql:
+            sql: |
+              ALTER DEFAULT PRIVILEGES IN SCHEMA tenancy REVOKE ALL ON TABLES FROM harness_module;
+              REVOKE ALL ON ALL TABLES IN SCHEMA tenancy FROM harness_module;
+              REVOKE USAGE ON SCHEMA tenancy FROM harness_module;
         - sql:
             sql: |
               REVOKE INSERT ON TABLE modulith.event_publication FROM harness_module;

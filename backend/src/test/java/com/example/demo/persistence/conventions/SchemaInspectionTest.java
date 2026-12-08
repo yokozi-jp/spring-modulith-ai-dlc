@@ -92,7 +92,8 @@ class SchemaInspectionTest {
   /**
    * Spring Modulith が見つけた、機能モジュールの直接の依存先（機能モジュールだけ）。
    *
-   * <p>テスト専用の harness は Spring Modulith のモジュールでなく（テストのコードを読まない）、どのモジュールにも依存しない。
+   * <p>テスト専用の harness は Spring Modulith のモジュールでない（テストのコードを読まない）。harness の changeset が tenancy の表の
+   * SELECT を与えるので、tenancy に依存するとみなす（ADR-151）。
    */
   private static Map<String, Set<String>> moduleDependencies() {
     final ApplicationModules modules = APPLICATION_MODULES;
@@ -111,7 +112,7 @@ class SchemaInspectionTest {
                                 .map(module -> module.getIdentifier().toString())
                                 .filter(ModuleRoles.MODULES::contains)
                                 .collect(Collectors.toSet()))));
-    dependencies.put(HarnessModule.MODULE, Set.of());
+    dependencies.put(HarnessModule.MODULE, Set.of("tenancy"));
     return dependencies;
   }
 

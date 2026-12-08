@@ -302,7 +302,7 @@ public boolean isConfirmed() {
 
 ## 対応するテスト
 
-Spring を起動しない JUnit のテストを、集約と同じパッケージのテストソースに置く（`backend/src/test/java/com/example/demo/ordering/domain/model/OrderTest.java`）。
+Spring を起動しない JUnit のテストを、集約と同じパッケージのテストソースに置く（`backend/src/test/java/com/example/demo/tenancy/domain/model/TenantTest.java`）。
 状態の遷移の表のテストを書き、状態の種類ごとに許す操作を `Kind` の switch 式で返す。
 状態を足すと、表の switch がコンパイルで止まる。
 テストの注文は、受付の注文から操作を重ねて作り、`restore` で作らない。
