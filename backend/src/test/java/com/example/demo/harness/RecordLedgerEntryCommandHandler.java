@@ -5,11 +5,13 @@ import static com.example.demo.jooq.harness.Harness.T_LEDGER_ENTRY;
 
 import com.example.demo.shared.persistence.CommonColumns;
 import java.util.UUID;
+import lombok.extern.slf4j.Slf4j;
 import org.jooq.DSLContext;
 import org.springframework.boot.test.context.TestComponent;
 import org.springframework.transaction.annotation.Transactional;
 
 /** 元帳の最初の明細を記録する。記録済みなら何もしない。 */
+@Slf4j
 @TestComponent
 public class RecordLedgerEntryCommandHandler {
 
@@ -29,7 +31,7 @@ public class RecordLedgerEntryCommandHandler {
   }
 
   /**
-   * 元帳の最初の明細を {@code INSERT ... ON CONFLICT DO NOTHING} で記録する。
+   * 元帳の最初の明細を {@code INSERT ... ON CONFLICT DO NOTHING} で記録し、INFO のログを出す。
    *
    * @param ledgerId 元帳の公開ID
    */
@@ -46,5 +48,6 @@ public class RecordLedgerEntryCommandHandler {
         .set(commonColumns.forInsert(T_LEDGER_ENTRY))
         .onConflictDoNothing()
         .execute();
+    log.atInfo().addKeyValue("ledger.id", ledgerId).log("Ledger first entry ensured");
   }
 }

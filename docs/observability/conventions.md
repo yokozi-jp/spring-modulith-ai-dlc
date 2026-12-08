@@ -252,8 +252,7 @@ JSON でない本文を送られるたびに、送り手が書いた文字を含
 - **`ObservabilityContractTest`**：key-value と例外が LogRecord の属性になることと、ログとトレースの resource が同じ `service.instance.id` を持つことを確かめる。
   MDC の `tenant.id` と `user.id` がコンソールの JSON の入れ子の項目と LogRecord の属性に出ることと、テナントを選んだ要求の中のログと受信の span がその 2 つを持つことも確かめる。同じ要求の trace が `security filterchain` の span を持たず、認可の span を持つことも確かめる（`http.server.request.duration` の tag が持たないことは[指標の名前と属性](metrics.md#検証)で確かめる）。
 - **`ClientSpanContractTest`**：Boot の `RestClient.Builder` から作った client で、クエリ、fragment、userinfo、`Authorization`、`Cookie`、request body に秘密を入れて呼び、4xx の例外を含む終えた span のどこにも秘密がないこと、`http.url` と `uri` がクエリなしで残ること、`http.client.requests` の `uri` の tag がクエリを持たないことを確かめる。`QueryFreeClientRequestObservationConvention` を外すと落ちる。
-- **`TenantListenerAspectTest`**：リスナーの中でイベントのテナントが束縛されることを確かめる。
-  束縛の間の MDC の `tenant.id` は、次の `TenantContextTest` が確かめる。
+- **`LedgerOpenedListenerTest`**：テストの harness のリスナーの中のログが、イベントのテナントの `tenant.id` を持ち、発行したスレッドの MDC の `user.id` を持たないことを確かめる。
 - **`TenantContextTest`**：MDC の `tenant.id` が、入れ子の束縛から戻ると外側のテナントに戻り、束縛を出ると消えることを確かめる。
 
 ## 本番の保存先

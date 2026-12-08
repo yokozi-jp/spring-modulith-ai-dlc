@@ -1,11 +1,21 @@
 package com.example.demo.harness.infrastructure.client;
 
+import static com.example.demo.jooq.modulith.Tables.EVENT_PUBLICATION;
+import static com.example.demo.jooq.modulith.Tables.EVENT_PUBLICATION_ARCHIVE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.demo.harness.HarnessGatewayModule;
+import com.example.demo.harness.HarnessModule;
+import com.example.demo.harness.LedgerOpened;
+import com.example.demo.harness.LedgerOpenedListenerExample;
 import com.example.demo.harness.domain.model.HarnessGateway;
+import com.example.demo.shared.eventresubmission.EventPublicationResubmitOnce;
+import com.example.demo.shared.eventresubmission.EventPublicationResubmitOnce.Target;
+import com.example.demo.testkit.AsTenant;
+import com.example.demo.testkit.CleanGeneratedTablesExtension;
 import com.example.demo.testkit.SharedTestConfiguration;
+import com.example.demo.testkit.idempotency.ListenerId;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
 import com.github.tomakehurst.wiremock.client.WireMock;
@@ -24,18 +34,26 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
+import org.awaitility.Awaitility;
+import org.jooq.DSLContext;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Import;
+import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
@@ -45,6 +63,9 @@ import org.springframework.web.client.ResourceAccessException;
  * {@code default} の設定で ADR-019 と ADR-072 のとおりに動くことを、テスト専用の harness の Client と WireMock で確かめる。
  *
  * <p>instance は本番の外部システムの Client と同じく {@code default} を継承し、429 以外の 4xx を失敗に数えない述語だけを足す。
+ *
+ * <p>{@link LedgerOpened} を受けて Client を呼ぶリスナーも置き、一時障害で {@code FAILED} に残った出版が、手での 1 回の再投入（{@link
+ * EventPublicationResubmitOnce}）で回復することを、本物の Client を通して確かめる。リスナーの処理はコミットされるため、各テストの後に全テーブルを消す。
  */
 @SpringBootTest(
     properties = {
@@ -52,13 +73,27 @@ import org.springframework.web.client.ResourceAccessException;
       "resilience4j.circuitbreaker.instances.harness-gateway.ignore-exception-predicate="
           + "com.example.demo.harness.infrastructure.client.IgnoredClientErrorPredicate",
       "resilience4j.retry.instances.harness-gateway.base-config=default",
-      "harness-gateway.read-timeout=1s"
+      "harness-gateway.read-timeout=1s",
+      // ロックが残っても、手での 1 回の再投入が application.yaml の PT10M まで待たずに失敗するようにする。
+      // lock-at-most-for は interval より長くする必要があるため、定期の実行を無効にしたまま interval も短くする。
+      "event-publication.resubmission.interval=PT2S",
+      "event-publication.resubmission.lock-at-most-for=PT5S",
+      "event-publication.resubmit-once.completion-timeout=PT15S"
     })
-@Import({SharedTestConfiguration.class, HarnessGatewayModule.class})
+@Import({
+  SharedTestConfiguration.class,
+  HarnessModule.class,
+  HarnessGatewayModule.class,
+  HarnessGatewayClientTest.LedgerOpenedGatewayListener.class
+})
+@ExtendWith(CleanGeneratedTablesExtension.class)
 class HarnessGatewayClientTest {
 
   /** Resilience4j の instance の名前。 */
   private static final String INSTANCE = "harness-gateway";
+
+  /** 出版の状態を待つ上限。 */
+  private static final Duration AWAIT_LIMIT = Duration.ofSeconds(10);
 
   /** 外部システムの代わりの WireMock。Spring のコンテキストが URL を読むより前に起動するため、static の初期化で起動する。 */
   private static final WireMockServer WIREMOCK = startWireMock();
@@ -74,6 +109,18 @@ class HarnessGatewayClientTest {
 
   /** Boot の計測の記録先。 */
   @Autowired private MeterRegistry meterRegistry;
+
+  /** 手での 1 回の再投入。 */
+  @Autowired private EventPublicationResubmitOnce resubmitOnce;
+
+  /** イベントを出版する。 */
+  @Autowired private ApplicationEventPublisher publisher;
+
+  /** 出版を書くトランザクション。 */
+  @Autowired private TransactionTemplate transactions;
+
+  /** 元帳を入れ、出版の状態を読む jOOQ のコンテキスト。 */
+  @Autowired private DSLContext dsl;
 
   /** harness の circuit breaker。 */
   private CircuitBreaker circuitBreaker;
@@ -204,6 +251,54 @@ class HarnessGatewayClientTest {
     assertThat(circuitBreaker.getMetrics().getNumberOfFailedCalls()).isEqualTo(1);
   }
 
+  @ParameterizedTest(name = "{0}")
+  @ValueSource(strings = {"5xx", "timeout"})
+  @DisplayName(
+      "リスナーから呼んで一時障害で FAILED、attempts 1 に残った出版は、手での 1 回の再投入で attempts 2 の COMPLETED になり、同じ冪等性キーで 2 回呼ぶ")
+  void failedPublicationIsRecoveredByResubmitOnce(final String failure) {
+    final LedgerOpened event =
+        (LedgerOpened) new LedgerOpenedListenerExample(dsl).prepare(AsTenant.TENANT);
+    stub(
+        "5xx".equals(failure)
+            ? WireMock.serviceUnavailable()
+            : WireMock.ok().withFixedDelay(2_000));
+
+    // 1. 一時障害：出版は FAILED、attempts 1。
+    transactions.executeWithoutResult(status -> publisher.publishEvent(event));
+    Awaitility.await("ledger=" + event.ledgerId() + " の FAILED の出版")
+        .atMost(AWAIT_LIMIT)
+        .until(this::gatewayPublications, List.of("FAILED attempts=1")::equals);
+
+    // 2. 外部システムを成功に戻し、本番と同じくトランザクションの外から 1 回の再投入を呼ぶ。リスナーの完了まで待ってから戻る。
+    WIREMOCK.resetMappings();
+    stub(WireMock.ok());
+    assertThat(resubmitOnce.run(new Target.Policy("default")).succeeded())
+        .as("ledger=%s の 1 回の再投入の結果", event.ledgerId())
+        .isTrue();
+
+    assertThat(gatewayPublications())
+        .as("ledger=%s の再投入の後の出版", event.ledgerId())
+        .containsExactly("COMPLETED attempts=2");
+    WIREMOCK.verify(
+        2,
+        WireMock.postRequestedFor(WireMock.urlEqualTo(HarnessGatewayClient.PATH))
+            .withHeader("Idempotency-Key", WireMock.equalTo(event.ledgerId().toString())));
+  }
+
+  /** {@link LedgerOpenedGatewayListener} の出版の状態と試行の回数。未完了の行と archive の行を並べる。 */
+  private List<String> gatewayPublications() {
+    final String listener = ListenerId.forListener(LedgerOpenedGatewayListener.class).value();
+    return dsl.select(EVENT_PUBLICATION.STATUS, EVENT_PUBLICATION.COMPLETION_ATTEMPTS)
+        .from(EVENT_PUBLICATION)
+        .where(EVENT_PUBLICATION.LISTENER_ID.eq(listener))
+        .unionAll(
+            dsl.select(
+                    EVENT_PUBLICATION_ARCHIVE.STATUS, EVENT_PUBLICATION_ARCHIVE.COMPLETION_ATTEMPTS)
+                .from(EVENT_PUBLICATION_ARCHIVE)
+                .where(EVENT_PUBLICATION_ARCHIVE.LISTENER_ID.eq(listener)))
+        .fetch(row -> row.value1() + " attempts=" + row.value2());
+  }
+
   private static void stub(final ResponseDefinitionBuilder response) {
     WIREMOCK.stubFor(
         WireMock.post(WireMock.urlEqualTo(HarnessGatewayClient.PATH)).willReturn(response));
@@ -246,5 +341,23 @@ class HarnessGatewayClientTest {
     }
     server.resetAll();
     return server;
+  }
+
+  /** 開いた元帳の公開ID を冪等性キーにして、外部システムを Client で呼ぶリスナー。 */
+  // @ApplicationModuleListener のトランザクションの proxy を作るため final にしない。
+  /* package */ static class LedgerOpenedGatewayListener {
+
+    /** Resilience4j の aspect を通る Client。 */
+    private final HarnessGateway gateway;
+
+    /* package */ LedgerOpenedGatewayListener(final HarnessGateway gateway) {
+      this.gateway = gateway;
+    }
+
+    /** イベントの元帳の公開ID で外部システムを呼ぶ。 */
+    @ApplicationModuleListener
+    public void on(final LedgerOpened event) {
+      gateway.send(event.ledgerId(), 1);
+    }
   }
 }

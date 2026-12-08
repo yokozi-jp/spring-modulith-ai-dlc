@@ -106,6 +106,7 @@ n 回目の再投入の前に、最後の試行から `min(wait-age × multiplie
 運用者は、`FAILED` に戻して手での 1 回の再投入（`EventPublicationResubmitOnce`）で再投入するか片付ける。
 調べ方と手順は[イベント出版の再投入のログイベント](../observability/runbook-event-publication-resubmission.md)にある。
 再投入の検証は、テストの harness の `LedgerOpenedResubmissionTest` が、失敗した出版を再投入するとイベントのテナントで明細を記録することと、テナントを持たない古い出版が `FAILED` に残ることを確かめる。
+テストの harness の `HarnessGatewayClientTest` は、本物の Client と手での 1 回の再投入で、一時障害の `FAILED` から試行の回数 2 の `COMPLETED` になることを確かめる。
 手での 1 回の再投入の起動と終了コードは、`EventPublicationResubmitOnceRunTest` と `ResubmitOnceStartupTest` が確かめる。
 `completion-mode: archive` で完了した出版を移す archive の表は、`COMPLETED` の行を 7 日で消し、`ABANDONED` の行を残す（[ADR-120](../adr/ADR-120-keep-abandoned-event-publications-out-of-archive-retention.md)、[改廃の方法](../database/table-retention-and-personal-data.md#改廃の方法)）。
 

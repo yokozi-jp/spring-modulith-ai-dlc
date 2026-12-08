@@ -231,7 +231,7 @@ SDK を使う Client の結合テストは、`@SpringBootTest` で `testkit` の
   Gradle の `test` タスクは `docker/wiremock` を入力（`inputs.dir`）に宣言しているため、スタブを変えるとテストがやり直される。
 - `@BeforeEach` で WireMock のスタブと受けた要求を消し、circuit breaker を `reset()` する。
 - 結果の分類ごとに、試行の回数と circuit breaker の失敗の件数を確かめる。
-  イベント出版の状態（`COMPLETED` か `FAILED`）は、Listener の結合テストで公開の境界のイベントから確かめる（`LedgerOpenedResubmissionTest`）。
+  イベント出版の状態（`COMPLETED` か `FAILED`）は、Listener の結合テストで公開の境界のイベントから確かめる（`HarnessGatewayClientTest` の `failedPublicationIsRecoveredByResubmitOnce`）。
 - テストの依存の jar の版は、compose の WireMock のイメージのタグと同じにする。
 
 ## アンチパターン
