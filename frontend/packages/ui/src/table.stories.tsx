@@ -10,18 +10,18 @@ export const Default: StoryObj<typeof meta> = {
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>商品</TableHead>
-          <TableHead>数量</TableHead>
+          <TableHead>利用者</TableHead>
+          <TableHead>役割</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         <TableRow>
-          <TableCell>ボールペン</TableCell>
-          <TableCell>3</TableCell>
+          <TableCell>山田 太郎</TableCell>
+          <TableCell>管理者</TableCell>
         </TableRow>
         <TableRow>
-          <TableCell>ノート</TableCell>
-          <TableCell>1</TableCell>
+          <TableCell>佐藤 花子</TableCell>
+          <TableCell>メンバー</TableCell>
         </TableRow>
       </TableBody>
     </Table>

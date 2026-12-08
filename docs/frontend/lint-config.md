@@ -171,7 +171,7 @@ cacheの書き換えの禁止は外れない。
 
 `apps/web/e2e/**`では、Playwright TestのAPIにvitest pluginの規則が当たるため、`vitest/consistent-test-filename`と`vitest/prefer-importing-vitest-globals`を外す。
 同じ範囲に`eslint-plugin-playwright`の全規則をerrorで当てる（[Lintとテストのリファレンス](../tooling/lint-and-test.md#フロントエンド)）。
-`apps/*/e2e/page-objects/*-page.ts`（ページオブジェクト）は、`@playwright/test`の`expect`と、`support/order-status`以外の`../support/*`のimportを禁じる。
+`apps/*/e2e/page-objects/*-page.ts`（ページオブジェクト）は、`@playwright/test`の`expect`と、`support/states`以外の`../support/*`のimportを禁じる。
 `apps/*/e2e/specs/*.spec.ts`では、jsPluginの`e2e/no-page-object-import`が、`*-page.ts`の値としてのimportを禁じる。
 `apps/*/e2e/**`では、`support/each-test.ts`と`support/fixtures.ts`を除き、jsPluginの`e2e/use-shared-test`が`@playwright/test`の`test`のimportと再exportを禁じる。
 `apps/*/e2e/**`では`import/no-relative-parent-imports`を外す。層をまたぐimportは`../`になり、向きと配置は`frontend/lint/e2e-layout.test.js`が検査する。
@@ -255,22 +255,23 @@ jsPluginやoverrideの挙動を試すときも、一時ディレクトリへ設�
 `const`に代入するアロー関数には、戻り値の型を書く（`typescript/explicit-function-return-type`、`allowExpressions: true`）。
 関数型の注釈を付けた変数（`const f: Formatter = (value) => ...`）と、callbackは対象外である。
 `const`に代入した関数式と、`export default`の関数宣言は、jsPluginの`function-style/arrow-only`が禁じる。オブジェクトのpropertyに渡す関数式（field groupの`render`）は対象外である。
-ドメインの振る舞いに関数型（`type OrderPolicy = (order: Order) => Decision`）があるときは、その型を変数に付けて実装する。どの関数がドメインの振る舞いかはlintで判定できないので、レビューで確かめる。
+ドメインの振る舞いに関数型（`type RolePolicy = (member: Member) => Decision`）があるときは、その型を変数に付けて実装する。
+どの関数がドメインの振る舞いかはlintで判定できないので、レビューで確かめる。
 推論された型が長すぎて書き下せないとき（TanStack Formの`form`など）だけ、理由を付けて`typescript/explicit-function-return-type`を行単位で抑制してよい。
 featureの`schemas.ts`のzodのschemaは、overrideが外すので抑制しない。
 
 ```tsx
-const OrderRow = ({
-  order,
+const MemberRow = ({
+  member,
   onSelect,
 }: {
-  order: { id: string; code: string };
+  member: { id: string; code: string };
   onSelect: (id: string) => void;
 }): ReactElement => {
   const handleSelect = (): void => {
-    onSelect(order.id);
+    onSelect(member.id);
   };
-  return <Button onClick={handleSelect}>{order.code}</Button>;
+  return <Button onClick={handleSelect}>{member.code}</Button>;
 };
 
 const onChange: ChangeEventHandler<HTMLInputElement> = (event) => {

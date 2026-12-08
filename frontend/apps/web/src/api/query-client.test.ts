@@ -233,7 +233,7 @@ describe("createQueryClient", () => {
 
   it.each([
     ["版の競合の 409", 409, "/problems/version-conflict"],
-    ["業務の規則の 422", 422, "/problems/ordering/not-draft"],
+    ["業務の規則の 422", 422, "/problems/tenancy/last-admin"],
     ["ペイロードの不一致の 400", 400, "/problems/idempotency-key-payload-mismatch"],
   ])("mutation の %s は再試行しない", async (_name, status, type) => {
     prepareBrowserGlobals();

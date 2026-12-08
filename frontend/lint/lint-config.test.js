@@ -766,7 +766,7 @@ describe("fixture に適用したテストの準備と E2E の lint 設定", () 
     ]);
   });
 
-  it("ページオブジェクトから support/ の補助を import することを禁止し、order-status だけを許可する", () => {
+  it("ページオブジェクトから support/ の補助を import することを禁止し、states だけを許可する", () => {
     expect(e2eCodes("page-objects/screens-page.ts")).toStrictEqual([
       "eslint(no-restricted-imports)",
     ]);

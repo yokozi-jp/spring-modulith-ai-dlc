@@ -27,13 +27,13 @@ describe("操作の失敗の通知", () => {
 
   it("業務の規則で受け付けられなかったら、理由ごとのサーバーの見出しと操作ごとの説明を出す", () => {
     const error = new ApiProblemError(422, {
-      type: "/problems/ordering/not-draft",
-      title: "下書きではない注文です",
+      type: "/problems/tenancy/last-admin",
+      title: "テナントには管理者が必要です",
       status: 422,
     });
 
     expect(failureNotice(t, error, descriptions)).toStrictEqual({
-      heading: "下書きではない注文です",
+      heading: "テナントには管理者が必要です",
       description: "処理できない説明",
     });
   });

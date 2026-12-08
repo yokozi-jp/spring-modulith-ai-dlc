@@ -29,11 +29,12 @@ E2E テストは、複数画面にまたがる主要な利用者の流れだけ�
 - `specs/`：シナリオの `*.spec.ts`。`support/` と `page-objects/` を import できる。
 - `setup/`：ログインなど、全 spec の前に一度だけ行う準備の `*.setup.ts`。
   `support/` を import できる。
-- `page-objects/`：画面ごとのクラス `*-page.ts`（[ページオブジェクト](#ページオブジェクト)）。`support/` の `order-status.ts` だけを import できる。
+- `page-objects/`：画面ごとのクラス `*-page.ts`（[ページオブジェクト](#ページオブジェクト)）。
+  `support/` の `states.ts` だけを import できる。
 - `support/`：複数の spec が使う補助。`support/` と `page-objects/` を import できる。
 
 置き場所と import の向きは `frontend/lint/e2e-layout.test.js` が検査し、`task fe-verify` と CI で流れる。
-ページオブジェクトが import できる `support/` のファイルは、lint の `no-restricted-imports` が `order-status.ts` に絞る（[フロントエンドのLint設定](../frontend/lint-config.md#ファイルの範囲ごとの制限)）。
+ページオブジェクトが import できる `support/` のファイルは、lint の `no-restricted-imports` が `states.ts` に絞る（[フロントエンドのLint設定](../frontend/lint-config.md#ファイルの範囲ごとの制限)）。
 層をまたぐ import は `../` になるので、`apps/*/e2e/**` では `import/no-relative-parent-imports` を外している。
 `playwright.config.ts` は接尾辞（`*.setup.ts`、`*.spec.ts`）で test を選ぶので、`testDir` は `e2e` のままである。
 
@@ -215,14 +216,14 @@ spec で `*-page.ts` を値として import すると、lint（`e2e/no-page-obje
 - アサーションは spec に置く。
   クラスは「何を操作するか」を持ち、「何を確かめるか」は持たない。
   `expect` を呼ばないので、クラスは `fixtures.ts` を import しない。
-  `*-page.ts` から `@playwright/test` の `expect` と、`support/order-status.ts` 以外の `support/` を import すると、lint が失敗にする（`expect` を呼ぶ `fixtures.ts` や `shared-screens.ts` を経由して確かめないため）。
+  `*-page.ts` から `@playwright/test` の `expect` と、`support/states.ts` 以外の `support/` を import すると、lint が失敗にする（`expect` を呼ぶ `fixtures.ts` や `shared-screens.ts` を経由して確かめないため）。
 - 別のタブで同じ画面を開くときは、クラスのメソッド（`openInNewTab`）が同じクラスの新しいインスタンスを返す。
   spec が `new` で作らない。
 - クラスは `Page` だけを受け取り、`Page` を公開しない。
   `page.request` や screenshot が要る spec は、`page` fixture を別に受け取る。
 - 複数の画面が使う部品（表、状態の欄など）は、画面のクラスが共有するなら別のクラス（Component Object）に分ける。
   今は、同じ部品を使う画面が 1 つなので分けていない。分けるときは、`page-objects/` の接尾辞と import の規則（`e2e-layout.test.js`）も一緒に見直す。
-- 業務の状態の名前は、どの画面のクラスにも属さないので `support/order-status.ts` に置く（画面のクラスから import できる `support/` のファイルはこれだけである）。
+- 業務の状態の名前は、どの画面のクラスにも属さないので `support/states.ts` に置く（画面のクラスから import できる `support/` のファイルはこれだけである）。
 - 画面のクラスは今、テナントを選ぶ画面（`page-objects/tenants-page.ts`）だけにある。
   ほかの spec（ログイン、ログアウト、トップページ）は、`support/shared-screens.ts` の関数のままである。
   画面のクラスを足す spec は `page-objects/<画面>-page.ts` に置き、`shared-screens.ts` には足さない。
