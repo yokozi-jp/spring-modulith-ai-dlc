@@ -52,7 +52,7 @@ migration とシーダーが残す Gradle の daemon がパイプを開いたま
 ```
 
 読み取りだけをする（`build/verify/stack/slot.env` を読む）。
-slot の Compose project のコンテナが `up` の記録と同じこと、自分の preview が生きていること、SPA の配信、backend の readiness、preview の proxy から backend への到達、Keycloak の issuer、WireMock の管理 API、代表の注文 6 件を確かめる。
+slot の Compose project のコンテナが `up` の記録と同じこと、自分の preview が生きていること、SPA の配信、backend の readiness、preview の proxy から backend への到達、Keycloak の issuer、WireMock の管理 API、代表の注文 `SEED-C01` から `SEED-C06` の 6 件がそろっていること（`SEED-C07` 以降があってもよい）を確かめる。
 起動した後に `backend`、`frontend`、`docker`、`openapi` のソースが変わっていれば FAIL にする。
 古いビルドを検証しないよう、そのときは `down` と `up` をやり直す。
 journey の前と、何かがおかしいと感じたときに最初に実行する。

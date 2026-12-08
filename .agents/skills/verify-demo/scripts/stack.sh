@@ -131,7 +131,7 @@ seeded_orders() {
   local tenant
   tenant="$(psql_demo < "$SEEDED_TENANT_SQL")"
   [[ "$tenant" =~ ^[0-9a-f-]{36}$ ]] || return 1
-  printf '%s\n' "SET ROLE ordering_module;" "SET app.current_tenant = '$tenant';" "select count(*) from ordering.t_order where customer_order_code like 'SEED-C0%';" \
+  printf '%s\n' "SET ROLE ordering_module;" "SET app.current_tenant = '$tenant';" "select count(*) from ordering.t_order where customer_order_code in ('SEED-C01', 'SEED-C02', 'SEED-C03', 'SEED-C04', 'SEED-C05', 'SEED-C06');" \
     | psql_demo | grep -qx 6
 }
 source_unchanged() { [ "$(cat "$STATE/fingerprint")" = "$(fingerprint)" ]; }

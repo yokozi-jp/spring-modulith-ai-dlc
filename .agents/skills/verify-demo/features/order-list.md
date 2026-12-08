@@ -4,7 +4,7 @@
 
 ## Sub-features
 
-- `list-all`：`/orders` が代表の注文 6 件と、検証で作った注文を表示する。
+- `list-all`：`/orders` が代表の注文 `SEED-C01` から `SEED-C06` と、検証で作った注文を表示する。
 - `list-filter`：「状態で絞り込む」のリンクで一覧を絞り、選んだリンクだけに `aria-current="page"` が付く。
 - `list-empty`：該当する注文がないとき、「該当する注文はありません。」を出す。この検証スタックでは確かめない（`Gotchas`）。
 - `list-detail`：「`<客先注文番号>` の詳細」のリンクで、詳細の画面（見出し「注文 `<客先注文番号>`」）を開く。
@@ -19,7 +19,7 @@
 
 Preconditions:
 
-- `stack.sh doctor` がすべて OK である（代表の注文 6 件）。
+- `stack.sh doctor` がすべて OK である（代表の注文 `SEED-C01` から `SEED-C06` がある）。
 
 `node .kiro/skills/verify-demo/scripts/drive.mjs .kiro/skills/verify-demo/journeys/order-list.mjs` が、`list-empty` を除く次の手順を実行する。
 
