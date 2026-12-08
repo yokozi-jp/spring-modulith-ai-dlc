@@ -66,16 +66,17 @@ feature の中のコードを lib へ移す条件は[共有コード](../archite
 最小の例は、失敗の status を取り出す `problemStatus` である（`frontend/apps/web/src/lib/notice.ts`）。
 
 ```ts
-export const problemStatus = (error: unknown): number | undefined =>
+const problemStatus = (error: unknown): number | undefined =>
   error instanceof ApiProblemError ? error.status : undefined;
 ```
 
 典型的な例は、操作の失敗を通知にする `failureNotice` である（`frontend/apps/web/src/lib/notice.ts`）。
-404、409、422 は backend の `title` と操作ごとの説明を、それ以外は一般の文言だけを返す。
+同じ Idempotency-Key の処理中の 409 は操作によらない説明を、404、409、422 は backend の `title` と操作ごとの説明を、それ以外は一般の文言だけを返す。
 
 ```ts
 /**
  * 404 と 409 と 422 は操作ごとの説明を、それ以外は一般の失敗を通知にする。
+ * 同じ Idempotency-Key の処理中の 409 は、自動の再試行を使い切った後に届くので、操作によらない説明にする（ADR-126）。
  * 入力検証の 400 は扱わないので、form のある画面では、入力欄の誤りに振り分ける feature の関数を使う。
  * conflict は省略できない。409 を呼び出し側で先に扱う場合だけ、明示して undefined を渡す。
  * 404 を操作の失敗として扱う画面だけ、notFound を渡す。
@@ -85,6 +86,9 @@ export const failureNotice = (
   error: unknown,
   descriptions: { conflict: string | undefined; unprocessable: string; notFound?: string },
 ): Notice => {
+  if (isIdempotencyKeyInProgress(error)) {
+    return problemNotice(t, error, t("notice.inProgress"));
+  }
   const status = problemStatus(error);
   if (status === 404 && descriptions.notFound !== undefined) {
     return problemNotice(t, error, descriptions.notFound);
