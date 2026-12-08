@@ -26,7 +26,13 @@ import org.jspecify.annotations.Nullable;
  */
 public final class ModuleRoles {
 
-  /** ロールとスキーマを持つ本番の機能モジュール。 */
+  /**
+   * ロールとスキーマを持つ本番の機能モジュール。テストだけのモジュールを含まない。
+   *
+   * <p>本番の一覧と突き合わせる検査が読む。jOOQ の生成したスキーマと initdb のロールの一覧との一致（{@code
+   * ModuleRolesTest}）、モジュールのコードの規則（{@code DatabaseConventionsArchTest}）、Spring Modulith
+   * のモジュールの依存（{@code SchemaInspectionTest}）である。値が持つモジュールは {@link #modules()} で読む。
+   */
   public static final Set<String> MODULES = Set.of("tenancy");
 
   /** テナントの RLS の外に表を置くモジュール。{@code tenancy} は、テナントを選ぶ前に引く表を持つ（ADR-107）。 */
@@ -51,14 +57,24 @@ public final class ModuleRoles {
   /** モジュールの名前から、そのスキーマへの対応。 */
   private final Map<String, Schema> schemas;
 
+  /** {@link #schemas} のうち、{@link #RLS_EXEMPT_MODULES} にないモジュール。 */
+  private final Set<String> tenantScoped;
+
   private ModuleRoles(final Collection<Schema> schemas) {
     this.schemas =
         schemas.stream()
             .collect(Collectors.toUnmodifiableMap(Schema::getName, Function.identity()));
+    this.tenantScoped =
+        this.schemas.keySet().stream()
+            .filter(module -> !RLS_EXEMPT_MODULES.contains(module))
+            .collect(Collectors.toUnmodifiableSet());
   }
 
   /**
    * モジュールを足した値を返す。足すモジュールの名前はスキーマの名前で、{@link #RLS_EXEMPT_MODULES} になければ表をテナントの RLS で分ける。
+   *
+   * <p>呼ぶのはテストだけで、テスト専用の harness のモジュールを足した値を Bean にする（ADR-151）。本番のコードは {@link #PRODUCTION}
+   * をそのまま使う。
    *
    * @param schema 足すモジュールのスキーマ
    * @return 元のモジュールと足したモジュールを持つ値
@@ -67,16 +83,19 @@ public final class ModuleRoles {
     return new ModuleRoles(Stream.concat(schemas.values().stream(), Stream.of(schema)).toList());
   }
 
-  /** ロールとスキーマを持つ機能モジュールの名前。 */
+  /**
+   * この値がロールとスキーマを持つ機能モジュールの名前。{@link #with} で足したモジュールを含む。
+   *
+   * <p>テストの DB のロールと突き合わせる検査（{@code SchemaInspectionTest} のモジュールのロールの検査）が読む。本番の一覧は {@link #MODULES}
+   * で読む。
+   */
   public Set<String> modules() {
     return schemas.keySet();
   }
 
   /** 業務の表をテナントの RLS で分けるモジュール。トランザクションは、テナントを束縛した呼び出しの中でだけ始める（ADR-107）。 */
   public Set<String> tenantScopedModules() {
-    return schemas.keySet().stream()
-        .filter(module -> !RLS_EXEMPT_MODULES.contains(module))
-        .collect(Collectors.toUnmodifiableSet());
+    return tenantScoped;
   }
 
   /** モジュールのロール名を返す。 */
@@ -121,9 +140,7 @@ public final class ModuleRoles {
    * @return テナントを設定しないと始められないトランザクションなら {@code true}
    */
   public boolean requiresTenant(final @Nullable String transactionName) {
-    return moduleFor(transactionName)
-        .filter(module -> !RLS_EXEMPT_MODULES.contains(module))
-        .isPresent();
+    return moduleFor(transactionName).filter(tenantScoped::contains).isPresent();
   }
 
   /**

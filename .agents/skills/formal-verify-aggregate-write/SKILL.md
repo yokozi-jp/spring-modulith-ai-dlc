@@ -150,6 +150,8 @@ git diff --name-only --diff-filter=A "$(sed -n 's/^同期コミット：`\([0-9a
 `Order.changeLines` が明細を要したので空を除いていたが、`Tenant.removeMember` は管理者のいないテナントの最後の所属を外せるためである。
 状態の数は 1,965 から 3,380 に増え、`two-saves` は通り、4 つの変異はすべて捕まる。
 `ModuleRoleTransactionManager` と `ModuleRoles` の差分は、静的な規則を Bean の値にしたもので、開始前の拒否と `set_config` の一文は変わらない。
+`ModuleRoles` は、テナントを要するモジュールの集合を、main の静的な定数と同じくコンストラクタで一度だけ作り、`requiresTenant` はその集合で判定する。
+テナントを要する名前は変わらない。
 本番のモジュールは `tenancy` だけで、RLS の外にあるので、テナントの保存はこの拒否の対象にならない。
 035 の差分は `h_order_line` を消しただけで、`h_membership` は変わらない。
 テスト専用の harness の `JooqLedgerRepository` は `TableWriter.insert` だけを呼び、`update` を呼ばないので、範囲に入れない。
