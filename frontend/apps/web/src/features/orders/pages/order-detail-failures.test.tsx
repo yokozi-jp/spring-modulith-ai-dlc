@@ -14,11 +14,11 @@ import {
   noContent,
   prepareOrderDetail,
   prepareOrderScreen,
-  problemResponse,
   serveDetail,
   serveDetailFailingRefetch,
   serveUpdate,
 } from "@/testing/orders";
+import { problemResponse } from "@/testing/problem-response";
 import { renderRoute } from "@/testing/render-route";
 
 const detailPath = `/orders/${orderId}`;

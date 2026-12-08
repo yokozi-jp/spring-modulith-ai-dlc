@@ -3,22 +3,12 @@ import { getListPaymentsMockHandler } from "@frontend/api/mocks/payment/payment.
 import { getListProductsMockHandler } from "@frontend/api/mocks/product/product.msw";
 import type { OrderDetailsResponse } from "@frontend/api/models";
 import { http, HttpResponse } from "msw";
-import type { DefaultBodyType, JsonBodyType } from "msw";
+import type { DefaultBodyType } from "msw";
 
 import { stubCsrfCookie } from "./csrf-cookie";
 import { server } from "./msw";
 import { products } from "./order-fixtures";
-
-/** backend と同じ application/problem+json の失敗の応答。 */
-export const problemResponse = (
-  status: number,
-  title: string,
-  extra: Record<string, unknown> = {},
-): HttpResponse<JsonBodyType> =>
-  HttpResponse.json(
-    { type: "about:blank", title, status, ...extra },
-    { status, headers: { "Content-Type": "application/problem+json" } },
-  );
+import { problemResponse } from "./problem-response";
 
 /** 詳細の GET が返す注文を、テストの途中で差し替えられるようにする。決済の参照は既定で 0 件を返す。 */
 export const serveDetail = (initial: OrderDetailsResponse): { order: OrderDetailsResponse } => {

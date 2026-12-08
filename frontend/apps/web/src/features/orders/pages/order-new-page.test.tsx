@@ -16,7 +16,8 @@ import { csrfCookieValue } from "@/testing/csrf-cookie";
 import { createGate } from "@/testing/gate";
 import { server } from "@/testing/msw";
 import { draftOrder, notebookId, orderId, penId } from "@/testing/order-fixtures";
-import { prepareOrderScreen, problemResponse } from "@/testing/orders";
+import { prepareOrderScreen } from "@/testing/orders";
+import { problemResponse } from "@/testing/problem-response";
 import { renderRoute } from "@/testing/render-route";
 
 interface SentRequest {
