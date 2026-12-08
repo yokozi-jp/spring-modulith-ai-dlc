@@ -16,8 +16,9 @@ import org.jooq.impl.TableImpl;
 /**
  * テスト専用の harness モジュールのスキーマと表。jOOQ の生成クラスを模して手で書く。
  *
- * <p>表は {@code backend/src/test/resources/db/harness/changesets} の changeset と同じ形にする。本番の jOOQ
- * の生成物には入れないため、本番のカタログ（{@code DefaultCatalog}）には載らない。
+ * <p>表は {@code backend/src/test/resources/db/harness/changesets} の changeset と同じ形にする。{@code
+ * SchemaInspectionTest} が、表、カラム、型、NULL の可否をテストの DB と突き合わせる。本番の jOOQ の生成物には入れないため、本番のカタログ（{@code
+ * DefaultCatalog}）には載らない。
  */
 public final class Harness extends SchemaImpl {
 

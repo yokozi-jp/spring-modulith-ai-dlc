@@ -4,12 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.demo.DemoApplication;
 import com.example.demo.harness.HarnessModule;
+import com.example.demo.jooq.harness.Harness;
 import com.example.demo.shared.persistence.ModuleRoles;
 import com.example.demo.testkit.DatabaseTest;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,6 +22,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.jooq.DSLContext;
+import org.jooq.DataType;
+import org.jooq.SQLDialect;
+import org.jooq.impl.DSL;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,6 +60,10 @@ class SchemaInspectionTest {
    */
   private static final ApplicationModules APPLICATION_MODULES =
       ApplicationModules.of(DemoApplication.class);
+
+  /** harness の jOOQ の型を PostgreSQL の型の名前にする設定。 */
+  private static final org.jooq.Configuration POSTGRES =
+      DSL.using(SQLDialect.POSTGRES).configuration();
 
   /** アプリロールで接続したjOOQのコンテキスト。 */
   @Autowired private DSLContext dsl;
@@ -114,6 +123,45 @@ class SchemaInspectionTest {
                                 .collect(Collectors.toSet()))));
     dependencies.put(HarnessModule.MODULE, Set.of("tenancy"));
     return dependencies;
+  }
+
+  @Test
+  @DisplayName("手で書いた harness の jOOQ の表は、テストの DB の harness のスキーマと、表、カラム、型、NULL の可否が一致する")
+  void harnessJooqTablesMatchSchema() {
+    final Set<String> declared =
+        Harness.HARNESS.getTables().stream()
+            .flatMap(table ->
+                Arrays.stream(table.fields())
+                    .map(field ->
+                        column(
+                            table.getName(),
+                            field.getName(),
+                            typeName(field.getDataType()),
+                            !field.getDataType().nullable())))
+            .collect(Collectors.toCollection(TreeSet::new));
+    final Set<String> migrated =
+        SchemaCatalog.read(dsl, migrationRole).columns().stream()
+            .filter(row -> HarnessModule.MODULE.equals(row.schema()))
+            .map(row -> column(row.table(), row.column(), row.typeName(), row.notNull()))
+            .collect(Collectors.toCollection(TreeSet::new));
+
+    assertThat(declared)
+        .as(
+            "jooq/harness/Harness.java の表のカラム。直し方：harness の changeset を変えたら、同じ変更で Harness.java の表を合わせる")
+        .isEqualTo(migrated);
+  }
+
+  private static String column(
+      final String table, final String column, final String type, final boolean notNull) {
+    return table + "." + column + " " + type + (notNull ? " not null" : "");
+  }
+
+  /**
+   * jOOQ の型を、{@code format_type} が返す PostgreSQL の型の名前にする。jOOQ は integer と character varying を別名で書く。
+   */
+  private static String typeName(final DataType<?> type) {
+    final String name = type.getCastTypeName(POSTGRES);
+    return "int".equals(name) ? "integer" : name.replaceFirst("^varchar\\(", "character varying(");
   }
 
   @Test
