@@ -17,6 +17,12 @@ tasks:
     cmds:
       - vp run {{.FE_WEB}} dev
 
+  fe-storybook:
+    desc: Storybook の開発サーバーを起動（バックエンドは不要）
+    dir: frontend
+    cmds:
+      - vp run {{.FE_WEB}} storybook
+
   fe-format:
     desc: フロントエンドとinfrastructure/をOxfmtで整形
     dir: frontend

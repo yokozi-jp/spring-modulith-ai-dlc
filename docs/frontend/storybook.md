@@ -11,7 +11,7 @@ tags: [convention, frontend, ui, storybook]
 部品の見た目の正は `packages/ui` の部品であり、story は見本である。
 
 ```bash
-cd frontend/apps/web && vp run storybook         # http://localhost:6006
+task fe-storybook                                # http://localhost:6006
 task fe-storybook-build                          # build が通ることを確かめる
 ```
 

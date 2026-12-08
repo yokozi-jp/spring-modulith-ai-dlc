@@ -199,16 +199,17 @@ task <タスク名>
 
 初回の環境構築は [開発環境構築ガイド](docs/local-env-setup/setup.md)、初回の起動と日常の流れは [開発ワークフロー](docs/tooling/dev-workflow.md) に従ってください。
 
-日々の開発で使う入口タスクは次の六つです。
+日々の開発で使う入口タスクは次のとおりです。
 
 - **`task dev`**：依存サービスを起動してバックエンドを起動（日々の開発の入口）。業務データが空のDBには、起動の前に開発用の代表データを入れる。
 - **`task check`**：素早いローカル確認（バックエンドの静的解析と、セッションに状態を残す SQL の検査）。
 - **`task verify`**：push 前のバックエンド総合ゲート（静的解析、セッションに状態を残す SQL の検査、OpenAPI 契約検査と、使い捨てDBでのマイグレーション検証とテスト、CI と同じ内容）。
 - **`task fe-dev`**：フロントエンドの開発サーバーを起動（`task dev`とは別のターミナルで実行する）。APIとOIDCを同一オリジンでproxyする。
+- **`task fe-storybook`**：Storybookの開発サーバーを起動（バックエンドは不要）。
 - **`task fe-verify`**：フロントエンドの静的解析、未使用コード検査、テスト、本番ビルド。
 - **`task lint-duplicates`**：バックエンドとフロントエンドの手書きコードの重複検査。
 
-初めて起動するときと、`frontend/`の下の`package.json`か`frontend/pnpm-lock.yaml`が変わったときは、`task fe-dev`の前に`task fe-install`でフロントエンドの依存をインストールします。
+初めて起動するときと、`frontend/`の下の`package.json`か`frontend/pnpm-lock.yaml`が変わったときは、`task fe-dev`と`task fe-storybook`の前に`task fe-install`でフロントエンドの依存をインストールします。
 
 開発用の代表データとテナントは次の三つで入れます。
 
