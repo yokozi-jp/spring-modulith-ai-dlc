@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.demo.DemoApplication;
 import com.example.demo.jooq.DefaultCatalog;
+import com.example.demo.jooq.harness.Harness;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -74,6 +75,20 @@ class ModuleRolesTest {
     assertThatThrownBy(
             () -> ModuleRoles.PRODUCTION.transactionNameIn("modulith", "IdempotencyKeyPurge"))
         .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  @DisplayName("足したモジュールは、本番のモジュールと同じ規則でロールを引き、テナントを要し、本番の値は変えない")
+  void withAddsTenantScopedModule() {
+    final ModuleRoles roles = ModuleRoles.PRODUCTION.with(Harness.HARNESS);
+    final String name = "com.example.demo.harness.application.RecordEntryCommandHandler.handle";
+
+    assertThat(roles.modules()).containsAll(ModuleRoles.MODULES).contains("harness");
+    assertThat(roles.roleFor(name)).contains("harness_module");
+    assertThat(roles.requiresTenant(name)).isTrue();
+    assertThat(roles.idempotencyKeyTables()).containsKey("harness");
+    assertThat(ModuleRoles.PRODUCTION.roleFor(name)).isEmpty();
+    assertThat(ModuleRoles.PRODUCTION.modules()).isEqualTo(ModuleRoles.MODULES);
   }
 
   @Test

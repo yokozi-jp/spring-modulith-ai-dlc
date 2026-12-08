@@ -3,12 +3,14 @@ package com.example.demo.persistence.conventions;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.demo.DemoApplication;
+import com.example.demo.harness.HarnessModule;
 import com.example.demo.shared.persistence.ModuleRoles;
 import com.example.demo.testkit.DatabaseTest;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -44,8 +46,15 @@ class SchemaInspectionTest {
   private static final Pattern TABLE_ROW =
       Pattern.compile("^\\| `([a-z0-9_]+\\.[a-z0-9_]+)`\\s*\\|", Pattern.MULTILINE);
 
-  /** Liquibaseの管理テーブルのスキーマ。一覧に載せない。 */
+  /** Liquibaseの管理テーブルのスキーマ。一覧に載せない。テスト専用のharnessのスキーマも、本番にないため載せない。 */
   private static final String LIQUIBASE_SCHEMA = "liquibase";
+
+  /**
+   * Spring Modulith のモジュール。テストのトランザクションの外のクラスの初期化で読む。クラスを読む間に DB の接続が {@code
+   * idle_in_transaction_session_timeout} を超えて切られないためである。
+   */
+  private static final ApplicationModules APPLICATION_MODULES =
+      ApplicationModules.of(DemoApplication.class);
 
   /** アプリロールで接続したjOOQのコンテキスト。 */
   @Autowired private DSLContext dsl;
@@ -71,7 +80,8 @@ class SchemaInspectionTest {
 
     final List<ConventionViolation> violations = new ArrayList<>();
     violations.addAll(
-        ModulePrivilegeConventions.roles(snapshot.moduleRoles(), ModuleRoles.MODULES));
+        ModulePrivilegeConventions.roles(
+            snapshot.moduleRoles(), HarnessModule.MODULE_ROLES.modules()));
     violations.addAll(
         ModulePrivilegeConventions.privileges(
             snapshot.moduleRoles(), moduleDependencies(), snapshot.relations()));
@@ -79,22 +89,30 @@ class SchemaInspectionTest {
     assertThat(violations).as("モジュールのロールの違反: %s", violations).isEmpty();
   }
 
-  /** Spring Modulith が見つけた、機能モジュールの直接の依存先（機能モジュールだけ）。 */
+  /**
+   * Spring Modulith が見つけた、機能モジュールの直接の依存先（機能モジュールだけ）。
+   *
+   * <p>テスト専用の harness は Spring Modulith のモジュールでなく（テストのコードを読まない）、どのモジュールにも依存しない。
+   */
   private static Map<String, Set<String>> moduleDependencies() {
-    final ApplicationModules modules = ApplicationModules.of(DemoApplication.class);
-    return ModuleRoles.MODULES.stream()
-        .collect(
-            Collectors.toMap(
-                Function.identity(),
-                name ->
-                    modules
-                        .getModuleByName(name)
-                        .orElseThrow(() -> new AssertionError("モジュールがない: " + name))
-                        .getDirectDependencies(modules)
-                        .uniqueModules()
-                        .map(module -> module.getIdentifier().toString())
-                        .filter(ModuleRoles.MODULES::contains)
-                        .collect(Collectors.toSet())));
+    final ApplicationModules modules = APPLICATION_MODULES;
+    final Map<String, Set<String>> dependencies =
+        new HashMap<>(
+            ModuleRoles.MODULES.stream()
+                .collect(
+                    Collectors.toMap(
+                        Function.identity(),
+                        name ->
+                            modules
+                                .getModuleByName(name)
+                                .orElseThrow(() -> new AssertionError("モジュールがない: " + name))
+                                .getDirectDependencies(modules)
+                                .uniqueModules()
+                                .map(module -> module.getIdentifier().toString())
+                                .filter(ModuleRoles.MODULES::contains)
+                                .collect(Collectors.toSet()))));
+    dependencies.put(HarnessModule.MODULE, Set.of());
+    return dependencies;
   }
 
   @Test
@@ -104,6 +122,7 @@ class SchemaInspectionTest {
         SchemaCatalog.read(dsl, migrationRole).relations().stream()
             .filter(CatalogSnapshot.RelationRow::isTable)
             .filter(row -> !LIQUIBASE_SCHEMA.equals(row.schema()))
+            .filter(row -> !HarnessModule.MODULE.equals(row.schema()))
             .map(row -> row.schema() + "." + row.name())
             .collect(Collectors.toCollection(TreeSet::new));
 

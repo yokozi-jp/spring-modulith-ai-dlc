@@ -281,6 +281,15 @@ class ChangesetLintTest {
   }
 
   @Test
+  @DisplayName("テスト専用の harness のchangesetは、本番のchangesetと同じ規約を満たす")
+  void harnessChangesetsConform() {
+    final List<ConventionViolation> violations =
+        ChangesetLint.lint(ChangesetLint.HARNESS_CHANGESETS, ChangesetLint.HARNESS_ALLOWLIST);
+
+    assertThat(violations).as("%s の違反: %s", ChangesetLint.HARNESS_CHANGESETS, violations).isEmpty();
+  }
+
+  @Test
   @DisplayName("本番の許可リストの各項目に理由がある")
   void productionAllowlistEntriesHaveReasons() {
     assertThat(ChangesetLint.ALLOWLIST)

@@ -3,7 +3,7 @@ package com.example.demo.testkit;
 import static com.example.demo.jooq.modulith.Tables.EVENT_PUBLICATION;
 import static com.example.demo.jooq.modulith.Tables.SHEDLOCK;
 
-import com.example.demo.jooq.DefaultCatalog;
+import com.example.demo.harness.HarnessModule;
 import com.example.demo.jooq.modulith.Modulith;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -22,7 +22,7 @@ import org.junit.jupiter.api.extension.ExtensionContext;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /**
- * 各テストの後に、jOOQ が生成したアプリケーションテーブルの行をすべて消す JUnit 拡張。
+ * 各テストの後に、jOOQ が生成したアプリケーションテーブルとテスト専用の harness の表の行をすべて消す JUnit 拡張。
  *
  * <p>業務のスキーマは、アプリロールに権限がなく、モジュールのロールも別のモジュールの表を消せない（ADR-094）。そのため、表の所有者（マイグレーションロール）の接続で {@code
  * TRUNCATE} する。{@code TRUNCATE} は RLS の対象外で、モジュールとテナントの境界に左右されない。{@code modulith} スキーマの表は、アプリロールの
@@ -81,7 +81,7 @@ public final class CleanGeneratedTablesExtension implements AfterEachCallback {
         MigrationRoleConnections.open(
             SpringExtension.getApplicationContext(context).getEnvironment())) {
       final List<Table<?>> owned = new ArrayList<>();
-      for (final Schema schema : DefaultCatalog.DEFAULT_CATALOG.getSchemas()) {
+      for (final Schema schema : HarnessModule.SCHEMAS) {
         for (final Table<?> table : schema.getTables()) {
           if (MODULITH.equals(schema)) {
             if (!SHEDLOCK.equals(table)) {

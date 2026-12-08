@@ -20,6 +20,12 @@ import org.springframework.beans.factory.annotation.Value;
 @DatabaseTest
 class AggregateDeclarationInspectionTest {
 
+  /**
+   * 集約の宣言。クラスを読む間に DB の接続が {@code idle_in_transaction_session_timeout}
+   * を超えて切られないよう、テストのトランザクションの外のクラスの初期化で読む。
+   */
+  private static final List<DeclaredAggregate> DECLARED = AggregateDeclarations.declared();
+
   /** アプリロールで接続したjOOQのコンテキスト。 */
   @Autowired private DSLContext dsl;
 
@@ -39,7 +45,7 @@ class AggregateDeclarationInspectionTest {
   @Test
   @DisplayName("本番の集約の宣言は、外部キーと一意索引と一致する")
   void declaredAggregatesMatchForeignKeys() {
-    final List<ConventionViolation> violations = check(AggregateDeclarations.declared());
+    final List<ConventionViolation> violations = check(DECLARED);
 
     assertThat(violations).as("集約の宣言の違反: %s", violations).isEmpty();
   }
@@ -51,7 +57,7 @@ class AggregateDeclarationInspectionTest {
 
     final List<ConventionViolation> violations =
         ArchiveDeclarationConventions.check(
-            AggregateDeclarations.declared(),
+            DECLARED,
             catalog.relations(),
             catalog.columns(),
             catalog.constraints(),
@@ -64,7 +70,7 @@ class AggregateDeclarationInspectionTest {
   @DisplayName("t_order_line を ORDER の子から外して独立のルートにすると、拒否する")
   void rejectsOrderLineDeclaredAsRoot() {
     final List<DeclaredAggregate> mutated = new ArrayList<>();
-    for (final DeclaredAggregate aggregate : AggregateDeclarations.declared()) {
+    for (final DeclaredAggregate aggregate : DECLARED) {
       mutated.add(
           new DeclaredAggregate(
               aggregate.root(),
@@ -85,7 +91,7 @@ class AggregateDeclarationInspectionTest {
   @DisplayName("m_membership の parentKey を user_id にすると、拒否する")
   void rejectsMembershipParentKeyOutsideTenantForeignKey() {
     final List<DeclaredAggregate> mutated =
-        AggregateDeclarations.declared().stream()
+        DECLARED.stream()
             .map(aggregate ->
                 new DeclaredAggregate(
                     aggregate.root(),
@@ -115,7 +121,7 @@ class AggregateDeclarationInspectionTest {
   void rejectsPaymentDuplicateKeyOutsideItsUniqueIndex(
       final String columns, final String expected) {
     final List<DeclaredAggregate> mutated =
-        AggregateDeclarations.declared().stream()
+        DECLARED.stream()
             .map(aggregate ->
                 "payment.t_payment".equals(aggregate.root())
                     ? new DeclaredAggregate(

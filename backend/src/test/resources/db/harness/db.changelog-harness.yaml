@@ -1,0 +1,6 @@
+# テスト専用の harness モジュールの changelog。
+# 本番の changelog（db/changelog/db.changelog-master.yaml）には含めず、テストの DB だけへ、本番の changelog の後に適用する（InfrastructureContainers）。
+databaseChangeLog:
+  - includeAll:
+      path: changesets
+      relativeToChangelogFile: true

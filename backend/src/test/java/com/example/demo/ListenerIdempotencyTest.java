@@ -2,6 +2,7 @@ package com.example.demo;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.demo.harness.LedgerOpenedListenerExample;
 import com.example.demo.payment.application.OrderConfirmedListenerExample;
 import com.example.demo.testkit.CommittedDatabaseTest;
 import com.example.demo.testkit.idempotency.ListenerExample;
@@ -26,7 +27,11 @@ import org.springframework.context.annotation.Import;
  */
 @CommittedDatabaseTest
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-@Import({ListenerIdempotencyConfig.class, OrderConfirmedListenerExample.class})
+@Import({
+  ListenerIdempotencyConfig.class,
+  OrderConfirmedListenerExample.class,
+  LedgerOpenedListenerExample.class
+})
 class ListenerIdempotencyTest {
 
   /** 検査。 */

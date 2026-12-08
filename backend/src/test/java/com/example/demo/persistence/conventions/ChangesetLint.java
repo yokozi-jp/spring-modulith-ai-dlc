@@ -27,6 +27,10 @@ final class ChangesetLint {
   /* package */ static final Path PRODUCTION_CHANGESETS =
       Path.of("src", "main", "resources", "db", "changelog", "changesets");
 
+  /** テスト専用の harness のモジュールのchangesetのディレクトリ（ADR-151）。 */
+  /* package */ static final Path HARNESS_CHANGESETS =
+      Path.of("src", "test", "resources", "db", "harness", "changesets");
+
   /** フレームワークがスキーマを定めるため、テーブルの規則を適用しないスキーマ。 */
   /* package */ static final Set<String> FRAMEWORK_SCHEMAS = Set.of("modulith");
 
@@ -63,6 +67,10 @@ final class ChangesetLint {
                           + "dropIndexはCONCURRENTLYを書けない。")))
           .flatMap(List::stream)
           .toList();
+
+  /** harness のchangesetの許可リスト。本番のモジュールと同じく、自スキーマの作成と削除だけを任意のSQLで書く。 */
+  /* package */ static final List<AllowlistEntry> HARNESS_ALLOWLIST =
+      moduleSchemaSql("001-create-harness-tables", "harness");
 
   private ChangesetLint() {
     // 静的メソッドだけを持つ。

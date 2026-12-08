@@ -1,5 +1,6 @@
 package com.example.demo.testkit;
 
+import com.example.demo.harness.HarnessModule;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -21,6 +22,6 @@ import org.springframework.context.annotation.Import;
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @SpringBootTest
-@Import(SharedTestConfiguration.class)
+@Import({SharedTestConfiguration.class, HarnessModule.class})
 @ExtendWith(CleanGeneratedTablesExtension.class)
 public @interface CommittedDatabaseTest {}

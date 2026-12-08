@@ -2,6 +2,7 @@ package com.example.demo.shared.persistence;
 
 import com.example.demo.DemoApplication;
 import com.example.demo.architecture.ProductionCodeOnly;
+import com.example.demo.harness.HarnessModule;
 import com.example.demo.shared.persistence.DeclaredAggregate.DeclaredChild;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
@@ -12,10 +13,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.jooq.Table;
 import org.jooq.TableField;
 
-/** 本番のクラスが宣言した集約を、テストから読む。 */
+/** 本番のクラスとテスト専用の harness のクラスが宣言した集約を、テストから読む。 */
 public final class AggregateDeclarations {
 
   private AggregateDeclarations() {
@@ -27,14 +29,22 @@ public final class AggregateDeclarations {
     return byOwner().values().stream().flatMap(List::stream).toList();
   }
 
-  /** 本番のクラスの、AggregateTable 型の static フィールドの値を、宣言したクラスごとに集める。 */
+  /**
+   * 本番のクラスとテスト専用の harness のクラスの、AggregateTable 型の static フィールドの値を、宣言したクラスごとに集める。
+   *
+   * <p>テストの DB には harness の表があるため、カタログと突き合わせる宣言にも harness の宣言を含める（ADR-151）。
+   */
   /* package */ static Map<Class<?>, List<AggregateTable<?, ?, ?>>> byOwner() {
-    return new ClassFileImporter()
-        .withImportOption(new ProductionCodeOnly()).importPackagesOf(DemoApplication.class).stream()
-            .map(JavaClass::reflect)
-            .map(owner -> Map.entry(owner, declaredIn(owner)))
-            .filter(entry -> !entry.getValue().isEmpty())
-            .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+    return Stream.concat(
+            new ClassFileImporter()
+                    .withImportOption(new ProductionCodeOnly())
+                    .importPackagesOf(DemoApplication.class)
+                    .stream(),
+            new ClassFileImporter().importPackagesOf(HarnessModule.class).stream())
+        .map(JavaClass::reflect)
+        .map(owner -> Map.entry(owner, declaredIn(owner)))
+        .filter(entry -> !entry.getValue().isEmpty())
+        .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
   }
 
   private static List<AggregateTable<?, ?, ?>> declaredIn(final Class<?> owner) {

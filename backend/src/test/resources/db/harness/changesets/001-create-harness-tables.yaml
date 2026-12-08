@@ -1,0 +1,585 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-harness-tables
+      author: system
+      comment: >-
+        テスト専用の harness モジュールのスキーマと、テナントの RLS で分ける表を作る（ADR-151）。
+        元帳（t_ledger）、子の元帳明細（t_ledger_entry）とその履歴（h_ledger_entry）、Idempotency-Key（t_idempotency_key）は、
+        業務のモジュールの表と同じ規約で作り、RLS、複合の外部キー、集約の宣言、モジュールのロール、キーの掃除、リスナーの冪等性の検査に本物の表を与える。
+        スキーマの権限は、ログインできないモジュールのロール harness_module に与える。ロールはテストの DB を作るときに先に作る（InfrastructureContainers）。
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: CREATE SCHEMA harness AUTHORIZATION CURRENT_USER;
+        - sql:
+            sql: |
+              GRANT USAGE ON SCHEMA harness TO harness_module;
+              ALTER DEFAULT PRIVILEGES IN SCHEMA harness GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO harness_module;
+        - sql:
+            sql: |
+              GRANT USAGE ON SCHEMA modulith TO harness_module;
+              GRANT INSERT ON TABLE modulith.event_publication TO harness_module;
+        - createTable:
+            tableName: t_ledger
+            schemaName: harness
+            remarks: 元帳
+            columns:
+              - column:
+                  name: ledger_id
+                  type: bigint
+                  autoIncrement: true
+                  generationType: ALWAYS
+                  remarks: 元帳ID
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_t_ledger
+              - column:
+                  name: tenant_public_id
+                  type: uuid
+                  defaultValueComputed: current_setting('app.current_tenant')::uuid
+                  remarks: テナント公開ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: public_id
+                  type: uuid
+                  remarks: 元帳公開ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: ledger_code
+                  type: varchar(20)
+                  defaultValue: ""
+                  remarks: 元帳コード
+                  constraints:
+                    nullable: false
+              - column:
+                  name: ledger_status_typ
+                  type: varchar(20)
+                  defaultValue: ""
+                  remarks: 元帳状態区分
+                  constraints:
+                    nullable: false
+              - column:
+                  name: balance
+                  type: integer
+                  remarks: 残高
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamptz
+                  remarks: 作成日時
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: varchar(64)
+                  remarks: 作成者
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_pgm_cd
+                  type: varchar(64)
+                  remarks: 作成プログラムコード
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_tx_id
+                  type: varchar(32)
+                  remarks: 作成トレースID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamptz
+                  remarks: 更新日時
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_by
+                  type: varchar(64)
+                  remarks: 更新者
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_pgm_cd
+                  type: varchar(64)
+                  remarks: 更新プログラムコード
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_tx_id
+                  type: varchar(32)
+                  remarks: 更新トレースID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: lock_no
+                  type: bigint
+                  remarks: ロック番号
+                  constraints:
+                    nullable: false
+              - column:
+                  name: patched_at
+                  type: timestamptz
+                  remarks: データパッチ日時
+              - column:
+                  name: patched_by
+                  type: varchar(64)
+                  remarks: データパッチ作業者
+              - column:
+                  name: patched_id
+                  type: integer
+                  remarks: データパッチ課題番号
+        - createTable:
+            tableName: t_ledger_entry
+            schemaName: harness
+            remarks: 元帳明細
+            columns:
+              - column:
+                  name: ledger_entry_id
+                  type: bigint
+                  autoIncrement: true
+                  generationType: ALWAYS
+                  remarks: 元帳明細ID
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_t_ledger_entry
+              - column:
+                  name: tenant_public_id
+                  type: uuid
+                  defaultValueComputed: current_setting('app.current_tenant')::uuid
+                  remarks: テナント公開ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: ledger_id
+                  type: bigint
+                  remarks: 元帳ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: entry_no
+                  type: integer
+                  remarks: 明細番号
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamptz
+                  remarks: 作成日時
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: varchar(64)
+                  remarks: 作成者
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_pgm_cd
+                  type: varchar(64)
+                  remarks: 作成プログラムコード
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_tx_id
+                  type: varchar(32)
+                  remarks: 作成トレースID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamptz
+                  remarks: 更新日時
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_by
+                  type: varchar(64)
+                  remarks: 更新者
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_pgm_cd
+                  type: varchar(64)
+                  remarks: 更新プログラムコード
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_tx_id
+                  type: varchar(32)
+                  remarks: 更新トレースID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: lock_no
+                  type: bigint
+                  remarks: ロック番号
+                  constraints:
+                    nullable: false
+              - column:
+                  name: patched_at
+                  type: timestamptz
+                  remarks: データパッチ日時
+              - column:
+                  name: patched_by
+                  type: varchar(64)
+                  remarks: データパッチ作業者
+              - column:
+                  name: patched_id
+                  type: integer
+                  remarks: データパッチ課題番号
+        - createTable:
+            tableName: h_ledger_entry
+            schemaName: harness
+            remarks: 元帳明細履歴
+            columns:
+              - column:
+                  name: ledger_entry_history_id
+                  type: bigint
+                  autoIncrement: true
+                  generationType: ALWAYS
+                  remarks: 元帳明細履歴ID
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_h_ledger_entry
+              - column:
+                  name: ledger_entry_id
+                  type: bigint
+                  remarks: 元帳明細ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_public_id
+                  type: uuid
+                  defaultValueComputed: current_setting('app.current_tenant')::uuid
+                  remarks: テナント公開ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: ledger_id
+                  type: bigint
+                  remarks: 元帳ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: entry_no
+                  type: integer
+                  remarks: 明細番号
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamptz
+                  remarks: 作成日時
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: varchar(64)
+                  remarks: 作成者
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_pgm_cd
+                  type: varchar(64)
+                  remarks: 作成プログラムコード
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_tx_id
+                  type: varchar(32)
+                  remarks: 作成トレースID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamptz
+                  remarks: 更新日時
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_by
+                  type: varchar(64)
+                  remarks: 更新者
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_pgm_cd
+                  type: varchar(64)
+                  remarks: 更新プログラムコード
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_tx_id
+                  type: varchar(32)
+                  remarks: 更新トレースID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: lock_no
+                  type: bigint
+                  remarks: ロック番号
+                  constraints:
+                    nullable: false
+              - column:
+                  name: patched_at
+                  type: timestamptz
+                  remarks: データパッチ日時
+              - column:
+                  name: patched_by
+                  type: varchar(64)
+                  remarks: データパッチ作業者
+              - column:
+                  name: patched_id
+                  type: integer
+                  remarks: データパッチ課題番号
+              - column:
+                  name: archived_at
+                  type: timestamptz
+                  remarks: 退避日時
+                  constraints:
+                    nullable: false
+              - column:
+                  name: archived_by
+                  type: varchar(64)
+                  remarks: 退避者
+                  constraints:
+                    nullable: false
+              - column:
+                  name: archived_pgm_cd
+                  type: varchar(64)
+                  remarks: 退避プログラムコード
+                  constraints:
+                    nullable: false
+              - column:
+                  name: archived_tx_id
+                  type: varchar(32)
+                  remarks: 退避トレースID
+                  constraints:
+                    nullable: false
+        - createTable:
+            tableName: t_idempotency_key
+            schemaName: harness
+            remarks: 冪等性キー
+            columns:
+              - column:
+                  name: idempotency_key_id
+                  type: bigint
+                  autoIncrement: true
+                  generationType: ALWAYS
+                  remarks: 冪等性キーID
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_t_idempotency_key
+              - column:
+                  name: tenant_public_id
+                  type: uuid
+                  defaultValueComputed: current_setting('app.current_tenant')::uuid
+                  remarks: テナント公開ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: user_public_id
+                  type: uuid
+                  remarks: 利用者公開ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: idempotency_key
+                  type: uuid
+                  remarks: 冪等性キー
+                  constraints:
+                    nullable: false
+              - column:
+                  name: payload_hash
+                  type: bytea
+                  remarks: ペイロードのハッシュ（操作の名前と Command の SHA-256）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: result_json
+                  type: jsonb
+                  remarks: 保存した Result（操作の Result の record の JSON。ADR-126）
+              - column:
+                  name: expires_at
+                  type: timestamptz
+                  remarks: 期限日時
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamptz
+                  remarks: 作成日時
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: varchar(64)
+                  remarks: 作成者
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_pgm_cd
+                  type: varchar(64)
+                  remarks: 作成プログラムコード
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_tx_id
+                  type: varchar(32)
+                  remarks: 作成トレースID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamptz
+                  remarks: 更新日時
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_by
+                  type: varchar(64)
+                  remarks: 更新者
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_pgm_cd
+                  type: varchar(64)
+                  remarks: 更新プログラムコード
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_tx_id
+                  type: varchar(32)
+                  remarks: 更新トレースID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: lock_no
+                  type: bigint
+                  remarks: ロック番号
+                  constraints:
+                    nullable: false
+              - column:
+                  name: patched_at
+                  type: timestamptz
+                  remarks: データパッチ日時
+              - column:
+                  name: patched_by
+                  type: varchar(64)
+                  remarks: データパッチ作業者
+              - column:
+                  name: patched_id
+                  type: integer
+                  remarks: データパッチ課題番号
+        - createIndex:
+            indexName: uk_t_ledger
+            tableName: t_ledger
+            schemaName: harness
+            unique: true
+            columns:
+              - column:
+                  name: tenant_public_id
+              - column:
+                  name: public_id
+        - createIndex:
+            indexName: uk_2_t_ledger
+            tableName: t_ledger
+            schemaName: harness
+            unique: true
+            columns:
+              - column:
+                  name: tenant_public_id
+              - column:
+                  name: ledger_code
+        # 明細の複合の外部キーが参照する組。
+        - createIndex:
+            indexName: uk_3_t_ledger
+            tableName: t_ledger
+            schemaName: harness
+            unique: true
+            columns:
+              - column:
+                  name: tenant_public_id
+              - column:
+                  name: ledger_id
+        - createIndex:
+            indexName: uk_t_ledger_entry
+            tableName: t_ledger_entry
+            schemaName: harness
+            unique: true
+            columns:
+              - column:
+                  name: tenant_public_id
+              - column:
+                  name: ledger_id
+              - column:
+                  name: entry_no
+        - createIndex:
+            indexName: uk_t_idempotency_key
+            tableName: t_idempotency_key
+            schemaName: harness
+            unique: true
+            columns:
+              - column:
+                  name: tenant_public_id
+              - column:
+                  name: user_public_id
+              - column:
+                  name: idempotency_key
+        - addForeignKeyConstraint:
+            constraintName: fk_t_ledger_entry
+            baseTableSchemaName: harness
+            baseTableName: t_ledger_entry
+            baseColumnNames: tenant_public_id, ledger_id
+            referencedTableSchemaName: harness
+            referencedTableName: t_ledger
+            referencedColumnNames: tenant_public_id, ledger_id
+        - sql:
+            sql: |
+              ALTER TABLE harness.t_ledger ENABLE ROW LEVEL SECURITY;
+              ALTER TABLE harness.t_ledger FORCE ROW LEVEL SECURITY;
+              CREATE POLICY tenant_isolation ON harness.t_ledger AS PERMISSIVE FOR ALL TO PUBLIC USING (tenant_public_id = current_setting('app.current_tenant')::uuid);
+        - sql:
+            sql: |
+              ALTER TABLE harness.t_ledger_entry ENABLE ROW LEVEL SECURITY;
+              ALTER TABLE harness.t_ledger_entry FORCE ROW LEVEL SECURITY;
+              CREATE POLICY tenant_isolation ON harness.t_ledger_entry AS PERMISSIVE FOR ALL TO PUBLIC USING (tenant_public_id = current_setting('app.current_tenant')::uuid);
+        - sql:
+            sql: |
+              ALTER TABLE harness.h_ledger_entry ENABLE ROW LEVEL SECURITY;
+              ALTER TABLE harness.h_ledger_entry FORCE ROW LEVEL SECURITY;
+              CREATE POLICY tenant_isolation ON harness.h_ledger_entry AS PERMISSIVE FOR ALL TO PUBLIC USING (tenant_public_id = current_setting('app.current_tenant')::uuid);
+        - sql:
+            sql: |
+              ALTER TABLE harness.t_idempotency_key ENABLE ROW LEVEL SECURITY;
+              ALTER TABLE harness.t_idempotency_key FORCE ROW LEVEL SECURITY;
+              CREATE POLICY tenant_isolation ON harness.t_idempotency_key AS PERMISSIVE FOR ALL TO PUBLIC USING (tenant_public_id = current_setting('app.current_tenant')::uuid);
+      rollback:
+        - sql:
+            sql: |
+              REVOKE INSERT ON TABLE modulith.event_publication FROM harness_module;
+              REVOKE USAGE ON SCHEMA modulith FROM harness_module;
+        - dropTable:
+            tableName: t_idempotency_key
+            schemaName: harness
+        - dropTable:
+            tableName: h_ledger_entry
+            schemaName: harness
+        - dropTable:
+            tableName: t_ledger_entry
+            schemaName: harness
+        - dropTable:
+            tableName: t_ledger
+            schemaName: harness
+        - sql:
+            sql: |
+              ALTER DEFAULT PRIVILEGES IN SCHEMA harness REVOKE ALL ON TABLES FROM harness_module;
+              REVOKE USAGE ON SCHEMA harness FROM harness_module;
+        - sql:
+            sql: DROP SCHEMA harness;

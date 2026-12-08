@@ -1,5 +1,6 @@
 package com.example.demo.testkit;
 
+import com.example.demo.harness.HarnessModule;
 import com.github.dockerjava.api.model.ExposedPort;
 import com.github.dockerjava.api.model.PortBinding;
 import com.github.dockerjava.api.model.Ports;
@@ -17,6 +18,8 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import liquibase.Contexts;
 import liquibase.Liquibase;
 import liquibase.database.Database;
@@ -26,6 +29,7 @@ import liquibase.exception.LiquibaseException;
 import liquibase.resource.ClassLoaderResourceAccessor;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
+import org.testcontainers.images.builder.Transferable;
 import org.testcontainers.lifecycle.Startables;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
@@ -46,6 +50,18 @@ final class InfrastructureContainers {
 
   /** compose と同じ初期化のスクリプト（マイグレーションロール、liquibase スキーマ、アプリロール）。 */
   private static final Path INITDB_DIR = Path.of("../docker/initdb");
+
+  /** モジュールのロールを作る初期化のスクリプト。テスト専用のモジュールのロールも、この手順で作る。 */
+  private static final String MODULE_ROLES_SCRIPT = "03-create-module-roles.sh";
+
+  /** 初期化のスクリプトの、ロールを作るモジュールの一覧の行。 */
+  private static final Pattern MODULES_LINE = Pattern.compile("(?m)^modules=\"[^\"]+\"$");
+
+  /** コンテナの初期化のスクリプトを置くディレクトリ。 */
+  private static final String INITDB_TARGET = "/docker-entrypoint-initdb.d/";
+
+  /** 初期化のスクリプトのファイルの権限。リポジトリの初期化のスクリプトと同じ rwxr-xr-x にする。 */
+  private static final int EXECUTABLE = 0b111_101_101;
 
   /** 決済代行のスタブ。compose の WireMock と同じものを読む。 */
   private static final Path WIREMOCK_MAPPINGS = Path.of("../docker/wiremock/mappings");
@@ -140,8 +156,9 @@ final class InfrastructureContainers {
             .withEnv("DB_PASSWORD", PASSWORD)
             // イメージの VOLUME が作る匿名ボリュームは Ryuk が消さず、実行のたびに溜まるため、tmpfs に置く。
             .withTmpFs(Map.of(POSTGRES_VOLUME, "rw"))
-            .withCopyFileToContainer(
-                MountableFile.forHostPath(INITDB_DIR), "/docker-entrypoint-initdb.d/");
+            .withCopyFileToContainer(MountableFile.forHostPath(INITDB_DIR), INITDB_TARGET)
+            .withCopyToContainer(
+                harnessRoleScript(), INITDB_TARGET + "04-create-harness-module-role.sh");
     final GenericContainer<?> wireMock =
         new GenericContainer<>(DockerImageName.parse(image(compose, WIREMOCK)))
             .withCommand(command(compose, WIREMOCK))
@@ -213,21 +230,47 @@ final class InfrastructureContainers {
     }
   }
 
+  /**
+   * テスト専用の harness のモジュールのロールを作るスクリプト。本番の手順（{@value #MODULE_ROLES_SCRIPT}）のモジュールの一覧だけを harness
+   * に差し替え、本番のモジュールのロールと同じ属性と所属で作る（ADR-151）。
+   */
+  private static Transferable harnessRoleScript() {
+    final String script;
+    try {
+      script = Files.readString(INITDB_DIR.resolve(MODULE_ROLES_SCRIPT));
+    } catch (IOException e) {
+      throw new UncheckedIOException("初期化のスクリプトを読めない: " + MODULE_ROLES_SCRIPT, e);
+    }
+    final Matcher modules = MODULES_LINE.matcher(script);
+    if (!modules.find()) {
+      throw new IllegalStateException(MODULE_ROLES_SCRIPT + " に modules= の行がない");
+    }
+    return Transferable.of(
+        modules.replaceFirst(Matcher.quoteReplacement("modules=\"" + HarnessModule.MODULE + "\"")),
+        EXECUTABLE);
+  }
+
   /** マイグレーションロールで changeset を適用する。本番と同じく、アプリロールへの GRANT を changeset が付ける。 */
-  // database と接続は Liquibase#close が閉じる。二重に閉じると、閉じた接続の autocommit を戻そうとして失敗する。
-  @SuppressWarnings("PMD.CloseResource")
   private static void migrate(final String jdbcUrl) {
     final String tag = System.getProperty(TAG_PROPERTY, "");
     try {
-      final Database database =
-          DatabaseFactory.getInstance()
-              .findCorrectDatabaseImplementation(
-                  new JdbcConnection(
-                      DriverManager.getConnection(jdbcUrl, MIGRATION_USER, PASSWORD)));
-      migrate(database, tag);
+      migrate(open(jdbcUrl), tag);
+      migrateHarness(open(jdbcUrl));
     } catch (SQLException | LiquibaseException e) {
       throw new IllegalStateException("テスト用の DB へ changeset を適用できない: tag=" + tag, e);
     }
+  }
+
+  /**
+   * マイグレーションロールで接続する。
+   *
+   * <p>database と接続は、それを渡した {@code Liquibase} の {@code close} が閉じる。二重に閉じると、閉じた接続の autocommit
+   * を戻そうとして失敗する。
+   */
+  private static Database open(final String jdbcUrl) throws SQLException, LiquibaseException {
+    return DatabaseFactory.getInstance()
+        .findCorrectDatabaseImplementation(
+            new JdbcConnection(DriverManager.getConnection(jdbcUrl, MIGRATION_USER, PASSWORD)));
   }
 
   private static void migrate(final Database database, final String tag) throws LiquibaseException {
@@ -241,6 +284,16 @@ final class InfrastructureContainers {
       } else {
         liquibase.update(tag, new Contexts());
       }
+    }
+  }
+
+  /** 本番の changeset の後に、テスト専用の harness の changeset を適用する（ADR-151）。 */
+  private static void migrateHarness(final Database database) throws LiquibaseException {
+    try (Liquibase liquibase =
+        new Liquibase(HarnessModule.CHANGELOG, new ClassLoaderResourceAccessor(), database)) {
+      database.setDefaultSchemaName(LIQUIBASE_SCHEMA);
+      database.setLiquibaseSchemaName(LIQUIBASE_SCHEMA);
+      liquibase.update(new Contexts());
     }
   }
 
