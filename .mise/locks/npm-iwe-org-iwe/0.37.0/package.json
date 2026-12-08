@@ -2,6 +2,6 @@
   "name": "mise-npm-install",
   "private": true,
   "dependencies": {
-    "@iwe-org/iwe": "0.36.1"
+    "@iwe-org/iwe": "0.37.0"
   }
 }
