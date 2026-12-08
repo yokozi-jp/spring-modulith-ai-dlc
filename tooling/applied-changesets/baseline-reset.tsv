@@ -1,0 +1,15 @@
+# 一度だけの Liquibase の基準の作り直し（ADR-151）で消した、または書き換えた、適用済みの changeset。
+# 列はパスと、作り直す前の main での blob（git rev-parse <commit>:<パス>）。
+# check.sh は、merge base がその blob を持つ間だけ、その changeset の削除と書き換えを通す。merge base に入った後は、この一覧を変えられない。
+backend/src/main/resources/db/changelog/changesets/003-create-product-tables.yaml	e58e891ffb642a2b3f05e0a2f8f77fcbb738dda9
+backend/src/main/resources/db/changelog/changesets/004-create-order-tables.yaml	2f4a0adc415af0d75923c6249c42de6d207db3f8
+backend/src/main/resources/db/changelog/changesets/006-create-payment-tables.yaml	5074f1dd3c4efa8a1f8c926cae57e3fa109032f0
+backend/src/main/resources/db/changelog/changesets/008-add-payment-status.yaml	553ffadb6b6e690b7abacb3dbb881176f5ffc0f8
+backend/src/main/resources/db/changelog/changesets/012-switch-privileges-to-module-roles.yaml	54b0545494057658c0838198cc90a7bf29eb758f
+backend/src/main/resources/db/changelog/changesets/018-rebuild-product-tables-for-tenants.yaml	37113a7379ad080dfb67f2a97645ce2d6e17e7fc
+backend/src/main/resources/db/changelog/changesets/019-rebuild-order-tables-for-tenants.yaml	fd0f8d60b6d883f32792f93ab6df4ddfec35c68d
+backend/src/main/resources/db/changelog/changesets/020-rebuild-payment-tables-for-tenants.yaml	6fef26242a56bc0446b2b7b0606df770886f879a
+backend/src/main/resources/db/changelog/changesets/025-add-logical-name-remarks.yaml	0b28246f6447776fea3ab9e0d3702cc9c41760a3
+backend/src/main/resources/db/changelog/changesets/029-create-ordering-idempotency-key-table.yaml	093dfae9cd2af16c7dd6c6b0cfbcf8ae447d61c9
+backend/src/main/resources/db/changelog/changesets/033-create-product-idempotency-key-table.yaml	93ea9d621e6f09124d39af9e04298550ba5c6918
+backend/src/main/resources/db/changelog/changesets/035-create-history-tables.yaml	6b957e341f73bada7274c4de6f69daed13bdecc2
