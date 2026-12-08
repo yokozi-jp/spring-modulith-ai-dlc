@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0](https://github.com/yokozi-jp/spring-modulith-ai-dlc/compare/v1.4.2...v1.5.0) (2026-12-08)
+
+
+### Features
+
+* **hooks:** refuse writes in the main worktree before the branch is cut ([#909](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/909)) ([5096cd6](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/5096cd6aa3f08cd6126c1c434a2609983395114a))
+
 ## [1.4.2](https://github.com/yokozi-jp/spring-modulith-ai-dlc/compare/v1.4.1...v1.4.2) (2026-12-07)
 
 
