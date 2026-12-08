@@ -29,6 +29,11 @@ import org.springframework.context.annotation.Role;
  * harness_module} を引き、表はテナントの RLS で分ける。本番の jar と changelog には入らない。スキーマとロールは、テストの DB
  * を作るときだけ足す（{@code InfrastructureContainers}）。
  *
+ * <p>harness は、業務のモジュールを足した後も消さない。testkit の共有の部品（{@code InfrastructureContainers}、{@code
+ * CommittedDatabaseTest}、{@code DatabaseTestTransactionManager}、{@code
+ * CleanGeneratedTablesExtension}、{@code TableRows}）が harness のスキーマとロールを読み、リスナーの冪等性の検査の自己検査（{@code
+ * ListenerIdempotencyCheckerTest}）が harness の表で規約に反するリスナーを動かすためである（ADR-151）。
+ *
  * <p>Bean のクラスは {@code @TestComponent} にし、アプリの部品の走査から外す。載せるのは、この構成を {@code @Import}
  * したテストの文脈だけで、この構成が harness のパッケージの {@code @TestComponent} を走査する。本番のモジュールと同じく、Bean のクラスを
  * package-private にできる。外部システムの Client は接続先の設定が要るため走査から外し、{@code HarnessGatewayModule} で別に載せる。

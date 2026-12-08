@@ -55,6 +55,10 @@ DB とリスナーの検査は、テストのコードにだけあるモジュ�
   トランザクションの名前からロール `harness_module` を引き、表はテナントの RLS で分ける。
   表は元帳（`t_ledger`）、元帳明細（`t_ledger_entry`）、その履歴（`h_ledger_entry`）、キーの表（`t_idempotency_key`）である。
   リスナー（`LedgerOpenedListener`）、参照の API（`GET /api/v1/ledgers`）、WireMock に向けた外部システムの Client（`HarnessGatewayClient`）を持つ。
+- `harness` は、業務のモジュールを足した後も消さずに残す。
+  `testkit` の共有の部品（`InfrastructureContainers`、`CommittedDatabaseTest`、`DatabaseTestTransactionManager`、`CleanGeneratedTablesExtension`、`testkit.idempotency` の `TableRows`）が harness のスキーマとロールを読む。
+  リスナーの冪等性の検査の自己検査（`ListenerIdempotencyCheckerTest`）も、harness の表で規約に反するリスナーを動かして、検査が見逃さないことを確かめる。
+  業務のモジュールは、検査の自己検査の対象にならず、いつ変わるか消えるかも決まっていないので、harness の代わりにしない。
 - `harness` のスキーマ、ロール、changeset は、テストの DB にだけ作る。
   `InfrastructureContainers` が initdb のロールの手順でロールを作り、本番の changelog の後に `db/harness` の changelog を適用する。
   本番の jar、本番の changelog、jOOQ の生成物には入れず、jOOQ のクラスは手で書く。
