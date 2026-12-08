@@ -1,14 +1,14 @@
 ---
 type: Reference
 title: Kiro のフック
-description: .kiro/hooks のフックについて、PreToolUse フックが拒否する書き込み、git の直接実行、main の worktree でブランチを切り替える git、presentation 層への書き込みのあとに示す task api-gen の手順、エージェントがターンを終えるときのフロントエンドの検査、トリガーごとの出力の扱い、判定の範囲、止め方、既知の限界、自己検査を示すリファレンス。エージェントの書き込みや git commit、git push、main の worktree での git checkout などがフックに拒否されたとき、フックの指示や検査の失敗を受け取ったとき、フックや守るパスを変えるときに読む。
+description: .kiro/hooks のフックについて、PreToolUse フックが拒否する書き込み、git の直接実行、main の worktree への書き込みと、そこでブランチを切り替える git、presentation 層への書き込みのあとに示す task api-gen の手順、エージェントがターンを終えるときのフロントエンドの検査、トリガーごとの出力の扱い、判定の範囲、止め方、既知の限界、自己検査を示すリファレンス。エージェントの書き込みや git commit、git push、main の worktree での git checkout などがフックに拒否されたとき、フックの指示や検査の失敗を受け取ったとき、フックや守るパスを変えるときに読む。
 tags: [reference, kiro, hooks, agent-skills]
 ---
 
 # Kiro のフック
 
 `.kiro/hooks/` のフックは、エージェントの操作を止めるか、操作のあとに手順と検査へ導く。
-PreToolUse のフック（名前が `block-` で始まるもの）は、エージェントの書き込み、git の直接実行、main の worktree での git の切り替えを `exit 2` で拒否し、STDERR に直し方を示す。
+PreToolUse のフック（名前が `block-` で始まるもの）は、エージェントの書き込み、git の直接実行、main の worktree への書き込みと、そこでの git の切り替えを `exit 2` で拒否し、STDERR に直し方を示す。
 `api-gen-reminder` は presentation 層への書き込みのあとに `task api-gen` を促し、`frontend-check` はエージェントがターンを終えるときに、変えたフロントエンドのファイルを検査する。
 
 フックごとの自己検査は `.kiro/hooks/<フックの名前>.test.sh` にある。
@@ -126,6 +126,35 @@ shell のツールが、このリポジトリの main の worktree が空いて�
 - `task agent-commit` などの Task が内部で呼ぶ git は、ツールの呼び出しではないので、フックは見ない。
 
 自己検査は、一時の main の worktree に置いたフックの写しで、拒否と許可、ディレクトリの決め方、別のリポジトリ、fail-open を確かめる。
+
+## block-main-worktree-writes
+
+main の worktree が `main` ブランチにいるとき、エージェントがそこのファイルへ書き込もうとすると拒否する。
+worktree が空いているなら `git fetch origin main && git switch -c <ブランチ> origin/main` を、未 commit の変更があるなら `git worktree add -b <ブランチ> ../<ディレクトリ> origin/main` を示す。
+先に書き込むと、`block-main-worktree-git` が「別のセッションが使っている」と判定して `git switch -c` を拒否する。
+ブランチを切る前に書き込む順序の誤りを、最初の書き込みで止めるフックである。
+この規約の正文と理由は、[git worktreeで作業するとき](../tooling/dev-workflow.md#git-worktreeで作業するとき)にある。
+
+`.kiro/hooks/block-main-worktree-writes.json` が書き込み系のツール（対象のツールとパスの項目は [block-generated-writes](#block-generated-writes) と同じ）の呼び出しを `.kiro/hooks/block-main-worktree-writes.sh` に渡す。
+
+拒否する条件は次のとおり。
+
+- 書き込み先のパスの最も近い既存のディレクトリが、このリポジトリの main の worktree の中にある（`--git-dir` と `--git-common-dir` が同じで、`--git-common-dir` がフックを置いた checkout と同じ）。
+- その worktree が `main` ブランチにいる。
+- 書き込み先が `.gitignore` で無視されていない。
+  `.env`、`node_modules`、ビルドの出力は通す。
+
+判定の範囲は次のとおり。
+
+- 相対パスは、フックを置いた checkout のルートから解決する。
+  main の worktree の外のパス（linked worktree、別のリポジトリ）は通す。
+- `main` 以外のブランチにいる main の worktree は通す。
+  そのブランチが誰のものか、フックには分からない。
+- shell のリダイレクト、`bash -c`、MCP の `iwe_create` の書き込みは通る。
+  git の切り替えは `block-main-worktree-git` が止める。
+- STDIN がない、JSON として読めない、`jq` がない、パスの項目がない、のいずれかのときは許可する。
+
+自己検査は `bash .kiro/hooks/block-main-worktree-writes.test.sh` で実行する。
 
 ## api-gen-reminder
 
