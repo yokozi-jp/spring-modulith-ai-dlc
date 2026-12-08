@@ -196,6 +196,9 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
   `removed-names-check`は内部タスクで、`tooling/removed-names/names.txt`に書いた削除した識別子が、`docs/`、`.agents/`、`AGENTS.md`、`.kiro/steering/`、`backend/src/`に残っていないことを確かめる。
   `frontend/`は、`names.txt`の識別子と同じ名前を別の意味で使う部品があるため見ない。
   生成コードとLiquibaseのchangesetは見ない。適用したchangesetは書き換えない履歴である（[DBマイグレーション規約](../database/migrations.md)）。
+  `docs/adr/`も見ない。
+  ADRは判断の履歴で、消した名前を背景と選択肢に残すためである。
+  テンプレートを使う人のコードにも現れる一般的な語は`names.txt`に載せない。
   `be-lint`と`skills-check`からも動く。`backend-ci`のlintジョブは`be-lint`を呼ばないので、`check.sh`を直接実行する。
   `check.sh`の自己検査（`tooling/removed-names/test.sh`）は`okf-check`だけが実行する。
   識別子を削除、改名するときは、同じ変更で`names.txt`に足す。検査するのは識別子だけで、古い言い回しは見つけられない。changesetのほかに残してよいのは、`names.txt`に書いた判断の履歴（ADRの背景と選択肢）だけである。
