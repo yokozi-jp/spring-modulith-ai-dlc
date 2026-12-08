@@ -36,3 +36,4 @@ ensureStatus	-
 stateKindIsReadOnlyByRepositoriesAndQueryServices	-
 compose-up-backend	-
 readme-versions	-
+lint-e2e-seed	^docs/adr/ADR-130-

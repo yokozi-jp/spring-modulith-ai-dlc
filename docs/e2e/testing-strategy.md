@@ -102,7 +102,6 @@ E2E は開発用のシーダー（`LocalDataSeeder`）の代表データを使�
 - 共有するのは、テナントと所属（`task e2e-up` が `task be-seed-tenancy` で入れる）と、Keycloak の利用者（`docker/keycloak/realm.json`）だけである。
   共有のデータは読むだけにし、変更しない。
 - テストの実行順や、他のテストが作ったデータに依存しない。
-- spec に `SEED-` の文字列を書かない。`task fe-check` の `lint-e2e-seed` が失敗にする。
 - 画面と公開 API で作れない状態が必要になっても、テストのためだけの入口（Profile やプロパティで有効にする入口、テストのための別プロセス）を作らない。
   業務の操作として API が要るなら、その API を本番に足す。
 
