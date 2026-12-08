@@ -97,6 +97,8 @@ mainのworktreeで作業を始めたセッションは、PRを作ったあと（
 調べるだけの作業はmainのworktreeで行ってよい。
 mainのworktreeが空いていないとき、ブランチや作業ツリーを変えるgit（`git checkout`や`git switch`など）は、PreToolUseフック`block-main-worktree-git`が拒否する（[Kiroのフック](../agents/kiro-hooks.md#block-main-worktree-git)）。
 フックは、空いていても`git clean`を拒否する。
+mainのworktreeが`main`ブランチにいるとき、そこのファイルへの書き込みは、PreToolUseフック`block-main-worktree-writes`が拒否する（[Kiroのフック](../agents/kiro-hooks.md#block-main-worktree-writes)）。
+ブランチを切る前に書くと、worktreeが空いていないと判定され、あとから`git switch -c`で切れなくなるためである。
 
 worktreeを作る前に、mainのworktreeで`npm ci`を実行しておく。
 mainのworktreeは最初にcloneした作業ツリーで、`git worktree list`の1行目に出る。

@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "block-main-worktree-writes",
+      "trigger": "PreToolUse",
+      "description": "Blocks an agent write to a file in this repository's main worktree while it is on the main branch, and points to `git switch -c` (clean tree) or `git worktree add` (uncommitted changes). Cut the branch before the first edit, or the main worktree stops being free (docs/agents/kiro-hooks.md). Fail-open.",
+      "matcher": "fs_write|fsWrite|write|str_replace|strReplace|fs_append|fsAppend|delete_file|deleteFile|edit_code|editCode|semantic_rename|semanticRename|smart_relocate|smartRelocate|^code$",
+      "action": {
+        "type": "command",
+        "command": "bash .kiro/hooks/block-main-worktree-writes.sh"
+      },
+      "timeout": 5
+    }
+  ]
+}

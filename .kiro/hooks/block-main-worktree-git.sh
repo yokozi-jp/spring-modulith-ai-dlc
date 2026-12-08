@@ -48,7 +48,7 @@ while IFS=$'\t' read -r dir label arg; do
   fi
   {
     echo "block-main-worktree-git: refused. \`$label\` would run in the main worktree ($dir), which another session may be using (uncommitted changes, or a branch other than main). Switching the branch there moves its work onto the new branch (docs/tooling/dev-workflow.md, \"git worktreeで作業するとき\")."
-    echo "To move your own changes, stash or diff them here and apply them in your own worktree. Create it from origin/main:"
+    echo "If the uncommitted changes are yours (you edited before cutting a branch), stash or diff them here and apply them in your own worktree. Create it from origin/main:"
     echo "  git worktree add -b <branch> ../<dir> origin/main && cd ../<dir>"
   } 1>&2
   exit 2
