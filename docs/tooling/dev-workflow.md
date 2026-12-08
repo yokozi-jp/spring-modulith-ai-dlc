@@ -36,6 +36,8 @@ task fe-check
 Dependabotの更新が`frontend/pnpm-lock.yaml`を変えずに来ると、CIの`pnpm install --frozen-lockfile`が`ERR_PNPM_OUTDATED_LOCKFILE`で落ちる。
 そのbranchで`task fe-install`を実行し、`frontend/pnpm-lock.yaml`の差分をcommitしてpushする（[ADR-100](../adr/ADR-100-pin-shared-frontend-dependencies-in-pnpm-catalog.md)）。
 
+部品や画面のstoryを確認するときは、`task fe-storybook`でStorybookの開発サーバーを起動する（[Storybook](../frontend/storybook.md)）。
+
 パッケージのコマンドを直接実行するときは、`npx`ではなく`vp`を使う。
 アプリのscript（`dev`、`build`、`test`、`e2e`、`orval`など）は、`frontend`で`vp run --filter @frontend/web <script>`として実行する。
 アプリのテストのファイルを1つだけ実行するときと、アプリの依存のコマンドを実行するときは、`frontend/apps/web`で`vp test run <ファイル>`か`vp exec <コマンド>`を実行する。
