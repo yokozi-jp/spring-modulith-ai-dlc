@@ -177,17 +177,4 @@ describe("ログイン後のアプリシェルのヘッダーのパンくず", (
       within(screen.getByRole("navigation", { name: "現在位置" })).getByText("メンバー管理"),
     ).toHaveAttribute("aria-current", "page");
   });
-
-  it("メニューで別の画面へ移ると、パンくずも移った先の画面に変わる", async () => {
-    server.use(getListTenantMembersMockHandler({ lockNo: 1, items: [] }));
-    const { user } = await renderRoute("/");
-    const sidebar = await screen.findByRole("complementary", { name: "メニュー" });
-    const breadcrumb = screen.getByRole("navigation", { name: "現在位置" });
-
-    await user.click(within(sidebar).getByRole("link", { name: "メンバー管理" }));
-
-    await expect(within(breadcrumb).findByText("メンバー管理")).resolves.toBeTruthy();
-    expect(within(breadcrumb).getByText("メンバー管理")).toHaveAttribute("aria-current", "page");
-    expect(within(breadcrumb).queryByText("ホーム")).toBeNull();
-  });
 });

@@ -48,20 +48,28 @@ describe("AppBreadcrumb", () => {
     expect(within(breadcrumb).getByText("メンバー管理")).toHaveAttribute("aria-current", "page");
   });
 
-  // jsdom は media query で layout を変えないので、狭い画面で隠す class を確かめる。
+  // jsdom は layout を計算しないので、hidden と md: の class の組を、画面の幅ごとの見え方の代わりに確かめる。
   it("狭い画面では、上位の項目と区切りを隠し、現在の画面だけを出す", async () => {
     await prepareBreadcrumb("/home/members");
 
     const breadcrumb = await screen.findByRole("navigation", { name: "現在位置" });
     const items = within(breadcrumb)
       .getAllByRole("listitem")
-      .map((item) => ({ text: item.textContent, isHidden: item.classList.contains("hidden") }));
+      .map((item) => ({
+        text: item.textContent,
+        isShownBelowMd: !item.classList.contains("hidden"),
+        isShownFromMd:
+          !item.classList.contains("hidden") || item.classList.contains("md:inline-flex"),
+      }));
 
     expect(items).toStrictEqual([
-      { text: "ホーム", isHidden: true },
-      { text: "メンバー管理", isHidden: false },
+      { text: "ホーム", isShownBelowMd: false, isShownFromMd: true },
+      { text: "メンバー管理", isShownBelowMd: true, isShownFromMd: true },
     ]);
-    expect(within(breadcrumb).getByRole("presentation", { hidden: true })).toHaveClass("hidden");
+    expect(within(breadcrumb).getByRole("presentation", { hidden: true })).toHaveClass(
+      "hidden",
+      "md:block",
+    );
   });
 
   it("上位の画面のリンクを押すと、その画面へ移り、その画面を現在の画面として出す", async () => {
