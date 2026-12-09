@@ -3,7 +3,6 @@
   "heading": "Spring Modulith AI DLC",
   "intro": "Spring Modulith AI DLC のデモアプリです。",
   "docsLink": "ドキュメントはこちら",
-  "count": "カウント：{{count, number}}",
   "loading": "読み込んでいます…",
   "errorHeading": "問題が発生しました",
   "errorDescription": "画面を表示できませんでした。もう一度お試しください。",

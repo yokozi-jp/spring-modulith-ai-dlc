@@ -3,7 +3,6 @@
   "heading": "Spring Modulith AI DLC",
   "intro": "This is a demo application for Spring Modulith AI DLC.",
   "docsLink": "Read the documentation",
-  "count": "Count: {{count, number}}",
   "loading": "Loading…",
   "errorHeading": "Something went wrong",
   "errorDescription": "The page could not be displayed. Try again.",

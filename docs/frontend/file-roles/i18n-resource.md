@@ -87,19 +87,7 @@ export const TenantMembersPage = (): ReactElement => {
         </h1>
 ```
 
-典型的な例は、数値の formatting を持つ文言と、区分値の表示名である。
-`count` は、`count` を `number` の formatting で表示する（上が `ja.json`、下が `en.json`）。
-
-```json
-"count": "カウント：{{count, number}}",
-```
-
-```json
-"count": "Count: {{count, number}}",
-```
-
-呼び出し側は、数値を整形せずに interpolation の値として渡す（`t("count", { count })`）。
-
+典型的な例は、区分値の表示名である。
 `features/tenancy/components/members-table.tsx` は、区分値から key への対応表を `satisfies` で検査する。
 
 ```ts
@@ -112,7 +100,6 @@ const roleLabels = {
 ## 対応するテスト
 
 `resolve-locale.test.ts` は、Node の unit test で locale の解決の順序を確かめる。
-`index.test.ts` は、`index.ts` が `document` を使うため jsdom で、選んだ言語の formatting を確かめる。
 
 ```ts
 describe("resolveLocale", () => {
@@ -153,6 +140,7 @@ describe("resolveLocale", () => {
 - [ ] `aria-label` などの属性の文言も catalog から引く。［自分で点検］
 - [ ] `t` に渡す key が `ja.json` にある。［型検査で検査：i18next.d.ts の CustomTypeOptions］
 - [ ] `ja.json` の key が `en.json` にもある。［型検査で検査：index.ts の en satisfies typeof ja］
+- [ ] `ja.json` の key が、アプリのソースのどこかで使われている。［テスト で検査：frontend/lint/i18n-unused-keys.test.js］
 - [ ] `en.json` に、`ja.json` にない key を残さない。［自分で点検］
 - [ ] 業務機能の文言は feature の名前の object の下に、feature に属さない文言は top-level に置く。［自分で点検］
 - [ ] 数値と金額は i18next の formatting で書き、整形した文字列を渡さない。［自分で点検］
