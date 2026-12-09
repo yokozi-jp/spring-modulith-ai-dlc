@@ -69,7 +69,19 @@ final class ChangesetStructureRules {
     final List<ConventionViolation> violations = new ArrayList<>();
     for (final String name : fileNames) {
       final Matcher matcher = FILE_NAME.matcher(name);
-      if (!matcher.matches()) {
+      if (matcher.matches()) {
+        if (!isCalendarTimestamp(matcher.group(1))) {
+          violations.add(
+              new ConventionViolation(
+                  "M16",
+                  name,
+                  "changesetのファイル名の日時が暦にない。作成したUTCの日時（"
+                      + NOW_COMMAND
+                      + "）に付け直す（"
+                      + MIGRATIONS_DOC
+                      + "）。"));
+        }
+      } else {
         violations.add(
             new ConventionViolation(
                 "M16",
@@ -78,16 +90,6 @@ final class ChangesetStructureRules {
                     + "先頭は作成したUTCの日時（"
                     + NOW_COMMAND
                     + "）にする（"
-                    + MIGRATIONS_DOC
-                    + "）。"));
-      } else if (!isCalendarTimestamp(matcher.group(1))) {
-        violations.add(
-            new ConventionViolation(
-                "M16",
-                name,
-                "changesetのファイル名の日時が暦にない。作成したUTCの日時（"
-                    + NOW_COMMAND
-                    + "）に付け直す（"
                     + MIGRATIONS_DOC
                     + "）。"));
       }
