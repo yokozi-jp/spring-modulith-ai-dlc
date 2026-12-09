@@ -5,7 +5,7 @@ version: "3"
 
 tasks:
   applied-changesets-check:
-    desc: origin/main にある Liquibase の changeset を書き換えていないことを検証
+    desc: origin/main にある Liquibase の changeset を書き換えず、その前に並ぶ名前の changeset を足していないことを検証
     silent: true
     cmds:
       - bash tooling/applied-changesets/check.sh

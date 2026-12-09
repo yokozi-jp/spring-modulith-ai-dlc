@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # check.sh: origin/main との merge base にある Liquibase の changeset を、HEAD までに書き換え、消し、rename していれば失敗する。
-# 新しい changeset の追加は止めない。理由と、上書きする手段を持たないことは docs/database/migrations.md にある。
+# 足した changeset の名前が merge base の最後の changeset より前に並ぶときも失敗する。
+# 理由と、上書きする手段を持たないことは docs/database/migrations.md にある。
 # 例外は baseline-reset.tsv の一度だけの基準の作り直し（ADR-151）で、一覧が下の hash の中身のときだけ、merge base がその行の元の中身を持つ間だけ効く。
 # 環境変数: CHANGESETS_DIFF_BASE（既定 origin/main）。比較の起点が無いときは理由を出して通す（task adr-check と同じ形）。
 set -u
@@ -47,6 +48,11 @@ while IFS=$'\t' read -r status path; do
   fi
 done <<<"$changed"
 
+# 足した changeset は、merge base のどの changeset よりも後の名前にする。一覧の行はこの検査を外さない。
+latest="$(git -c core.quotepath=off ls-tree -r --name-only "$merge_base" -- "$dir" | LC_ALL=C sort | tail -n 1)"
+early="$(git -c core.quotepath=off diff --name-only --no-renames --diff-filter=A "$merge_base" HEAD -- "$dir" |
+  LC_ALL=C awk -v latest="$latest" '($0 "") < (latest "")')"
+
 # 効く行が指す changeset を変えていなければ、一覧が古いか誤っている。
 unused=""
 while IFS= read -r path; do
@@ -63,7 +69,17 @@ if [ -n "$unused" ]; then
   exit 1
 fi
 
-if [ -z "$rejected" ]; then
+if [ -n "$early" ]; then
+  {
+    echo "✗ merge base の最後の changeset（${latest##*/}）より前に並ぶ名前の changeset を足しています（$base との merge base $merge_base から）。"
+    printf '%s\n' "$early" | sed 's/^/    /'
+    echo "  理由：includeAll はファイル名の順に適用するので、新しい DB はこの changeset を先に、適用済みの DB は後に適用し、2つの適用順が食い違う。"
+    echo "  直し方：ファイル名の先頭の日時を今の UTC の日時（date -u +%Y%m%d%H%M%S）に付け直し、id もファイル名に合わせる。"
+    echo "  規約：docs/database/migrations.md"
+  } >&2
+fi
+
+if [ -z "$rejected" ] && [ -z "$early" ]; then
   if [ "$reset" -gt 0 ]; then
     echo "OK   applied-changesets: 適用した changeset は、$reset_list の $reset 件のほかは変わっていない（ADR-151）"
   else
@@ -72,7 +88,7 @@ if [ -z "$rejected" ]; then
   exit 0
 fi
 
-{
+[ -n "$rejected" ] && {
   echo "✗ 適用した changeset を書き換えるか消しています（$base との merge base $merge_base から）。"
   printf '%s' "$rejected" | sed 's/^/    /'
   echo "  理由：適用した changeset の中身を変えると、適用済みの DB で Liquibase の checksum の検査が失敗して起動が止まる。"

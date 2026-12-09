@@ -99,6 +99,12 @@ write_reset_list "$cs008" "$blob008"
 git -C "$tmp/repo" rm -q "$cs008" "$changesets/010-other.yaml" && git -C "$tmp/repo" add -A && git -C "$tmp/repo" commit -q -m reset
 expect "一覧に無い changeset の削除は止める" 1 "D	$changesets/010-other.yaml"
 
+# 一覧の行は、足した changeset の名前の順の検査を外さない。
+reset_branch
+write_reset_list "$cs008" "$blob008"
+git -C "$tmp/repo" mv "$cs008" "$changesets/009-add-status.yaml" && git -C "$tmp/repo" add -A && git -C "$tmp/repo" commit -q -m reset
+expect "一覧の changeset を merge base の最後より前の名前へ rename すれば止める" 1 "より前に並ぶ名前の changeset を足しています"
+
 # merge base に一覧が無くても、固定した中身と違う一覧の行は効かない。
 reset_branch
 write_reset_list "$cs008" "$blob008" "$changesets/010-other.yaml" "$(git -C "$tmp/repo" rev-parse "main:$changesets/010-other.yaml")"
@@ -136,5 +142,19 @@ reset_branch
 write_reset_list "$cs008" "$blob008" "$changesets/010-other.yaml" "$(git -C "$tmp/repo" rev-parse "main:$changesets/010-other.yaml")"
 git -C "$tmp/repo" rm -q "$changesets/010-other.yaml" && git -C "$tmp/repo" add -A && git -C "$tmp/repo" commit -q -m readd
 expect "消した一覧に行を足して戻せば止める" 1 "で固定した中身と違います"
+
+# 足す changeset は、merge base のどの changeset よりも後の名前にする。前に並ぶと、新しい DB と適用済みの DB で適用順が食い違う。
+git -C "$tmp/repo" checkout -q main
+printf 'changes: []\n' >"$tmp/repo/$changesets/20261210000000-add-flag.yaml"
+git -C "$tmp/repo" add -A && git -C "$tmp/repo" commit -q -m flag
+reset_branch
+printf 'changes: []\n' >"$tmp/repo/$changesets/20261209000000-add-older.yaml"
+git -C "$tmp/repo" add -A && git -C "$tmp/repo" commit -q -m older
+expect "merge base の最後の changeset より前に並ぶ名前の追加は止める" 1 "    $changesets/20261209000000-add-older.yaml"
+
+reset_branch
+printf 'changes: []\n' >"$tmp/repo/$changesets/20261211000000-add-newer.yaml"
+git -C "$tmp/repo" add -A && git -C "$tmp/repo" commit -q -m newer
+expect "merge base の最後の changeset より後に並ぶ名前の追加は通す" 0 "OK   applied-changesets: 適用した changeset は変わっていない"
 
 [ "$failures" -eq 0 ] && echo "all passed" || exit 1

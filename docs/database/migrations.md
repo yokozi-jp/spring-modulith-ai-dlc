@@ -59,7 +59,8 @@ changesetのファイルは、次の規則で作ります。
   日時が重なったときと、暦にない日時のときは、`ChangesetLintTest`（M16）が失敗します。
 - ブランチを作った後にmainへ新しいchangesetが入ったら、mergeの前に自分のchangesetの日時を今のUTCの日時に付け直します。
   付け直さないと、新しいDBはファイル名の順に、mainで適用済みのDBはmergeの順にchangesetを適用し、2つの適用順が食い違います。
-  付け直しを確かめる検査はありません。
+  足したchangesetの名前がmerge baseの最後のchangesetより前に並ぶと、`task applied-changesets-check`が失敗します。
+  検査は流した時点のmainと比べるので、検査の後にmainへ入ったchangesetとの順は、検査を流し直すまで確かめません。
   mainに入っていないchangesetは名前を変えてよく、mainに入った後は変えません（`task applied-changesets-check`）。
 
 ## 論理名のコメント
@@ -118,6 +119,8 @@ rollback:
 基準のchangesetの日時は、2026-12-08T00:00:00Zに元の番号の分を足した値で、作成の日時ではなく元の順序だけを表します（例：`014-create-tenancy-tables`は`20261208001400-create-tenancy-tables`）。
 消したchangeset、名前を変えたchangeset、書き換えたchangesetは、`tooling/applied-changesets/baseline-reset.tsv`に、作り直す前のmainでのblobと組にして並べています。
 `task applied-changesets-check`は、merge baseがその行のblobを持つ間だけ、そのchangesetの削除と書き換えを通します。
+一覧の行は名前の順の検査を外しません。
+基準の日時の名前は`2`で始まり、作り直す前の連番の名前（`0`で始まる）より後に並ぶので、作り直しはこの検査を例外なしに通ります。
 作り直しがmainに入った後は、merge baseが新しい中身を持つので、一覧の行は効きません。
 `check.sh`は一覧の中身のsha256を固定し、中身が違う一覧があれば、merge baseが一覧を持つかに関わらず検査が失敗します。
 一覧を消した後に行を足して戻し、適用したchangesetの書き換えを通す手段にしないためです。

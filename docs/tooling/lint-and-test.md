@@ -276,7 +276,7 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
   `.skip`、`.only`、理由のない`@Disabled`、coverageの低下は別の検査が止めるので、ここでは扱わない。
   自己検査は`tooling/test-weakening/test.sh`で、`task test-weakening-test`で実行する。`task ci-gate-check`もCIで実行する。
 - **`task applied-changesets-check`**：`origin/main`とのmerge baseにあるLiquibaseのchangesetを、`HEAD`までに書き換え、消し、renameしていれば失敗する（[マイグレーション](../database/migrations.md)）。
-  新しいchangesetの追加は止めない。
+  足したchangesetの名前が、merge baseの最後のchangesetより前に並ぶときも失敗する。
   pre-pushの`applied-changesets`（changesetを変えたとき）、`task be-lint`、Backend CIのLintが実行する。
   上書きする手段は、[一度だけの基準の作り直し](../database/migrations.md#一度だけの基準の作り直し)の`baseline-reset.tsv`のほかに持たない。
   自己検査は`task applied-changesets-test`である。

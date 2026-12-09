@@ -131,7 +131,7 @@ jobs:
       - name: Check DB clock SQL
         run: task lint-db-clock
 
-      # 適用した changeset の書き換え、削除、rename を止める（docs/database/migrations.md）。
+      # 適用した changeset の書き換え、削除、rename と、その前に並ぶ名前の追加を止める（docs/database/migrations.md）。
       - name: Check applied changesets
         run: |
           task applied-changesets-test

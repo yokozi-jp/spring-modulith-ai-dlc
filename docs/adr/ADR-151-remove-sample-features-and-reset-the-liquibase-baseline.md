@@ -84,6 +84,8 @@ DB とリスナーの検査は、テストのコードにだけあるモジュ�
   消した changeset、名前を変えた changeset、書き換えた changeset は、`tooling/applied-changesets/baseline-reset.tsv` に、作り直す前の main での blob と組にして並べる。
   `task applied-changesets-check` は、merge base がその blob を持つ間だけ、その changeset の削除と書き換えを通す。
   `check.sh` は一覧の中身の sha256 を固定し、中身が違う一覧があれば、merge base が一覧を持つかに関わらず失敗する。
+  `task applied-changesets-check` は、足した changeset の名前が merge base の最後の changeset より前に並ぶときも失敗し、一覧の行はこの検査を外さない。
+  基準の日時の名前は `2` で始まり、作り直す前の連番の名前（`0` で始まる）より後に並ぶので、作り直しにこの検査の例外は要らない。
 - E2E は、ADR-130 のとおり各テストが自分のデータを作り、共有するのはテナントと所属、Keycloak の利用者だけにする。
   テナントと所属は `task be-seed-tenancy` で入れる。
   商品を登録する API は、商品のモジュールと一緒に消す。
@@ -119,7 +121,8 @@ DB とリスナーの検査は、テストのコードにだけあるモジュ�
   順序のテストは、最初の業務のモジュールのリスナーで書く（[Listener](../backend/class-roles/listener.md)の「順序のテスト」）。
 - 作り直しの前に作った DB は、すべての changeset のファイル名と id が変わり、Liquibase が別の changeset とみなして適用し直して失敗するので、作り直す。
 - ブランチを作った後に main へ新しい changeset が入ったら、merge の前に自分の changeset の日時を付け直す。
-  付け直さないと、新しい DB と main で適用済みの DB で適用順が食い違い、これを止める検査は無い。
+  付け直さないと、新しい DB と main で適用済みの DB で適用順が食い違う。
+  `task applied-changesets-check` は流した時点の main と比べるので、検査の後に main へ入った changeset との順は、検査を流し直すまで確かめない。
 - 基準の中の途中の状態（旧 `schema-v1` から `schema-v15`）へは、タグで切り戻せない。
 - OpenAPI の契約から操作を消すので、この Pull Request には `api-breaking-approved` のラベルが要る（[ADR-052](ADR-052-commit-openapi-contract-and-check-generated-client.md)）。
 - `task applied-changesets-check` に、一度だけの例外の一覧が残る。
