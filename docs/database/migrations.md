@@ -87,7 +87,8 @@ LiquibaseはPostgreSQLの`COMMENT ON TABLE`と`COMMENT ON COLUMN`を出します
 ```
 
 適用済みのDBでLiquibaseのchecksumの検査が失敗するため、適用したchangesetは書き換えません。
-`task applied-changesets-check`が書き換え、削除、renameを止め、例外はありません。
+`task applied-changesets-check`が書き換え、削除、renameを止めます。
+上書きする手段も例外もありません。
 すでにある表と列には、`setTableRemarks`と`setColumnRemarks`のchangesetを足します。
 この2つには自動のrollbackがないため、`rollback`に空の`remarks`を書きます。
 PostgreSQLは空の文字列のコメントを、コメントの削除として扱います。
@@ -121,9 +122,6 @@ rollback:
 同じ変更で、changesetの名前を連番から日時の接頭辞に変え、16個のタグchangesetを消して、基準の最後に`schema-v1`のタグを1つだけ置きました。
 基準のchangesetの日時は、2026-12-08T00:00:00Zに元の番号の分を足した値で、作成の日時ではなく元の順序だけを表します（例：`014-create-tenancy-tables`は`20261208001400-create-tenancy-tables`）。
 作り直しは、作り直す前のmainのchangesetをすべて消すか、名前を変えるか、書き換えました。
-作り直しのPull Requestの間だけ検査に例外を置き、mainに入った後に消しました（ADR-151）。
-`task applied-changesets-check`に、この作り直しのための例外はありません。
-基準の日時の名前は`2`で始まり、作り直す前の連番の名前（`0`で始まる）より後に並ぶので、名前の順の検査とも合います。
 作り直しの前に作ったDB（開発環境のボリューム）は、changesetのファイル名とidが変わり、Liquibaseが別のchangesetとみなして適用し直して失敗するので、`task compose-reset CONFIRM_RESET=yes`で作り直します。
 
 ## CIでの検証
