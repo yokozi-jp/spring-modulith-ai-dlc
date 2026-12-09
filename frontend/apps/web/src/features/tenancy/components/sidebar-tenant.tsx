@@ -2,7 +2,8 @@ import { useFindCurrentTenant } from "@frontend/api/endpoints/tenancy/tenancy";
 import { BuildingIcon } from "lucide-react";
 import type { ReactElement } from "react";
 
-// サイドバーは画面の主な内容ではないので、読めないあいだは何も出さず、画面の残りを使える状態に保つ（docs/frontend/routing-and-state.md）。
+// アプリシェルのサイドバーの欄は、読み込み中も失敗も何も出さず、画面の残りを使える状態に保つ（docs/frontend/routing-and-state.md）。
+// 再取得が 403 になって data が消えたときも、欄が消えるだけでシェルは残る。
 export const SidebarTenant = (): ReactElement | undefined => {
   const { data } = useFindCurrentTenant();
 

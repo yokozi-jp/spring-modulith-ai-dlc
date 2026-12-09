@@ -105,6 +105,10 @@ layout routeにcomponentを持たせるなら、そのcomponentで `<Outlet />` 
 欄の失敗は `RouteError` にならず、画面の残りはそのまま使える。
 画面の主な内容と、取得できなければ画面が意味をなさないdataには、この例外を使わない。
 
+アプリシェルのサイドバー（選んだテナントの名前、ログインした利用者）は、この例外の一つの形である。
+アプリシェルは `_authenticated` の境界の外に出せないので、欄の読み込み中と失敗のあいだは、欄の中にも何も出さない。
+欄の失敗や403の再取得で、ヘッダー、ログアウト、画面を置き換えないためである。
+
 既定値は `src/router-defaults.ts` の `routerDefaults` にまとめ、`main.tsx` とrouteのテストが同じobjectを `createRouter` に渡す。
 
 errorの表示はcatalogの文言を使い、`error.message` を画面に出さない。

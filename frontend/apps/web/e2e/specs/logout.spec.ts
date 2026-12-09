@@ -236,12 +236,14 @@ test("/collect が 503 を返しても、ログインとログアウトのフォ
   await expectLoggedOutPage(page);
 });
 
-// AppShell の header で「ログアウト」が最初に focus を受け取る要素であることに依存する。
-// header の前に focus を受け取る要素を足したときは、Tab の回数を見直す。
+// 広い画面では、サイドバーのメニューのリンク、開閉ボタンの次に「ログアウト」が focus を受け取ることに依存する。
+// header より前に focus を受け取る要素を足したときは、Tab の回数を見直す。
 test("keyboard だけでログアウトできる", async ({ page }) => {
   await logIn(page);
   await expect(homeHeading(page)).toBeVisible();
 
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await expect(logoutButton(page)).toBeFocused();
   await page.keyboard.press("Enter");

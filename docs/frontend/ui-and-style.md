@@ -59,7 +59,7 @@ feature固有styleは対象componentの近くへ置く。
 - **サイドバー、シート、アバター**：`Sidebar` は、アプリが使う部品だけを残して上流から削っている。
   `Sheet` は左から開く形だけを残し、`Avatar` は `AvatarFallback` までにしている。
   アイコンへ折りたたむ形、メニューのツールチップ、Cookie への開閉の保存、キーボードショートカットは持たない。
-  文言は `packages/ui` に持てないので、`Sidebar` の `mobileTitle` と `mobileDescription`、`SidebarTrigger` の `aria-label` を呼び出し側が渡す。
+  文言は `packages/ui` に持てないので、`Sidebar` の `label` と `mobileDescription`、`SidebarTrigger` の `aria-label` を呼び出し側が渡す。
   選択中のメニューは、リンクの `aria-current="page"` で表す。
   `--diff` で上流と比べるときは、これらの差を残す。
   必要になった部品は、そのときに上流から足す。

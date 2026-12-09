@@ -25,7 +25,8 @@ feature の component は、次の三つの形のどれかである。
 - **補足の欄**：画面の主な内容とは別の情報を、suspense なしの生成 Hook で自分で読み、Loading と Error を欄の中で出す。
   この形を使える条件は[状態表示の分担](../routing-and-state.md#状態表示の分担)の例外に限る。
 
-今のアプリにあるのは props で受ける component だけで、field group の例は架空の品目の feature（`features/items/`）で書く。
+今のアプリにあるのは props で受ける component と、アプリシェルのサイドバーの補足の欄（`sidebar-tenant.tsx`、`sidebar-current-user.tsx`）で、field group の例は架空の品目の feature（`features/items/`）で書く。
+サイドバーの欄は、読み込み中も失敗も何も出さない（[状態表示の分担](../routing-and-state.md#状態表示の分担)）。
 
 ## 置き場所と命名
 

@@ -36,9 +36,9 @@ export const AppShell = ({
   sidebarContent,
   sidebarFooter,
 }: {
-  sidebarHeader?: ReactNode;
-  sidebarContent?: ReactNode;
-  sidebarFooter?: ReactNode;
+  sidebarHeader: ReactNode;
+  sidebarContent: ReactNode;
+  sidebarFooter: ReactNode;
 }): ReactElement => {
   const { t } = useTranslation();
   const logoutStarted = useRef(false);

@@ -12,7 +12,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { ComponentProps, ReactElement } from "react";
+import type { ComponentProps, ReactElement, ReactNode } from "react";
 
 // Tailwind の md（width >= 48rem）と、すき間なく補い合う。
 const mobileQuery = "(width < 48rem)";
@@ -84,12 +84,11 @@ const SidebarProvider = ({
 };
 
 const Sidebar = ({
-  className,
   children,
   label,
   mobileDescription,
-  ...props
-}: ComponentProps<"aside"> & {
+}: {
+  children: ReactNode;
   label: string;
   mobileDescription: string;
 }): ReactElement => {
@@ -125,11 +124,7 @@ const Sidebar = ({
         aria-label={label}
         data-slot="sidebar-container"
         inert={!isOpen}
-        className={cn(
-          "fixed inset-y-0 left-0 z-10 hidden h-svh w-(--sidebar-width) border-r transition-[left,width] duration-200 ease-linear group-data-[state=collapsed]:-left-(--sidebar-width) md:flex",
-          className,
-        )}
-        {...props}
+        className="fixed inset-y-0 left-0 z-10 hidden h-svh w-(--sidebar-width) border-r transition-[left,width] duration-200 ease-linear group-data-[state=collapsed]:-left-(--sidebar-width) md:flex"
       >
         <div data-slot="sidebar-inner" className="flex size-full flex-col bg-sidebar">
           {children}

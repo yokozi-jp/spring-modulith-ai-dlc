@@ -19,10 +19,10 @@ import {
 const meta = {
   component: Sidebar,
   parameters: { layout: "fullscreen" },
-  args: { label: "Menu", mobileDescription: "Choose where to go." },
+  args: { children: "", label: "Menu", mobileDescription: "Choose where to go." },
   render: (args) => (
     <SidebarProvider>
-      <Sidebar {...args}>
+      <Sidebar label={args.label} mobileDescription={args.mobileDescription}>
         <SidebarHeader>Header</SidebarHeader>
         <SidebarContent>
           <SidebarGroup>
