@@ -1,7 +1,7 @@
 ---
 type: ADR
 title: 'ADR-151: 参照業務機能を消し、DB とリスナーの検査をテスト専用の harness モジュールで続け、Liquibase の基準を一度だけ作り直す'
-description: リポジトリを実案件のテンプレートにするため、参照業務機能（注文、決済、商品）を消す決定。業務のモジュールが無くなっても DB とリスナーの検査が対象を失わないよう、テストのコードにだけあるモジュール harness を置き、ModuleRoles を値にして本番とテストのモジュールを分ける。参照業務機能の changeset は消し、同じ作り直しで changeset の名前を UTC の日時の接頭辞に変え、タグを schema-v1 の 1 つにし、applied-changesets-check の例外を一度だけの一覧で認める。ADR-130 を置き換える。
+description: リポジトリを実案件のテンプレートにするため、参照業務機能（注文、決済、商品）を消す決定。業務のモジュールが無くなっても DB とリスナーの検査が対象を失わないよう、テストのコードにだけあるモジュール harness を置き、ModuleRoles を値にして本番とテストのモジュールを分ける。参照業務機能の changeset は消し、同じ作り直しで changeset の名前を UTC の日時の接頭辞に変え、タグを schema-v1 の 1 つにし、applied-changesets-check の例外を作り直しの間だけ認める。ADR-130 を置き換える。
 tags: [adr, backend, database, liquibase, testing, harness, template]
 ---
 
@@ -81,10 +81,8 @@ DB とリスナーの検査は、テストのコードにだけあるモジュ�
   これから足す changeset は、作成した UTC の日時を名前にする。
   番号が 012 より前の changeset に、業務のスキーマの権限をアプリロールへ与えることを許していた `ChangesetPrivilegeRules` の例外は、番号が無くなり、その例外を要する changeset も消えるので除く。
   16 個のタグ changeset を消し、基準の最後の changeset の後に `schema-v1` のタグを 1 つだけ置く（`20261208003600-tag-schema-v1`）。
-  消した changeset、名前を変えた changeset、書き換えた changeset は、`tooling/applied-changesets/baseline-reset.tsv` に、作り直す前の main での blob と組にして並べる。
-  `task applied-changesets-check` は、merge base がその blob を持つ間だけ、その changeset の削除と書き換えを通す。
-  `check.sh` は一覧の中身の sha256 を固定し、中身が違う一覧があれば、merge base が一覧を持つかに関わらず失敗する。
-  `task applied-changesets-check` は、足した changeset の名前が merge base の最後の changeset より前に並ぶときも失敗し、一覧の行はこの検査を外さない。
+  `task applied-changesets-check` は、作り直す前の main と同じ中身の changeset の削除と書き換えだけを、作り直しの間だけ通す（仕組みは [DB マイグレーション規約](../database/migrations.md#一度だけの基準の作り直し)）。
+  足した changeset の名前の順の検査は外さない。
   基準の日時の名前は `2` で始まり、作り直す前の連番の名前（`0` で始まる）より後に並ぶので、作り直しにこの検査の例外は要らない。
 - E2E は、ADR-130 のとおり各テストが自分のデータを作り、共有するのはテナントと所属、Keycloak の利用者だけにする。
   テナントと所属は `task be-seed-tenancy` で入れる。
@@ -103,8 +101,7 @@ DB とリスナーの検査は、テストのコードにだけあるモジュ�
 - `ModuleRolesTest` と `ModulePrivilegeConventions` は、例外なしにモジュールの一覧とロールの一致を確かめ続ける。
 - 並行するブランチが changeset の番号を取り合わない。
   日時の重なりと暦にない日時は、`ChangesetLintTest`（M16）が止める。
-- 一覧の行は blob で中身を指すので、作り直しが main に入った後は効かず、ほかの changeset の書き換えも通さない。
-  一覧の中身も固定するので、一覧を消した後に行を足して戻しても、適用した changeset の書き換えは通らない。
+- 例外は作り直す前の main と同じ中身の changeset だけを外すので、作り直しが main に入った後は何も外さず、ほかの changeset の書き換えも通さない。
 
 ### Negative
 
@@ -125,13 +122,12 @@ DB とリスナーの検査は、テストのコードにだけあるモジュ�
   `task applied-changesets-check` は流した時点の main と比べるので、検査の後に main へ入った changeset との順は、検査を流し直すまで確かめない。
 - 基準の中の途中の状態（旧 `schema-v1` から `schema-v15`）へは、タグで切り戻せない。
 - OpenAPI の契約から操作を消すので、この Pull Request には `api-breaking-approved` のラベルが要る（[ADR-052](ADR-052-commit-openapi-contract-and-check-generated-client.md)）。
-- `task applied-changesets-check` に、一度だけの例外の一覧が残る。
+- `task applied-changesets-check` に、[#914](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/914) で消すまで、一度だけの例外の処理が残る。
 
 ### Neutral
 
-- 作り直しが main に入った後は、`baseline-reset.tsv` を消してよい。
-  消すときは、同じ変更で `check.sh` の固定した hash と一覧を読む処理、`test.sh` の作り直しのケースも消す。
-  一覧の無い例外の処理は何も通さず、読む人に効く例外があると思わせるためである。
+- 作り直しが main に入った後は、#914 で例外の処理とその自己検査のケースを消す。
+  何も外さない処理が残ると、効く例外があると読む人に思わせるためである。
 - 最初の業務のモジュールを足すときは、`MODULES`、initdb のロールの一覧、`database.gradle` のスキーマに名前を足す。
   形式検証のスキルのうち、集約の保存のモデルは、そのモジュールの Repository を写す対象に足す。
 
@@ -168,7 +164,7 @@ DB とリスナーの検査は、テストのコードにだけあるモジュ�
 ### 選択肢5: changeset の連番と 16 個のタグを残す
 
 - **Description**：参照業務機能の changeset だけを消し、残りの名前とタグは変えない。
-- **Pros**：名前が短く、`baseline-reset.tsv` の行も 12 行で済む。
+- **Pros**：名前が短く、作り直しで変える changeset も 12 個で済む。
 - **Cons**：並行するブランチの番号の衝突が残り、タグは稼働中の DB のどの状態も指さない。
   名前とタグを後で変えると、すでにある DB をもう一度作り直す必要があるため採らない。
 
