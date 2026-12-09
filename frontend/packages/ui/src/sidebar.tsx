@@ -159,7 +159,6 @@ const SidebarTrigger = ({
   );
 };
 
-// 縁を押して開閉する。開閉ボタンと同じ操作なので、Tab の順には入れない。
 const SidebarRail = ({ "aria-label": label }: { "aria-label": string }): ReactElement => {
   const { toggleSidebar } = useSidebar();
 
@@ -231,7 +230,6 @@ const SidebarMenuItem = ({ className, ...props }: ComponentProps<"li">): ReactEl
 const sidebarMenuButtonClassName =
   "peer/menu-button group/menu-button flex h-8 w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm group-data-[state=collapsed]:size-8 ring-sidebar-ring outline-hidden transition-[width,height,padding] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:truncate";
 
-// アイコンの帯では項目名が見えないので、tooltip に項目名を必ず渡す。
 const SidebarMenuButton = ({
   render,
   tooltip,

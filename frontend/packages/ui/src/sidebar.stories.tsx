@@ -24,7 +24,6 @@ const renderLayout = (
 ): ReactElement => (
   <SidebarProvider defaultOpen={defaultOpen}>
     <Sidebar label={label} mobileDescription={mobileDescription}>
-      {/* 閉じたアイコンの帯では、文字を sr-only にして読み上げだけに残す。 */}
       <SidebarHeader>
         <span className="group-data-[state=collapsed]:sr-only">Header</span>
       </SidebarHeader>
@@ -70,12 +69,10 @@ export default meta;
 
 export const Default: StoryObj<typeof meta> = {};
 
-// 閉じた状態。アイコンだけの帯が残る。
 export const IconStrip: StoryObj<typeof meta> = {
   render: (args) => renderLayout(args, false),
 };
 
-// 狭い画面では帯を出さず、開閉ボタンでシートを開く。
 export const Mobile: StoryObj<typeof meta> = {
   globals: { viewport: { value: "mobile1", isRotated: false } },
 };

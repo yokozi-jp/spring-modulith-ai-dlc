@@ -65,7 +65,6 @@ const Layout = ({ defaultOpen = true }: { defaultOpen?: boolean }): ReactElement
   </SidebarProvider>
 );
 
-// ツールチップは portal で body の直下に出るので、メニューの外にある項目名を探す。
 const tooltipsOutside = (menu: HTMLElement): HTMLElement[] =>
   screen.queryAllByText("Members").filter((element) => !menu.contains(element));
 
