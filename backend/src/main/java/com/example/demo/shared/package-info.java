@@ -13,7 +13,8 @@
  *
  * <p>共通カラムの {@code *_by} に登録するアプリの利用者を表す認証の principal（{@code AppUserPrincipal}）は {@code security}
  * に置き、どの層からも使う（ADR-096）。テナントを選ぶ前の拒否（{@code TenantNotSelectedException}）は、テナントの ID
- * も役割も持たずログインの状態だけを表すので、認証の語彙として {@code security} に置く（ADR-101）。
+ * も役割も持たずログインの状態だけを表すので、認証の語彙として {@code security} に置く（ADR-101）。画面が見ているテナントと選んでいるテナントの食い違いの拒否（{@code
+ * TenantMismatchException}）も、同じ理由で {@code security} に置く（ADR-153）。
  *
  * <p>操作しているテナントの語彙（{@code TenantId}、{@code TenantScoped}、{@code TenantContext}）は {@code tenancy}
  * に置き、どの層からも使う（ADR-105）。リスナーでテナントを束縛する {@code TenantListenerAspect} も {@code tenancy} に置く。

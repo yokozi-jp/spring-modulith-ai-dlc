@@ -25,6 +25,8 @@ enum CommonProblem {
   CROSS_ORIGIN_REQUEST_REJECTED(HttpStatus.FORBIDDEN),
   /** テナントを選ぶ前に業務の API を呼んだ。 */
   TENANT_NOT_SELECTED(HttpStatus.FORBIDDEN),
+  /** 要求が申告した、画面が見ているテナントが、選んでいるテナントと違う（ADR-153）。 */
+  TENANT_MISMATCH(HttpStatus.FORBIDDEN),
   /** 版の不一致。別の要求が先に行を更新した。 */
   VERSION_CONFLICT(HttpStatus.CONFLICT),
   /** 行ロックを待ち切れなかった（{@code 55P03}）。 */

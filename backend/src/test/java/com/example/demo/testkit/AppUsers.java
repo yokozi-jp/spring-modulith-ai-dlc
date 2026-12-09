@@ -1,6 +1,7 @@
 package com.example.demo.testkit;
 
 import com.example.demo.shared.security.AppUserPrincipal;
+import com.example.demo.shared.security.TenantMismatchException;
 import com.example.demo.tenancy.TestTenancy;
 import com.example.demo.tenancy.presentation.security.TenantMembershipAuthority;
 import io.micrometer.observation.Observation;
@@ -71,11 +72,32 @@ public final class AppUsers {
    * {@link #USER_ID} の利用者が、役割の権限でテナントを選んだ後の MockMvc のリクエストにする。DB の所属は書かない。
    *
    * <p>リクエストの権限と、DB の所属の役割が食い違う状態を作るために使う。バックエンドは、リクエストのたびに所属を引き直し、食い違いを DB に合わせる。
+   *
+   * <p>SPA と同じく、画面が見ているテナントとして {@code tenantId} を申告する（{@link #expectedTenant}）。
    */
   public static RequestPostProcessor selectedTenant(final String tenantId, final String role) {
-    return SecurityMockMvcRequestPostProcessors.oidcLogin()
-        .oidcUser(
-            oidcUser(List.of(OIDC_USER, new TenantMembershipAuthority(tenantId, role)), Map.of()));
+    final RequestPostProcessor login =
+        SecurityMockMvcRequestPostProcessors.oidcLogin()
+            .oidcUser(
+                oidcUser(
+                    List.of(OIDC_USER, new TenantMembershipAuthority(tenantId, role)), Map.of()));
+    return request ->
+        expectedTenant(tenantId).postProcessRequest(login.postProcessRequest(request));
+  }
+
+  /**
+   * SPA と同じく、画面が見ているテナントを {@link TenantMismatchException#HEADER} で申告する（ADR-153）。
+   *
+   * <p>バックエンドは、テナントを選んだ後の更新系の要求に、この header を求める。要求がすでに header
+   * を持てば、書き換えずにその値を送る。食い違う値や形式の誤った値を送るテストは、要求の builder で header を書く。
+   */
+  public static RequestPostProcessor expectedTenant(final String tenantId) {
+    return request -> {
+      if (request.getHeader(TenantMismatchException.HEADER) == null) {
+        request.addHeader(TenantMismatchException.HEADER, tenantId);
+      }
+      return request;
+    };
   }
 
   /** ID トークンに {@code claims} を持つ {@link #USER_ID} の利用者が、テナントを選ぶ前の MockMvc のリクエストにする。 */

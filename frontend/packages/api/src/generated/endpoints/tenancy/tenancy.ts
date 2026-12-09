@@ -296,7 +296,7 @@ export const getSelectTenantUrl = () => {
 }
 
 /**
- * 成功するとセッションの ID が変わる。所属していないテナントを指定したとき、またはすでにテナントを選んでいるときは 422 を返す。テナントを切り替えるには、ログインし直す。
+ * 選んだ後も、所属する別のテナントへ選び直せる。同じテナントでも 204 を返す。最初の選択でだけセッションの ID が変わる。所属のないテナントは 422 を返す。
  * @summary 所属するテナントを選び、そのテナントで業務の API を使えるようにする。
  */
 export const selectTenant = async (selectTenantRequest: SelectTenantRequest, options?: Parameters<typeof apiFetch>[1]): Promise<selectTenantResponseSuccess> => {

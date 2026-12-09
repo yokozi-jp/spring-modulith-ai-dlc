@@ -1,6 +1,7 @@
 package com.example.demo.tenancy.presentation.security;
 
 import com.example.demo.shared.security.AppUserPrincipal;
+import com.example.demo.shared.security.TenantMismatchException;
 import com.example.demo.shared.security.TenantNotSelectedException;
 import com.example.demo.shared.tenancy.TenantContext;
 import com.example.demo.shared.tenancy.TenantId;
@@ -12,7 +13,10 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpMethod;
@@ -35,13 +39,21 @@ import org.springframework.web.filter.ServerHttpObservationFilter;
  * <p>所属が消えていれば、テナントの選択を外す。所属の役割が変わっていれば、所属の権限を作り直す。テナントを選ぶ前の利用者が業務の API を呼ぶと、{@link
  * TenantNotSelectedException} を投げる。所属の一覧、ログインした利用者、テナントを選ぶ API だけは、テナントを選ぶ前にも通す。
  *
- * <p>テナントを選んだ後のリクエストは、残りの処理の間だけ、選んだテナントを {@link TenantContext} に束縛する。テナントはセッションの権限だけから取り、リクエストの
- * header、パス、本文から取らない。
+ * <p>テナントを選んだ後のテナントの決まっている必要がある API は、要求が {@link TenantMismatchException#HEADER}
+ * で申告した、画面が見ているテナントを、束縛するテナントと照合する。更新系の要求は header を必須にし、GET、HEAD、OPTIONS は header があるときだけ照合する。食い違えば
+ * {@link TenantMismatchException} を投げ、束縛しない（ADR-153）。
+ *
+ * <p>照合を通ったリクエストは、残りの処理の間だけ、選んだテナントを {@link TenantContext} に束縛する。テナントはセッションの権限だけから取り、リクエストの
+ * パスと本文から取らない。header は照合にだけ使い、その値を束縛にも下流にも渡さない。
  *
  * <p>{@link AppUserPrincipal} として認証したリクエストの利用者の ID と、束縛したテナントは、HTTP の受信の span の属性に入れる。MDC の利用者の ID
  * は {@link UserIdMdcFilter} が入れる。
  */
 final class TenantSelectionFilter extends OncePerRequestFilter {
+
+  /** 画面が見ているテナントの header を、付いているときだけ照合する HTTP メソッド。ほかのメソッドでは header を必須にする。 */
+  private static final Set<String> SAFE_METHODS =
+      Set.of(HttpMethod.GET.name(), HttpMethod.HEAD.name(), HttpMethod.OPTIONS.name());
 
   /** テナントが決まっている必要がある API。 */
   private static final RequestMatcher REQUIRES_TENANT;
@@ -108,6 +120,7 @@ final class TenantSelectionFilter extends OncePerRequestFilter {
       filterChain.doFilter(request, response);
       return;
     }
+    verifyExpectedTenant(request, tenantId.get());
     addToServerSpan(request, TenantContext.ATTRIBUTE_KEY, tenantId.get().toString());
     doFilterInTenant(tenantId.get(), request, response, filterChain);
   }
@@ -138,6 +151,29 @@ final class TenantSelectionFilter extends OncePerRequestFilter {
       throw new TenantNotSelectedException("tenant not selected");
     }
     return tenant;
+  }
+
+  /**
+   * 要求が申告した、画面が見ているテナントを、束縛するテナントと照合する。テナントを選ぶ前にも通す API は照合しない。
+   *
+   * <p>header が 2 行以上、空、UUID でない、別のテナントのどれも、同じ拒否にする。値は大文字と小文字を区別せずに、UUID の正規の文字列と比べる。{@code
+   * UUID.fromString} で読まないのは、36 文字でない値や符号の付いた値も UUID として読むためである。
+   *
+   * @throws TenantMismatchException 申告したテナントが {@code tenant} と違う場合と、更新系の要求に header がない場合
+   */
+  private static void verifyExpectedTenant(
+      final HttpServletRequest request, final TenantId tenant) {
+    if (!REQUIRES_TENANT.matches(request)) {
+      return;
+    }
+    final List<String> expected =
+        Collections.list(request.getHeaders(TenantMismatchException.HEADER));
+    if (expected.isEmpty() && SAFE_METHODS.contains(request.getMethod())) {
+      return;
+    }
+    if (expected.size() != 1 || !tenant.toString().equalsIgnoreCase(expected.getFirst())) {
+      throw new TenantMismatchException("expected tenant does not match the selected tenant");
+    }
   }
 
   /** 選んだテナントを束縛して、リクエストの残りの処理を呼ぶ。束縛はリクエストの処理が終わると外れる。 */

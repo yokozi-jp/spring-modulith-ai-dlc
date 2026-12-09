@@ -6,6 +6,9 @@ import static java.nio.charset.StandardCharsets.US_ASCII;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -14,10 +17,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.demo.harness.HarnessModule;
+import com.example.demo.shared.security.TenantMismatchException;
 import com.example.demo.tenancy.TestTenancy;
+import com.example.demo.testkit.AppUsers;
 import com.example.demo.testkit.AsModule;
 import com.example.demo.testkit.CleanGeneratedTablesExtension;
 import com.example.demo.testkit.ContractCase;
+import com.example.demo.testkit.IdempotencyKeys;
 import com.example.demo.testkit.SharedTestConfiguration;
 import jakarta.servlet.http.Cookie;
 import java.security.MessageDigest;
@@ -67,6 +73,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoderFactory;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.session.Session;
+import org.springframework.session.SessionRepository;
 import org.springframework.session.jdbc.JdbcIndexedSessionRepository;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -109,14 +116,17 @@ class TenantSelectionTest {
   /** 所属していないテナントを選んだ 422 の problem type。 */
   private static final String NOT_TENANT_MEMBER = "/problems/tenancy/not-tenant-member";
 
-  /** テナントを選んだ後に選び直した 422 の problem type。 */
-  private static final String TENANT_ALREADY_SELECTED = "/problems/tenancy/tenant-already-selected";
+  /** 画面が見ているテナントとして申告したテナントが、選んだテナントと違う 403 の problem type。 */
+  private static final String TENANT_MISMATCH = "/problems/tenant-mismatch";
 
   /** 選んだテナントの API。 */
   private static final String CURRENT_TENANT = "/api/v1/current-tenant";
 
   /** テナントが決まっている必要がある業務の API（テスト専用の harness の元帳）。 */
   private static final String LEDGERS = "/api/v1/ledgers";
+
+  /** 選んだテナントのメンバーの API。 */
+  private static final String MEMBERS = "/api/v1/current-tenant/members";
 
   /** 実際の Spring MVC と Security filter chain を通すクライアント。 */
   @Autowired private MockMvc mockMvc;
@@ -235,6 +245,41 @@ class TenantSelectionTest {
   }
 
   @Test
+  @DisplayName("セッションの ID を作り直す間に処理中だった要求がセッションを保存すると、作り直す前の ID が書き戻り、作り直した ID の Cookie は 401 になる")
+  void requestInFlightDuringTheSessionIdChangeWritesTheOldIdBack() throws Exception {
+    // 選び直しでセッションの ID を作り直さない理由を確かめる（ADR-153）。Spring Session の JDBC の保存が、読んだときの ID を
+    // UPDATE ... SET SESSION_ID = ? WHERE PRIMARY_ID = ? で書き戻すためである。このテストが落ちたら、選び直しでも作り直す案へ戻せる。
+    final TwoTenants user = loginWithTwoTenants();
+    final String beforeSelection = sessionId();
+    final Runnable inFlight = inFlightRequest(sessions, beforeSelection);
+
+    select(user.first()).andExpect(status().isNoContent());
+    final String afterSelection = sessionId();
+    inFlight.run();
+
+    assertThat(afterSelection).as("テナントを選んだ後のセッションの ID").isNotEqualTo(beforeSelection);
+    assertThat(sessions.findById(beforeSelection))
+        .as("処理中の要求が保存した後の、選ぶ前の ID のセッション: sessionId=%s", beforeSelection)
+        .isNotNull();
+    perform(get("/api/v1/memberships")).andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  @DisplayName("選び直す間に処理中だった要求がセッションを保存しても、セッションの Cookie は使え、選び直したテナントのままである")
+  void requestInFlightDuringReselectionKeepsTheSessionAndTheNewTenant() throws Exception {
+    final TwoTenants user = loginWithTwoTenants();
+    select(user.first()).andExpect(status().isNoContent());
+    final Runnable inFlight = inFlightRequest(sessions, sessionId());
+
+    select(user.second()).andExpect(status().isNoContent());
+    inFlight.run();
+
+    perform(get(CURRENT_TENANT))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.tenantId").value(user.second().toString()));
+  }
+
+  @Test
   @DisplayName("セッションの ID を作り直しても CSRF の Cookie は変わらず、選ぶ前に受け取ったトークンで更新できる")
   void csrfTokenSurvivesTheSessionIdChange() throws Exception {
     final TwoTenants user = loginWithTwoTenants();
@@ -248,7 +293,10 @@ class TenantSelectionTest {
     assertThat(cookies.get(CSRF_COOKIE))
         .as("テナントを選んだ後の CSRF の Cookie")
         .isEqualTo(tokenBeforeSelection);
-    perform(post("/api/missing").header(CSRF_HEADER, tokenBeforeSelection))
+    perform(
+            post("/api/missing")
+                .header(CSRF_HEADER, tokenBeforeSelection)
+                .with(AppUsers.expectedTenant(user.first().toString())))
         .andExpect(status().isNotFound());
   }
 
@@ -338,21 +386,84 @@ class TenantSelectionTest {
   }
 
   @Test
-  @DisplayName("テナントを選んだ後は、別のテナントも同じテナントも選び直せず 422 になる")
-  void selectedTenantCannotBeSwitchedWithoutSigningInAgain() throws Exception {
-    final TwoTenants user = loginWithTwoTenants();
+  @DisplayName(
+      "テナントを選んだ後に別のテナントを選び直すと、前のテナントの権限と役割が残らず、セッションの ID と作成の時刻は変わらない。所属のないテナントは 422 のままである")
+  void selectedTenantCanBeSwitchedWithoutSigningInAgain() throws Exception {
+    final TwoTenants user = loginWithTwoTenants("MEMBER", "ADMIN");
     select(user.first()).andExpect(status().isNoContent());
+    final String selectedSession = sessionId();
+    final long createdAt = creationTime(selectedSession);
 
-    select(user.second())
-        .andExpect(status().isUnprocessableContent())
-        .andExpect(jsonPath("$.type").value(TENANT_ALREADY_SELECTED));
-    select(user.first())
-        .andExpect(status().isUnprocessableContent())
-        .andExpect(jsonPath("$.type").value(TENANT_ALREADY_SELECTED));
+    select(user.second()).andExpect(status().isNoContent());
 
+    assertThat(sessionId()).as("選び直した後のセッションの ID").isEqualTo(selectedSession);
+    assertThat(creationTime(selectedSession))
+        .as("選び直した後のセッションの作成の時刻: sessionId=%s", selectedSession)
+        .isEqualTo(createdAt);
+    assertThat(authorities(authenticationIn(selectedSession)))
+        .as("MEMBER の所属のテナントから ADMIN の所属のテナントへ選び直した後のセッションの権限")
+        .contains("ROLE_ADMIN")
+        .doesNotContain("ROLE_MEMBER");
     perform(get(CURRENT_TENANT))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.tenantId").value(user.first().toString()));
+        .andExpect(jsonPath("$.tenantId").value(user.second().toString()));
+
+    select(user.second()).andExpect(status().isNoContent());
+    select(TestTenancy.tenant(dsl, "C 工業"))
+        .andExpect(status().isUnprocessableContent())
+        .andExpect(jsonPath("$.type").value(NOT_TENANT_MEMBER));
+
+    assertThat(sessionId()).as("同じテナントと所属のないテナントを選んだ後のセッションの ID").isEqualTo(selectedSession);
+    perform(get(CURRENT_TENANT))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.tenantId").value(user.second().toString()));
+  }
+
+  @Test
+  @DisplayName("別のタブがテナントを切り替えた後、古いタブが前のテナントを申告して送ったメンバーの取り外しは 403 になり、切り替え後のテナントの同じ利用者は残る")
+  void staleTabCannotRemoveAMemberOfTheSwitchedTenant() throws Exception {
+    final TwoTenants user = loginWithTwoTenants("ADMIN", "ADMIN");
+    final String member = UUID.randomUUID().toString();
+    TestTenancy.member(dsl, member, user.first(), "MEMBER");
+    TestTenancy.member(dsl, member, user.second(), "MEMBER");
+    select(user.first()).andExpect(status().isNoContent());
+
+    select(user.second()).andExpect(status().isNoContent());
+    removeMember(member, user.first().toString())
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.type").value(TENANT_MISMATCH));
+    perform(get(MEMBERS).header(TenantMismatchException.HEADER, user.first().toString()))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.type").value(TENANT_MISMATCH));
+
+    perform(get(MEMBERS))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items[*].userId", hasItem(member)));
+  }
+
+  @Test
+  @DisplayName("テナントを選んだ後の更新は、header がないか値が UUID でなければ 403 で、選んだテナントを申告すると実行される。header のない読み取りは通る")
+  void updatesRequireTheSelectedTenantToBeDeclared() throws Exception {
+    final TwoTenants user = loginWithTwoTenants("ADMIN", "MEMBER");
+    final String member = UUID.randomUUID().toString();
+    TestTenancy.member(dsl, member, user.first(), "MEMBER");
+    select(user.first()).andExpect(status().isNoContent());
+
+    removeMember(member, null)
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.type").value(TENANT_MISMATCH));
+    removeMember(member, "not-a-uuid")
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.type").value(TENANT_MISMATCH));
+    perform(get(MEMBERS))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items[*].userId", hasItem(member)));
+
+    removeMember(member, user.first().toString()).andExpect(status().isNoContent());
+
+    perform(get(MEMBERS))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items[*].userId", not(hasItem(member))));
   }
 
   @Test
@@ -476,16 +587,6 @@ class TenantSelectionTest {
           sessionId);
     }
 
-    /** セッションの行の作成の時刻（エポックからのミリ秒）。 */
-    private long creationTime(final String sessionId) {
-      return Objects.requireNonNull(
-          jdbc.queryForObject(
-              "SELECT creation_time FROM modulith.spring_session WHERE session_id = ?",
-              Long.class,
-              sessionId),
-          () -> "セッションの行がない: sessionId=" + sessionId);
-    }
-
     /** セッションの ID の行の数。 */
     private int rowCount(final String sessionId) {
       return Objects.requireNonNull(
@@ -498,12 +599,18 @@ class TenantSelectionTest {
 
   /** 2 つのテナント（A 商事、B 物産）の MEMBER の利用者でログインする。 */
   private TwoTenants loginWithTwoTenants() throws Exception {
+    return loginWithTwoTenants("MEMBER", "MEMBER");
+  }
+
+  /** 2 つのテナント（A 商事、B 物産）に、それぞれの役割で所属する利用者でログインする。 */
+  private TwoTenants loginWithTwoTenants(final String firstRole, final String secondRole)
+      throws Exception {
     final String subject = newSubject();
     final String userId = signUp(subject);
     final UUID first = TestTenancy.tenant(dsl, "A 商事");
     final UUID second = TestTenancy.tenant(dsl, "B 物産");
-    TestTenancy.join(dsl, userId, first, "MEMBER");
-    TestTenancy.join(dsl, userId, second, "MEMBER");
+    TestTenancy.join(dsl, userId, first, firstRole);
+    TestTenancy.join(dsl, userId, second, secondRole);
     login(subject);
     return new TwoTenants(subject, userId, first, second);
   }
@@ -569,6 +676,25 @@ class TenantSelectionTest {
             .content("{\"tenantId\":\"" + tenantId + "\"}"));
   }
 
+  /**
+   * CSRF のトークンと Idempotency-Key を付けて、選んだテナントのメンバーを外す。新しいテナントのロック番号は 1 である。
+   *
+   * @param userId 外すメンバー
+   * @param expectedTenant 画面が見ているテナントとして申告する値。null なら header を付けない
+   */
+  private ResultActions removeMember(final String userId, final @Nullable String expectedTenant)
+      throws Exception {
+    final MockHttpServletRequestBuilder request =
+        delete(MEMBERS + "/" + userId)
+            .param("lockNo", "1")
+            .header(CSRF_HEADER, csrfToken())
+            .with(IdempotencyKeys.fresh());
+    if (expectedTenant != null) {
+      request.header(TenantMismatchException.HEADER, expectedTenant);
+    }
+    return perform(request);
+  }
+
   /** CSRF の Cookie の値を返す。まだなければ、SPA と同じく更新の 403 で Cookie を受け取る。 */
   private String csrfToken() throws Exception {
     if (!cookies.containsKey(CSRF_COOKIE)) {
@@ -610,6 +736,30 @@ class TenantSelectionTest {
             session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY),
             () -> "セッションに認証がない: sessionId=" + sessionId);
     return Objects.requireNonNull(context.getAuthentication(), "セッションに認証がない");
+  }
+
+  /** セッションの行の作成の時刻（エポックからのミリ秒）。 */
+  private long creationTime(final String sessionId) {
+    return Objects.requireNonNull(
+        jdbc.queryForObject(
+            "SELECT creation_time FROM modulith.spring_session WHERE session_id = ?",
+            Long.class,
+            sessionId),
+        () -> "セッションの行がない: sessionId=" + sessionId);
+  }
+
+  /**
+   * 他のタブで処理中の要求と同じく、セッションを読んで最後に使った時刻を更新し、要求の終わりに保存する処理を返す。
+   *
+   * <p>{@code SessionRepositoryFilter} は、要求の初めにセッションを読み、終わりに保存する。
+   */
+  private <S extends Session> Runnable inFlightRequest(
+      final SessionRepository<S> repository, final String sessionId) {
+    final S session =
+        Objects.requireNonNull(
+            repository.findById(sessionId), () -> "セッションがない: sessionId=" + sessionId);
+    session.setLastAccessedTime(Instant.now(clock));
+    return () -> repository.save(session);
   }
 
   private static List<String> authorities(final Authentication authentication) {
