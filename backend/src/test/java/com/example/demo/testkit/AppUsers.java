@@ -9,6 +9,7 @@ import java.io.Serial;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
 import org.jooq.DSLContext;
@@ -73,7 +74,14 @@ public final class AppUsers {
    */
   public static RequestPostProcessor selectedTenant(final String tenantId, final String role) {
     return SecurityMockMvcRequestPostProcessors.oidcLogin()
-        .oidcUser(oidcUser(List.of(OIDC_USER, new TenantMembershipAuthority(tenantId, role))));
+        .oidcUser(
+            oidcUser(List.of(OIDC_USER, new TenantMembershipAuthority(tenantId, role)), Map.of()));
+  }
+
+  /** ID トークンに {@code claims} を持つ {@link #USER_ID} の利用者が、テナントを選ぶ前の MockMvc のリクエストにする。 */
+  public static RequestPostProcessor beforeTenantSelection(final Map<String, Object> claims) {
+    return SecurityMockMvcRequestPostProcessors.oidcLogin()
+        .oidcUser(oidcUser(List.of(OIDC_USER), claims));
   }
 
   /**
@@ -118,15 +126,17 @@ public final class AppUsers {
 
   /** IdP の {@code sub} とは別に、アプリの利用者の ID {@link #USER_ID} を持ち、テナントを選ぶ前の利用者を返す。 */
   public static OidcUser oidcUser() {
-    return oidcUser(List.of(OIDC_USER));
+    return oidcUser(List.of(OIDC_USER), Map.of());
   }
 
-  private static OidcUser oidcUser(final Collection<GrantedAuthority> authorities) {
+  private static OidcUser oidcUser(
+      final Collection<GrantedAuthority> authorities, final Map<String, Object> claims) {
     final OidcIdToken idToken =
         OidcIdToken.withTokenValue("id-token")
             .subject("idp-sub")
             .issuedAt(ISSUED_AT)
             .expiresAt(ISSUED_AT.plusSeconds(300))
+            .claims(token -> token.putAll(claims))
             .build();
     return new FixedAppOidcUser(authorities, idToken);
   }

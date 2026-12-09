@@ -30,6 +30,7 @@ import type {
   ChangeMemberRoleRequest,
   ChangeTenantMemberRoleHeaders,
   ConflictProblemResponse,
+  CurrentUserResponse,
   ForbiddenProblemResponse,
   InternalServerErrorProblemResponse,
   MembershipListResponse,
@@ -839,7 +840,190 @@ export const useChangeTenantMemberRole = <TError = ErrorType<BadRequestProblemRe
       > => {
       return useMutation(getChangeTenantMemberRoleMutationOptions(options), queryClient);
     }
-    export type listMembershipsResponse200 = {
+    export type findCurrentUserResponse200 = {
+  data: CurrentUserResponse
+  status: 200
+}
+
+export type findCurrentUserResponse401 = {
+  data: UnauthorizedProblemResponse
+  status: 401
+}
+
+export type findCurrentUserResponse403 = {
+  data: ForbiddenProblemResponse
+  status: 403
+}
+
+export type findCurrentUserResponse500 = {
+  data: InternalServerErrorProblemResponse
+  status: 500
+}
+
+export type findCurrentUserResponseSuccess = (findCurrentUserResponse200) & {
+  headers: Headers;
+};
+export type findCurrentUserResponseError = (findCurrentUserResponse401 | findCurrentUserResponse403 | findCurrentUserResponse500) & {
+  headers: Headers;
+};
+
+export const getFindCurrentUserUrl = () => {
+
+
+
+
+  return `/api/v1/current-user`
+}
+
+/**
+ * テナントを選ぶ前にも呼べる。名前とメールアドレスはログインの時点の値で、表示だけに使う。メールアドレスは確認済みとは限らない。宛先や照合に使わない。
+ * @summary ログインした利用者の ID と、IdP の claim の名前とメールアドレスを返す。
+ */
+export const findCurrentUser = async ( options?: Parameters<typeof apiFetch>[1]): Promise<findCurrentUserResponseSuccess> => {
+
+  return apiFetch<findCurrentUserResponseSuccess>(getFindCurrentUserUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getFindCurrentUserQueryKey = () => {
+    return [
+    `/api/v1/current-user`
+    ] as const;
+    }
+
+
+export const getFindCurrentUserQueryOptions = <TData = Awaited<ReturnType<typeof findCurrentUser>>, TError = ErrorType<UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof findCurrentUser>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getFindCurrentUserQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof findCurrentUser>>> = ({ signal }) => findCurrentUser({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof findCurrentUser>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type FindCurrentUserQueryResult = NonNullable<Awaited<ReturnType<typeof findCurrentUser>>>
+export type FindCurrentUserQueryError = ErrorType<UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>
+
+
+export function useFindCurrentUser<TData = Awaited<ReturnType<typeof findCurrentUser>>, TError = ErrorType<UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof findCurrentUser>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof findCurrentUser>>,
+          TError,
+          Awaited<ReturnType<typeof findCurrentUser>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useFindCurrentUser<TData = Awaited<ReturnType<typeof findCurrentUser>>, TError = ErrorType<UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof findCurrentUser>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof findCurrentUser>>,
+          TError,
+          Awaited<ReturnType<typeof findCurrentUser>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useFindCurrentUser<TData = Awaited<ReturnType<typeof findCurrentUser>>, TError = ErrorType<UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof findCurrentUser>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary ログインした利用者の ID と、IdP の claim の名前とメールアドレスを返す。
+ */
+
+export function useFindCurrentUser<TData = Awaited<ReturnType<typeof findCurrentUser>>, TError = ErrorType<UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof findCurrentUser>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getFindCurrentUserQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getFindCurrentUserSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof findCurrentUser>>, TError = ErrorType<UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>>( options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof findCurrentUser>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getFindCurrentUserQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof findCurrentUser>>> = ({ signal }) => findCurrentUser({ signal, ...requestOptions });
+
+
+
+
+
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof findCurrentUser>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+}
+
+export type FindCurrentUserSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof findCurrentUser>>>
+export type FindCurrentUserSuspenseQueryError = ErrorType<UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>
+
+
+export function useFindCurrentUserSuspense<TData = Awaited<ReturnType<typeof findCurrentUser>>, TError = ErrorType<UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>>(
+  options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof findCurrentUser>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useFindCurrentUserSuspense<TData = Awaited<ReturnType<typeof findCurrentUser>>, TError = ErrorType<UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>>(
+  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof findCurrentUser>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useFindCurrentUserSuspense<TData = Awaited<ReturnType<typeof findCurrentUser>>, TError = ErrorType<UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>>(
+  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof findCurrentUser>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary ログインした利用者の ID と、IdP の claim の名前とメールアドレスを返す。
+ */
+
+export function useFindCurrentUserSuspense<TData = Awaited<ReturnType<typeof findCurrentUser>>, TError = ErrorType<UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>>(
+  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof findCurrentUser>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getFindCurrentUserSuspenseQueryOptions(options)
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type listMembershipsResponse200 = {
   data: MembershipListResponse
   status: 200
 }

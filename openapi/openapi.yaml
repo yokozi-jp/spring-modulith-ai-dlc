@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   description: Demo アプリケーションの HTTP API
   title: Demo API
-  version: 2.0.0
+  version: 2.1.0
 servers:
 - description: 現在のオリジン
   url: /
@@ -160,6 +160,26 @@ paths:
       summary: 所属している利用者の役割を変える。
       tags:
       - tenancy
+  /api/v1/current-user:
+    get:
+      description: テナントを選ぶ前にも呼べる。名前とメールアドレスはログインの時点の値で、表示だけに使う。メールアドレスは確認済みとは限らない。宛先や照合に使わない。
+      operationId: findCurrentUser
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurrentUserResponse"
+          description: ログインした利用者
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+        "500":
+          $ref: "#/components/responses/InternalServerErrorProblem"
+      summary: ログインした利用者の ID と、IdP の claim の名前とメールアドレスを返す。
+      tags:
+      - tenancy
   /api/v1/memberships:
     get:
       description: 一覧はテナントの名前の順に items で包んで返す。テナントを選ぶ前にも呼べる。所属がなければ空の items を返す。
@@ -278,6 +298,26 @@ components:
       required:
       - lockNo
       - role
+    CurrentUserResponse:
+      type: object
+      description: ログインした利用者を返す API の本文。名前とメールアドレスは IdP の claim で、表示だけに使う。
+      properties:
+        email:
+          type: string
+          description: メールアドレス。email の claim で、なければ省く。確認済みとは限らない。宛先や照合に使わない
+          example: taro.yamada@example.com
+        name:
+          type: string
+          description: 表示する名前。空白でない name の claim、なければ空白でない preferred_username の claim
+            で、どちらもなければ省く
+          example: 山田 太郎
+        userId:
+          type: string
+          format: uuid
+          description: アプリの利用者の ID
+          example: 0b6f2c1e-4d3a-4e5f-8a7b-9c0d1e2f3a4b
+      required:
+      - userId
     MembershipListResponse:
       type: object
       description: 利用者の所属の一覧を items で包んで返す API の本文。
