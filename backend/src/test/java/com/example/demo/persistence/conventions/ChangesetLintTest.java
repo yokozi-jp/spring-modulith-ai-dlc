@@ -5,6 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -26,6 +29,10 @@ class ChangesetLintTest {
   /** フィクスチャのルート（backendのモジュールルートからの相対パス）。 */
   private static final Path FIXTURES =
       Path.of("src", "test", "resources", "conventions", "changeset-lint");
+
+  /** フィクスチャのファイル名の日時と比べる今の日時。未来の日時の2つのケースは、この1日後の前後に置く。 */
+  private static final Clock FIXTURE_CLOCK =
+      Clock.fixed(Instant.parse("2026-12-09T00:00:00.123456Z"), ZoneOffset.UTC);
 
   /** 既存のテーブルにCONCURRENTLYでインデックスを作るSQL。 */
   private static final String CONCURRENT_INDEX =
@@ -102,7 +109,8 @@ class ChangesetLintTest {
           lintCase("module-role-privileges", List.of()),
           lintCase("allowlisted-sql", sqlAllowlist(COMMENT_SQL, UNCOMMENT_SQL)),
           lintCase("row-level-security", List.of()),
-          lintCase("foreign-keys", List.of()));
+          lintCase("foreign-keys", List.of()),
+          lintCase("future-timestamp-within-slack", List.of()));
 
   /** 違反のケースと、期待する違反のキー。 */
   private static final List<LintCase> INVALID_CASES =
@@ -115,6 +123,7 @@ class ChangesetLintTest {
               "m16-duplicate-timestamp", "M16 20261208000100-a.yaml", "M16 20261208000100-b.yaml"),
           lintCase("m16-sequence-prefix", "M16 037-foo.yaml"),
           lintCase("m16-invalid-timestamp", "M16 20261332000000-foo.yaml"),
+          lintCase("m16-future-timestamp", "M16 20261210000001-foo.yaml"),
           lintCase("m9-missing-schema-name", "M9 20261208000100-create-m-item"),
           lintCase("m2-tag-with-other-change", "M2 20261208000100-create-m-item"),
           lintCase(
@@ -281,7 +290,8 @@ class ChangesetLintTest {
   @DisplayName("本番のchangesetは規約を満たす")
   void productionChangesetsConform() {
     final List<ConventionViolation> violations =
-        ChangesetLint.lint(ChangesetLint.PRODUCTION_CHANGESETS, ChangesetLint.ALLOWLIST);
+        ChangesetLint.lint(
+            ChangesetLint.PRODUCTION_CHANGESETS, ChangesetLint.ALLOWLIST, Clock.systemUTC());
 
     assertThat(violations)
         .as("%s の違反: %s", ChangesetLint.PRODUCTION_CHANGESETS, violations)
@@ -292,7 +302,8 @@ class ChangesetLintTest {
   @DisplayName("テスト専用の harness のchangesetは、本番のchangesetと同じ規約を満たす")
   void harnessChangesetsConform() {
     final List<ConventionViolation> violations =
-        ChangesetLint.lint(ChangesetLint.HARNESS_CHANGESETS, ChangesetLint.HARNESS_ALLOWLIST);
+        ChangesetLint.lint(
+            ChangesetLint.HARNESS_CHANGESETS, ChangesetLint.HARNESS_ALLOWLIST, Clock.systemUTC());
 
     assertThat(violations).as("%s の違反: %s", ChangesetLint.HARNESS_CHANGESETS, violations).isEmpty();
   }
@@ -322,7 +333,8 @@ class ChangesetLintTest {
   void validFixturesHaveNoViolations(final LintCase lintCase) {
     final Path dir = FIXTURES.resolve("valid").resolve(lintCase.dir());
 
-    final List<ConventionViolation> violations = ChangesetLint.lint(dir, lintCase.allowlist());
+    final List<ConventionViolation> violations =
+        ChangesetLint.lint(dir, lintCase.allowlist(), FIXTURE_CLOCK);
 
     assertThat(violations).as("%s の違反: %s", dir, violations).isEmpty();
   }
@@ -333,7 +345,8 @@ class ChangesetLintTest {
   void invalidFixturesReportExactlyTheExpectedViolations(final LintCase lintCase) {
     final Path dir = FIXTURES.resolve("invalid").resolve(lintCase.dir());
 
-    final List<ConventionViolation> violations = ChangesetLint.lint(dir, lintCase.allowlist());
+    final List<ConventionViolation> violations =
+        ChangesetLint.lint(dir, lintCase.allowlist(), FIXTURE_CLOCK);
 
     assertThat(violations.stream().map(ConventionViolation::key).collect(Collectors.toSet()))
         .as("%s の違反: %s", dir, violations)

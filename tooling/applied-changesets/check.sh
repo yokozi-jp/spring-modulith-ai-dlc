@@ -56,7 +56,7 @@ if [ -n "$early" ]; then
     echo "✗ merge base の最後の changeset（${latest##*/}）より前に並ぶ名前の changeset を足しています（$base との merge base $merge_base から）。"
     printf '%s\n' "$early" | sed 's/^/    /'
     echo "  理由：includeAll はファイル名の順に適用するので、新しい DB はこの changeset を先に、適用済みの DB は後に適用し、2つの適用順が食い違う。"
-    echo "  直し方：ファイル名の先頭の日時を今の UTC の日時（date -u +%Y%m%d%H%M%S）に付け直し、id もファイル名に合わせる。"
+    echo "  直し方：ファイル名の先頭の日時を、名前を付ける時点の UTC の日時（date -u +%Y%m%d%H%M%S）に付け直し、id もファイル名に合わせる。"
     echo "  規約：docs/database/migrations.md"
   } >&2
 fi

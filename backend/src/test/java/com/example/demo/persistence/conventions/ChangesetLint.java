@@ -6,6 +6,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -92,13 +93,14 @@ final class ChangesetLint {
    *
    * @param changesetsDir changesetのディレクトリ
    * @param allowlist 許可リスト
+   * @param clock ファイル名の日時と比べる今の日時を読む時計
    * @return 許可リストで抑止されなかった違反と、使われなかった許可リストの項目
    */
   /* package */ static List<ConventionViolation> lint(
-      final Path changesetsDir, final List<AllowlistEntry> allowlist) {
+      final Path changesetsDir, final List<AllowlistEntry> allowlist, final Clock clock) {
     final List<String> fileNames = fileNames(changesetsDir);
     final List<ConventionViolation> found =
-        new ArrayList<>(ChangesetStructureRules.fileNames(fileNames));
+        new ArrayList<>(ChangesetStructureRules.fileNames(fileNames, clock));
     final List<Changeset> changesets = new ArrayList<>();
     for (final String fileName : fileNames) {
       if (fileName.endsWith(".yaml")) {

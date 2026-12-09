@@ -53,11 +53,11 @@ changesetのファイルは、次の規則で作ります。
   人やツールによってauthorが揺れると、同じ理由でchangesetの識別が変わるためです。
 - 1ファイルには1つのchangesetだけを書きます。
   idをファイル名と同じにするため、1ファイルに2つ以上のchangesetを書くとidが重複します。
-- ファイル名は`yyyyMMddHHmmss-kebab-case.yaml`とし、先頭の14桁は作成したUTCの日時（`date -u +%Y%m%d%H%M%S`）にします。
+- ファイル名は`yyyyMMddHHmmss-kebab-case.yaml`とし、先頭の14桁は名前を付ける時点のUTCの日時（`date -u +%Y%m%d%H%M%S`）にします。
   `includeAll`はファイル名の順にchangesetを適用し、桁数をそろえた日時は文字列の順と時刻の順が一致します。
   並行するブランチは別々の日時を取るので、連番のように同じ番号を取り合いません。
-  日時が重なったときと、暦にない日時のときは、`ChangesetLintTest`（M16）が失敗します。
-- ブランチを作った後にmainへ新しいchangesetが入ったら、mergeの前に自分のchangesetの日時を今のUTCの日時に付け直します。
+  日時が重なったとき、暦にない日時のとき、今より1日を超えて後の日時のときは、`ChangesetLintTest`（M16）が失敗します。
+- ブランチを作った後にmainへ新しいchangesetが入ったら、mergeの前に自分のchangesetの日時を、名前を付ける時点のUTCの日時（`date -u +%Y%m%d%H%M%S`）に付け直します。
   付け直さないと、新しいDBはファイル名の順に、mainで適用済みのDBはmergeの順にchangesetを適用し、2つの適用順が食い違います。
   足したchangesetの名前がmerge baseの最後のchangesetより前に並ぶと、`task applied-changesets-check`が失敗します。
   検査は流した時点のmainと比べるので、検査の後にmainへ入ったchangesetとの順は、検査を流し直すまで確かめません。

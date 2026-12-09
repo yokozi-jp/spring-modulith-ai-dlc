@@ -1,6 +1,8 @@
 package com.example.demo.persistence.conventions;
 
 import com.example.demo.persistence.conventions.Changeset.Change;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
@@ -8,6 +10,7 @@ import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -29,7 +32,7 @@ final class ChangesetStructureRules {
   private static final String ONLINE_CHANGE_DOC =
       "docs/database/postgresql-online-schema-change.md";
 
-  /** changesetのファイル名の形式（{@code yyyyMMddHHmmss-kebab-case.yaml}）。先頭の14桁は、作成したUTCの日時。 */
+  /** changesetのファイル名の形式（{@code yyyyMMddHHmmss-kebab-case.yaml}）。先頭の14桁は、名前を付ける時点のUTCの日時。 */
   private static final Pattern FILE_NAME =
       Pattern.compile("^(\\d{14})-[a-z0-9]+(?:-[a-z0-9]+)*\\.yaml$");
 
@@ -39,7 +42,10 @@ final class ChangesetStructureRules {
           .withResolverStyle(ResolverStyle.STRICT)
           .withZone(ZoneOffset.UTC);
 
-  /** 新しいchangesetの日時を出すコマンド。 */
+  /** ファイル名の日時が今より後でよい幅。名前を付けた端末の時計のずれを吸収する。 */
+  private static final Duration FUTURE_SLACK = Duration.ofDays(1);
+
+  /** 名前を付ける時点のUTCの日時を出すコマンド。 */
   private static final String NOW_COMMAND = "date -u +%Y%m%d%H%M%S";
 
   /** スキーマ名で修飾すべき名前の属性。 */
@@ -63,64 +69,59 @@ final class ChangesetStructureRules {
    * changesetのディレクトリにあるファイル名を判定する（M16）。
    *
    * @param fileNames ディレクトリの全エントリの名前
-   * @return 形式に合わない名前、暦にない日時の名前、日時が重複した名前の違反
+   * @param clock 今の日時を読む時計
+   * @return 形式に合わない名前、暦にない日時の名前、今より1日を超えて後の日時の名前、日時が重複した名前の違反
    */
-  /* package */ static List<ConventionViolation> fileNames(final Collection<String> fileNames) {
+  /* package */ static List<ConventionViolation> fileNames(
+      final Collection<String> fileNames, final Clock clock) {
+    final Instant latest = Instant.now(clock).plus(FUTURE_SLACK);
     final List<ConventionViolation> violations = new ArrayList<>();
+    final Map<String, String> timestamps = new HashMap<>();
     for (final String name : fileNames) {
       final Matcher matcher = FILE_NAME.matcher(name);
-      if (matcher.matches()) {
-        if (!isCalendarTimestamp(matcher.group(1))) {
-          violations.add(
-              new ConventionViolation(
-                  "M16",
-                  name,
-                  "changesetのファイル名の日時が暦にない。作成したUTCの日時（"
-                      + NOW_COMMAND
-                      + "）に付け直す（"
-                      + MIGRATIONS_DOC
-                      + "）。"));
-        }
-      } else {
+      if (!matcher.matches()) {
         violations.add(
-            new ConventionViolation(
-                "M16",
-                name,
-                "changesetのディレクトリにはyyyyMMddHHmmss-kebab-case.yamlの形式のファイルだけを置く。"
-                    + "先頭は作成したUTCの日時（"
-                    + NOW_COMMAND
-                    + "）にする（"
-                    + MIGRATIONS_DOC
-                    + "）。"));
+            fileNameViolation(
+                name, "changesetのディレクトリにはyyyyMMddHHmmss-kebab-case.yamlの形式のファイルだけを置く"));
+        continue;
+      }
+      final String timestamp = matcher.group(1);
+      timestamps.put(name, timestamp);
+      final Optional<Instant> instant = parseTimestamp(timestamp);
+      if (instant.isEmpty()) {
+        violations.add(fileNameViolation(name, "changesetのファイル名の日時が暦にない"));
+      } else if (instant.get().isAfter(latest)) {
+        violations.add(
+            fileNameViolation(
+                name, "changesetのファイル名の日時が、今より" + FUTURE_SLACK.toDays() + "日を超えて後にある"));
       }
     }
-    final Map<String, List<String>> byTimestamp =
-        fileNames.stream()
-            .filter(name -> FILE_NAME.matcher(name).matches())
-            .collect(Collectors.groupingBy(name -> name.substring(0, 14)));
-    byTimestamp.values().stream()
-        .filter(names -> names.size() > 1)
+    timestamps.entrySet().stream()
+        .collect(Collectors.groupingBy(Map.Entry::getValue))
+        .values()
+        .stream()
+        .filter(entries -> entries.size() > 1)
         .flatMap(List::stream)
+        .map(Map.Entry::getKey)
         .sorted()
-        .map(name ->
-            new ConventionViolation(
-                "M16",
-                name,
-                "changesetの日時が他のファイルと重複している。後から足したファイルの日時を、今のUTCの日時（"
-                    + NOW_COMMAND
-                    + "）に付け直す（"
-                    + MIGRATIONS_DOC
-                    + "）。"))
+        .map(name -> fileNameViolation(name, "changesetの日時が他のファイルと重複している。後から足したファイルの日時を付け直す"))
         .forEach(violations::add);
     return violations;
   }
 
-  private static boolean isCalendarTimestamp(final String timestamp) {
+  /** M16の違反。直し方は、どの違反でも名前を付ける時点のUTCの日時を付けることである。 */
+  private static ConventionViolation fileNameViolation(final String name, final String problem) {
+    return new ConventionViolation(
+        "M16",
+        name,
+        problem + "。先頭の日時は、名前を付ける時点のUTCの日時（" + NOW_COMMAND + "）にする（" + MIGRATIONS_DOC + "）。");
+  }
+
+  private static Optional<Instant> parseTimestamp(final String timestamp) {
     try {
-      TIMESTAMP.parse(timestamp, Instant::from);
-      return true;
+      return Optional.of(TIMESTAMP.parse(timestamp, Instant::from));
     } catch (final DateTimeParseException e) {
-      return false;
+      return Optional.empty();
     }
   }
 
