@@ -41,7 +41,15 @@ const params = Object.fromEntries(rest.map((pair) => pair.split(/=(.*)/su).slice
 const baseURL = webOrigin;
 
 const journeyPath = resolve(journeyArg);
-const name = basename(journeyPath, ".mjs");
+// viewport=<幅>x<高さ> で、journey をスマホの幅などで動かす。既定は 1280x900。画像は別の run のディレクトリに残す。
+const viewportParam = params.viewport;
+const viewportMatch = viewportParam === undefined ? undefined : /^(\d+)x(\d+)$/u.exec(viewportParam);
+if (viewportParam !== undefined && viewportMatch === null) {
+  console.error(`viewport は <幅>x<高さ>（例：390x844）で渡してください: ${viewportParam}`);
+  process.exit(2);
+}
+const viewport = viewportMatch ? { width: Number(viewportMatch[1]), height: Number(viewportMatch[2]) } : { width: 1280, height: 900 };
+const name = basename(journeyPath, ".mjs") + (viewportParam === undefined ? "" : `-${viewportParam}`);
 const stamp = new Date().toISOString().replace(/[-:]/gu, "").replace(/\..*/u, "Z");
 const runDir = join(root, "build/verify/runs", `${stamp}-${name}`);
 mkdirSync(runDir, { recursive: true });
@@ -69,7 +77,7 @@ function sql(query, vars = {}) {
   return out;
 }
 const browser = await chromium.launch();
-const context = await browser.newContext({ baseURL, locale: "ja-JP", viewport: { width: 1280, height: 900 } });
+const context = await browser.newContext({ baseURL, locale: "ja-JP", viewport });
 // compose-test には Collector がないので、E2E と同じく /collect を 202 で返す（e2e/support/each-test.ts）。
 await context.route("**/collect", (route) => route.fulfill({ status: 202 }));
 await context.tracing.start({ screenshots: true, snapshots: true });
