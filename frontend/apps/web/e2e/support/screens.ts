@@ -12,10 +12,12 @@ import {
   expectLoggedOutPage,
   homeHeading,
   loginFailedHeading,
-  logoutButton,
+  logOut,
+  logoutMenuItem,
   membersForbiddenHeading,
   membersHeading,
   notFoundHeading,
+  openUserMenu,
   sessionExpiredHeading,
   tenantsHeading,
 } from "./shared-screens.ts";
@@ -104,6 +106,16 @@ export const screens: { name: string; open: (app: App) => Promise<void> }[] = [
     open: openHomeWithLongTenantName,
   },
   {
+    // メニューは押すまで描画されないので、開いた状態を画面の 1 つとして検査する。
+    name: "利用者のメニューを開いた状態",
+    open: async ({ page }) => {
+      await page.goto("/");
+      await expect(homeHeading(page)).toBeVisible();
+      await openUserMenu(page);
+      await expect(logoutMenuItem(page)).toBeVisible();
+    },
+  },
+  {
     name: "404",
     open: async ({ page }) => {
       await page.goto("/no-such-page");
@@ -134,7 +146,7 @@ const prepareLoggedOut = async (page: Page): Promise<void> => {
     throw new Error("loggedOutScreens は、空の storageState の describe の中で使う。");
   }
   await logIn(page);
-  await logoutButton(page).click();
+  await logOut(page);
   await expectLoggedOutPage(page);
 };
 

@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { BuildingIcon, UserIcon, UsersIcon } from "lucide-react";
+import { BuildingIcon, UsersIcon } from "lucide-react";
 import type { ComponentProps, ReactElement } from "react";
 
+import { Avatar, AvatarFallback } from "./avatar";
 import {
   Sidebar,
   SidebarContent,
@@ -46,9 +47,16 @@ const renderLayout = ({
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>
-        <SidebarIdentity media={<UserIcon className="size-8 shrink-0 p-2" />}>
-          Footer
-        </SidebarIdentity>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton size="lg" tooltip="User">
+              <Avatar>
+                <AvatarFallback>U</AvatarFallback>
+              </Avatar>
+              <span>User</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
       </SidebarFooter>
       <SidebarRail aria-label="Toggle the menu width" />
     </Sidebar>

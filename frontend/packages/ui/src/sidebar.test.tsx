@@ -6,6 +6,12 @@ import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "./dropdown-menu";
+import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
@@ -60,7 +66,20 @@ const Layout = ({ defaultOpen = true }: { defaultOpen?: boolean }): ReactElement
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>
-        <SidebarIdentity media={<span>Avatar</span>}>User</SidebarIdentity>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={(props) => <SidebarMenuButton size="lg" tooltip="User" {...props} />}
+              >
+                User
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem>Log out</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </SidebarMenuItem>
+        </SidebarMenu>
       </SidebarFooter>
       <SidebarRail aria-label="Toggle the menu width" />
     </Sidebar>
@@ -82,7 +101,6 @@ describe("Sidebar", () => {
 
     expect(within(sidebar).getByText("Logo")).toBeTruthy();
     expect(within(sidebar).getByText("Tenant")).toBeTruthy();
-    expect(within(sidebar).getByText("Avatar")).toBeTruthy();
     expect(within(sidebar).getByText("User")).toBeTruthy();
     expect(within(sidebar).getByRole("link", { name: "Members" }).getAttribute("href")).toBe(
       "#members",
@@ -102,11 +120,74 @@ describe("Sidebar", () => {
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(screen.getByRole("complementary", { name: "Menu" }).hasAttribute("inert")).toBeFalsy();
 
-    await user.tab({ shift: true });
+    await user.keyboard("{Shift>}{Tab}{Tab}{/Shift}");
 
     expect(screen.getByRole("link", { name: "Members" }).matches(":focus")).toBe(true);
   });
 
+  it("狭い画面では、開閉ボタンを押すまでメニューを出さず、押すとダイアログで出し、メニューを押すと閉じる", async () => {
+    stubScreenWidth(true);
+    const user = userEvent.setup();
+    render(<Layout />);
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Toggle the menu" }));
+    const dialog = await screen.findByRole("dialog", { name: "Menu" });
+
+    expect(dialog.textContent).toContain("Choose where to go.");
+
+    await user.click(within(dialog).getByRole("link", { name: "Members" }));
+
+    await expect.poll(() => screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("狭い画面では、シートの中でメニューを開くボタンを押しても、シートを閉じずにメニューを開く", async () => {
+    stubScreenWidth(true);
+    const user = userEvent.setup();
+    render(<Layout />);
+
+    await user.click(screen.getByRole("button", { name: "Toggle the menu" }));
+    const dialog = await screen.findByRole("dialog", { name: "Menu" });
+    await user.click(within(dialog).getByRole("button", { name: "User" }));
+
+    await expect(screen.findByRole("menuitem", { name: "Log out" })).resolves.toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Menu" })).toBe(dialog);
+  });
+
+  it("狭い画面では、シートを閉じても中の要素を破棄せず、開き直すと同じ要素が見える", async () => {
+    stubScreenWidth(true);
+    const user = userEvent.setup();
+    render(<Layout />);
+
+    await user.click(screen.getByRole("button", { name: "Toggle the menu" }));
+    const userButton = within(await screen.findByRole("dialog", { name: "Menu" })).getByRole(
+      "button",
+      { name: "User" },
+    );
+    await user.keyboard("{Escape}");
+    await expect.poll(() => screen.queryByRole("dialog")).toBeNull();
+
+    expect(userButton.isConnected).toBe(true);
+
+    await user.click(screen.getByRole("button", { name: "Toggle the menu" }));
+    expect(
+      within(await screen.findByRole("dialog", { name: "Menu" })).getByRole("button", {
+        name: "User",
+      }),
+    ).toBe(userButton);
+  });
+
+  it("SidebarProvider の外で開閉ボタンを使うと、使い方を示すエラーを投げる", () => {
+    vi.spyOn(console, "error").mockImplementation(silence);
+
+    expect(() => render(<SidebarTrigger aria-label="Toggle the menu" />)).toThrow(
+      "SidebarProvider",
+    );
+  });
+});
+
+describe("Sidebar のアイコンの帯", () => {
   it("広い画面では、閉じたアイコンの帯でも、最初の Tab でメニューのリンクへ届き、項目名で読め、読み上げに重ねずに項目名のツールチップを出す", async () => {
     stubScreenWidth(false);
     const user = userEvent.setup();
@@ -160,32 +241,16 @@ describe("Sidebar", () => {
     expect(expandedOf(toggle, rail)).toStrictEqual(["true", "true"]);
   });
 
-  it("広い画面では、縁を Tab の順に入れず、メニューのリンクの次に開閉ボタンへ進む", async () => {
+  it("広い画面では、縁を Tab の順に入れず、メニューのリンクと利用者のボタンの次に開閉ボタンへ進む", async () => {
     stubScreenWidth(false);
     const user = userEvent.setup();
     render(<Layout />);
 
     await user.tab();
     await user.tab();
+    await user.tab();
 
     expect(screen.getByRole("button", { name: "Toggle the menu" }).matches(":focus")).toBe(true);
-  });
-
-  it("狭い画面では、開閉ボタンを押すまでメニューを出さず、押すとダイアログで出し、メニューを押すと閉じる", async () => {
-    stubScreenWidth(true);
-    const user = userEvent.setup();
-    render(<Layout />);
-
-    expect(screen.queryByRole("dialog")).toBeNull();
-
-    await user.click(screen.getByRole("button", { name: "Toggle the menu" }));
-    const dialog = await screen.findByRole("dialog", { name: "Menu" });
-
-    expect(dialog.textContent).toContain("Choose where to go.");
-
-    await user.click(within(dialog).getByRole("link", { name: "Members" }));
-
-    await expect.poll(() => screen.queryByRole("dialog")).toBeNull();
   });
 
   it("狭い画面では、広い画面で閉じた状態のままでも、シートのメニューにツールチップを出さない", async () => {
@@ -198,13 +263,5 @@ describe("Sidebar", () => {
     await user.hover(within(dialog).getByRole("link", { name: "Members" }));
 
     expect(screen.queryByText("Members tooltip")).toBeNull();
-  });
-
-  it("SidebarProvider の外で開閉ボタンを使うと、使い方を示すエラーを投げる", () => {
-    vi.spyOn(console, "error").mockImplementation(silence);
-
-    expect(() => render(<SidebarTrigger aria-label="Toggle the menu" />)).toThrow(
-      "SidebarProvider",
-    );
   });
 });

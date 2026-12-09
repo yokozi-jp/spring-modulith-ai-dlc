@@ -1,51 +1,14 @@
 import { mergeProps } from "@base-ui/react/merge-props";
 import { Button } from "@frontend/ui/button";
+import { SidebarContext, useIsMobile, useSidebar } from "@frontend/ui/lib/sidebar-context";
 import { cn } from "@frontend/ui/lib/utils";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@frontend/ui/sheet";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@frontend/ui/tooltip";
+import type { VariantProps } from "class-variance-authority";
+import { cva } from "class-variance-authority";
 import { PanelLeftIcon } from "lucide-react";
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-} from "react";
-import type { ComponentProps, ReactElement, ReactNode } from "react";
-
-// Tailwind の md（width >= 48rem）と、すき間なく補い合う。
-const mobileQuery = "(width < 48rem)";
-
-const subscribeToMobile = (notify: () => void): (() => void) => {
-  const list = globalThis.matchMedia(mobileQuery);
-  list.addEventListener("change", notify);
-  return () => {
-    list.removeEventListener("change", notify);
-  };
-};
-
-const isMobileNow = (): boolean => globalThis.matchMedia(mobileQuery).matches;
-
-const useIsMobile = (): boolean => useSyncExternalStore(subscribeToMobile, isMobileNow);
-
-interface SidebarContextProps {
-  isOpen: boolean;
-  isMobile: boolean;
-  isOpenMobile: boolean;
-  setIsOpenMobile: (isOpen: boolean) => void;
-  toggleSidebar: () => void;
-}
-
-const SidebarContext = createContext<SidebarContextProps | undefined>(undefined);
-
-const useSidebar = (): SidebarContextProps => {
-  const context = useContext(SidebarContext);
-  if (context === undefined) {
-    throw new Error("useSidebar must be used within a SidebarProvider.");
-  }
-  return context;
-};
+import { useCallback, useMemo, useState } from "react";
+import type { ComponentProps, MouseEvent, ReactElement, ReactNode } from "react";
 
 const SidebarProvider = ({
   defaultOpen = true,
@@ -243,23 +206,38 @@ const SidebarMenuItem = ({ className, ...props }: ComponentProps<"li">): ReactEl
 );
 
 // 選択中の見た目は、リンクが付ける aria-current="page" で表す。
-const sidebarMenuButtonClassName =
-  "peer/menu-button group/menu-button flex h-8 w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm group-data-[state=collapsed]:size-8 ring-sidebar-ring outline-hidden transition-[width,height,padding] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:truncate";
+const sidebarMenuButtonVariants = cva(
+  "peer/menu-button group/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm ring-sidebar-ring outline-hidden transition-[width,height,padding] group-data-[state=collapsed]:size-8 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:truncate",
+  {
+    variants: {
+      size: {
+        default: "h-8 text-sm",
+        lg: "h-12 text-sm group-data-[state=collapsed]:p-0",
+      },
+    },
+    defaultVariants: {
+      size: "default",
+    },
+  },
+);
 
 const SidebarMenuButton = ({
   render,
   tooltip,
+  size = "default",
   className,
   children,
   ...props
-}: Omit<ComponentProps<typeof TooltipTrigger>, "className" | "disabled"> & {
-  className?: string;
-  tooltip: string;
-}): ReactElement => {
+}: Omit<ComponentProps<typeof TooltipTrigger>, "className" | "disabled"> &
+  VariantProps<typeof sidebarMenuButtonVariants> & {
+    className?: string | undefined;
+    tooltip: string;
+  }): ReactElement => {
   const { isMobile, isOpen, setIsOpenMobile } = useSidebar();
-  const closeMobileSheet = (): void => {
+  const closeMobileSheet = (event: MouseEvent<HTMLElement>): void => {
     // 遷移しても AppShell は残るので、押したらシートを閉じる。
-    if (isMobile) {
+    // ポップアップを開くボタン（aria-haspopup）は、閉じるとシートの中のポップアップも消えるので閉じない。
+    if (isMobile && !event.currentTarget.hasAttribute("aria-haspopup")) {
       setIsOpenMobile(false);
     }
   };
@@ -267,7 +245,10 @@ const SidebarMenuButton = ({
     <Tooltip disabled={isMobile || isOpen}>
       <TooltipTrigger
         {...mergeProps<typeof TooltipTrigger>(
-          { className: cn(sidebarMenuButtonClassName, className), onClick: closeMobileSheet },
+          {
+            className: cn(sidebarMenuButtonVariants({ size, className })),
+            onClick: closeMobileSheet,
+          },
           props,
         )}
         data-slot="sidebar-menu-button"

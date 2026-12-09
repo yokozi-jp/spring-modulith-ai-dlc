@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./style.css": "./src/style.css",
+    "./lib/sidebar-context": "./src/lib/sidebar-context.ts",
     "./lib/utils": "./src/lib/utils.ts",
     "./*.test": null,
     "./*.stories": null,

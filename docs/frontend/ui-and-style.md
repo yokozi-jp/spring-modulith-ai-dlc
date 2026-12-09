@@ -63,16 +63,36 @@ feature固有styleは対象componentの近くへ置く。
   帯では項目名が見えないので、`SidebarMenuButton` の `tooltip` を必須にしている。
   ツールチップはリンクの名前と同じ文字を見せるだけなので、`aria-hidden` にして読み上げから外す。
   外さないと、ポータルで `body` に出るツールチップの文字がランドマークの外の内容になり、axe の `region` が報告する。
-  上部と下部に置く操作できない行（テナント、ログインした利用者）は `SidebarIdentity` で書く。
+  上部に置く操作できない行（テナント）は `SidebarIdentity` で書く。
   `SidebarIdentity` は、帯では `media`（アイコンやアバター）だけを見せ、`children` の文字を `sr-only` にして読み上げに残す。
+  下部のログインした利用者のメニューを開くボタンは `size="lg"` の `SidebarMenuButton` で、帯ではアバターだけにして `tooltip` に名前を渡す。
   アプリは開閉の状態で変える class（`group-data-[state=collapsed]:` など）を書かない。
   Oxlint の `better-tailwindcss/no-restricted-classes` が報告する（[フロントエンドのLint設定](lint-config.md#例外と調整)）。
   Cookie への開閉の保存と、キーボードショートカットは持たない。
   `Tooltip` は上流のままにし、`TooltipProvider` は `SidebarProvider` が置く。
   文言は `packages/ui` に持てないので、`Sidebar` の `label` と `mobileDescription`、`SidebarTrigger` と `SidebarRail` の `aria-label`、`SidebarMenuButton` の `tooltip` を呼び出し側が渡す。
   選択中のメニューは、リンクの `aria-current="page"` で表す。
+  `SidebarMenuButton` の `size` は `default` と `lg` だけを持ち、`variant` は持たない。
+  狭い画面のシートの中の `SidebarMenuButton` は、押すとシートを閉じる。
+  ポップアップを開くボタン（`aria-haspopup` を持つもの）は、シートを閉じるとシートの中のポップアップも消えるので、閉じない。
   `--diff` で上流と比べるときは、これらの差を残す。
   必要になった部品は、そのときに上流から足す。
+- **ドロップダウンメニュー**：`DropdownMenu` は、Base UI の Menu の Root、Trigger、Content（portal、positioner、popup）、Group、Label、Item だけを残している。
+  メニューは閉じると消え、既定では `body` の直下へ描画される。
+  `body` の直下の内容は landmark の外になり、axe の `region` が報告するので、`DropdownMenuContent` の `container` に landmark の中の要素を渡す（上流にない prop である）。
+  サイドバーの利用者のメニューは、利用者の欄の `SidebarMenuItem` の中へ描画する。
+  メニューの項目からフォームを送るときは、フォームをメニューの外に置き、項目を `nativeButton` と `render` で、`type="submit"` と `form` 属性を持つ `button` にする（`features/tenancy/components/sidebar-current-user.tsx`）。
+  `render` には、要素ではなく、受け取った props を広げて要素を返す関数を渡す。
+  中身のない要素を渡すと、Oxlint の `jsx-a11y/control-has-associated-label` が、名前のない control として報告するためである。
+- **パンくず**：`Breadcrumb` は、上流から `BreadcrumbEllipsis` を削り、2点を変えている。
+  文言は `packages/ui` に持てないので、`Breadcrumb` の `aria-label` を呼び出し側が渡す（上流は英語の `breadcrumb` を持つ）。
+  `BreadcrumbPage` は、上流の `role="link"` と `aria-disabled` を外し、`aria-current="page"` だけを持つ。
+  現在の画面を、押せないリンクとして読み上げさせないためである。
+  遷移する項目は、`BreadcrumbLink` の `render` にTanStack Routerの `Link` を渡す。
+  `Link` は既定でpathの前方一致で `aria-current="page"` を付けるので、上位の項目の `Link` には `activeOptions={{ exact: true }}` を渡す。
+  `BreadcrumbLink` は `jsx-a11y.components` で `a` に対応づくので、`href` を持たない `BreadcrumbLink` を `jsx-a11y/anchor-is-valid` が報告する。
+  `render` に `Link` を渡す行だけ、理由を書いて止める（`components/app-breadcrumb.tsx`）。
+  `--diff` で上流と比べるときは、これらの差を残す。
 - **読み込み中の表示**：skeletonの装飾は `aria-hidden` にし、読み込み中の文言を一つだけ支援技術に伝える。
 - **live region**：状態の変化を読み上げる領域にはlintの推奨どおり `<output>` を使う（`components/route-pending.tsx`）。
 - **アプリの間隔、重なり、読み込み中の表示**：`apps/web` では、要素の間隔を親の `flex` か `grid` の `gap-*` で空け、重なりは `@frontend/ui` の部品に任せる。

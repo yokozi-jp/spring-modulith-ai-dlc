@@ -23,6 +23,7 @@ jsdomは`matchMedia`を持たないので、`each-test.ts`が常に広い画面�
 狭い画面を確かめるテストだけが、`vi.stubGlobal("matchMedia", ...)`で差し替える（`packages/ui/src/sidebar.test.tsx`）。
 HTTPはOrvalが生成したMSW handlerを使い、生成handlerがない境界（`apiFetch`のtransportの検査など）だけ、テストの中で`server.use()`に手書きのhandlerを渡す。
 routeの描画は`src/testing/render-route.tsx`の`renderRoute`を使い、`main.tsx`と同じproviderとrouterの既定値で、最初のloaderを終えてから描画する。
+テスト用のrouteの木は、同じファイルの`renderRouter`に渡して同じように描画する。
 
 純粋関数はNode環境で検証し、DOMを必要とするcomponent testだけにjsdomを使う。
 `packages/ui`のテストは、server renderの出力とresolveで足りる部品（`button.test.tsx`など）はNode環境で確かめ、操作が要る部品（`sidebar.test.tsx`）だけjsdomとTesting Libraryを使う。
@@ -87,7 +88,7 @@ componentの内部state、Hookの呼出回数、CSS classだけを主要な期�
   `it`と`test`のtitleが「こと」で終わると、Oxlintの`vitest/valid-title`の`mustNotMatch`が報告する。
 - **Testing Libraryの規則**：`apps/*/src`の`*.test.ts(x)`と`src/testing/`は、`eslint-plugin-testing-library`の規則をerrorで適用する（理由は[Lintとテストのリファレンス](../tooling/lint-and-test.md#フロントエンド)）。
   `container`や`closest`によるNodeの探索、`render`の戻り値の`container`、`waitFor`の中の副作用や複数のassertionを禁止する。
-- **jsdomの補い（stub）**：jsdomに無いAPIを補うstubは、`scrollTo`の1種だけである（`src/testing/render-route.tsx`と`src/router-defaults.test.tsx`）。
+- **jsdomの補い（stub）**：jsdomに無いAPIを補うstubは、`scrollTo`の1種だけである（`src/testing/render-route.tsx`）。
   `ResizeObserver`や`getBoundingClientRect`などを足して3種を超えたら、Vitest Browser ModeをADRで判断する。
   それまでは入れない。
 - **不安定なテスト**：Vitestの`retry`で隠さず、同じ変更で直すか削除し、`skip`で残さない。

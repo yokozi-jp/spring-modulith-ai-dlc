@@ -1,7 +1,16 @@
+import type { ParseKeys } from "i18next";
+
 import { RouteError } from "@/components/route-error";
 import { RouteNotFound } from "@/components/route-not-found";
 import { RoutePending } from "@/components/route-pending";
 import { reportCaughtError } from "@/lib/telemetry";
+
+// 画面の名前を持つ route は、staticData の breadcrumb に名前の message key を書く（docs/frontend/routing-and-state.md）。
+declare module "@tanstack/react-router" {
+  interface StaticDataRouteOption {
+    breadcrumb?: ParseKeys;
+  }
+}
 
 // main.tsx とルートのテストが同じ既定値でルーターを作るよう、ここにまとめる。
 export const routerDefaults = {

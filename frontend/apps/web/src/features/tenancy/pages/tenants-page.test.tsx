@@ -4,7 +4,7 @@ import {
   getListMembershipsMockHandler,
   getSelectTenantMockHandler,
 } from "@frontend/api/mocks/tenancy/tenancy.msw";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -58,14 +58,15 @@ describe("テナントを選ぶ画面", () => {
 
   it("所属がないときは、所属を待っていることを伝え、テナントのボタンを出さない", async () => {
     server.use(getListMembershipsMockHandler({ items: [] }));
-    await renderRoute("/tenants");
+    const { user } = await renderRoute("/tenants");
 
     await expect(
       screen.findByRole("heading", { level: 1, name: "所属を待っています" }),
     ).resolves.toBeTruthy();
     expect(screen.getByText(/所属が登録されたあとにこの画面を開き直すと/u)).toBeTruthy();
-    expect(screen.queryByRole("list")).toBeNull();
-    expect(screen.getByRole("button", { name: "ログアウト" })).toBeTruthy();
+    expect(within(screen.getByRole("main")).queryByRole("list")).toBeNull();
+    await user.click(await screen.findByRole("button", { name: /山田 太郎/u }));
+    await expect(screen.findByRole("menuitem", { name: "ログアウト" })).resolves.toBeTruthy();
   });
 
   it("選べなかったときは、backend の title を出して画面に残る", async () => {

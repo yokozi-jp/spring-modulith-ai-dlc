@@ -9,12 +9,15 @@ import {
   getListMembershipsMockHandler,
   getListTenantMembersMockHandler,
 } from "@frontend/api/mocks/tenancy/tenancy.msw";
+import { createRouter } from "@tanstack/react-router";
 import { screen, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vite-plus/test";
 
+import { routeTree } from "@/routeTree.gen";
 import { server } from "@/testing/msw";
 import { problemResponse } from "@/testing/problem-response";
+import { createTestQueryClient } from "@/testing/query-client";
 import { renderRoute } from "@/testing/render-route";
 import { signedInUser, tenantNotSelected, tradingTenant } from "@/testing/tenancy";
 
@@ -70,7 +73,7 @@ describe("ログイン後のアプリシェルのサイドバー", () => {
     server.use(http.get("*/api/v1/current-user", () => problemResponse(500, "サーバー内部エラー")));
     const { queryClient } = await renderRoute("/");
 
-    await expect(screen.findByRole("button", { name: "ログアウト" })).resolves.toBeTruthy();
+    await expect(screen.findByRole("button", { name: "メニューを開閉する" })).resolves.toBeTruthy();
     await expect
       .poll(() => queryClient.getQueryState(getFindCurrentUserQueryKey())?.status)
       .toBe("error");
@@ -78,6 +81,12 @@ describe("ログイン後のアプリシェルのサイドバー", () => {
     const sidebar = screen.getByRole("complementary", { name: "メニュー" });
 
     expect(within(sidebar).queryByText("山田 太郎")).toBeNull();
+    // 利用者のメニューを開くボタンは出ず、縁のボタンだけが残る。
+    expect(
+      within(sidebar)
+        .getAllByRole("button")
+        .map((button) => button.getAttribute("aria-label")),
+    ).toStrictEqual(["メニューの幅を切り替える"]);
     expect(within(sidebar).getByRole("link", { name: "メンバー管理" })).toBeTruthy();
   });
 
@@ -92,7 +101,9 @@ describe("ログイン後のアプリシェルのサイドバー", () => {
     const sidebar = screen.getByRole("complementary", { name: "メニュー" });
 
     expect(within(sidebar).queryByRole("navigation")).toBeNull();
-    expect(screen.getByRole("button", { name: "ログアウト" })).toBeTruthy();
+    await expect(
+      within(sidebar).findByRole("button", { name: /山田 太郎/u }),
+    ).resolves.toBeTruthy();
   });
 
   it("操作のあとの再取得が 403 になってテナント名が消えても、シェルとメニューは残す", async () => {
@@ -116,6 +127,64 @@ describe("ログイン後のアプリシェルのサイドバー", () => {
 
     await expect.poll(() => within(sidebar).queryByText("サンプル商事")).toBeNull();
     expect(within(sidebar).getByRole("link", { name: "メンバー管理" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "ログアウト" })).toBeTruthy();
+    await expect(
+      within(sidebar).findByRole("button", { name: /山田 太郎/u }),
+    ).resolves.toBeTruthy();
+  });
+});
+
+describe("ログイン後のアプリシェルのヘッダーのパンくず", () => {
+  it("ログインが要る画面の route は、どれも staticData の breadcrumb に画面の名前を持つ", () => {
+    const { routesById } = createRouter({
+      routeTree,
+      context: { queryClient: createTestQueryClient() },
+    });
+    const ids = Object.keys(routesById).filter(
+      (id): id is keyof typeof routesById => id in routesById,
+    );
+    // 子の route の id は親の id で始まるので、ほかの id の接頭辞にならない id が画面の route である。
+    const screens = ids.filter(
+      (id) => id.startsWith("/_authenticated/") && !ids.some((other) => other.startsWith(`${id}/`)),
+    );
+
+    expect(screens).toContain("/_authenticated/_tenant/members");
+    expect(
+      screens.filter((id) => routesById[id].options.staticData?.breadcrumb === undefined),
+    ).toStrictEqual([]);
+  });
+
+  it.each([
+    { path: "/", locale: "ja", label: "現在位置", page: "ホーム" },
+    { path: "/members", locale: "ja", label: "現在位置", page: "メンバー管理" },
+    { path: "/tenants", locale: "ja", label: "現在位置", page: "テナントを選ぶ" },
+    { path: "/", locale: "en", label: "Breadcrumb", page: "Home" },
+  ] as const)(
+    "$path を $locale で開くと、ヘッダーの「$label」に「$page」を現在の画面として出し、リンクにしない",
+    async ({ path, locale, label, page }) => {
+      server.use(
+        getListTenantMembersMockHandler({ lockNo: 1, items: [] }),
+        getListMembershipsMockHandler({ items: [] }),
+      );
+      await renderRoute(path, { locale });
+
+      const banner = await screen.findByRole("banner");
+      const breadcrumb = within(banner).getByRole("navigation", { name: label });
+
+      expect(within(banner).getByRole("separator")).toHaveAttribute("aria-orientation", "vertical");
+      expect(within(breadcrumb).getByText(page)).toHaveAttribute("aria-current", "page");
+      expect(within(breadcrumb).queryByRole("link")).toBeNull();
+    },
+  );
+
+  it("画面の読み込みに失敗しても、パンくずに画面の名前を出す", async () => {
+    server.use(
+      http.get("*/api/v1/current-tenant/members", () => problemResponse(500, "サーバー内部エラー")),
+    );
+    await renderRoute("/members");
+
+    await expect(screen.findByRole("button", { name: "再試行" })).resolves.toBeTruthy();
+    expect(
+      within(screen.getByRole("navigation", { name: "現在位置" })).getByText("メンバー管理"),
+    ).toHaveAttribute("aria-current", "page");
   });
 });
