@@ -18,7 +18,7 @@ tags: [convention, frontend, file-role]
 **アプリの共有component**は、それらを描画する component であり、アプリの中の複数の route か feature から使う。
 今のファイルと役割は次のとおりである。
 
-- **`app-shell.tsx`**：サイドバー、header（開閉ボタン、縦線、パンくず、ログアウトの form）、`<Outlet />`、footer を持つアプリシェル。
+- **`app-shell.tsx`**：サイドバー、header（開閉ボタン、縦線、パンくず）、`<Outlet />`、footer を持つアプリシェル。
   サイドバーの上部、メニュー、下部は slot（`sidebarHeader`、`sidebarContent`、`sidebarFooter`）で受け取り、業務のcomponentを import しない。
   `routes/_authenticated/route.tsx` の component にする（[認証が要る画面とアプリシェル](../routing-and-state.md#認証が要る画面とアプリシェル)）。
 - **`app-breadcrumb.tsx`**：アプリシェルの header に、route の `staticData` から作るパンくずを出す（[画面の名前とパンくず](../routing-and-state.md#画面の名前とパンくず)）。
@@ -64,7 +64,8 @@ feature の中のコードを components へ移す条件は[共有コード](../
 - button の見た目の link は `<Link className={buttonVariants(...)}>` で書く。
 - アプリシェルは `<Outlet />` を描画する。
 - Effect を使わない。
-  描画する要素に結び付く処理は ref callback で書き、後始末の関数を返す（`AppShell` の `watchPageShow`。[Effectの禁止](../routing-and-state.md#effectの禁止)）。
+  描画する要素に結び付く処理は ref callback で書き、後始末の関数を返す（`features/tenancy/components/sidebar-current-user.tsx` の `watchLogoutForm`。
+  [Effectの禁止](../routing-and-state.md#effectの禁止)）。
 - router の既定の表示は `routerDefaults` に登録し、`main.tsx` と route のテストが同じ値で router を作る。
 
 ## 依存してよいもの、してはいけないもの
@@ -72,13 +73,13 @@ feature の中のコードを components へ移す条件は[共有コード](../
 - **依存してよいもの**：`@frontend/ui` の部品、`@/lib` の関数と型、react-i18next の `useTranslation`、TanStack Router の Hook と component、TanStack Query の `useQueryErrorResetBoundary` のような、取得と mutation でない Hook。
 - **依存してはいけないもの**：`@/features/**`、`@/routes/**`、`@/routeTree.gen`、TanStack Query の取得と mutation の Hook（`useQuery`、`useSuspenseQuery`、`useMutation` など）、`@base-ui/**`、テスト用部品（`msw`、`@frontend/api/mocks/**`、`@/testing/**`、`@testing-library/**`）、`@grafana/*`、global の `fetch` と `XMLHttpRequest`。
 
-テレメトリは `@/lib/telemetry` の関数を通して呼ぶ（`AppShell` の `resetTelemetrySession`）。
+テレメトリは `@/lib/telemetry` の関数を通して呼ぶ。
 ファイルの範囲ごとの禁止の一覧は[ファイルの範囲ごとの制限](../lint-config.md#ファイルの範囲ごとの制限)にある。
 テストファイルと `src/testing/` では、テスト用部品と層の import の禁止が外れる。
 
 `components` が参照できる `@frontend/api` の入口は、`api-error`、`csrf`、`unauthorized-redirect` だけである（[依存方向](../architecture.md#依存方向)）。
 `api-fetch`、`endpoints`、`models`、`zod` は lint が止める。
-今の `app-shell.tsx` は `@frontend/api/csrf` を、`route-error.tsx` は `@frontend/api/api-error` を、`status-screen.tsx` は `@frontend/api/unauthorized-redirect` を import している。
+今の `route-error.tsx` は `@frontend/api/api-error` を、`status-screen.tsx` は `@frontend/api/unauthorized-redirect` を import している。
 
 ## 最小の例と典型的な例
 
@@ -194,7 +195,7 @@ jsdom の component test で、role と label から要素を探し、利用者�
 
 - router の既定の表示は、`frontend/apps/web/src/router-defaults.test.tsx` が `renderRouter` で `routerDefaults` の router を作って確かめる。
   not found の見出しとリンク、loader の失敗で詳細を出さないことと再試行、403 で再試行を出さずホームへのリンクを出すこと、読み込み中の `status` を見る。
-- アプリシェルは、`frontend/apps/web/src/components/app-shell.test.tsx` が `renderRoute("/")` で描画し、ログアウトの form の送信を確かめる。
+- アプリシェルは自身のテストファイルを持たず、`routes/_authenticated/-layout.test.tsx` が `renderRoute` で描画し、サイドバーの上部、メニュー、下部を確かめる。
 - パンくずは、`frontend/apps/web/src/components/app-breadcrumb.test.tsx` がテスト用の route の木で上位の項目のリンクと狭い画面で隠す項目を確かめ、`routes/_authenticated/-layout.test.tsx` が route ごとの名前を確かめる。
 - `StatusScreen` は自身のテストファイルを持たず、使う route のテスト（`routes/-logged-out.test.tsx`、`routes/-login-failed.test.tsx`、`routes/-session-expired.test.tsx`）が見出し、リンクの `href`、`<title>` を確かめる。
 - `ProblemNotice` は自身のテストファイルを持たず、使う画面のテスト（`features/tenancy/pages/tenant-members-page.test.tsx` など）が通知の文言を読む。

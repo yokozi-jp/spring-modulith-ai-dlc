@@ -3,8 +3,26 @@ import type { Locator, Page } from "@playwright/test";
 import { webOrigin } from "./environment.ts";
 import { expect } from "./fixtures.ts";
 
-export const logoutButton = (page: Page): Locator =>
-  page.getByRole("button", { name: "ログアウト" });
+// サイドバーの下部の利用者の欄。名前は docker/keycloak/realm.json の test-user の firstName と lastName である。
+export const userMenuButton = (page: Page): Locator =>
+  page.getByRole("button", { name: "Test User" });
+
+export const logoutMenuItem = (page: Page): Locator =>
+  page.getByRole("menuitem", { name: "ログアウト" });
+
+// 利用者の欄を押してメニューを開く。狭い画面のサイドバーはシートで、開くまで描画されないので、先に開閉ボタンで開く。
+export const openUserMenu = async (page: Page): Promise<void> => {
+  const toggle = page.getByRole("button", { name: "メニューを開閉する" });
+  if ((await toggle.getAttribute("aria-expanded")) === "false") {
+    await toggle.click();
+  }
+  await userMenuButton(page).click();
+};
+
+export const logOut = async (page: Page): Promise<void> => {
+  await openUserMenu(page);
+  await logoutMenuItem(page).click();
+};
 
 export const homeHeading = (page: Page): Locator =>
   page.getByRole("main").getByRole("heading", { level: 1, name: "Spring Modulith AI DLC" });

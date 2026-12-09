@@ -13,7 +13,7 @@
 
 ## How to get to it (user POV)
 
-- ログインの後に出る `/tenants` の画面で、テナントのボタンを押す。
+- 所属が 2 つ以上ある利用者がログインした後に出る `/tenants` の画面で、テナントのボタンを押す（所属が 1 つだけなら自動で選ばれ、`/` へ着く。`test-user` は 2 つ持つ）。
 - 認証済みの画面のサイドバーの「メンバー管理」リンクを押す。
 - ブラウザで `/tenants` を開き直す。
 
@@ -28,12 +28,12 @@ Preconditions:
 `node .kiro/skills/verify-demo/scripts/drive.mjs .kiro/skills/verify-demo/journeys/tenancy.mjs` が、次を順に実行する。
 
 - **今のテナント（`tenancy-current`）。**
-  自動のログインがサンプル商事を選んだ後、サイドバーの上部に「サンプル商事」が見え、`GET /api/v1/current-tenant` の `tenantName` がサンプル商事になる。
+  `drive.mjs` のログインが `/tenants` でサンプル商事を押した後、サイドバーの上部に「サンプル商事」が見え、`GET /api/v1/current-tenant` の `tenantName` がサンプル商事になる。
 - **所属の管理の拒否（`tenancy-members-forbidden`）。**
   「メンバー管理」を押すと、URL が `webOrigin` の `/members` になり、`heading`（level 1、「権限がありません」）が見える。
   `network.log` に `GET /api/v1/current-tenant/members 403` が残る。
 - **選び直しの拒否（`tenancy-reselect-rejected`）。**
-  `screensOf(page).tenants` の `goto()` で `/tenants` を開き、「サンプル物産」を押す。
+  `screensOf(page).tenants` の `goto()` で `/tenants` を開き、見出し「テナントを選んでください」と「サンプル商事」のボタンが見えることを確かめて `step` し、「サンプル物産」を押す。
   `status` の領域に「テナントはすでに選ばれています」が出て、URL は `webOrigin` の `/tenants` のままになり、`GET /api/v1/current-tenant` の `tenantName` はサンプル商事のままである。
   `network.log` に、拒否された `PUT /api/v1/current-tenant 422` が残る。
 

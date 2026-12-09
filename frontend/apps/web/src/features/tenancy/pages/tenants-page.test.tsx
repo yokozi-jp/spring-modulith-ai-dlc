@@ -58,14 +58,15 @@ describe("テナントを選ぶ画面", () => {
 
   it("所属がないときは、所属を待っていることを伝え、テナントのボタンを出さない", async () => {
     server.use(getListMembershipsMockHandler({ items: [] }));
-    await renderRoute("/tenants");
+    const { user } = await renderRoute("/tenants");
 
     await expect(
       screen.findByRole("heading", { level: 1, name: "所属を待っています" }),
     ).resolves.toBeTruthy();
     expect(screen.getByText(/所属が登録されたあとにこの画面を開き直すと/u)).toBeTruthy();
     expect(within(screen.getByRole("main")).queryByRole("list")).toBeNull();
-    expect(screen.getByRole("button", { name: "ログアウト" })).toBeTruthy();
+    await user.click(await screen.findByRole("button", { name: /山田 太郎/u }));
+    await expect(screen.findByRole("menuitem", { name: "ログアウト" })).resolves.toBeTruthy();
   });
 
   it("選べなかったときは、backend の title を出して画面に残る", async () => {

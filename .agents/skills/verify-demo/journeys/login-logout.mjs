@@ -20,7 +20,11 @@ export default async function ({ page, context, expect, step, login: signIn, req
   expect((await page.request.get("/api/missing")).status(), "認証済みの /api/missing").toBe(404);
   await step("home");
 
-  await page.getByRole("button", { name: "ログアウト" }).click();
+  // サイドバーの下部の利用者の欄（test-user の名前）を押し、開いたメニューのログアウトを押す。
+  await page.getByRole("button", { name: "Test User" }).click();
+  await expect(page.getByRole("menuitem", { name: "ログアウト" })).toBeVisible();
+  await step("user-menu");
+  await page.getByRole("menuitem", { name: "ログアウト" }).click();
   await expect(page.getByRole("heading", { name: "ログアウトしました" })).toBeVisible();
   await step("logged-out");
   const fresh = await request.newContext({ baseURL: webOrigin });

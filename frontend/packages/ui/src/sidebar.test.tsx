@@ -6,6 +6,12 @@ import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "./dropdown-menu";
+import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
@@ -47,7 +53,20 @@ const Layout = (): ReactElement => (
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter>User</SidebarFooter>
+      <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <DropdownMenu>
+              <DropdownMenuTrigger render={(props) => <SidebarMenuButton size="lg" {...props} />}>
+                User
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem>Log out</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
     </Sidebar>
     <SidebarInset>
       <SidebarTrigger aria-label="Toggle the menu" />
@@ -100,6 +119,42 @@ describe("Sidebar", () => {
     await user.click(within(dialog).getByRole("link", { name: "Members" }));
 
     await expect.poll(() => screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("狭い画面では、シートの中でメニューを開くボタンを押しても、シートを閉じずにメニューを開く", async () => {
+    stubScreenWidth(true);
+    const user = userEvent.setup();
+    render(<Layout />);
+
+    await user.click(screen.getByRole("button", { name: "Toggle the menu" }));
+    const dialog = await screen.findByRole("dialog", { name: "Menu" });
+    await user.click(within(dialog).getByRole("button", { name: "User" }));
+
+    await expect(screen.findByRole("menuitem", { name: "Log out" })).resolves.toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Menu" })).toBe(dialog);
+  });
+
+  it("狭い画面では、シートを閉じても中の要素を破棄せず、開き直すと同じ要素が見える", async () => {
+    stubScreenWidth(true);
+    const user = userEvent.setup();
+    render(<Layout />);
+
+    await user.click(screen.getByRole("button", { name: "Toggle the menu" }));
+    const userButton = within(await screen.findByRole("dialog", { name: "Menu" })).getByRole(
+      "button",
+      { name: "User" },
+    );
+    await user.keyboard("{Escape}");
+    await expect.poll(() => screen.queryByRole("dialog")).toBeNull();
+
+    expect(userButton.isConnected).toBe(true);
+
+    await user.click(screen.getByRole("button", { name: "Toggle the menu" }));
+    expect(
+      within(await screen.findByRole("dialog", { name: "Menu" })).getByRole("button", {
+        name: "User",
+      }),
+    ).toBe(userButton);
   });
 
   it("SidebarProvider の外で開閉ボタンを使うと、使い方を示すエラーを投げる", () => {

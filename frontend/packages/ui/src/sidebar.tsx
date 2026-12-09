@@ -3,6 +3,8 @@ import { useRender } from "@base-ui/react/use-render";
 import { Button } from "@frontend/ui/button";
 import { cn } from "@frontend/ui/lib/utils";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@frontend/ui/sheet";
+import type { VariantProps } from "class-variance-authority";
+import { cva } from "class-variance-authority";
 import { PanelLeftIcon } from "lucide-react";
 import {
   createContext,
@@ -12,7 +14,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { ComponentProps, ReactElement, ReactNode } from "react";
+import type { ComponentProps, MouseEvent, ReactElement, ReactNode } from "react";
 
 // Tailwind の md（width >= 48rem）と、すき間なく補い合う。
 const mobileQuery = "(width < 48rem)";
@@ -212,27 +214,40 @@ const SidebarMenuItem = ({ className, ...props }: ComponentProps<"li">): ReactEl
 );
 
 // 選択中の見た目は、リンクが付ける aria-current="page" で表す。
-const sidebarMenuButtonClassName =
-  "peer/menu-button group/menu-button flex h-8 w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm ring-sidebar-ring outline-hidden transition-[width,height,padding] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:truncate";
+const sidebarMenuButtonVariants = cva(
+  "peer/menu-button group/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm ring-sidebar-ring outline-hidden transition-[width,height,padding] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:truncate",
+  {
+    variants: {
+      size: {
+        default: "h-8 text-sm",
+        lg: "h-12 text-sm",
+      },
+    },
+    defaultVariants: {
+      size: "default",
+    },
+  },
+);
 
 const SidebarMenuButton = ({
   render,
+  size = "default",
   className,
   ...props
-}: useRender.ComponentProps<"button">): ReactElement => {
+}: useRender.ComponentProps<"button"> &
+  VariantProps<typeof sidebarMenuButtonVariants>): ReactElement => {
   const { isMobile, setIsOpenMobile } = useSidebar();
-  const closeMobileSheet = (): void => {
+  const closeMobileSheet = (event: MouseEvent<HTMLButtonElement>): void => {
     // 遷移しても AppShell は残るので、押したらシートを閉じる。
-    if (isMobile) {
+    // ポップアップを開くボタン（aria-haspopup）は、閉じるとシートの中のポップアップも消えるので閉じない。
+    if (isMobile && !event.currentTarget.hasAttribute("aria-haspopup")) {
       setIsOpenMobile(false);
     }
   };
+  const buttonClassName = cn(sidebarMenuButtonVariants({ size, className }));
   return useRender({
     defaultTagName: "button",
-    props: mergeProps<"button">(
-      { className: cn(sidebarMenuButtonClassName, className), onClick: closeMobileSheet },
-      props,
-    ),
+    props: mergeProps<"button">({ className: buttonClassName, onClick: closeMobileSheet }, props),
     render,
     state: { slot: "sidebar-menu-button" },
   });

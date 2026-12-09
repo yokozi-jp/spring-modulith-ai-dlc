@@ -73,7 +73,7 @@ describe("ログイン後のアプリシェルのサイドバー", () => {
     server.use(http.get("*/api/v1/current-user", () => problemResponse(500, "サーバー内部エラー")));
     const { queryClient } = await renderRoute("/");
 
-    await expect(screen.findByRole("button", { name: "ログアウト" })).resolves.toBeTruthy();
+    await expect(screen.findByRole("button", { name: "メニューを開閉する" })).resolves.toBeTruthy();
     await expect
       .poll(() => queryClient.getQueryState(getFindCurrentUserQueryKey())?.status)
       .toBe("error");
@@ -81,6 +81,7 @@ describe("ログイン後のアプリシェルのサイドバー", () => {
     const sidebar = screen.getByRole("complementary", { name: "メニュー" });
 
     expect(within(sidebar).queryByText("山田 太郎")).toBeNull();
+    expect(within(sidebar).queryByRole("button")).toBeNull();
     expect(within(sidebar).getByRole("link", { name: "メンバー管理" })).toBeTruthy();
   });
 
@@ -95,7 +96,9 @@ describe("ログイン後のアプリシェルのサイドバー", () => {
     const sidebar = screen.getByRole("complementary", { name: "メニュー" });
 
     expect(within(sidebar).queryByRole("navigation")).toBeNull();
-    expect(screen.getByRole("button", { name: "ログアウト" })).toBeTruthy();
+    await expect(
+      within(sidebar).findByRole("button", { name: /山田 太郎/u }),
+    ).resolves.toBeTruthy();
   });
 
   it("操作のあとの再取得が 403 になってテナント名が消えても、シェルとメニューは残す", async () => {
@@ -119,7 +122,9 @@ describe("ログイン後のアプリシェルのサイドバー", () => {
 
     await expect.poll(() => within(sidebar).queryByText("サンプル商事")).toBeNull();
     expect(within(sidebar).getByRole("link", { name: "メンバー管理" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "ログアウト" })).toBeTruthy();
+    await expect(
+      within(sidebar).findByRole("button", { name: /山田 太郎/u }),
+    ).resolves.toBeTruthy();
   });
 });
 
