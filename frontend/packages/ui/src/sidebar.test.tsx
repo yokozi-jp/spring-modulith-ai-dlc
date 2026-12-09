@@ -70,6 +70,9 @@ const Layout = ({ defaultOpen = true }: { defaultOpen?: boolean }): ReactElement
   </SidebarProvider>
 );
 
+const expandedOf = (...buttons: HTMLElement[]): (string | null)[] =>
+  buttons.map((button) => button.getAttribute("aria-expanded"));
+
 const tooltipsOutside = (menu: HTMLElement): HTMLElement[] =>
   screen.queryAllByText("Members").filter((element) => !menu.contains(element));
 
@@ -144,20 +147,22 @@ describe("Sidebar", () => {
     expect(tooltipsOutside(screen.getByRole("complementary", { name: "Menu" }))).toStrictEqual([]);
   });
 
-  it("広い画面では、縁を押して開閉を切り替える", async () => {
+  it("広い画面では、縁を押して開閉を切り替え、縁も開閉ボタンと同じく開いているかを伝える", async () => {
     stubScreenWidth(false);
     const user = userEvent.setup();
     render(<Layout />);
     const toggle = screen.getByRole("button", { name: "Toggle the menu" });
     const rail = screen.getByRole("button", { name: "Toggle the menu width" });
 
-    await user.click(rail);
-
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(expandedOf(toggle, rail)).toStrictEqual(["true", "true"]);
 
     await user.click(rail);
 
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(expandedOf(toggle, rail)).toStrictEqual(["false", "false"]);
+
+    await user.click(rail);
+
+    expect(expandedOf(toggle, rail)).toStrictEqual(["true", "true"]);
   });
 
   it("広い画面では、縁を Tab の順に入れず、メニューのリンクの次に開閉ボタンへ進む", async () => {

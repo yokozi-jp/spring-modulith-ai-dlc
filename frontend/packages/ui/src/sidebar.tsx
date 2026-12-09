@@ -159,11 +159,12 @@ const SidebarTrigger = ({
 };
 
 const SidebarRail = ({ "aria-label": label }: { "aria-label": string }): ReactElement => {
-  const { toggleSidebar } = useSidebar();
+  const { isOpen, toggleSidebar } = useSidebar();
 
   return (
     <button
       type="button"
+      aria-expanded={isOpen}
       aria-label={label}
       data-slot="sidebar-rail"
       tabIndex={-1}
