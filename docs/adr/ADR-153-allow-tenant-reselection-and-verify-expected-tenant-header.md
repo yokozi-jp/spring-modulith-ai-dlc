@@ -60,7 +60,9 @@ Proposed
   理由は、ADR-101 が役割の変更で作り直さない理由と同じである。
   他のタブで処理中の要求の保存が、古い ID を書き戻しうる。
   `JdbcIndexedSessionRepository` の `UPDATE_SESSION_QUERY` は、`SET SESSION_ID = ?` を `WHERE PRIMARY_ID = ?` で発行する。
-  書き戻しが実際に起きるかは未確認で、実装でテストする。
+  書き戻しは実在する。
+  `TenantSelectionTest#requestInFlightDuringTheSessionIdChangeWritesTheOldIdBack` が、作り直している間に処理中だった要求の保存が古い ID を書き戻し、新しい ID の Cookie が 401 になることを示す。
+  `requestInFlightDuringReselectionKeepsTheSessionAndTheNewTenant` が、作り直さなければ Cookie が有効なまま、新しいテナントが残ることを示す。
   ログインがすでに ID を作り直しているので、固定の攻撃に使える選択前の ID は、選び直しの時点で残っていない。
   OWASP の「権限の水準が変わったら作り直す」の読み方としては緩くなる。
   この緩みを Consequences に書く。
@@ -144,6 +146,9 @@ SPA は、`/api/` への同一 origin の要求に `X-Expected-Tenant-Id` を付
   `QueryCache` と `MutationCache` の `onError` が、`createUnauthorizedRedirect` と同じ形で、API を呼ばない `/tenant-changed` の画面へ移す。
   画面は「別のタブでテナントが切り替わりました」と伝え、`<a href="/">` の全読み込みで文書を読み直す。
   `onSettled` の全無効化が、移った後にも 403 を返しうるので、移動は 1 回で打ち切る。
+  この文書が選び直している間と、成功の後は、移動しない。
+  この文書の要求は前のテナントの ID を添えたままなので、メニューが閉じた後のポインタの下のリンクの先読みが 403 になり、切り替えた画面自身が `/tenant-changed` へ移るためである。
+  選び直しが失敗したら、選択は変わっていないので、移動を戻す。
   `RouteError` の 403 の分岐は、`isTenantMismatch` でも `isTenantNotSelected` でもない 403 だけを権限不足として扱う。
 - サイドバー上部のドロップダウン（`dropdown-menu`。
   #930 と共有し、先に着手した側が足す）が、`useListMemberships` で一覧を取り、`useSelectTenant({ mutation: { retry: false } })` で選び直す。
@@ -179,8 +184,12 @@ SPA は、`/api/` への同一 origin の要求に `X-Expected-Tenant-Id` を付
 - `ProblemTypesTest` の一覧に新しい type を足し、消えた type を外す。
   `ObservabilityContractTest` に、拒否のログが `problem.type` と `user.id` を持ち `tenant.id` を持たないことを足す。
 - `api-fetch.test.ts`：値があるときだけ付く、別 origin へ付かない、値は最初の 1 回だけ保存される。
-- Playwright の E2E：同じ browser context の 2 つのページで、ページ B が切り替えた後、ページ A の更新が実行されず `/tenant-changed` になること。
-  SPA の送り忘れや綴りの誤りは、このテストが検出する。
+- Playwright の E2E：同じ browser context の 2 つのページで、ページ B が切り替えた後、ページ A が `/tenant-changed` になること。
+  seed の `test-user` は両方のテナントで MEMBER で、画面から更新できる操作がなく、flow の spec で API の応答を置き換えられない（`docs/e2e/testing-strategy.md`）。
+  そのため、ページ A は更新ではなく、メンバー管理のリンクの読み取りで確かめる。
+  要求が切り替え前のテナントの ID を持ち、403 を受け、`/tenant-changed` に着くこと。
+  SPA の送り忘れや綴りの誤りは、読み取りが照合を通って権限不足の 403 になるので、このテストが検出する。
+  更新を確かめる E2E は、管理者が両方に所属する seed を足すときに足す。
 - `exhaustive-verify-tenant-context` の `covered-files.txt` が `TenantSelectionFilter.java` の SHA-256 を持つので、変更すると `task formal-verify-sync` が落ちる。
   照合は `TenantContext.call` の外で投げるので、モデルの範囲は変わらない見込みである。
   モデルを読み直して記録を進める。
@@ -190,10 +199,10 @@ SPA は、`/api/` への同一 origin の要求に `X-Expected-Tenant-Id` を付
   header の値が束縛に届くには `TenantContext.call` の呼び出し元を増やす必要があり、`tenantIsBoundOnlyByAllowedCallers` が落ちる。
   Controller が header を読んでログや応答に使うことは、機械では止められず、レビューに任せる。
 
-### 未決の点
+### 確かめた点
 
-- **セッション ID の書き戻し**：実在するか、実装でテストして確かめる。
-  実在しなければ、選び直しでも作り直す案へ戻せる。
+- **セッション ID の書き戻し**：実在することを、上の 2 つのテストで確かめた。
+  このため、選び直しではセッションの ID を作り直さない。
 
 ## Consequences
 

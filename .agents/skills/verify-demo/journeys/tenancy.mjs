@@ -1,5 +1,5 @@
-// 選んだテナントの表示、一般の所属での所属の管理の拒否、選び直しの拒否を確かめる。
-// features/tenancy.md の `tenancy-current`、`tenancy-members-forbidden`、`tenancy-reselect-rejected`。
+// 選んだテナントの表示、一般の所属での所属の管理の拒否、サイドバーからのテナントの切り替えを確かめる。
+// features/tenancy.md の `tenancy-current`、`tenancy-members-forbidden`、`tenancy-switch`。
 async function currentTenantName(page) {
   const response = await page.request.get("/api/v1/current-tenant");
   if (response.status() !== 200) throw new Error(`GET /api/v1/current-tenant が ${response.status()} を返しました`);
@@ -25,12 +25,16 @@ export default async function ({ page, expect, step, screensOf, record, webOrigi
   await expect(tenants.tenantButton("サンプル商事")).toBeVisible();
   await step("tenants");
 
-  // 1 つのセッションで選べるテナントは 1 回だけで、切り替えるにはログインし直す（tenancy.chooseDescription）。
-  await tenants.tenantButton("サンプル物産").click();
-  await expect(page.getByRole("main").getByRole("status")).toHaveText("テナントはすでに選ばれています");
-  await expect(page).toHaveURL(`${webOrigin}/tenants`);
-  const after = await currentTenantName(page);
-  record("tenantAfterReselect", after);
-  expect(after).toBe("サンプル商事");
-  await step("reselect-rejected");
+  // サイドバー上部の今のテナントを押し、切り替え先を選ぶ。成功すると文書を `/` で読み直す（tenancy.switchTenant）。
+  await page.goto(webOrigin);
+  await page.getByRole("button", { name: "サンプル商事" }).click();
+  await expect(page.getByRole("menuitem", { name: "サンプル物産" })).toBeVisible();
+  await step("tenant-menu");
+  await page.getByRole("menuitem", { name: "サンプル物産" }).click();
+  await expect(page).toHaveURL(`${webOrigin}/`);
+  await expect(page.getByRole("complementary", { name: "メニュー" }).getByText("サンプル物産")).toBeVisible();
+  const switched = await currentTenantName(page);
+  record("tenantAfterSwitch", switched);
+  expect(switched).toBe("サンプル物産");
+  await step("tenant-switched");
 }

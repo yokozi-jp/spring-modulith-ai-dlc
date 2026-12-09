@@ -158,7 +158,11 @@ grep -rn "idempotency.execute(" backend/src/main/java --include=*.java
 
 ## 同期の記録
 
-同期コミット：`883edd43e8b42c274adb1aff221fdb1412812852`（main。参照業務機能を消す #912 の土台）
+#932 で ADR-126 の差分を読んだ。
+足したのは Status の下の `Amended by` の 1 行だけで、キーの扱いの Decision は変わらない。
+モデルと設定は変えていない。
+
+同期コミット：`5edd263f4e66728606e34bc9ee8db3fde5e7b077`（main。#932 の土台）
 
 参照業務機能を消す変更（ADR-151）の、関わるファイルの差分を読んだ。
 `JooqIdempotency` と `IdempotencyKeyPurge` は、キーの表を jOOQ の生成したカタログからでなく、Bean の `ModuleRoles` のスキーマから引く。
