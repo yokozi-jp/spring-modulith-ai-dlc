@@ -11,6 +11,8 @@ tags: [adr, backend, api, idempotency, database]
 
 Accepted
 
+Amended by [ADR-153](ADR-153-allow-tenant-reselection-and-verify-expected-tenant-header.md)：テナントの選択が、選び直しでは 422 にならず 204 になること。
+
 ## Date
 
 2026-11-25
