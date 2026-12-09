@@ -46,6 +46,7 @@ DB変更のないアプリケーションリリースでは、新しいDBスキ�
 ## changesetのidとファイル名
 
 changesetのファイルは、次の規則で作ります。
+ファイル名の付け方を決めた理由は[ADR-152](../adr/ADR-152-name-liquibase-changesets-with-utc-timestamps.md)にあります。
 
 - changesetの`id`は、ファイル名から拡張子を除いた値と同じにします。
   Liquibaseはid、author、ファイルのパスの組でchangesetを識別するため、適用した後にどれかを変えると、別のchangesetとみなして再び適用します。

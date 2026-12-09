@@ -151,3 +151,4 @@
 - [ADR-149: Storybook で部品と合成した画面を一覧する](ADR-149-adopt-storybook-for-ui-parts-and-composed-screens.md)（Proposed, 2026-12-04）
 - [ADR-150: Taskfile を領域ごとに分け、CI の起動条件を各検査が読む入力に絞る](ADR-150-narrow-ci-triggers-to-the-inputs-each-check-reads.md)（Proposed, 2026-12-07）
 - [ADR-151: 参照業務機能を消し、DB とリスナーの検査をテスト専用の harness モジュールで続け、Liquibase の基準を一度だけ作り直す](ADR-151-remove-sample-features-and-reset-the-liquibase-baseline.md)（Proposed, 2026-12-08）
+- [ADR-152: Liquibase の changeset の名前を UTC の日時の接頭辞にし、main の最後の changeset より後に並べる](ADR-152-name-liquibase-changesets-with-utc-timestamps.md)（Proposed, 2026-12-09）

@@ -1,7 +1,7 @@
 ---
 type: ADR
 title: 'ADR-151: 参照業務機能を消し、DB とリスナーの検査をテスト専用の harness モジュールで続け、Liquibase の基準を一度だけ作り直す'
-description: リポジトリを実案件のテンプレートにするため、参照業務機能（注文、決済、商品）を消す決定。業務のモジュールが無くなっても DB とリスナーの検査が対象を失わないよう、テストのコードにだけあるモジュール harness を置き、ModuleRoles を値にして本番とテストのモジュールを分ける。参照業務機能の changeset は消し、同じ作り直しで changeset の名前を UTC の日時の接頭辞に変え、タグを schema-v1 の 1 つにし、applied-changesets-check の例外を作り直しの間だけ認める。ADR-130 を置き換える。
+description: リポジトリを実案件のテンプレートにするため、参照業務機能（注文、決済、商品）を消す決定。業務のモジュールが無くなっても DB とリスナーの検査が対象を失わないよう、テストのコードにだけあるモジュール harness を置き、ModuleRoles を値にして本番とテストのモジュールを分ける。参照業務機能の changeset は消し、同じ作り直しで changeset の名前を ADR-152 の UTC の日時の接頭辞に変え、タグを schema-v1 の 1 つにし、applied-changesets-check の例外を作り直しの間だけ認める。ADR-130 を置き換える。
 tags: [adr, backend, database, liquibase, testing, harness, template]
 ---
 
@@ -44,9 +44,10 @@ Liquibase の changeset のうち 10 件は参照業務機能だけのもので�
 initdb はこの 3 つのロールを作り続けることになり、`ModuleRolesTest` と `ModulePrivilegeConventions` の「一覧と一致する」検査に、廃止したロールの例外が要る。
 デプロイの記録が無いので、参照業務機能の表を持つ稼働中の DB は無いと推測した。
 
-changeset のファイル名は `NNN-kebab-case.yaml` の連番で、並行するブランチが同じ番号を取ると、後から merge する側が番号を付け直す必要があった。
+changeset のファイル名は `NNN-kebab-case.yaml` の連番で、[ADR-152](ADR-152-name-liquibase-changesets-with-utc-timestamps.md) で UTC の日時の接頭辞に変える。
 タグ changeset は `schema-v1` から `schema-v16` の 16 個あり、どれも稼働中の DB の状態を指さない。
-基準を作り直すとすでにある DB はどれも作り直すので、同じ変更で名前とタグを変えても、二度目の作り直しは要らない。
+名前を変えても、タグを減らしても、すでにある DB はどれも作り直す必要がある。
+基準を作り直すとすでにある DB はどれも作り直すので、同じ変更で名前とタグを変えれば、二度目の作り直しは要らない。
 そのため、Proposed の間に、名前を日時の接頭辞に変えることと、タグを 1 つにすることを Decision に足した。
 
 [ADR-130](ADR-130-create-e2e-data-per-test-with-product-registration-api.md) は、E2E が各テストで自分のデータを作り、商品は本番の商品を登録する API で作ると決めた。
@@ -75,15 +76,13 @@ DB とリスナーの検査は、テストのコードにだけあるモジュ�
   `MODULES` は本番のモジュールの一覧のままにし、jOOQ のスキーマと initdb の一覧との一致の検査も変えない。
 - Liquibase の基準を一度だけ作り直す。
   参照業務機能だけの changeset 10 件を消し、025 と 035 から参照業務機能の部分を除く。
-  changeset のファイル名を、連番から作成した UTC の日時の接頭辞（`yyyyMMddHHmmss-kebab-case.yaml`）に変え、id もファイル名に合わせる。
+  changeset のファイル名を、連番から [ADR-152](ADR-152-name-liquibase-changesets-with-utc-timestamps.md) の UTC の日時の接頭辞（`yyyyMMddHHmmss-kebab-case.yaml`）に変え、id もファイル名に合わせる。
   基準の changeset の日時は、2026-12-08T00:00:00Z に元の番号の分を足した値にする（例：`014-create-tenancy-tables` は `20261208001400-create-tenancy-tables`）。
   この日時は作成の日時ではなく、元の順序だけを表す。
-  これから足す changeset は、作成した UTC の日時を名前にする。
   番号が 012 より前の changeset に、業務のスキーマの権限をアプリロールへ与えることを許していた `ChangesetPrivilegeRules` の例外は、番号が無くなり、その例外を要する changeset も消えるので除く。
   16 個のタグ changeset を消し、基準の最後の changeset の後に `schema-v1` のタグを 1 つだけ置く（`20261208003600-tag-schema-v1`）。
   `task applied-changesets-check` は、作り直す前の main と同じ中身の changeset の削除と書き換えだけを、作り直しの間だけ通す（仕組みは [DB マイグレーション規約](../database/migrations.md#一度だけの基準の作り直し)）。
-  足した changeset の名前の順の検査は外さない。
-  基準の日時の名前は `2` で始まり、作り直す前の連番の名前（`0` で始まる）より後に並ぶので、作り直しにこの検査の例外は要らない。
+  名前の順の検査（ADR-152）には例外を設けない。
 - E2E は、ADR-130 のとおり各テストが自分のデータを作り、共有するのはテナントと所属、Keycloak の利用者だけにする。
   テナントと所属は `task be-seed-tenancy` で入れる。
   商品を登録する API は、商品のモジュールと一緒に消す。
@@ -97,10 +96,8 @@ DB とリスナーの検査は、テストのコードにだけあるモジュ�
 - テンプレートを使う人は、参照業務機能のコードと 3 つの廃止したロールを持たずに始められる。
 - RLS、ロールの切り替え、テナントの要否、テナントごとのキーの掃除、リスナーの冪等性とログのテナント、再投入、RestClient の耐障害性の検査が、本物の表とロールで動き続ける。
   手での 1 回の再投入で一時障害の出版が回復することも、harness のリスナーから本物の Client を呼んで確かめ続ける。
-  参照業務機能を消した後の backend の全体のテストは 1,741 件がすべて通り、JaCoCo の下限は変えていない。
+  参照業務機能を消した後の backend の全体のテストは 1,742 件がすべて通り、JaCoCo の下限は変えていない。
 - `ModuleRolesTest` と `ModulePrivilegeConventions` は、例外なしにモジュールの一覧とロールの一致を確かめ続ける。
-- 並行するブランチが changeset の番号を取り合わない。
-  日時の重なりと暦にない日時は、`ChangesetLintTest`（M16）が止める。
 - 例外は作り直す前の main と同じ中身の changeset だけを外すので、作り直しが main に入った後は何も外さず、ほかの changeset の書き換えも通さない。
 
 ### Negative
@@ -117,9 +114,6 @@ DB とリスナーの検査は、テストのコードにだけあるモジュ�
   リスナーが正常に終えた出版が完了になることは、ほかの harness のテストが確かめる。
   順序のテストは、最初の業務のモジュールのリスナーで書く（[Listener](../backend/class-roles/listener.md)の「順序のテスト」）。
 - 作り直しの前に作った DB は、すべての changeset のファイル名と id が変わり、Liquibase が別の changeset とみなして適用し直して失敗するので、作り直す。
-- ブランチを作った後に main へ新しい changeset が入ったら、merge の前に自分の changeset の日時を付け直す。
-  付け直さないと、新しい DB と main で適用済みの DB で適用順が食い違う。
-  `task applied-changesets-check` は流した時点の main と比べるので、検査の後に main へ入った changeset との順は、検査を流し直すまで確かめない。
 - 基準の中の途中の状態（旧 `schema-v1` から `schema-v15`）へは、タグで切り戻せない。
 - OpenAPI の契約から操作を消すので、この Pull Request には `api-breaking-approved` のラベルが要る（[ADR-052](ADR-052-commit-openapi-contract-and-check-generated-client.md)）。
 - `task applied-changesets-check` に、[#914](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/914) で消すまで、一度だけの例外の処理が残る。
@@ -170,6 +164,7 @@ DB とリスナーの検査は、テストのコードにだけあるモジュ�
 
 ## References
 
+- [ADR-152: Liquibase の changeset の名前を UTC の日時の接頭辞にし、main の最後の changeset より後に並べる](ADR-152-name-liquibase-changesets-with-utc-timestamps.md)
 - [ADR-130: E2E のデータを各テストが作り、商品は本番の商品を登録する API で作る](ADR-130-create-e2e-data-per-test-with-product-registration-api.md)（この ADR が置き換える）
 - [ADR-094: トランザクションの初めにモジュールの DB ロールへ切り替え、アプリロールを業務のスキーマから外す](ADR-094-switch-to-module-database-roles.md)
 - [ADR-107: 業務テーブルを RLS でテナントごとに分け、テナントをロールと同じ SQL でトランザクションごとに設定する](ADR-107-isolate-tenants-with-rls-set-per-transaction.md)
