@@ -18,7 +18,7 @@ import { i18n } from "@/i18n";
 
 import { AppBreadcrumb } from "./app-breadcrumb";
 
-/** 名前を持つ親子の route（/home と /home/members）と、名前を持たない route（/plain）の router で、path を描画する。 */
+/** 名前を持つ親子の route（/home と /home/members）の router で、path を描画する。 */
 const prepareBreadcrumb = async (path: string): Promise<UserEvent> => {
   await i18n.changeLanguage("ja");
   // jsdom は scrollTo を実装していない（遷移のたびに router が呼ぶ）。
@@ -43,14 +43,7 @@ const prepareBreadcrumb = async (path: string): Promise<UserEvent> => {
   });
   const router = createRouter({
     history: createMemoryHistory({ initialEntries: [path] }),
-    routeTree: rootRoute.addChildren([
-      homeRoute.addChildren([membersRoute]),
-      createRoute({
-        getParentRoute: () => rootRoute,
-        path: "plain",
-        component: () => <p>名前のない画面</p>,
-      }),
-    ]),
+    routeTree: rootRoute.addChildren([homeRoute.addChildren([membersRoute])]),
   });
   await router.load();
   const user = userEvent.setup();
@@ -63,12 +56,11 @@ const prepareBreadcrumb = async (path: string): Promise<UserEvent> => {
 };
 
 describe("AppBreadcrumb", () => {
-  it("縦線と、上位の画面へのリンクと、aria-current を付けた現在の画面を出す", async () => {
+  it("上位の画面へのリンクと、aria-current を付けた現在の画面を出す", async () => {
     await prepareBreadcrumb("/home/members");
 
     const breadcrumb = await screen.findByRole("navigation", { name: "現在位置" });
 
-    expect(screen.getByRole("separator")).toHaveAttribute("aria-orientation", "vertical");
     const homeLink = within(breadcrumb).getByRole("link", { name: "ホーム" });
     expect(homeLink).toHaveAttribute("href", "/home");
     expect(homeLink).not.toHaveAttribute("aria-current");
@@ -102,13 +94,5 @@ describe("AppBreadcrumb", () => {
     expect(within(breadcrumb).getByText("ホーム")).toHaveAttribute("aria-current", "page");
     expect(within(breadcrumb).queryByRole("link")).toBeNull();
     expect(within(breadcrumb).queryByText("メンバー管理")).toBeNull();
-  });
-
-  it("名前を持つ route がなければ、パンくずも区切りの線も出さない", async () => {
-    await prepareBreadcrumb("/plain");
-
-    await expect(screen.findByText("名前のない画面")).resolves.toBeTruthy();
-    expect(screen.queryByRole("navigation")).toBeNull();
-    expect(screen.queryByRole("separator")).toBeNull();
   });
 });

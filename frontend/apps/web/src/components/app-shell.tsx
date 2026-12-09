@@ -1,5 +1,6 @@
 import { maskedCsrfToken } from "@frontend/api/csrf";
 import { Button } from "@frontend/ui/button";
+import { Separator } from "@frontend/ui/separator";
 import {
   Sidebar,
   SidebarContent,
@@ -76,6 +77,7 @@ export const AppShell = ({
       <SidebarInset>
         <header className="flex items-center gap-2 border-b px-4 py-2">
           <SidebarTrigger aria-label={t("nav.toggle")} />
+          <Separator orientation="vertical" className="data-vertical:h-4 data-vertical:self-auto" />
           <AppBreadcrumb />
           <form
             ref={watchPageShow}

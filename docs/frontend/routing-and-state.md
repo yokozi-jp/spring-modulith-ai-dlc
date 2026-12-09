@@ -86,7 +86,7 @@ layout routeにcomponentを持たせるなら、そのcomponentで `<Outlet />` 
 ## 画面の名前とパンくず
 
 アプリシェルのheaderは、開閉ボタンの右に縦線とパンくずを出す（`components/app-breadcrumb.tsx`）。
-画面を持つrouteは、`staticData` の `breadcrumb` に画面の名前のmessage keyを書く（`staticData: { breadcrumb: "tenancy.manageMembers" }`）。
+`_authenticated` の下の画面のrouteは、`staticData` の `breadcrumb` に画面の名前のmessage keyを書く（`staticData: { breadcrumb: "tenancy.manageMembers" }`）。
 画面を持たないpathless layout（`_authenticated`、`_tenant`）には書かない。
 `app-breadcrumb.tsx` がTanStack Routerの `StaticDataRouteOption` に `breadcrumb?: ParseKeys`（i18next）を足しているので、`ja.json` にないkeyは型検査で失敗する。
 名前はloaderから返さない。
@@ -97,7 +97,6 @@ loaderが失敗した画面のmatchには戻り値が無く、エラーを出す
 上位の項目は、そのmatchの `pathname` へのリンクにする。
 項目はpathではなくrouteの木の親子でつながるので、`/members` の上位に `/` の「ホーム」は出ない。
 狭い画面（`md` 未満）では、上位の項目と区切りを隠し、現在の画面だけを出す。
-`breadcrumb` を持つmatchが一つもない画面では、縦線もパンくずも出さない。
 routeごとの名前は `routes/_authenticated/-layout.test.tsx` が確かめ、上位の項目のリンクと狭い画面で隠す項目は `components/app-breadcrumb.test.tsx` が確かめる。
 
 ## 状態表示の分担
