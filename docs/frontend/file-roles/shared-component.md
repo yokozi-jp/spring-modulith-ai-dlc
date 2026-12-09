@@ -25,8 +25,6 @@ tags: [convention, frontend, file-role]
   `useMatches` の match のうち `breadcrumb` を持つものを、route の木の上から順に 1 項目ずつ並べる。
   最後の項目が現在の画面で、`aria-current="page"` を付け、リンクにしない。
   上位の項目は、その match の `pathname` へのリンクにする。
-  先頭は `_authenticated` の layout が持つアプリ名で、`/members` では「アプリ名 > メンバー管理」になる。
-  ホーム（`/`）はアプリ名だけが現在の画面になる。
   狭い画面（`md` 未満）では、上位の項目と区切りを隠し、現在の画面だけを出す。
 - **`route-pending.tsx`、`route-error.tsx`、`route-not-found.tsx`**：router の既定の Loading、Error、存在しない resource の表示。`router-defaults.ts` の `routerDefaults` に登録する（[状態表示の分担](../routing-and-state.md#状態表示の分担)）。
 - **`problem-notice.tsx`**：[lib](lib.md) の `notice.ts` が作った `Notice` を live region に出す通知。

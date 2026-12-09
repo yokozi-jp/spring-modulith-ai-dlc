@@ -143,11 +143,9 @@ describe("ログイン後のアプリシェルのヘッダーのパンくず", (
     );
 
     expect(screens).toContain("/_authenticated/_tenant/members");
-    // ホームは名前を持たず、パンくずの先頭の _authenticated（アプリ名）が現在の画面になる。
     expect(
       screens.filter((id) => routesById[id].options.staticData?.breadcrumb === undefined),
     ).toStrictEqual(["/_authenticated/_tenant/"]);
-    expect(routesById["/_authenticated"].options.staticData?.breadcrumb).toBe("title");
   });
 
   it.each([
