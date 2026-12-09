@@ -44,7 +44,8 @@ const Layout = ({ defaultOpen = true }: { defaultOpen?: boolean }): ReactElement
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton
-                  tooltip="Members"
+                  tooltip="Members tooltip"
+                  // 中身のない <a href> を render に渡すと jsx-a11y の control-has-associated-label が報告するので、関数で渡す。
                   render={({ children, ...props }) => (
                     <a {...props} href="#members">
                       {children}
@@ -72,9 +73,6 @@ const Layout = ({ defaultOpen = true }: { defaultOpen?: boolean }): ReactElement
 
 const expandedOf = (...buttons: HTMLElement[]): (string | null)[] =>
   buttons.map((button) => button.getAttribute("aria-expanded"));
-
-const tooltipsOutside = (menu: HTMLElement): HTMLElement[] =>
-  screen.queryAllByText("Members").filter((element) => !menu.contains(element));
 
 describe("Sidebar", () => {
   it("広い画面では、上部と下部の行のアイコンと文字、メニューを名前つきの補足の領域に出し、メニューのリンクをリンクとして描画する", () => {
@@ -121,20 +119,17 @@ describe("Sidebar", () => {
     await user.tab();
 
     expect(screen.getByRole("link", { name: "Members" }).matches(":focus")).toBe(true);
-    await expect
-      .poll(() => tooltipsOutside(screen.getByRole("complementary", { name: "Menu" })))
-      .toHaveLength(1);
+    await expect(screen.findByText("Members tooltip")).resolves.toBeTruthy();
   });
 
   it("広い画面では、閉じたアイコンの帯で、メニューのリンクにポインタを置くと項目名のツールチップを出す", async () => {
     stubScreenWidth(false);
     const user = userEvent.setup();
     render(<Layout defaultOpen={false} />);
-    const sidebar = screen.getByRole("complementary", { name: "Menu" });
 
     await user.hover(screen.getByRole("link", { name: "Members" }));
 
-    await expect.poll(() => tooltipsOutside(sidebar)).toHaveLength(1);
+    await expect(screen.findByText("Members tooltip")).resolves.toBeTruthy();
   });
 
   it("広い画面では、開いているあいだは、メニューのリンクにポインタを置いてもツールチップを出さない", async () => {
@@ -144,7 +139,7 @@ describe("Sidebar", () => {
 
     await user.hover(screen.getByRole("link", { name: "Members" }));
 
-    expect(tooltipsOutside(screen.getByRole("complementary", { name: "Menu" }))).toStrictEqual([]);
+    expect(screen.queryByText("Members tooltip")).toBeNull();
   });
 
   it("広い画面では、縁を押して開閉を切り替え、縁も開閉ボタンと同じく開いているかを伝える", async () => {
@@ -202,7 +197,7 @@ describe("Sidebar", () => {
     const dialog = await screen.findByRole("dialog", { name: "Menu" });
     await user.hover(within(dialog).getByRole("link", { name: "Members" }));
 
-    expect(tooltipsOutside(dialog)).toStrictEqual([]);
+    expect(screen.queryByText("Members tooltip")).toBeNull();
   });
 
   it("SidebarProvider の外で開閉ボタンを使うと、使い方を示すエラーを投げる", () => {
