@@ -39,12 +39,16 @@ DB切り戻しは指定タグより後に適用されたchangesetを新しい順
 本番の切り戻し対象タグは作業者が記憶や推測で選ばず、直前に成功したデプロイ履歴からパイプラインが取得します。
 現時点では本番デプロイワークフローがないため、Taskfileのタスクへ`DB_ROLLBACK_TAG`として明示します。
 
+下のコマンドの`<前のタグ>`は、今のデプロイの1つ前に成功したデプロイの履歴に記録したDBスキーマタグです（デプロイ順序の5）。
+履歴から読めないときは、そのデプロイのアプリケーションのcommitの`backend/gradle.properties`にある`databaseSchemaTag`を読みます（`git show <commit>:backend/gradle.properties`）。
+タグが`schema-v1`だけの間は、切り戻す先のタグがありません。
+
 切り戻し前にアプリケーションの書き込みを停止し、対象DBのバックアップと復元手順を確認します。
 その後、タグの存在とLiquibaseが生成するSQLを確認します。
 
 ```bash
-task be-rollback-check DB_ROLLBACK_TAG=schema-v1
-task be-rollback-preview DB_ROLLBACK_TAG=schema-v1
+task be-rollback-check DB_ROLLBACK_TAG=<前のタグ>
+task be-rollback-preview DB_ROLLBACK_TAG=<前のタグ>
 ```
 
 プレビューSQLは`backend/build/reports/liquibase/rollback-preview.sql`へ出力されます。
@@ -54,7 +58,7 @@ SQLの対象オブジェクト、データ損失、ロック時間、切り戻�
 
 ```bash
 task be-rollback \
-  DB_ROLLBACK_TAG=schema-v1 \
+  DB_ROLLBACK_TAG=<前のタグ> \
   CONFIRM_ROLLBACK=yes
 ```
 
@@ -63,12 +67,12 @@ Gradleを直接使う場合も、`-PliquibaseTag=<tag>`と`-PconfirmRollback=tru
 
 ```bash
 ./gradlew checkRollbackTag \
-  -PliquibaseTag=schema-v1
+  -PliquibaseTag=<前のタグ>
 ./gradlew previewDatabaseRollback \
-  -PliquibaseTag=schema-v1 \
+  -PliquibaseTag=<前のタグ> \
   -PliquibaseOutputFile=build/reports/liquibase/rollback-preview.sql
 ./gradlew rollbackDatabase \
-  -PliquibaseTag=schema-v1 \
+  -PliquibaseTag=<前のタグ> \
   -PconfirmRollback=true
 ```
 

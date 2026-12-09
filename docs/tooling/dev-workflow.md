@@ -233,39 +233,18 @@ SESの接続先（`AWS_ENDPOINT_URL_SESV2`）などは、Springが`.env`から�
 完了したイベント出版のarchiveの行を保持期限で消す変更の後は、既存の`.env`へ`.env.example`の`EVENT_PUBLICATION_ARCHIVE_RETENTION_ENABLED`の行を足す（[ADR-120](../adr/ADR-120-keep-abandoned-event-publications-out-of-archive-retention.md)）。
 この行がないと、`task dev`と`task compose-up`は変数の不足で止まる。
 
-定期の再投入のロックの表（`20261208001000-create-shedlock-table`）を足した変更の後は、既存のローカルのDBに`task be-migrate`を実行する。
-表がないと、定期の再投入は毎回`Event publication resubmission failed`のWARNで失敗する。
-
 マイグレーションロールをsuperuserから分けた変更の後は、既存の`.env`へ`.env.example`の`POSTGRES_SUPERUSER_PASSWORD`の行を足す（[DB接続情報とロール分離](../database/connections.md)）。
 この行がないと、`task compose-up`と`task dev`はPostgreSQLのsecretを作れずに止まる。
-既存の`postgres_data`ボリュームでは`docker/initdb`が再実行されず、`demo_migration`はsuperuserのまま残るため、`task compose-reset CONFIRM_RESET=yes`でボリュームを消し（ほかのサービスのデータも消える）、`task compose-up`で起動してから`task be-migrate`を実行する。
-
-モジュールごとのDBロール（`docker/initdb/03-create-module-roles.sh`）を足した変更と、`tenancy`のロール（`20261208001400-create-tenancy-tables`）を足した変更の後も、既存の`postgres_data`ボリュームでは`docker/initdb`が再実行されず、モジュールのロールがないまま残る。
-`task be-migrate`は、モジュールのロールへのchangesetのGRANTがロールの不在で失敗するため、`task compose-reset CONFIRM_RESET=yes`でボリュームを消し、`task compose-up`で起動してから`task be-migrate`を実行する（[DB接続情報とロール分離](../database/connections.md)）。
-
-セッションの利用者を`AppUserPrincipal`にした変更（[ADR-096](../adr/ADR-096-require-app-user-principal-for-audit-columns.md)）の後は、ブラウザでログアウトしてログインし直す。
-ローカルのDBはセッションを残すため、変更の前のセッションのままでは書き込みが500になる（[APIの認証、セッション、権限](../web-api/authentication-and-session.md)）。
-
-テナントと所属の表（`20261208001600-create-tenant-and-membership-tables`）を足した変更（[ADR-101](../adr/ADR-101-keep-tenants-and-roles-in-app-database.md)）の後は、既存のローカルの環境で次の順に実行し、ブラウザでログアウトしてログインし直す。
-
-```bash
-task keycloak-reimport   # 利用者の ID を固定し、レルムの役割を消した realm.json を読み直す
-task be-migrate          # テナントと所属の表を作る
-task be-seed-tenancy     # 2 つのテナントと、test-user と test-admin の所属を入れる
-```
-
-`task keycloak-reimport`はKeycloakのデータだけを消して読み直すため、Keycloakのログインのセッションも消える。
-読み直さないと、Keycloakのtest-userとtest-adminのIDがseedの所属の利用者と食い違い、ログインしても所属がなく、所属を待つ画面になる。
-`task be-seed-tenancy`は、足りないテナントと所属だけを入れる。
-test-userは2つのテナント（サンプル商事、サンプル物産）に属するのでログインの後にテナントを選ぶ画面が出て、test-adminはサンプル商事だけに属するので選ばずに業務の画面に入る。
-
-セッションをPostgreSQLに移した変更（`20261208002300-create-spring-session-tables`、[ADR-111](../adr/ADR-111-store-sessions-in-postgresql-until-user-growth-needs-redis.md)）の後は、`task be-migrate`でセッションの表を作ってからバックエンドを起動し、ブラウザでログインし直す。
-表がないと、ログインの最初の要求がセッションを保存できずに失敗する。
-Redisのセッションは引き継がない。
 
 参照業務機能を消してLiquibaseの基準を作り直した変更（[ADR-151](../adr/ADR-151-remove-sample-features-and-reset-the-liquibase-baseline.md)）の後は、既存のローカルのDBと、changelogのchangesetのファイル名とidが合わない。
 Liquibaseは名前を変えたchangesetを別のchangesetとみなして適用し直し、すでにある表で失敗する。
 `task compose-reset CONFIRM_RESET=yes`でボリュームを消し（ほかのサービスのデータも消える）、`task compose-up`で起動してから`task be-migrate`を実行する。
+この手順は、作り直しより前のDBの変更（表、ロール、`docker/initdb`）の後の手順も兼ねる。
+Keycloakのデータも消えるので、`task compose-up`が`docker/keycloak`のrealmを読み直す。
+テナントと所属は`task dev`が起動の前に入れ（[代表データを入れるとき](#代表データを入れるとき)）、ブラウザではログインし直す。
+
+`docker/keycloak/realm.json`を変えた変更の後は、`task keycloak-reimport`でKeycloakのデータだけを消してrealmを読み直し、ブラウザでログインし直す。
+Keycloakは、realmが無いときだけ`realm.json`を読むので、読み直さないと変更が効かない。
 
 公開先は次のとおり。
 
