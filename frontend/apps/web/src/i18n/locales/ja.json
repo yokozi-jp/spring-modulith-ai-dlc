@@ -13,6 +13,13 @@
   "notFoundDescription": "URL が正しいか確認してください。",
   "backToHome": "ホームへ戻る",
   "logout": "ログアウト",
+  "nav": {
+    "members": "メンバー管理",
+    "title": "メニュー",
+    "description": "画面の移動先を選びます。",
+    "toggle": "メニューを開閉する"
+  },
+  "copyright": "Copyright© spring-modulith-ai-dlc-demo All Rights Reserved.",
   "loggedOutHeading": "ログアウトしました",
   "loginAgain": "もう一度ログイン",
   "loginFailedHeading": "ログインできませんでした",
@@ -25,7 +32,6 @@
     "inProgress": "前の操作をまだ処理しています。しばらく待ってから画面を読み込み直し、結果を確かめてください。"
   },
   "tenancy": {
-    "currentTenant": "テナント：{{tenantName}}",
     "chooseHeading": "テナントを選んでください",
     "chooseDescription": "操作するテナントを 1 つ選びます。別のテナントに切り替えるときは、ログアウトしてからログインし直します。",
     "waitingHeading": "所属を待っています",
@@ -52,7 +58,6 @@
         "conflict": "ほかの操作で所属が更新されました。最新の一覧を表示しています。もう一度操作してください。",
         "lastAdmin": "テナントには管理者を 1 人以上残す必要があります。ほかの利用者を管理者にしてから操作してください。"
       }
-    },
-    "manageMembers": "所属を管理する"
+    }
   }
 }

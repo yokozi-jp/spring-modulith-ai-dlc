@@ -40,7 +40,7 @@ setup(
 
     await chooseSeededTenant(page);
 
-    await expect(page.getByText("テナント：サンプル商事")).toBeVisible();
+    await expect(page.getByText("サンプル商事")).toBeVisible();
     const sessionAfterSelection = await sessionCookie(context);
     expect(sessionAfterSelection).not.toBe(sessionAfterLogin);
     await context.storageState({ path: authFile });

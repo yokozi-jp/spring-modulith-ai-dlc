@@ -10,6 +10,23 @@ import { replaceTelemetryForTesting } from "@/lib/telemetry";
 
 import { server } from "./msw";
 
+// jsdom は matchMedia を持たない。サイドバーが画面幅を読むため、常に広い画面として答える。
+const noop = (): void => {
+  // 画面幅は変わらないので、何もしない。
+};
+const wideScreen = (media: string): MediaQueryList =>
+  Object.assign(new EventTarget(), {
+    matches: false,
+    media,
+    // oxlint-disable-next-line unicorn/no-null -- MediaQueryList.onchange の型が null を要る。
+    onchange: null,
+    addListener: noop,
+    removeListener: noop,
+  });
+if (typeof document !== "undefined" && typeof globalThis.matchMedia !== "function") {
+  globalThis.matchMedia = wideScreen;
+}
+
 // Vitest の setupFiles。Node と jsdom の全テストで、Testing Library の待つ上限、MSW の server、後片付けをまとめる（docs/frontend/testing.md）。
 configure({ asyncUtilTimeout: inject("asyncWaitTimeoutMs") });
 

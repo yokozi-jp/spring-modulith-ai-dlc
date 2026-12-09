@@ -29,7 +29,7 @@ describe("所属の管理の画面", () => {
     server.use(getListTenantMembersMockHandler(members));
     const { router, user } = await renderRoute("/");
 
-    await user.click(await screen.findByRole("link", { name: "所属を管理する" }));
+    await user.click(await screen.findByRole("link", { name: "メンバー管理" }));
 
     await expect(
       screen.findByRole("heading", { level: 1, name: "所属の管理" }),
