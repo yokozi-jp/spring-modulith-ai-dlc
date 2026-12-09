@@ -119,3 +119,53 @@ describe("ログイン後のアプリシェルのサイドバー", () => {
     expect(screen.getByRole("button", { name: "ログアウト" })).toBeTruthy();
   });
 });
+
+describe("ログイン後のアプリシェルのヘッダーのパンくず", () => {
+  it.each([
+    { path: "/", locale: "ja", label: "現在位置", page: "ホーム" },
+    { path: "/members", locale: "ja", label: "現在位置", page: "メンバー管理" },
+    { path: "/tenants", locale: "ja", label: "現在位置", page: "テナントを選ぶ" },
+    { path: "/", locale: "en", label: "Breadcrumb", page: "Home" },
+  ] as const)(
+    "$path を $locale で開くと、ヘッダーの「$label」に「$page」を現在の画面として出し、リンクにしない",
+    async ({ path, locale, label, page }) => {
+      server.use(
+        getListTenantMembersMockHandler({ lockNo: 1, items: [] }),
+        getListMembershipsMockHandler({ items: [] }),
+      );
+      await renderRoute(path, { locale });
+
+      const breadcrumb = within(await screen.findByRole("banner")).getByRole("navigation", {
+        name: label,
+      });
+
+      expect(within(breadcrumb).getByText(page)).toHaveAttribute("aria-current", "page");
+      expect(within(breadcrumb).queryByRole("link")).toBeNull();
+    },
+  );
+
+  it("画面の読み込みに失敗しても、パンくずに画面の名前を出す", async () => {
+    server.use(
+      http.get("*/api/v1/current-tenant/members", () => problemResponse(500, "サーバー内部エラー")),
+    );
+    await renderRoute("/members");
+
+    await expect(screen.findByRole("button", { name: "再試行" })).resolves.toBeTruthy();
+    expect(
+      within(screen.getByRole("navigation", { name: "現在位置" })).getByText("メンバー管理"),
+    ).toHaveAttribute("aria-current", "page");
+  });
+
+  it("メニューで別の画面へ移ると、パンくずも移った先の画面に変わる", async () => {
+    server.use(getListTenantMembersMockHandler({ lockNo: 1, items: [] }));
+    const { user } = await renderRoute("/");
+    const sidebar = await screen.findByRole("complementary", { name: "メニュー" });
+    const breadcrumb = screen.getByRole("navigation", { name: "現在位置" });
+
+    await user.click(within(sidebar).getByRole("link", { name: "メンバー管理" }));
+
+    await expect(within(breadcrumb).findByText("メンバー管理")).resolves.toBeTruthy();
+    expect(within(breadcrumb).getByText("メンバー管理")).toHaveAttribute("aria-current", "page");
+    expect(within(breadcrumb).queryByText("ホーム")).toBeNull();
+  });
+});

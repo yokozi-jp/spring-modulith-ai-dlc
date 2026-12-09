@@ -12,7 +12,7 @@ describe("ホームの画面", () => {
     await renderRoute("/", { locale: "en" });
 
     const banner = await screen.findByRole("banner");
-    expect(banner.textContent).toContain("Demo application");
+    expect(banner.textContent).toContain("Home");
     expect(screen.getByRole("main").contains(screen.getByRole("heading", { level: 1 }))).toBe(true);
   });
 

@@ -4,7 +4,7 @@ import {
   getListMembershipsMockHandler,
   getSelectTenantMockHandler,
 } from "@frontend/api/mocks/tenancy/tenancy.msw";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -64,7 +64,7 @@ describe("テナントを選ぶ画面", () => {
       screen.findByRole("heading", { level: 1, name: "所属を待っています" }),
     ).resolves.toBeTruthy();
     expect(screen.getByText(/所属が登録されたあとにこの画面を開き直すと/u)).toBeTruthy();
-    expect(screen.queryByRole("list")).toBeNull();
+    expect(within(screen.getByRole("main")).queryByRole("list")).toBeNull();
     expect(screen.getByRole("button", { name: "ログアウト" })).toBeTruthy();
   });
 

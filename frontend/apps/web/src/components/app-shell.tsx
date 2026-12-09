@@ -14,6 +14,7 @@ import { useRef } from "react";
 import type { SubmitEvent, ReactElement, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { AppBreadcrumb } from "@/components/app-breadcrumb";
 import { resetTelemetrySession } from "@/lib/telemetry";
 
 const submitAfterSessionReset = async (form: HTMLFormElement): Promise<void> => {
@@ -75,7 +76,7 @@ export const AppShell = ({
       <SidebarInset>
         <header className="flex items-center gap-2 border-b px-4 py-2">
           <SidebarTrigger aria-label={t("nav.toggle")} />
-          <p className="font-semibold">{t("title")}</p>
+          <AppBreadcrumb />
           <form
             ref={watchPageShow}
             className="ml-auto"
