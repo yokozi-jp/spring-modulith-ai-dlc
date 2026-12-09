@@ -10,7 +10,7 @@
 - `auth-logout`：利用者のメニューの「ログアウト」で「ログアウトしました」の画面に着き、古い `__Host-APP_SESSION` で `/api/**` を呼ぶと 401 になる。
 - `auth-login-again`：ログアウト後の「もう一度ログイン」から、再び Keycloak の画面へ移る。
 - `auth-login-failed`：ログインのコールバックが失敗すると、`/login-failed` の「ログインできませんでした」の画面に着く。URL に失敗の種類が載らず、英語の「Please sign in」が出ない。「もう一度ログイン」から Keycloak の画面へ移る。backend のログに `OAuth2 login failed` と `error.type` が残り、IdP が書いた説明が残らない。
-- `auth-session-expired`：同じ文書で API が成功した後にセッションが切れ、次の API が 401 を返すと、Keycloak の画面ではなく `/session-expired` の「ログインの有効期限が切れました」の画面に着く。「もう一度ログイン」から Keycloak の画面へ移る。この sub-feature は `/verify-demo` の journey を持たず、`frontend/apps/web/e2e/specs/session-expired.spec.ts` だけが確かめる。
+- `auth-session-expired`：同じ文書で API が成功した後にセッションが切れ、次の API が 401 を返すと、Keycloak の画面ではなく `/session-expired` の「ログインの有効期限が切れました」の画面に着く。「もう一度ログイン」から Keycloak の画面へ移る。この sub-feature は `/verify-demo` の journey を持たず、`frontend/apps/web/e2e/specs/session-expired.spec.ts`（Cookie を外して「メンバー管理」を押し、`/members` へ戻る）と `unauthenticated-redirect.spec.ts`（テナント選択の 401 から `/tenants` へ戻る）が確かめる。
 
 ## How to get to it (user POV)
 
@@ -35,7 +35,7 @@ Preconditions:
   URL が `webOrigin` の `/` になり、`main` の `heading`（level 1、「Spring Modulith AI DLC」）が見え、Cookie の値が変わる。
   `page.request.get("/api/missing")` が 404 を返す。
 - **ログアウト（`auth-logout`）。**
-  `page.getByRole("button", { name: "Test User" }).click()` で利用者の欄を押し、`menuitem`「ログアウト」が見えたら `step` する。
+  `page.getByRole("button", { name: "Test User" }).click()`（名前に「Test User」を含む button。メールも含むので部分一致で探す）で利用者の欄を押し、`menuitem`「ログアウト」が見えたら `step` する。
   `page.getByRole("menuitem", { name: "ログアウト" }).click()` で押す。
   `heading`「ログアウトしました」が見える。
   `const fresh = await request.newContext({ baseURL: webOrigin })` で Cookie を共有しない要求を作る。
@@ -51,13 +51,15 @@ Preconditions:
 - **IdP が拒否した場合。**
   `/oauth2/authorization/web` から Keycloak の画面へ移り、URL の `state` を取る。
   Keycloak が拒否したときと同じ `error=access_denied` と、`error_description` に `VERIFY-` で始まる一意な目印を付けた query で、`webOrigin` の `/login/oauth2/code/web` を開く。
-  URL が `webOrigin` の `/login-failed`（query なし）になり、`heading`「ログインできませんでした」が見え、「Please sign in」が見えない。
+  URL が `webOrigin` の `/login-failed`（query なし）になり、`heading`「ログインできませんでした」と説明「もう一度お試しください。」が見え、「Please sign in」が見えない。
 - **認可リクエストがない場合。**
   同じ page で `/login/oauth2/code/web?code=x&state=y` を開くと、同じ画面に着く。
 - **もう一度ログイン。**
   「もう一度ログイン」を押すと、URL の origin が `idpOrigin` になる。
 - **ログ。**
-  `stack.sh down` が書く `build/verify/logs/` の backend のログに、`OAuth2 login failed` の `error.type` の `access_denied` と `authorization_request_not_found` があり、目印の文字列がない。
+  journey は目印を `record`（`errorDescriptionMarker`）するだけで、ログは確かめない。
+  journey の後に、`stack.sh down` が書く `build/verify/logs/` の backend のログを手で確かめる。
+  ログに、`OAuth2 login failed` の `error.type` の `access_denied` と `authorization_request_not_found` があり、目印の文字列がない。
 
 ## Gotchas
 
