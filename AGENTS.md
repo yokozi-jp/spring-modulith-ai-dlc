@@ -33,6 +33,7 @@
 - `apps/web` で、shadcn の部品がある素の要素（`input`、`select`、`label`、`fieldset`、表の要素）を書く：`ui-composition/no-raw-element`（`task fe-check`）
 - main の worktree で、ブランチを切る前にファイルを編集し、あとから `git switch -c` が拒否される：PreToolUse フック `block-main-worktree-writes`（`.kiro/hooks/block-main-worktree-writes.test.sh`）
 - フロントエンドの設定を変えたのに、`fe-knip` と `fe-storybook-build` が CI の `fe-verify` だけで落ちる：pre-push の `frontend-test-build`（`lefthook.yml`）が `task fe-knip` と `task fe-storybook-build` も流す
+- route を足したのに、その画面の story（`apps/web/storybook/screens.stories.tsx`）を足さない：`apps/web/storybook/screens.test.ts`（`task fe-coverage`）
 - `packages/ui` に部品を足したのに、story を足さない：`frontend/lint/workspace-layout.test.js`（部品を story が使っているか）
 - story の `meta` に `component` がない、`title` を書く、story 名が PascalCase でない：`eslint-plugin-storybook`（`task fe-check`、`frontend/lint/lint-config.test.js` の fixture）
 - lint の fixture を vitest が実行し、fixture の中身が書き換わる：`frontend/vite.config.ts` の `test.exclude`
