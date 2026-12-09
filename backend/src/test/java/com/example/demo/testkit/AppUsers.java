@@ -91,7 +91,7 @@ public final class AppUsers {
    * <p>バックエンドは、テナントを選んだ後の更新系の要求に、この header を求める。要求がすでに header
    * を持てば、書き換えずにその値を送る。食い違う値や形式の誤った値を送るテストは、要求の builder で header を書く。
    */
-  public static RequestPostProcessor expectedTenant(final String tenantId) {
+  private static RequestPostProcessor expectedTenant(final String tenantId) {
     return request -> {
       if (request.getHeader(TenantMismatchException.HEADER) == null) {
         request.addHeader(TenantMismatchException.HEADER, tenantId);

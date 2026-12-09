@@ -19,7 +19,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.example.demo.harness.HarnessModule;
 import com.example.demo.shared.security.TenantMismatchException;
 import com.example.demo.tenancy.TestTenancy;
-import com.example.demo.testkit.AppUsers;
 import com.example.demo.testkit.AsModule;
 import com.example.demo.testkit.CleanGeneratedTablesExtension;
 import com.example.demo.testkit.ContractCase;
@@ -296,7 +295,7 @@ class TenantSelectionTest {
     perform(
             post("/api/missing")
                 .header(CSRF_HEADER, tokenBeforeSelection)
-                .with(AppUsers.expectedTenant(user.first().toString())))
+                .header(TenantMismatchException.HEADER, user.first().toString()))
         .andExpect(status().isNotFound());
   }
 
@@ -429,7 +428,7 @@ class TenantSelectionTest {
     select(user.first()).andExpect(status().isNoContent());
 
     select(user.second()).andExpect(status().isNoContent());
-    removeMember(member, user.first().toString())
+    perform(removeMember(member).header(TenantMismatchException.HEADER, user.first().toString()))
         .andExpect(status().isForbidden())
         .andExpect(jsonPath("$.type").value(TENANT_MISMATCH));
     perform(get(MEMBERS).header(TenantMismatchException.HEADER, user.first().toString()))
@@ -449,17 +448,18 @@ class TenantSelectionTest {
     TestTenancy.member(dsl, member, user.first(), "MEMBER");
     select(user.first()).andExpect(status().isNoContent());
 
-    removeMember(member, null)
+    perform(removeMember(member))
         .andExpect(status().isForbidden())
         .andExpect(jsonPath("$.type").value(TENANT_MISMATCH));
-    removeMember(member, "not-a-uuid")
+    perform(removeMember(member).header(TenantMismatchException.HEADER, "not-a-uuid"))
         .andExpect(status().isForbidden())
         .andExpect(jsonPath("$.type").value(TENANT_MISMATCH));
     perform(get(MEMBERS))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.items[*].userId", hasItem(member)));
 
-    removeMember(member, user.first().toString()).andExpect(status().isNoContent());
+    perform(removeMember(member).header(TenantMismatchException.HEADER, user.first().toString()))
+        .andExpect(status().isNoContent());
 
     perform(get(MEMBERS))
         .andExpect(status().isOk())
@@ -676,23 +676,12 @@ class TenantSelectionTest {
             .content("{\"tenantId\":\"" + tenantId + "\"}"));
   }
 
-  /**
-   * CSRF のトークンと Idempotency-Key を付けて、選んだテナントのメンバーを外す。新しいテナントのロック番号は 1 である。
-   *
-   * @param userId 外すメンバー
-   * @param expectedTenant 画面が見ているテナントとして申告する値。null なら header を付けない
-   */
-  private ResultActions removeMember(final String userId, final @Nullable String expectedTenant)
-      throws Exception {
-    final MockHttpServletRequestBuilder request =
-        delete(MEMBERS + "/" + userId)
-            .param("lockNo", "1")
-            .header(CSRF_HEADER, csrfToken())
-            .with(IdempotencyKeys.fresh());
-    if (expectedTenant != null) {
-      request.header(TenantMismatchException.HEADER, expectedTenant);
-    }
-    return perform(request);
+  /** CSRF のトークンと Idempotency-Key を付けた、選んだテナントのメンバーを外す要求。新しいテナントのロック番号は 1 である。 */
+  private MockHttpServletRequestBuilder removeMember(final String userId) throws Exception {
+    return delete(MEMBERS + "/" + userId)
+        .param("lockNo", "1")
+        .header(CSRF_HEADER, csrfToken())
+        .with(IdempotencyKeys.fresh());
   }
 
   /** CSRF の Cookie の値を返す。まだなければ、SPA と同じく更新の 403 で Cookie を受け取る。 */

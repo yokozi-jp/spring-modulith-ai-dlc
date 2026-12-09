@@ -108,19 +108,30 @@ final class TenantSelectionFilter extends OncePerRequestFilter {
     doFilterInSelectedTenant(authentication, request, response, filterChain);
   }
 
-  /** 選んだテナントが残っていれば、束縛してリクエストの残りの処理を呼ぶ。 */
+  /**
+   * 選んだテナントの所属を引き直し、残っていれば、画面が見ているテナントと照合して束縛し、リクエストの残りの処理を呼ぶ。
+   *
+   * @throws TenantNotSelectedException テナントの決まっている必要がある API を、テナントを選ぶ前に呼んだ場合
+   * @throws TenantMismatchException テナントの決まっている必要がある API の要求が、照合を通らない場合
+   */
   private void doFilterInSelectedTenant(
       final Authentication authentication,
       final HttpServletRequest request,
       final HttpServletResponse response,
       final FilterChain filterChain)
       throws ServletException, IOException {
+    final boolean requiresTenant = REQUIRES_TENANT.matches(request);
     final Optional<TenantId> tenantId = recheckedTenant(authentication, request, response);
     if (tenantId.isEmpty()) {
+      if (requiresTenant) {
+        throw new TenantNotSelectedException("tenant not selected");
+      }
       filterChain.doFilter(request, response);
       return;
     }
-    verifyExpectedTenant(request, tenantId.get());
+    if (requiresTenant) {
+      verifyExpectedTenant(request, tenantId.get());
+    }
     addToServerSpan(request, TenantContext.ATTRIBUTE_KEY, tenantId.get().toString());
     doFilterInTenant(tenantId.get(), request, response, filterChain);
   }
@@ -137,24 +148,17 @@ final class TenantSelectionFilter extends OncePerRequestFilter {
    * 認証したリクエストの、選んだテナントの所属を引き直して、残っているテナントを返す。選んでいないか所属が消えていれば空を返す。
    *
    * <p>引き直しは、所属が消えていればセッションの選択を外し、役割が変わっていれば権限を作り直す。
-   *
-   * @throws TenantNotSelectedException テナントの決まっている必要がある API を、テナントを選ぶ前に呼んだ場合
    */
   private Optional<TenantId> recheckedTenant(
       final Authentication authentication,
       final HttpServletRequest request,
       final HttpServletResponse response) {
-    final Optional<TenantId> tenant =
-        TenantSession.selectedTenant(authentication)
-            .flatMap(selected -> recheck(request, response, authentication, selected));
-    if (tenant.isEmpty() && REQUIRES_TENANT.matches(request)) {
-      throw new TenantNotSelectedException("tenant not selected");
-    }
-    return tenant;
+    return TenantSession.selectedTenant(authentication)
+        .flatMap(selected -> recheck(request, response, authentication, selected));
   }
 
   /**
-   * 要求が申告した、画面が見ているテナントを、束縛するテナントと照合する。テナントを選ぶ前にも通す API は照合しない。
+   * 要求が申告した、画面が見ているテナントを、束縛するテナントと照合する。
    *
    * <p>header が 2 行以上、空、UUID でない、別のテナントのどれも、同じ拒否にする。値は大文字と小文字を区別せずに、UUID の正規の文字列と比べる。{@code
    * UUID.fromString} で読まないのは、36 文字でない値や符号の付いた値も UUID として読むためである。
@@ -163,9 +167,6 @@ final class TenantSelectionFilter extends OncePerRequestFilter {
    */
   private static void verifyExpectedTenant(
       final HttpServletRequest request, final TenantId tenant) {
-    if (!REQUIRES_TENANT.matches(request)) {
-      return;
-    }
     final List<String> expected =
         Collections.list(request.getHeaders(TenantMismatchException.HEADER));
     if (expected.isEmpty() && SAFE_METHODS.contains(request.getMethod())) {

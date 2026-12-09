@@ -32,17 +32,38 @@ function realId(value) {
   return (ID_SOURCES.hasOwnProperty(value) && ScriptVars.getGlobalVar("id-" + value)) || value;
 }
 
-function sendingRequest(msg, initiator, helper) {
+// /api/ への更新系の要求に、header が無ければ、保存したテナントの ID を申告する。
+function addExpectedTenant(header) {
+  var uri = header.getURI();
+  var tenant = ScriptVars.getGlobalVar("expected-tenant");
+  if (!tenant || !isTarget(uri) || String(uri.getEscapedPath()).indexOf("/api/") !== 0) return;
+  if (SAFE_METHODS.indexOf(String(header.getMethod())) >= 0) return;
+  if (header.getHeader(EXPECTED_TENANT_HEADER) !== null) return;
+  header.setHeader(EXPECTED_TENANT_HEADER, tenant);
+}
+
+// GET /api/v1/current-tenant の応答から、選んだテナントの ID を保存する。
+function rememberExpectedTenant(msg) {
   var header = msg.getRequestHeader();
   var uri = header.getURI();
-  var path = String(uri.getEscapedPath());
-  if (!isTarget(uri) || path.indexOf("/api/") !== 0) return;
-  var unsafe = SAFE_METHODS.indexOf(String(header.getMethod())) < 0;
-  var tenant = ScriptVars.getGlobalVar("expected-tenant");
-  if (unsafe && tenant && header.getHeader(EXPECTED_TENANT_HEADER) === null) {
-    header.setHeader(EXPECTED_TENANT_HEADER, tenant);
+  if (String(header.getMethod()) !== "GET" || !isTarget(uri)) return;
+  if (String(uri.getEscapedPath()) !== CURRENT_TENANT) return;
+  if (msg.getResponseHeader().getStatusCode() !== 200) return;
+  var tenantId;
+  try {
+    tenantId = JSON.parse(String(msg.getResponseBody().toString())).tenantId;
+  } catch (e) {
+    return;
   }
-  if (path.indexOf("/api/v1/") !== 0) return;
+  if (typeof tenantId === "string") ScriptVars.setGlobalVar("expected-tenant", tenantId);
+}
+
+function sendingRequest(msg, initiator, helper) {
+  var header = msg.getRequestHeader();
+  addExpectedTenant(header);
+  var uri = header.getURI();
+  var path = String(uri.getEscapedPath());
+  if (!isTarget(uri) || path.indexOf("/api/v1/") !== 0) return;
   var realPath = path.split("/").map(realId).join("/");
   if (realPath !== path) uri.setEscapedPath(realPath);
   var query = uri.getEscapedQuery();
@@ -53,7 +74,7 @@ function sendingRequest(msg, initiator, helper) {
     }).join("&");
     if (realQuery !== String(query)) uri.setEscapedQuery(realQuery);
   }
-  if (!unsafe) return;
+  if (SAFE_METHODS.indexOf(String(header.getMethod())) >= 0) return;
   var key = header.getHeader("Idempotency-Key");
   if (key === null || QUOTED_UUID.test(String(key))) {
     header.setHeader("Idempotency-Key", '"' + UUID.randomUUID().toString() + '"');
@@ -61,20 +82,11 @@ function sendingRequest(msg, initiator, helper) {
 }
 
 function responseReceived(msg, initiator, helper) {
+  rememberExpectedTenant(msg);
   var header = msg.getRequestHeader();
   if (String(header.getMethod()) !== "GET" || !isTarget(header.getURI())) return;
   if (msg.getResponseHeader().getStatusCode() !== 200) return;
   var path = String(header.getURI().getEscapedPath());
-  if (path === CURRENT_TENANT) {
-    var tenantId;
-    try {
-      tenantId = JSON.parse(String(msg.getResponseBody().toString())).tenantId;
-    } catch (e) {
-      return;
-    }
-    if (typeof tenantId === "string") ScriptVars.setGlobalVar("expected-tenant", tenantId);
-    return;
-  }
   for (var name in ID_SOURCES) {
     if (ID_SOURCES[name].list !== path) continue;
     var items;

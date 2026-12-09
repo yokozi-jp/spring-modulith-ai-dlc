@@ -143,6 +143,7 @@ grep -rn "TenantContext.call\|TenantContext\.<" backend/src/main/java --include=
 
 テナントの選び直しと、画面が見ているテナントの照合を足す変更（ADR-153）の `TenantSelectionFilter` の差分を読んだ。
 足したのは、`recheckedTenant` の戻り値を `X-Expected-Tenant-Id` の header と照合し、食い違えば `TenantMismatchException` を投げる `verifyExpectedTenant` だけである。
+テナントの決まっている必要がある API か（`REQUIRES_TENANT`）は `doFilterInSelectedTenant` が一度だけ判定し、`TenantNotSelectedException` を投げるかと照合するかの両方を決める。
 照合は `doFilterInTenant` を呼ぶ前で、`TenantContext.call` の外で投げるので、束縛も MDC の `tenant.id` も入らない。
 束縛するのは照合と同じ `recheckedTenant` の戻り値で、header の値は束縛に渡らない。
 `doFilterInTenant` が `TenantContext.call` を呼ぶ形（例外の包みと戻し方）は変わらない。
