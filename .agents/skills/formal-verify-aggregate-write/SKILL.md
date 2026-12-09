@@ -142,34 +142,21 @@ git diff --name-only --diff-filter=A "$(sed -n 's/^同期コミット：`\([0-9a
 
 ## 同期の記録
 
-同期コミット：`883edd43e8b42c274adb1aff221fdb1412812852`（main。参照業務機能を消す Pull Request の土台）
+同期コミット：`883edd43e8b42c274adb1aff221fdb1412812852`（main。参照業務機能を消す #912 の土台）
 
-参照業務機能を消し（ADR-151）、`JooqOrderRepository`、`Order.java`、注文のハンドラ、changeset の 004 と 019 を関わるファイルから外した。
+参照業務機能を消し（ADR-151）、その集約の Repository、ドメインモデル、ハンドラ、changeset を関わるファイルから外した。
 `TableWriter.update` の本番の呼び出し元は `JooqTenantRepository` だけになり、モデルの注記、変数の説明、対応表、範囲と前提をテナントの保存に合わせた。
-保存する所属の集合を空を含むどの部分集合にも広げた。
-`Order.changeLines` が明細を要したので空を除いていたが、`Tenant.removeMember` は管理者のいないテナントの最後の所属を外せるためである。
+保存する所属の集合を、空を含むどの部分集合にも広げた。
+`Tenant.removeMember` は、管理者のいないテナントの最後の所属を外せるためである。
 状態の数は 1,965 から 3,380 に増え、`two-saves` は通り、4 つの変異はすべて捕まる。
 `ModuleRoleTransactionManager` と `ModuleRoles` の差分は、静的な規則を Bean の値にしたもので、開始前の拒否と `set_config` の一文は変わらない。
 `ModuleRoles` は、テナントを要するモジュールの集合を、main の静的な定数と同じくコンストラクタで一度だけ作り、`requiresTenant` はその集合で判定する。
 テナントを要する名前は変わらない。
 本番のモジュールは `tenancy` だけで、RLS の外にあるので、テナントの保存はこの拒否の対象にならない。
-035 の差分は `h_order_line` を消しただけで、`h_membership` は変わらない。
+履歴の表の changeset の差分は、参照業務機能の履歴の表を除いただけで、`h_membership` は変わらない。
+changeset の名前を UTC の日時の接頭辞にした改名は、id と、ほかの changeset を指すコメントだけを変え、表、索引、外部キーは変わらない。
 テスト専用の harness の `JooqLedgerRepository` は `TableWriter.insert` だけを呼び、`update` を呼ばないので、範囲に入れない。
 `docs/database/postgresql-concurrency-control.md` の差分は、UPDATE の例の表を `m_tenant` に替えたもので、`lock_no` を比べて 1 進める一文は変わらず、モデルと設定は変えていない。
-
-前の同期（`c5002fc926cc6b4c40e7591becdb9584f56844f3`）
-
-前の同期コミット（`9787a47d276a18204556ae7224ecf9401818d74a`）からの関わるファイルの変更を読み、`covered-files.txt` に今の内容のハッシュを書いた。
-#899 が、関わるファイルの `@SuppressWarnings` と、その理由のコメントを消した。差分は注釈とコメントだけで、コードの振る舞いは変わらず、モデルと設定は変えていない。
-#842 の `Order.java` と `JooqOrderRepository.java` の変更（状態を sealed interface の `OrderState` で持ち、遷移を switch 式に書く）を読んだ。
-`changeLines`、`confirm`、`cancel` は前と同じく下書きだけを受け付け、`ensureLockNo`、`findById`、`update`（`tableWriter.update` がルートの UPDATE の後に明細を入れ替える）は変わらない。
-モデルは状態を持たないため、モデルと設定は変えていない。
-#867 の `application.yaml` の変更はコメントだけで、`connection-init-sql` は変わらない。
-新しい changeset のうち `t_order`、`t_order_line`、`m_membership`、`h_membership` を変えるものはなく、`tableWriter.update` の呼び出し元は `JooqOrderRepository` と `JooqTenantRepository` のままである。
-
-前の同期（`8041354b5357fd1b4f431266e1cbeaa3495066df`）
-
-前の同期コミット（`f5ef3cf0937c45060d56e15451b18f71b414eef8`）から、「変更がこの検証に関わるか」の旧い一覧と、足したテナントのファイルと changeset のどちらにも差分はない。
-テナントの保存（`JooqTenantRepository.update`）を範囲に足した。
-`TableWriter.update`（ルートの `lock_no` の UPDATE の後に `ChildWriter` が子を入れ替える）の順序が、`JooqOrderRepository.update` と同じであることを読んで確かめた。モデルと設定は変えていない。
 読んだのはこのリポジトリのコードで、PostgreSQL の振る舞いはモデルの冒頭の注記に並べた前提である。
+
+これより前の同期の記録は、#912 を merge する前の git の履歴にある。

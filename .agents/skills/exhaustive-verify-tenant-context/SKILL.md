@@ -139,7 +139,7 @@ grep -rn "TenantContext.call\|TenantContext\.<" backend/src/main/java --include=
 
 ## 同期の記録
 
-同期コミット：`883edd43e8b42c274adb1aff221fdb1412812852`（main。参照業務機能を消す Pull Request の土台）
+同期コミット：`883edd43e8b42c274adb1aff221fdb1412812852`（main。参照業務機能を消す #912 の土台）
 
 参照業務機能を消す変更（ADR-151）の `ModuleRoleTransactionManager` の差分を読んだ。
 テナントを要するかの規則を静的なメソッドから Bean の `ModuleRoles` に移しただけで、`prepareTransactionalConnection` が `findCurrent()` を一度読み、その値を `set_config` に渡す形は変わらない。
@@ -147,20 +147,6 @@ grep -rn "TenantContext.call\|TenantContext\.<" backend/src/main/java --include=
 本番のリスナーは無くなり、`TenantListenerAspect` を通るのはテスト専用の harness のリスナーだけになった。
 `check.sh` は通り、`mutants.py` の九つの変異はすべて捕まった。
 列挙の式と変異は変えていない。
-
-前の同期（`9787a47d276a18204556ae7224ecf9401818d74a`）
-
-前の同期コミット（`f5ef3cf0937c45060d56e15451b18f71b414eef8`）からの関わるファイルの変更を読み、`covered-files.txt` に今の内容のハッシュを書いた。
-`TenantSelectionFilter` の変更（#883）は `@SuppressWarnings` から `PMD.ExceptionAsFlowControl` を外しただけで、`TenantContext.call` を呼ぶ形は変わらない。
-`application.yaml` の変更（#867）はコメントだけで、`spring.threads` と `spring.task` は変わらない。
-`TenantContext.call` の呼び出し元は `TenantSelectionFilter`、`TenantListenerAspect`、`IdempotencyKeyPurge` のままである。
-列挙の式と変異は変えていない。
-
-前の同期（`f5ef3cf0937c45060d56e15451b18f71b414eef8`）
-
-`TenantContext.call` の MDC の出し入れ（#617）は main に入っている。
-前の同期コミット（`4fe673a2`）は #712 の改名（`shared.tenant` から `shared.tenancy`）より前で、`git diff -- <パス>` が改名を追わず、関わるファイルを丸ごと追加として出していた。
-前の同期から今までの変更を読み、列挙の式と九つの変異が `TenantContext.call` の今の形と一致することを確かめた。
-`spring.threads` と `spring.task` は変わっていない。
-新しい呼び出し元 `IdempotencyKeyPurge` は、定期のジョブから一テナントずつ最も外側で束縛するため、既存の列挙に収まる。
 Pull Request の中のコミットを書かない理由と、進め方は `docs/agents/formal-verification.md` の「同期コミットを進める」にある。
+
+これより前の同期の記録は、#912 を merge する前の git の履歴にある。

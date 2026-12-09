@@ -158,7 +158,7 @@ grep -rn "idempotency.execute(" backend/src/main/java --include=*.java
 
 ## 同期の記録
 
-同期コミット：`883edd43e8b42c274adb1aff221fdb1412812852`（main。参照業務機能を消す Pull Request の土台）
+同期コミット：`883edd43e8b42c274adb1aff221fdb1412812852`（main。参照業務機能を消す #912 の土台）
 
 参照業務機能を消す変更（ADR-151）の、関わるファイルの差分を読んだ。
 `JooqIdempotency` と `IdempotencyKeyPurge` は、キーの表を jOOQ の生成したカタログからでなく、Bean の `ModuleRoles` のスキーマから引く。
@@ -166,20 +166,10 @@ grep -rn "idempotency.execute(" backend/src/main/java --include=*.java
 `ModuleRoleTransactionManager` は、テナントを要するかを同じ値で決める。
 どれも表とモジュールの集め方だけの変更で、`claim`、`saveResult`、`select`、掃除の DELETE の文と順序は変わらない。
 モデルはモジュールごとの表とテナントを扱わないため、モデルと設定は変えていない。
-キーの表の changeset のうち、注文と商品の 029 と 033 は消え、残るのは `tenancy` の表である。
+キーの表の changeset は、`tenancy` の表を作るもの（`20261208003100-create-tenancy-idempotency-key-table.yaml`）だけになった。
 `idempotency.execute` の呼び出しは、テナントの CommandHandler の `handle` の中だけである。
 `check.sh` の 4 つの設定は通り、`mutants.py` の 9 つの変異はすべて捕まった。
-
-前の同期（`c5002fc926cc6b4c40e7591becdb9584f56844f3`）
-
-前の同期コミット（`9787a47d276a18204556ae7224ecf9401818d74a`）からの関わるファイルの変更を読み、`covered-files.txt` に今の内容のハッシュを書いた。
-#899 が、関わるファイルの `@SuppressWarnings` と、その理由のコメントを消した。差分は注釈とコメントだけで、コードの振る舞いは変わらず、モデルと設定は変えていない。
-`IdempotencyKeyPurgeConfig` の変更（#883）は `@SuppressWarnings` の追加だけで、`application.yaml` の変更（#867）はコメントだけである。
-キーの表を変える changeset はなく、`idempotency.execute` の呼び出しは CommandHandler の `handle` の中だけのままである。
-モデルと設定は変えていない。
-
-前の同期（`015cb07b10d550d6d1ab350a4b3126ab73986ba2`）
-
-このコミットで、「変更がこの検証に関わるか」のファイルと対応表がモデルと一致することを確かめた。
-読んだのは `JooqIdempotency`、`IdempotencyKeyWriter`、`IdempotencyKeyPurge`、`IdempotencyKeyTable`、`ConflictTranslator`、changeset 029、031、033 と ADR-126 である。
+読んだのは `JooqIdempotency`、`IdempotencyKeyWriter`、`IdempotencyKeyPurge`、`IdempotencyKeyTable`、`ConflictTranslator`、キーの表の changeset と ADR-126 である。
 PostgreSQL の振る舞いはモデルの冒頭の注記に並べた前提で、版を決めて確かめてはいない。
+
+これより前の同期の記録は、#912 を merge する前の git の履歴にある。
