@@ -156,14 +156,15 @@ role と label で要素を見つけ、`renderRoute` が返す `user` で操作�
 ```tsx
   it("所属がないときは、所属を待っていることを伝え、テナントのボタンを出さない", async () => {
     server.use(getListMembershipsMockHandler({ items: [] }));
-    await renderRoute("/tenants");
+    const { user } = await renderRoute("/tenants");
 
     await expect(
       screen.findByRole("heading", { level: 1, name: "所属を待っています" }),
     ).resolves.toBeTruthy();
     expect(screen.getByText(/所属が登録されたあとにこの画面を開き直すと/u)).toBeTruthy();
     expect(screen.queryByRole("list")).toBeNull();
-    await expect(screen.findByRole("button", { name: /山田 太郎/u })).resolves.toBeTruthy();
+    await user.click(await screen.findByRole("button", { name: /山田 太郎/u }));
+    await expect(screen.findByRole("menuitem", { name: "ログアウト" })).resolves.toBeTruthy();
   });
 ```
 

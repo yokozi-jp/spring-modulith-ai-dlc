@@ -58,7 +58,8 @@ feature の中のコードを components へ移す条件は[共有コード](../
 - button の見た目の link は `<Link className={buttonVariants(...)}>` で書く。
 - アプリシェルは `<Outlet />` を描画する。
 - Effect を使わない。
-  描画する要素に結び付く処理は ref callback で書き、後始末の関数を返す（`AppShell` の `watchPageShow`。[Effectの禁止](../routing-and-state.md#effectの禁止)）。
+  描画する要素に結び付く処理は ref callback で書き、後始末の関数を返す（`features/tenancy/components/sidebar-current-user.tsx` の `watchLogoutForm`。
+  [Effectの禁止](../routing-and-state.md#effectの禁止)）。
 - router の既定の表示は `routerDefaults` に登録し、`main.tsx` と route のテストが同じ値で router を作る。
 
 ## 依存してよいもの、してはいけないもの
@@ -66,13 +67,13 @@ feature の中のコードを components へ移す条件は[共有コード](../
 - **依存してよいもの**：`@frontend/ui` の部品、`@/lib` の関数と型、react-i18next の `useTranslation`、TanStack Router の Hook と component、TanStack Query の `useQueryErrorResetBoundary` のような、取得と mutation でない Hook。
 - **依存してはいけないもの**：`@/features/**`、`@/routes/**`、`@/routeTree.gen`、TanStack Query の取得と mutation の Hook（`useQuery`、`useSuspenseQuery`、`useMutation` など）、`@base-ui/**`、テスト用部品（`msw`、`@frontend/api/mocks/**`、`@/testing/**`、`@testing-library/**`）、`@grafana/*`、global の `fetch` と `XMLHttpRequest`。
 
-テレメトリは `@/lib/telemetry` の関数を通して呼ぶ（`AppShell` の `resetTelemetrySession`）。
+テレメトリは `@/lib/telemetry` の関数を通して呼ぶ。
 ファイルの範囲ごとの禁止の一覧は[ファイルの範囲ごとの制限](../lint-config.md#ファイルの範囲ごとの制限)にある。
 テストファイルと `src/testing/` では、テスト用部品と層の import の禁止が外れる。
 
 `components` が参照できる `@frontend/api` の入口は、`api-error`、`csrf`、`unauthorized-redirect` だけである（[依存方向](../architecture.md#依存方向)）。
 `api-fetch`、`endpoints`、`models`、`zod` は lint が止める。
-今の `app-shell.tsx` は `@frontend/api/csrf` を、`route-error.tsx` は `@frontend/api/api-error` を、`status-screen.tsx` は `@frontend/api/unauthorized-redirect` を import している。
+今の `route-error.tsx` は `@frontend/api/api-error` を、`status-screen.tsx` は `@frontend/api/unauthorized-redirect` を import している。
 
 ## 最小の例と典型的な例
 

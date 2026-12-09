@@ -243,3 +243,7 @@ reset_sha256	-
 reset_base	-
 TenantLayout	-
 logoutButton	-
+watchPageShow	-
+submitLogout	-
+logoutStarted	-
+sidebarMenuButtonClassName	-

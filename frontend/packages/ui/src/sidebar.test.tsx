@@ -134,6 +134,29 @@ describe("Sidebar", () => {
     expect(screen.getByRole("dialog", { name: "Menu" })).toBe(dialog);
   });
 
+  it("狭い画面では、シートを閉じても中の要素を破棄せず、開き直すと同じ要素が見える", async () => {
+    stubScreenWidth(true);
+    const user = userEvent.setup();
+    render(<Layout />);
+
+    await user.click(screen.getByRole("button", { name: "Toggle the menu" }));
+    const userButton = within(await screen.findByRole("dialog", { name: "Menu" })).getByRole(
+      "button",
+      { name: "User" },
+    );
+    await user.keyboard("{Escape}");
+    await expect.poll(() => screen.queryByRole("dialog")).toBeNull();
+
+    expect(userButton.isConnected).toBe(true);
+
+    await user.click(screen.getByRole("button", { name: "Toggle the menu" }));
+    expect(
+      within(await screen.findByRole("dialog", { name: "Menu" })).getByRole("button", {
+        name: "User",
+      }),
+    ).toBe(userButton);
+  });
+
   it("SidebarProvider の外で開閉ボタンを使うと、使い方を示すエラーを投げる", () => {
     vi.spyOn(console, "error").mockImplementation(silence);
 
