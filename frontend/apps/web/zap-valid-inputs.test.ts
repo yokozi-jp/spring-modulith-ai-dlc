@@ -35,6 +35,7 @@ interface Script {
   sendingRequest: (message: object) => void;
   responseReceived: (message: object) => void;
   ID_SOURCES: Record<string, { list: string }>;
+  CURRENT_TENANT: string;
 }
 
 const isScript = (context: object): context is Script =>
@@ -117,6 +118,26 @@ const target = "http://localhost:4173";
 const members = `${target}/api/v1/current-tenant/members`;
 
 const listed = (items: unknown[]): string => JSON.stringify({ items });
+
+describe("ZAP の valid-inputs.js のテナントの申告", () => {
+  it("選んだテナントの応答から保存した ID を、header のない /api/ への更新系の要求にだけ X-Expected-Tenant-Id で付ける", () => {
+    const { send, receive } = loadScript();
+    receive({
+      url: `${target}/api/v1/current-tenant`,
+      body: JSON.stringify({ tenantId: adminId }),
+    });
+
+    const header = (exchange: Exchange): string | undefined =>
+      send(exchange).sent.headers.get("X-Expected-Tenant-Id");
+
+    expect(header({ method: "POST", url: `${target}/api/missing` })).toBe(adminId);
+    expect(header({ method: "DELETE", url: members })).toBe(adminId);
+    expect(header({ method: "GET", url: members })).toBeUndefined();
+    expect(
+      header({ method: "PUT", url: members, headers: { "X-Expected-Tenant-Id": memberId } }),
+    ).toBe(memberId);
+  });
+});
 
 describe("ZAP の valid-inputs.js", () => {
   it("一覧の応答から保存した ID で、パスとクエリの変数名を置き換える", () => {
@@ -253,8 +274,12 @@ describe("ZAP の valid-inputs.js", () => {
   });
 
   // 消した API の一覧を plan に残すと、ZAP は 404 を返す URL を送り続ける。
-  it("passive と active の plan が送る業務の API は、ID_SOURCES の一覧だけである", () => {
-    const lists = Object.values(loadScript().script.ID_SOURCES).map(({ list }) => list);
+  it("passive と active の plan が送る業務の API は、ID_SOURCES の一覧と、申告するテナントを読む API だけである", () => {
+    const { script } = loadScript();
+    const lists = [
+      ...Object.values(script.ID_SOURCES).map(({ list }) => list),
+      script.CURRENT_TENANT,
+    ];
 
     for (const file of ["passive.yaml", "active.yaml"]) {
       const plan = readRepoFile(`docker/zap/${file}`);

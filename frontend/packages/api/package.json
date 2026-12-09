@@ -7,6 +7,7 @@
     "./api-error": "./src/api-error.ts",
     "./api-fetch": "./src/api-fetch.ts",
     "./csrf": "./src/csrf.ts",
+    "./expected-tenant": "./src/expected-tenant.ts",
     "./idempotency-key": "./src/idempotency-key.ts",
     "./login-return-to": "./src/login-return-to.ts",
     "./unauthorized-redirect": "./src/unauthorized-redirect.ts",

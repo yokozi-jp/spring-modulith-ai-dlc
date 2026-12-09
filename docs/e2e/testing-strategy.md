@@ -54,14 +54,14 @@ E2E テストは、複数画面にまたがる主要な利用者の流れだけ�
   利用者のメニューを開く操作は、狭い画面ではサイドバーの開閉ボタンでシートを開いてから、利用者の欄を押す。
 - `telemetry.ts`：`/collect` へ送られたテレメトリの本文を読み、待つ補助。
 - `screens.ts`：`a11y.spec.ts` と `mobile.spec.ts` が共有する画面の表 `screens` と、ログアウト後の画面の表 `loggedOutScreens`。
-- `fixtures.ts`：画面のクラスの fixture（`tenantsPage`）と、axe で画面を検査する `makeAxeBuilder` と `expectNoA11yViolations`（[アクセシビリティの検査](#アクセシビリティの検査)）。
+- `fixtures.ts`：画面のクラスの fixture（`tenantsPage`、`homePage`、`tenantChangedPage`）と、axe で画面を検査する `makeAxeBuilder` と `expectNoA11yViolations`（[アクセシビリティの検査](#アクセシビリティの検査)）。
   テストが自分のデータを作る fixture も、ここに足す（[テストデータ](#テストデータ)）。
 - `each-test.ts`：全テストの前後の処理（[準備と後片付け](#準備と後片付け)）。
 
 画面の操作と文言は、[ページオブジェクト](#ページオブジェクト)に従い、画面ごとのクラスに置く。
 
 業務の流れの spec はまだない。
-今の spec は、ログイン、ログアウト、セッション切れ、未認証の移動、CSRF の再送（`csrf-retry.spec.ts`）、配信点の振る舞い、画面ごとの検査を確かめる。
+今の spec は、ログイン、ログアウト、セッション切れ、未認証の移動、CSRF の再送（`csrf-retry.spec.ts`）、別のタブがテナントを切り替えた後の古い画面（`tenant-switch.spec.ts`）、配信点の振る舞い、画面ごとの検査を確かめる。
 業務機能を足すときは、その機能の利用者の流れを、自分で作ったデータで確かめる spec を足す。
 
 画面ごとのアクセシビリティは `a11y.spec.ts` が、画面の幅ごとの横スクロールとアクセシビリティは `mobile.spec.ts` が確かめる（[アクセシビリティの検査](#アクセシビリティの検査)、[画面の幅の検査](#画面の幅の検査)）。
@@ -225,7 +225,7 @@ spec で `*-page.ts` を値として import すると、lint（`e2e/no-page-obje
 - 複数の画面が使う部品（表、状態の欄など）は、画面のクラスが共有するなら別のクラス（Component Object）に分ける。
   今は、同じ部品を使う画面が 1 つなので分けていない。分けるときは、`page-objects/` の接尾辞と import の規則（`e2e-layout.test.js`）も一緒に見直す。
 - 業務の状態の名前は、どの画面のクラスにも属さないので `support/states.ts` に置く（画面のクラスから import できる `support/` のファイルはこれだけである）。
-- 画面のクラスは今、テナントを選ぶ画面（`page-objects/tenants-page.ts`）だけにある。
+- 画面のクラスは今、テナントを選ぶ画面（`page-objects/tenants-page.ts`）、トップページ（`page-objects/home-page.ts`）、別のタブでテナントが切り替わったことを伝える画面（`page-objects/tenant-changed-page.ts`）にある。
   ほかの spec（ログイン、ログアウト、トップページ）は、`support/shared-screens.ts` の関数のままである。
   画面のクラスを足す spec は `page-objects/<画面>-page.ts` に置き、`shared-screens.ts` には足さない。
   `shared-screens.ts` の関数は、その spec を変更するときに画面のクラスへ移す。

@@ -13,6 +13,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as LoggedOutRouteImport } from './routes/logged-out'
 import { Route as LoginFailedRouteImport } from './routes/login-failed'
 import { Route as SessionExpiredRouteImport } from './routes/session-expired'
+import { Route as TenantChangedRouteImport } from './routes/tenant-changed'
 import { Route as AuthenticatedTenantRouteRouteImport } from './routes/_authenticated/_tenant/route'
 import { Route as AuthenticatedTenantsRouteImport } from './routes/_authenticated/tenants'
 import { Route as AuthenticatedTenantIndexRouteImport } from './routes/_authenticated/_tenant/index'
@@ -35,6 +36,11 @@ const LoginFailedRoute = LoginFailedRouteImport.update({
 const SessionExpiredRoute = SessionExpiredRouteImport.update({
   id: '/session-expired',
   path: '/session-expired',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TenantChangedRoute = TenantChangedRouteImport.update({
+  id: '/tenant-changed',
+  path: '/tenant-changed',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedTenantRouteRoute =
@@ -65,6 +71,7 @@ export interface FileRoutesByFullPath {
   '/logged-out': typeof LoggedOutRoute
   '/login-failed': typeof LoginFailedRoute
   '/session-expired': typeof SessionExpiredRoute
+  '/tenant-changed': typeof TenantChangedRoute
   '/tenants': typeof AuthenticatedTenantsRoute
   '/members': typeof AuthenticatedTenantMembersRoute
 }
@@ -73,6 +80,7 @@ export interface FileRoutesByTo {
   '/logged-out': typeof LoggedOutRoute
   '/login-failed': typeof LoginFailedRoute
   '/session-expired': typeof SessionExpiredRoute
+  '/tenant-changed': typeof TenantChangedRoute
   '/tenants': typeof AuthenticatedTenantsRoute
   '/members': typeof AuthenticatedTenantMembersRoute
 }
@@ -82,6 +90,7 @@ export interface FileRoutesById {
   '/logged-out': typeof LoggedOutRoute
   '/login-failed': typeof LoginFailedRoute
   '/session-expired': typeof SessionExpiredRoute
+  '/tenant-changed': typeof TenantChangedRoute
   '/_authenticated/_tenant': typeof AuthenticatedTenantRouteRouteWithChildren
   '/_authenticated/tenants': typeof AuthenticatedTenantsRoute
   '/_authenticated/_tenant/members': typeof AuthenticatedTenantMembersRoute
@@ -94,6 +103,7 @@ export interface FileRouteTypes {
     | '/logged-out'
     | '/login-failed'
     | '/session-expired'
+    | '/tenant-changed'
     | '/tenants'
     | '/members'
   fileRoutesByTo: FileRoutesByTo
@@ -102,6 +112,7 @@ export interface FileRouteTypes {
     | '/logged-out'
     | '/login-failed'
     | '/session-expired'
+    | '/tenant-changed'
     | '/tenants'
     | '/members'
   id:
@@ -110,6 +121,7 @@ export interface FileRouteTypes {
     | '/logged-out'
     | '/login-failed'
     | '/session-expired'
+    | '/tenant-changed'
     | '/_authenticated/_tenant'
     | '/_authenticated/tenants'
     | '/_authenticated/_tenant/members'
@@ -121,6 +133,7 @@ export interface RootRouteChildren {
   LoggedOutRoute: typeof LoggedOutRoute
   LoginFailedRoute: typeof LoginFailedRoute
   SessionExpiredRoute: typeof SessionExpiredRoute
+  TenantChangedRoute: typeof TenantChangedRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -151,6 +164,13 @@ declare module '@tanstack/react-router' {
       path: '/session-expired'
       fullPath: '/session-expired'
       preLoaderRoute: typeof SessionExpiredRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tenant-changed': {
+      id: '/tenant-changed'
+      path: '/tenant-changed'
+      fullPath: '/tenant-changed'
+      preLoaderRoute: typeof TenantChangedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/_tenant': {
@@ -218,6 +238,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoggedOutRoute: LoggedOutRoute,
   LoginFailedRoute: LoginFailedRoute,
   SessionExpiredRoute: SessionExpiredRoute,
+  TenantChangedRoute: TenantChangedRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

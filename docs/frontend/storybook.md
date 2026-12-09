@@ -38,7 +38,7 @@ story は `{ ...routeStory(path, handlers), name: "日本語の名前" }` で書
 - 本番と同じ `routeTree` と `routerDefaults` で描画する。
   `QueryClient` は、失敗の状態を待たずに見せるためテストと同じ `createTestQueryClient` にする。
 - backend は MSW の Service Worker（`storybook/public/mockServiceWorker.js`）が応える。
-  既定の API（選んだテナント、ログインした利用者、サイドバーのメニューから移るメンバーの管理）は `worker.ts` が応え、story は `routeStory` の第 2 引数に、その画面が呼ぶ API の handler を足す。
+  既定の API（選んだテナント、所属の一覧、ログインした利用者、サイドバーのメニューから移るメンバーの管理）は `worker.ts` が応え、story は `routeStory` の第 2 引数に、その画面が呼ぶ API の handler を足す。
   handler にない API は `onUnhandledRequest: "error"` で失敗にする。
 - データは `src/testing/tenancy.ts` の固定の値を、テストと共有する。
   story 専用の固定の値を別に持たない。

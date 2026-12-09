@@ -9,6 +9,8 @@ const tenantNotSelectedType = "/problems/tenant-not-selected";
 const csrfProblem = { type: csrfTokenInvalidType, title: "Invalid", status: 403 };
 const permissionProblem = { type: "about:blank", title: "Forbidden", status: 403 };
 const tenantProblem = { type: tenantNotSelectedType, title: "No tenant selected", status: 403 };
+const tenantMismatchType = "/problems/tenant-mismatch";
+const mismatchProblem = { type: tenantMismatchType, title: "Tenant switched", status: 403 };
 const inProgressType = "/problems/idempotency-key-in-progress";
 const inProgressProblem = { type: inProgressType, title: "In progress", status: 409 };
 const versionConflictProblem = {
@@ -40,7 +42,23 @@ describe("api-error", () => {
       );
 
       expect(contract).toContain(tenantNotSelectedType);
+      expect(contract).toContain(tenantMismatchType);
       expect(contract).toContain(inProgressType);
+    });
+  });
+
+  describe("isTenantMismatch", () => {
+    it("画面のテナントと選択中のテナントが違う type の 403 を、不一致とみなす", () => {
+      expect(api.isTenantMismatch(new api.ApiProblemError(403, mismatchProblem))).toBe(true);
+    });
+
+    it.each([
+      ["テナントを選ぶ前の 403", () => new api.ApiProblemError(403, tenantProblem)],
+      ["権限不足の 403", () => new api.ApiProblemError(403, permissionProblem)],
+      ["problem のない 403", () => new api.ApiProblemError(403, undefined)],
+      ["同じ type の 409", () => new api.ApiProblemError(409, { ...mismatchProblem, status: 409 })],
+    ])("%s は、不一致とみなさない", (_name, error) => {
+      expect(api.isTenantMismatch(error())).toBeFalsy();
     });
   });
 
