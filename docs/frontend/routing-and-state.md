@@ -85,9 +85,12 @@ layout routeにcomponentを持たせるなら、そのcomponentで `<Outlet />` 
 
 ## 画面の名前とパンくず
 
+パンくずは「アプリ名 > 画面の名前」の形で、アプリ名を先頭に置く。
+先頭の `_authenticated` のlayoutが `staticData: { breadcrumb: "title" }` を持つ。
 `_authenticated` の下の画面のrouteは、`staticData` の `breadcrumb` に画面の名前のmessage keyを書く（`staticData: { breadcrumb: "tenancy.manageMembers" }`）。
+ホーム（`/`）は名前を持たず、アプリ名が現在の画面になる。
 アプリシェルのheaderのパンくずは、この名前から作る（[アプリの共有component](file-roles/shared-component.md#定義)）。
-画面を持たないpathless layout（`_authenticated`、`_tenant`）には書かない。
+`_tenant` のように画面を持たないpathless layoutには書かない。
 `src/router-defaults.ts` がTanStack Routerの `StaticDataRouteOption` に `breadcrumb?: ParseKeys`（i18next）を足しているので、`ja.json` にないkeyは型検査で失敗する。
 名前はloaderから返さない。
 loaderが失敗した画面のmatchには戻り値が無く、エラーを出す間のパンくずから画面の名前が消えるためである。

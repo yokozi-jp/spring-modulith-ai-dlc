@@ -22,7 +22,7 @@ const prepareBreadcrumb = async (path: string): Promise<UserEvent> => {
   const homeRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "home",
-    staticData: { breadcrumb: "nav.home" },
+    staticData: { breadcrumb: "title" },
   });
   const membersRoute = createRoute({
     getParentRoute: () => homeRoute,
@@ -42,7 +42,7 @@ describe("AppBreadcrumb", () => {
 
     const breadcrumb = await screen.findByRole("navigation", { name: "現在位置" });
 
-    const homeLink = within(breadcrumb).getByRole("link", { name: "ホーム" });
+    const homeLink = within(breadcrumb).getByRole("link", { name: "デモアプリケーション" });
     expect(homeLink).toHaveAttribute("href", "/home");
     expect(homeLink).not.toHaveAttribute("aria-current");
     expect(within(breadcrumb).getByText("メンバー管理")).toHaveAttribute("aria-current", "page");
@@ -63,7 +63,7 @@ describe("AppBreadcrumb", () => {
       }));
 
     expect(items).toStrictEqual([
-      { text: "ホーム", isShownBelowMd: false, isShownFromMd: true },
+      { text: "デモアプリケーション", isShownBelowMd: false, isShownFromMd: true },
       { text: "メンバー管理", isShownBelowMd: true, isShownFromMd: true },
     ]);
     expect(within(breadcrumb).getByRole("presentation", { hidden: true })).toHaveClass(
@@ -75,12 +75,15 @@ describe("AppBreadcrumb", () => {
   it("上位の画面のリンクを押すと、その画面へ移り、その画面を現在の画面として出す", async () => {
     const user = await prepareBreadcrumb("/home/members");
 
-    await user.click(await screen.findByRole("link", { name: "ホーム" }));
+    await user.click(await screen.findByRole("link", { name: "デモアプリケーション" }));
 
     const breadcrumb = screen.getByRole("navigation", { name: "現在位置" });
 
-    await expect(within(breadcrumb).findByText("ホーム")).resolves.toBeTruthy();
-    expect(within(breadcrumb).getByText("ホーム")).toHaveAttribute("aria-current", "page");
+    await expect(within(breadcrumb).findByText("デモアプリケーション")).resolves.toBeTruthy();
+    expect(within(breadcrumb).getByText("デモアプリケーション")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     expect(within(breadcrumb).queryByRole("link")).toBeNull();
     expect(within(breadcrumb).queryByText("メンバー管理")).toBeNull();
   });
