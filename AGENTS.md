@@ -30,6 +30,7 @@
 - 検証スキルのモデルが写すコードを変えたのに、モデルを読み直さず同期の記録を古いまま残す（#842、#883）：`tooling/formal-verify/sync-check.sh`（各スキルの `covered-files.txt`、`task formal-verify-sync`。pre-push と CI の `check-gate` が流す）
 - pass を期待する TLC の設定が、何も検査しないか、どの変異にも使われない：`tooling/formal-verify/check.sh` と `mutants.py` の `UNTESTED`（`task formal-verify`）
 - Web 専用の設定（`HttpSecurity` を要求する `SecurityConfig` など）が、Web のない起動（手での 1 回の再投入）で組み上がらない：［テスト で検査：ResubmitOnceStartupTest］
+- `apps/web` で、`packages/ui` の部品が持つ状態の class（`group-data-[state=collapsed]:*` など）を手書きして写す：`restrictedAppClasses`（`task fe-check`。行の部品は `SidebarIdentity`）
 - `apps/web` で、shadcn の部品がある素の要素（`input`、`select`、`label`、`fieldset`、表の要素）を書く：`ui-composition/no-raw-element`（`task fe-check`）
 - main の worktree で、ブランチを切る前にファイルを編集し、あとから `git switch -c` が拒否される：PreToolUse フック `block-main-worktree-writes`（`.kiro/hooks/block-main-worktree-writes.test.sh`）
 - フロントエンドの設定を変えたのに、`fe-knip` と `fe-storybook-build` が CI の `fe-verify` だけで落ちる：pre-push の `frontend-test-build`（`lefthook.yml`）が `task fe-knip` と `task fe-storybook-build` も流す
