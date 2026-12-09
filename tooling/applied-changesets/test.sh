@@ -85,6 +85,11 @@ printf '# 書き換えた\nchanges: []\n' >"$tmp/repo/$cs008"
 git -C "$tmp/repo" add -A && git -C "$tmp/repo" commit -q -m reset
 expect "一覧の blob を merge base が持つ changeset の書き換えは通す" 0 "（ADR-151）"
 
+reset_branch
+write_reset_list "$cs008" "$blob008"
+git -C "$tmp/repo" mv "$cs008" "$changesets/20261208000800-add-status.yaml" && git -C "$tmp/repo" add -A && git -C "$tmp/repo" commit -q -m reset
+expect "一覧の blob を merge base が持つ changeset の rename は通す" 0 "1 件のほかは変わっていない（ADR-151）"
+
 # 一覧に無い changeset は、一覧があっても止める。
 git -C "$tmp/repo" checkout -q main
 printf 'changes: []\n' >"$tmp/repo/$changesets/010-other.yaml"

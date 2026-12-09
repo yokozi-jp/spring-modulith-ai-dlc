@@ -11,7 +11,7 @@ dir="backend/src/main/resources/db/changelog/changesets/"
 reset_list="tooling/applied-changesets/baseline-reset.tsv"
 # 一覧の中身の sha256。一覧に行を足すと上書きの手段になるので、merge base が一覧を持つかに関わらず、中身が違えば止める。
 # 一覧を消すときは、この値と一覧を読む処理、test.sh の作り直しのケースも一緒に消す（ADR-151）。
-reset_sha256=2e0dc89124cd95ea1017397d39d291cf85dad6893253cad5ed57ea2b4e776f95
+reset_sha256=3a5af7ef025701bb1299ac0ef40365d08c82e912697d8087e4c315ffec39a386
 
 merge_base="$(git merge-base "$base" HEAD 2>/dev/null)" || {
   echo "applied-changesets: 比較起点 $base との merge base を求められないためスキップします。" >&2

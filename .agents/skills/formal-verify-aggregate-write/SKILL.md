@@ -119,13 +119,13 @@ git diff --name-only --diff-filter=A "$(sed -n 's/^同期コミット：`\([0-9a
   リクエストはテナントを選ぶ前の業務の API を 403 にするため、保存の経路にはこの拒否が来ず、`OnlyConflictErrors` の対象にならない。
 - 保存の間の RLS のテナントは一つとし、行のセキュリティ（RLS）のポリシーは扱わない。
   ポリシーは各文に `tenant_public_id` の条件を足すだけで、一つの保存の間テナントは変わらないため、ロックを待つ行と再評価（EvalPlanQual）の結果を変えない。
-- `fk_2_m_membership`（`tenant_id` から `m_tenant`。021）を扱わない。
+- `fk_2_m_membership`（`tenant_id` から `m_tenant`。`20261208002100-add-tenancy-foreign-keys`）を扱わない。
   子の INSERT は親の行を `FOR KEY SHARE` で確かめる。
   `FOR KEY SHARE` は `FOR UPDATE`（DELETE か、一意索引の列を変える UPDATE）だけと衝突する。
   その要求はルートの UPDATE で親の行のロックをすでに持ち、ルートを書く別の要求はそのロックを先に待つため、検査が待ちを増やさない。
   子の行をルートより先に書く順序にしたら、この前提は成り立たない（上の「切り分けの手がかり」の注記と同じ）。
 
-- `fk_m_membership`（`user_id` から `m_user`。021）を扱わない。
+- `fk_m_membership`（`user_id` から `m_user`。`20261208002100-add-tenancy-foreign-keys`）を扱わない。
   `m_membership` の子の INSERT は `m_user` の行を `FOR KEY SHARE` で確かめる。
   `m_user` の行はルートのロックの外にあるが、利用者の行を削除するか主キーを変える処理は今のコードになく、衝突しない。
   そうした処理を足したら、この前提は成り立たない。

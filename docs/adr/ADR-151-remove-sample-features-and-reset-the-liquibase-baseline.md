@@ -1,7 +1,7 @@
 ---
 type: ADR
 title: 'ADR-151: 参照業務機能を消し、DB とリスナーの検査をテスト専用の harness モジュールで続け、Liquibase の基準を一度だけ作り直す'
-description: リポジトリを実案件のテンプレートにするため、参照業務機能（注文、決済、商品）を消す決定。業務のモジュールが無くなっても DB とリスナーの検査が対象を失わないよう、テストのコードにだけあるモジュール harness を置き、ModuleRoles を値にして本番とテストのモジュールを分ける。参照業務機能の changeset は消し、applied-changesets-check の例外を一度だけの一覧で認める。ADR-130 を置き換える。
+description: リポジトリを実案件のテンプレートにするため、参照業務機能（注文、決済、商品）を消す決定。業務のモジュールが無くなっても DB とリスナーの検査が対象を失わないよう、テストのコードにだけあるモジュール harness を置き、ModuleRoles を値にして本番とテストのモジュールを分ける。参照業務機能の changeset は消し、同じ作り直しで changeset の名前を UTC の日時の接頭辞に変え、タグを schema-v1 の 1 つにし、applied-changesets-check の例外を一度だけの一覧で認める。ADR-130 を置き換える。
 tags: [adr, backend, database, liquibase, testing, harness, template]
 ---
 
@@ -37,11 +37,17 @@ Proposed
 トランザクションマネージャーとキーの表を引く処理は、この定数と jOOQ の生成したカタログを直接読んでいた。
 そのため、テストだけのモジュールを足すと、本番の一覧も変わってしまう。
 
+この節と Decision の changeset の番号は、名前を日時に変える前の連番である。
 Liquibase の changeset のうち 10 件は参照業務機能だけのもので、025 と 035 は参照業務機能の部分を含む。
 `task applied-changesets-check` は、適用した changeset の書き換え、削除、rename を止め、上書きする手段を持たない（[DB マイグレーション規約](../database/migrations.md)）。
 規約どおりに表とスキーマを消す changeset を足すと、012 と 018 から 020 が新しい DB のたびに `product_module`、`ordering_module`、`payment_module` へ GRANT する。
 initdb はこの 3 つのロールを作り続けることになり、`ModuleRolesTest` と `ModulePrivilegeConventions` の「一覧と一致する」検査に、廃止したロールの例外が要る。
 デプロイの記録が無いので、参照業務機能の表を持つ稼働中の DB は無いと推測した。
+
+changeset のファイル名は `NNN-kebab-case.yaml` の連番で、並行するブランチが同じ番号を取ると、後から merge する側が番号を付け直す必要があった。
+タグ changeset は `schema-v1` から `schema-v16` の 16 個あり、どれも稼働中の DB の状態を指さない。
+基準を作り直すとすでにある DB はどれも作り直すので、同じ変更で名前とタグを変えても、二度目の作り直しは要らない。
+そのため、Proposed の間に、名前を日時の接頭辞に変えることと、タグを 1 つにすることを Decision に足した。
 
 [ADR-130](ADR-130-create-e2e-data-per-test-with-product-registration-api.md) は、E2E が各テストで自分のデータを作り、商品は本番の商品を登録する API で作ると決めた。
 商品のモジュールを消すと、その API も無くなる。
@@ -69,7 +75,13 @@ DB とリスナーの検査は、テストのコードにだけあるモジュ�
   `MODULES` は本番のモジュールの一覧のままにし、jOOQ のスキーマと initdb の一覧との一致の検査も変えない。
 - Liquibase の基準を一度だけ作り直す。
   参照業務機能だけの changeset 10 件を消し、025 と 035 から参照業務機能の部分を除く。
-  消した changeset と書き換えた changeset は、`tooling/applied-changesets/baseline-reset.tsv` に、作り直す前の main での blob と組にして並べる。
+  changeset のファイル名を、連番から作成した UTC の日時の接頭辞（`yyyyMMddHHmmss-kebab-case.yaml`）に変え、id もファイル名に合わせる。
+  基準の changeset の日時は、2026-12-08T00:00:00Z に元の番号の分を足した値にする（例：`014-create-tenancy-tables` は `20261208001400-create-tenancy-tables`）。
+  この日時は作成の日時ではなく、元の順序だけを表す。
+  これから足す changeset は、作成した UTC の日時を名前にする。
+  番号が 012 より前の changeset に、業務のスキーマの権限をアプリロールへ与えることを許していた `ChangesetPrivilegeRules` の例外は、番号が無くなり、その例外を要する changeset も消えるので除く。
+  16 個のタグ changeset を消し、基準の最後の changeset の後に `schema-v1` のタグを 1 つだけ置く（`20261208003600-tag-schema-v1`）。
+  消した changeset、名前を変えた changeset、書き換えた changeset は、`tooling/applied-changesets/baseline-reset.tsv` に、作り直す前の main での blob と組にして並べる。
   `task applied-changesets-check` は、merge base がその blob を持つ間だけ、その changeset の削除と書き換えを通す。
   `check.sh` は一覧の中身の sha256 を固定し、中身が違う一覧があれば、merge base が一覧を持つかに関わらず失敗する。
 - E2E は、ADR-130 のとおり各テストが自分のデータを作り、共有するのはテナントと所属、Keycloak の利用者だけにする。
@@ -87,6 +99,8 @@ DB とリスナーの検査は、テストのコードにだけあるモジュ�
   手での 1 回の再投入で一時障害の出版が回復することも、harness のリスナーから本物の Client を呼んで確かめ続ける。
   参照業務機能を消した後の backend の全体のテストは 1,739 件がすべて通り、JaCoCo の下限は変えていない。
 - `ModuleRolesTest` と `ModulePrivilegeConventions` は、例外なしにモジュールの一覧とロールの一致を確かめ続ける。
+- 並行するブランチが changeset の番号を取り合わない。
+  日時の重なりと暦にない日時は、`ChangesetLintTest`（M16）が止める。
 - 一覧の行は blob で中身を指すので、作り直しが main に入った後は効かず、ほかの changeset の書き換えも通さない。
   一覧の中身も固定するので、一覧を消した後に行を足して戻しても、適用した changeset の書き換えは通らない。
 
@@ -103,7 +117,10 @@ DB とリスナーの検査は、テストのコードにだけあるモジュ�
   harness のリスナーは元帳の状態で処理を分けないので、その判定を足すと、テストのためだけの業務の規則を harness に書くことになる。
   リスナーが正常に終えた出版が完了になることは、ほかの harness のテストが確かめる。
   順序のテストは、最初の業務のモジュールのリスナーで書く（[Listener](../backend/class-roles/listener.md)の「順序のテスト」）。
-- 作り直しの前に作った DB は、025 と 035 の checksum が合わないので作り直す。
+- 作り直しの前に作った DB は、すべての changeset のファイル名と id が変わり、Liquibase が別の changeset とみなして適用し直して失敗するので、作り直す。
+- ブランチを作った後に main へ新しい changeset が入ったら、merge の前に自分の changeset の日時を付け直す。
+  付け直さないと、新しい DB と main で適用済みの DB で適用順が食い違い、これを止める検査は無い。
+- 基準の中の途中の状態（旧 `schema-v1` から `schema-v15`）へは、タグで切り戻せない。
 - OpenAPI の契約から操作を消すので、この Pull Request には `api-breaking-approved` のラベルが要る（[ADR-052](ADR-052-commit-openapi-contract-and-check-generated-client.md)）。
 - `task applied-changesets-check` に、一度だけの例外の一覧が残る。
 
@@ -144,6 +161,13 @@ DB とリスナーの検査は、テストのコードにだけあるモジュ�
 - **Description**：`harness` のスキーマとロールを本番の changelog と initdb に置き、`MODULES` に足す。
 - **Pros**：`ModuleRoles` を値にする変更が要らず、jOOQ のクラスも生成できる。
 - **Cons**：テストのための表とロールが本番の DB に入るため採らない。
+
+### 選択肢5: changeset の連番と 16 個のタグを残す
+
+- **Description**：参照業務機能の changeset だけを消し、残りの名前とタグは変えない。
+- **Pros**：名前が短く、`baseline-reset.tsv` の行も 12 行で済む。
+- **Cons**：並行するブランチの番号の衝突が残り、タグは稼働中の DB のどの状態も指さない。
+  名前とタグを後で変えると、すでにある DB をもう一度作り直す必要があるため採らない。
 
 ## References
 

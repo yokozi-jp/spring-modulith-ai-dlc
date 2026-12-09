@@ -29,37 +29,39 @@ class ChangesetLintTest {
 
   /** 既存のテーブルにCONCURRENTLYでインデックスを作るSQL。 */
   private static final String CONCURRENT_INDEX =
-      "002-create-idx-1-m-item: CREATE INDEX CONCURRENTLY idx_1_m_item ON item.m_item (item_code);";
+      "20261208000200-create-idx-1-m-item: CREATE INDEX CONCURRENTLY idx_1_m_item ON item.m_item (item_code);";
 
   /** {@link #CONCURRENT_INDEX}のrollbackのSQL。 */
   private static final String CONCURRENT_DROP =
-      "002-create-idx-1-m-item: DROP INDEX CONCURRENTLY item.idx_1_m_item;";
+      "20261208000200-create-idx-1-m-item: DROP INDEX CONCURRENTLY item.idx_1_m_item;";
 
   /** テーブルにコメントを付けるSQL。 */
   private static final String COMMENT_SQL =
-      "002-comment-m-item: COMMENT ON TABLE item.m_item IS 'item';";
+      "20261208000200-comment-m-item: COMMENT ON TABLE item.m_item IS 'item';";
 
   /** {@link #COMMENT_SQL}のrollbackのSQL。 */
   private static final String UNCOMMENT_SQL =
-      "002-comment-m-item: COMMENT ON TABLE item.m_item IS NULL;";
+      "20261208000200-comment-m-item: COMMENT ON TABLE item.m_item IS NULL;";
 
   /** createProcedureで作った関数を消すrollbackのSQL。 */
-  private static final String DROP_FUNCTION = "002-create-fn-one: DROP FUNCTION item.fn_one();";
+  private static final String DROP_FUNCTION =
+      "20261208000200-create-fn-one: DROP FUNCTION item.fn_one();";
 
   /** 権限の違反のケースが、規則の判定に使うchangesetのid。 */
-  private static final String GRANT_CHANGESET = "012-grant-m-item";
+  private static final String GRANT_CHANGESET = "20261208001200-grant-m-item";
 
   /** 違反のケースの多くが使うテーブル。 */
   private static final String M_ITEM = "item.m_item";
 
   /** テーブルとRLSを作るchangesetの、RLSの書き方（S1）の違反のキーの先頭。 */
-  private static final String ROW_SECURITY = "S1 001-create-m-item: ";
+  private static final String ROW_SECURITY = "S1 20261208000100-create-m-item: ";
 
   /** テーブルとRLSを作るchangesetの、任意のSQL（M17）の違反のキーの先頭。 */
-  private static final String ARBITRARY_SQL = "M17 001-create-m-item: ";
+  private static final String ARBITRARY_SQL = "M17 20261208000100-create-m-item: ";
 
   /** {@code item.m_item}のRLSの3文が揃わない（S2）違反のキー。 */
-  private static final String INCOMPLETE_ROW_SECURITY = "S2 001-create-m-item: item.m_item";
+  private static final String INCOMPLETE_ROW_SECURITY =
+      "S2 20261208000100-create-m-item: item.m_item";
 
   /** 明細から{@code item.m_item}への外部キーの書き方（K4）の違反のキー。 */
   private static final String ITEM_LINE_FOREIGN_KEY = "K4 item.fk_t_item_line";
@@ -105,14 +107,20 @@ class ChangesetLintTest {
   /** 違反のケースと、期待する違反のキー。 */
   private static final List<LintCase> INVALID_CASES =
       List.of(
-          lintCase("m13-id-differs-from-file-name", "M13 001-create-m-item.yaml"),
-          lintCase("m14-author-not-system", "M14 001-create-m-item"),
-          lintCase("m15-two-changesets-in-file", "M15 001-create-m-item.yaml"),
-          lintCase("m16-file-name-not-kebab", "M16 001_Create.yaml"),
-          lintCase("m16-duplicate-number", "M16 001-a.yaml", "M16 001-b.yaml"),
-          lintCase("m9-missing-schema-name", "M9 001-create-m-item"),
-          lintCase("m2-tag-with-other-change", "M2 001-create-m-item"),
-          lintCase("m4-sql-without-rollback", sqlAllowlist(COMMENT_SQL), "M4 002-comment-m-item"),
+          lintCase("m13-id-differs-from-file-name", "M13 20261208000100-create-m-item.yaml"),
+          lintCase("m14-author-not-system", "M14 20261208000100-create-m-item"),
+          lintCase("m15-two-changesets-in-file", "M15 20261208000100-create-m-item.yaml"),
+          lintCase("m16-file-name-not-kebab", "M16 20261208000100_Create.yaml"),
+          lintCase(
+              "m16-duplicate-timestamp", "M16 20261208000100-a.yaml", "M16 20261208000100-b.yaml"),
+          lintCase("m16-sequence-prefix", "M16 037-foo.yaml"),
+          lintCase("m16-invalid-timestamp", "M16 20261332000000-foo.yaml"),
+          lintCase("m9-missing-schema-name", "M9 20261208000100-create-m-item"),
+          lintCase("m2-tag-with-other-change", "M2 20261208000100-create-m-item"),
+          lintCase(
+              "m4-sql-without-rollback",
+              sqlAllowlist(COMMENT_SQL),
+              "M4 20261208000200-comment-m-item"),
           lintCase("m17-sql-not-allowlisted", sqlAllowlist(UNCOMMENT_SQL), "M17 " + COMMENT_SQL),
           lintCase(
               "m17-rollback-sql-not-allowlisted",
@@ -121,12 +129,12 @@ class ChangesetLintTest {
           lintCase(
               "m17-sql-file",
               sqlAllowlist(UNCOMMENT_SQL),
-              "M17 002-comment-m-item: sqlFile sql/comment-m-item.sql"),
+              "M17 20261208000200-comment-m-item: sqlFile sql/comment-m-item.sql"),
           lintCase(
               "m6-concurrently-in-transaction",
               sqlAllowlist(CONCURRENT_INDEX, CONCURRENT_DROP),
-              "M6 002-create-idx-1-m-item"),
-          lintCase("m12-expression-index-without-comment", "M12 001-create-m-item"),
+              "M6 20261208000200-create-idx-1-m-item"),
+          lintCase("m12-expression-index-without-comment", "M12 20261208000100-create-m-item"),
           lintCase("g3-public", privilegeViolation("GRANT SELECT ON TABLE item.m_item TO PUBLIC")),
           lintCase(
               "g3-wide-privilege",
@@ -177,29 +185,29 @@ class ChangesetLintTest {
           lintCase(
               "m12-enum-without-comment",
               sqlAllowlist(
-                  "002-create-item-status: CREATE TYPE item.item_status AS ENUM ('active');",
-                  "002-create-item-status: DROP TYPE item.item_status;"),
-              "M12 002-create-item-status"),
+                  "20261208000200-create-item-status: CREATE TYPE item.item_status AS ENUM ('active');",
+                  "20261208000200-create-item-status: DROP TYPE item.item_status;"),
+              "M12 20261208000200-create-item-status"),
           lintCase(
               "m12-materialized-view-without-comment",
               sqlAllowlist(
-                  "002-create-mv-m-item: CREATE MATERIALIZED VIEW item.mv_m_item AS SELECT item_id"
+                  "20261208000200-create-mv-m-item: CREATE MATERIALIZED VIEW item.mv_m_item AS SELECT item_id"
                       + " FROM item.m_item;",
-                  "002-create-mv-m-item: DROP MATERIALIZED VIEW item.mv_m_item;"),
-              "M12 002-create-mv-m-item"),
+                  "20261208000200-create-mv-m-item: DROP MATERIALIZED VIEW item.mv_m_item;"),
+              "M12 20261208000200-create-mv-m-item"),
           lintCase(
               "m17-create-procedure-text",
               sqlAllowlist(DROP_FUNCTION),
-              "M17 002-create-fn-one: createProcedure CREATE FUNCTION item.fn_one()"
+              "M17 20261208000200-create-fn-one: createProcedure CREATE FUNCTION item.fn_one()"
                   + " RETURNS integer LANGUAGE sql AS 'SELECT 1';"),
           lintCase(
               "m17-create-procedure-path",
               sqlAllowlist(DROP_FUNCTION),
-              "M17 002-create-fn-one: createProcedure sql/fn-one.sql"),
+              "M17 20261208000200-create-fn-one: createProcedure sql/fn-one.sql"),
           lintCase(
               "unused-allowlist-entry",
-              sqlAllowlist("999-unused: SELECT 1;"),
-              "ALLOWLIST M17 999-unused: SELECT 1;"),
+              sqlAllowlist("20261208163900-unused: SELECT 1;"),
+              "ALLOWLIST M17 20261208163900-unused: SELECT 1;"),
           lintCase(
               "s1-policy-missing-ok",
               ROW_SECURITY + MISSING_OK_POLICY,
@@ -225,8 +233,8 @@ class ChangesetLintTest {
           lintCase(
               "m7-sql-index-without-concurrently",
               sqlAllowlist(
-                  "002-create-idx-1-m-item: CREATE INDEX idx_1_m_item ON item.m_item (item_code);",
-                  "002-create-idx-1-m-item: DROP INDEX item.idx_1_m_item;"),
+                  "20261208000200-create-idx-1-m-item: CREATE INDEX idx_1_m_item ON item.m_item (item_code);",
+                  "20261208000200-create-idx-1-m-item: DROP INDEX item.idx_1_m_item;"),
               "M7 item.idx_1_m_item"),
           lintCase("m8-add-not-null-on-existing-table", "M8 item.m_item.item_name"),
           lintCase("k3-add-unique-constraint", "K3 item.m_item.item_code"),

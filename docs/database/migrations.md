@@ -32,10 +32,10 @@ changelogはGitでコードと一緒に版管理されるので、タグもコ�
 
 現在のスキーマタグは`backend/gradle.properties`の`databaseSchemaTag`に記録し、`migrateDatabase`が同じタグを`updateToTag`へ自動的に渡します。
 
-次のスキーマ版を追加するときは、スキーマ変更と独立したタグchangesetを連番順に追加します。
+次のスキーマ版を追加するときは、スキーマ変更と独立したタグchangesetを、そのスキーマ変更のchangesetより後の日時の名前で追加します。
 `tagDatabase`は他のChange Typeと同じchangesetへ入れません。
 タグchangesetの追加と同じ変更で、`backend/gradle.properties`の`databaseSchemaTag`を更新します。
-`validateCurrentSchemaTag`は、このタグが連番changelogの末尾に一度だけ宣言されていることをDB接続前に検証します。
+`validateCurrentSchemaTag`は、このタグがファイル名の順で最後のchangesetに一度だけ宣言されていることをDB接続前に検証します。
 
 DBスキーマタグはDB変更の復旧点であり、アプリケーションのリリース番号ではありません。
 DB変更のないアプリケーションリリースでは、新しいDBスキーマタグを作りません。
@@ -53,8 +53,14 @@ changesetのファイルは、次の規則で作ります。
   人やツールによってauthorが揺れると、同じ理由でchangesetの識別が変わるためです。
 - 1ファイルには1つのchangesetだけを書きます。
   idをファイル名と同じにするため、1ファイルに2つ以上のchangesetを書くとidが重複します。
-- ファイル名は`NNN-kebab-case.yaml`とし、`NNN`はゼロ埋めした連番で、番号を重複させません。
-  `includeAll`はファイル名の順にchangesetを適用するため、並行するブランチで番号が衝突すると適用順が崩れます。
+- ファイル名は`yyyyMMddHHmmss-kebab-case.yaml`とし、先頭の14桁は作成したUTCの日時（`date -u +%Y%m%d%H%M%S`）にします。
+  `includeAll`はファイル名の順にchangesetを適用し、桁数をそろえた日時は文字列の順と時刻の順が一致します。
+  並行するブランチは別々の日時を取るので、連番のように同じ番号を取り合いません。
+  日時が重なったときと、暦にない日時のときは、`ChangesetLintTest`（M16）が失敗します。
+- ブランチを作った後にmainへ新しいchangesetが入ったら、mergeの前に自分のchangesetの日時を今のUTCの日時に付け直します。
+  付け直さないと、新しいDBはファイル名の順に、mainで適用済みのDBはmergeの順にchangesetを適用し、2つの適用順が食い違います。
+  付け直しを確かめる検査はありません。
+  mainに入っていないchangesetは名前を変えてよく、mainに入った後は変えません（`task applied-changesets-check`）。
 
 ## 論理名のコメント
 
@@ -108,13 +114,15 @@ rollback:
 ## 一度だけの基準の作り直し
 
 参照業務機能を消したとき、changelogの基準を一度だけ作り直しました（[ADR-151](../adr/ADR-151-remove-sample-features-and-reset-the-liquibase-baseline.md)）。
-消したchangesetと書き換えたchangesetは、`tooling/applied-changesets/baseline-reset.tsv`に、作り直す前のmainでのblobと組にして並べています。
+同じ変更で、changesetの名前を連番から日時の接頭辞に変え、16個のタグchangesetを消して、基準の最後に`schema-v1`のタグを1つだけ置きました。
+基準のchangesetの日時は、2026-12-08T00:00:00Zに元の番号の分を足した値で、作成の日時ではなく元の順序だけを表します（例：`014-create-tenancy-tables`は`20261208001400-create-tenancy-tables`）。
+消したchangeset、名前を変えたchangeset、書き換えたchangesetは、`tooling/applied-changesets/baseline-reset.tsv`に、作り直す前のmainでのblobと組にして並べています。
 `task applied-changesets-check`は、merge baseがその行のblobを持つ間だけ、そのchangesetの削除と書き換えを通します。
 作り直しがmainに入った後は、merge baseが新しい中身を持つので、一覧の行は効きません。
 `check.sh`は一覧の中身のsha256を固定し、中身が違う一覧があれば、merge baseが一覧を持つかに関わらず検査が失敗します。
 一覧を消した後に行を足して戻し、適用したchangesetの書き換えを通す手段にしないためです。
 一覧を消すときは、同じ変更で`check.sh`の固定したhashと一覧を読む処理、`test.sh`の作り直しのケースも消します。
-作り直しの前に作ったDB（開発環境のボリューム）は、025と035のchecksumが合わないので、`task compose-reset CONFIRM_RESET=yes`で作り直します。
+作り直しの前に作ったDB（開発環境のボリューム）は、changesetのファイル名とidが変わり、Liquibaseが別のchangesetとみなして適用し直して失敗するので、`task compose-reset CONFIRM_RESET=yes`で作り直します。
 
 ## CIでの検証
 

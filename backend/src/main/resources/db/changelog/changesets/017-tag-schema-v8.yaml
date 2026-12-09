@@ -1,7 +1,0 @@
-databaseChangeLog:
-  - changeSet:
-      id: 017-tag-schema-v8
-      author: system
-      changes:
-        - tagDatabase:
-            tag: schema-v8

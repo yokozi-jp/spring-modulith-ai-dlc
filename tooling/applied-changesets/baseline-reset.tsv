@@ -1,16 +1,40 @@
-# 一度だけの Liquibase の基準の作り直し（ADR-151）で消した、または書き換えた、適用済みの changeset。
+# 一度だけの Liquibase の基準の作り直し（ADR-151）で消した、名前を日時の接頭辞に変えた、または書き換えた、適用済みの changeset。
 # 列はパスと、作り直す前の main での blob（git rev-parse <commit>:<パス>）。
 # check.sh は、merge base がその blob を持つ間だけ、その changeset の削除と書き換えを通す。
 # check.sh がこの一覧の中身の sha256 を固定するので、行を足すと検査が失敗する。消すときは check.sh の例外の処理も消す。
+backend/src/main/resources/db/changelog/changesets/001-create-event-publication-tables.yaml	b682bfe10bb00f2c1646e615d1ca4fcb004cdbaf
+backend/src/main/resources/db/changelog/changesets/002-tag-schema-v1.yaml	ad4cceea4fafb25b1a42332fcf8e2f63b40176dc
 backend/src/main/resources/db/changelog/changesets/003-create-product-tables.yaml	e58e891ffb642a2b3f05e0a2f8f77fcbb738dda9
 backend/src/main/resources/db/changelog/changesets/004-create-order-tables.yaml	2f4a0adc415af0d75923c6249c42de6d207db3f8
+backend/src/main/resources/db/changelog/changesets/005-tag-schema-v2.yaml	4fa7af236f9cf5e9f99418665bfc3e3769936473
 backend/src/main/resources/db/changelog/changesets/006-create-payment-tables.yaml	5074f1dd3c4efa8a1f8c926cae57e3fa109032f0
+backend/src/main/resources/db/changelog/changesets/007-tag-schema-v3.yaml	bcd7e5731142099627a580b2ac00438021395cac
 backend/src/main/resources/db/changelog/changesets/008-add-payment-status.yaml	553ffadb6b6e690b7abacb3dbb881176f5ffc0f8
+backend/src/main/resources/db/changelog/changesets/009-tag-schema-v4.yaml	2ac7a4c537d766ae85bf60e62c3c1f8dd2e525d4
+backend/src/main/resources/db/changelog/changesets/010-create-shedlock-table.yaml	783bfc63f5709ea9e2ca0b9fe162f8154ec85494
+backend/src/main/resources/db/changelog/changesets/011-tag-schema-v5.yaml	d4f0a2ed0bc4fc7e9eae348f4e9701c5b301c80b
 backend/src/main/resources/db/changelog/changesets/012-switch-privileges-to-module-roles.yaml	54b0545494057658c0838198cc90a7bf29eb758f
+backend/src/main/resources/db/changelog/changesets/013-tag-schema-v6.yaml	452ea624c9da9c612740dc5a19dc7b5cdbdcc90e
+backend/src/main/resources/db/changelog/changesets/014-create-tenancy-tables.yaml	54324cb2779651b1ef3311ab37717d23a023a3ef
+backend/src/main/resources/db/changelog/changesets/015-tag-schema-v7.yaml	3db64ba3c8fae3dfd13d8e1aa9cac820fe30aa90
+backend/src/main/resources/db/changelog/changesets/016-create-tenant-and-membership-tables.yaml	35c4bf40e3643b27a422cf5fb0574e7008699286
+backend/src/main/resources/db/changelog/changesets/017-tag-schema-v8.yaml	1d34f670d89164a25c6e887f668fd3e70214a735
 backend/src/main/resources/db/changelog/changesets/018-rebuild-product-tables-for-tenants.yaml	37113a7379ad080dfb67f2a97645ce2d6e17e7fc
 backend/src/main/resources/db/changelog/changesets/019-rebuild-order-tables-for-tenants.yaml	fd0f8d60b6d883f32792f93ab6df4ddfec35c68d
 backend/src/main/resources/db/changelog/changesets/020-rebuild-payment-tables-for-tenants.yaml	6fef26242a56bc0446b2b7b0606df770886f879a
+backend/src/main/resources/db/changelog/changesets/021-add-tenancy-foreign-keys.yaml	68580976c35282c27c14ed80a7e88f8a36771a1b
+backend/src/main/resources/db/changelog/changesets/022-tag-schema-v9.yaml	e30d57ec7063ec6cfcf333cb3a96825ec9593225
+backend/src/main/resources/db/changelog/changesets/023-create-spring-session-tables.yaml	2240462e88d6bda72f182f73a9d447343f9c4de1
+backend/src/main/resources/db/changelog/changesets/024-tag-schema-v10.yaml	29a9b1204b21dcfc7b93af3b5585cfd8d4d46c6d
 backend/src/main/resources/db/changelog/changesets/025-add-logical-name-remarks.yaml	0b28246f6447776fea3ab9e0d3702cc9c41760a3
+backend/src/main/resources/db/changelog/changesets/026-tag-schema-v11.yaml	d0206d7b1aad305688987895b5f3e79fc473612e
+backend/src/main/resources/db/changelog/changesets/027-add-event-publication-archive-abandoned-index.yaml	5ed3bdbeaaca0e3f01b1332c1ae9915c8c2eaa45
+backend/src/main/resources/db/changelog/changesets/028-tag-schema-v12.yaml	713398943e832d12bf2280b6e86fa8aee8e401a5
 backend/src/main/resources/db/changelog/changesets/029-create-ordering-idempotency-key-table.yaml	093dfae9cd2af16c7dd6c6b0cfbcf8ae447d61c9
+backend/src/main/resources/db/changelog/changesets/030-tag-schema-v13.yaml	0a5e9374d686f4963456d4df9a759a675e22cbef
+backend/src/main/resources/db/changelog/changesets/031-create-tenancy-idempotency-key-table.yaml	5bb4786b8d443daeaad11a6fd42f58e7dbe6685c
+backend/src/main/resources/db/changelog/changesets/032-tag-schema-v14.yaml	467518a6d14f11916322f9d897fa426e3f18c9a4
 backend/src/main/resources/db/changelog/changesets/033-create-product-idempotency-key-table.yaml	93ea9d621e6f09124d39af9e04298550ba5c6918
+backend/src/main/resources/db/changelog/changesets/034-tag-schema-v15.yaml	b8d7d6af1c003a0b300540b981b6c82472e508f6
 backend/src/main/resources/db/changelog/changesets/035-create-history-tables.yaml	6b957e341f73bada7274c4de6f69daed13bdecc2
+backend/src/main/resources/db/changelog/changesets/036-tag-schema-v16.yaml	a32e959ec5be23a8f8efb9e85c2e8cc261d83b32

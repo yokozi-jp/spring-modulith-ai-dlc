@@ -1,11 +1,17 @@
 package com.example.demo.persistence.conventions;
 
 import com.example.demo.persistence.conventions.Changeset.Change;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -23,9 +29,18 @@ final class ChangesetStructureRules {
   private static final String ONLINE_CHANGE_DOC =
       "docs/database/postgresql-online-schema-change.md";
 
-  /** changesetのファイル名の形式（{@code NNN-kebab-case.yaml}）。 */
+  /** changesetのファイル名の形式（{@code yyyyMMddHHmmss-kebab-case.yaml}）。先頭の14桁は、作成したUTCの日時。 */
   private static final Pattern FILE_NAME =
-      Pattern.compile("^\\d{3}-[a-z0-9]+(?:-[a-z0-9]+)*\\.yaml$");
+      Pattern.compile("^(\\d{14})-[a-z0-9]+(?:-[a-z0-9]+)*\\.yaml$");
+
+  /** ファイル名の先頭の日時の読み方。暦にない日付と時刻（13月、2月30日、24時など）を拒否する。 */
+  private static final DateTimeFormatter TIMESTAMP =
+      DateTimeFormatter.ofPattern("uuuuMMddHHmmss")
+          .withResolverStyle(ResolverStyle.STRICT)
+          .withZone(ZoneOffset.UTC);
+
+  /** 新しいchangesetの日時を出すコマンド。 */
+  private static final String NOW_COMMAND = "date -u +%Y%m%d%H%M%S";
 
   /** スキーマ名で修飾すべき名前の属性。 */
   private static final List<String> SCHEMA_SCOPED_KEYS =
@@ -48,32 +63,63 @@ final class ChangesetStructureRules {
    * changesetのディレクトリにあるファイル名を判定する（M16）。
    *
    * @param fileNames ディレクトリの全エントリの名前
-   * @return 形式に合わない名前と、番号が重複した名前の違反
+   * @return 形式に合わない名前、暦にない日時の名前、日時が重複した名前の違反
    */
   /* package */ static List<ConventionViolation> fileNames(final Collection<String> fileNames) {
     final List<ConventionViolation> violations = new ArrayList<>();
     for (final String name : fileNames) {
-      if (!FILE_NAME.matcher(name).matches()) {
+      final Matcher matcher = FILE_NAME.matcher(name);
+      if (!matcher.matches()) {
         violations.add(
             new ConventionViolation(
                 "M16",
                 name,
-                "changesetのディレクトリにはNNN-kebab-case.yamlの形式のファイルだけを置く（" + MIGRATIONS_DOC + "）。"));
+                "changesetのディレクトリにはyyyyMMddHHmmss-kebab-case.yamlの形式のファイルだけを置く。"
+                    + "先頭は作成したUTCの日時（"
+                    + NOW_COMMAND
+                    + "）にする（"
+                    + MIGRATIONS_DOC
+                    + "）。"));
+      } else if (!isCalendarTimestamp(matcher.group(1))) {
+        violations.add(
+            new ConventionViolation(
+                "M16",
+                name,
+                "changesetのファイル名の日時が暦にない。作成したUTCの日時（"
+                    + NOW_COMMAND
+                    + "）に付け直す（"
+                    + MIGRATIONS_DOC
+                    + "）。"));
       }
     }
-    final Map<String, List<String>> byNumber =
+    final Map<String, List<String>> byTimestamp =
         fileNames.stream()
             .filter(name -> FILE_NAME.matcher(name).matches())
-            .collect(Collectors.groupingBy(name -> name.substring(0, 3)));
-    byNumber.values().stream()
+            .collect(Collectors.groupingBy(name -> name.substring(0, 14)));
+    byTimestamp.values().stream()
         .filter(names -> names.size() > 1)
         .flatMap(List::stream)
         .sorted()
         .map(name ->
             new ConventionViolation(
-                "M16", name, "changesetの番号が他のファイルと重複している。番号を付け直す（" + MIGRATIONS_DOC + "）。"))
+                "M16",
+                name,
+                "changesetの日時が他のファイルと重複している。後から足したファイルの日時を、今のUTCの日時（"
+                    + NOW_COMMAND
+                    + "）に付け直す（"
+                    + MIGRATIONS_DOC
+                    + "）。"))
         .forEach(violations::add);
     return violations;
+  }
+
+  private static boolean isCalendarTimestamp(final String timestamp) {
+    try {
+      TIMESTAMP.parse(timestamp, Instant::from);
+      return true;
+    } catch (final DateTimeParseException e) {
+      return false;
+    }
   }
 
   /**

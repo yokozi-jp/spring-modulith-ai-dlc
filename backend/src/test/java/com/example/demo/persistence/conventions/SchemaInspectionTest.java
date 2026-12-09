@@ -121,7 +121,8 @@ class SchemaInspectionTest {
                                 .map(module -> module.getIdentifier().toString())
                                 .filter(ModuleRoles.MODULES::contains)
                                 .collect(Collectors.toSet()))));
-    // harness の changeset（db/harness/changesets/001-create-harness-tables.yaml）の tenancy への GRANT
+    // harness の changeset（db/harness/changesets/20261208000100-create-harness-tables.yaml）の tenancy
+    // への GRANT
     // を写す。GRANT を変えたら、この辺も同じ変更で変える。
     dependencies.put(HarnessModule.MODULE, Set.of("tenancy"));
     return dependencies;
