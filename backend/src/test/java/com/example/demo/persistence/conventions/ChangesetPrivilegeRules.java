@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
@@ -23,9 +22,6 @@ final class ChangesetPrivilegeRules {
   /** 規則の根拠の文書。 */
   private static final String DOC =
       "docs/database/connections.md、docs/adr/ADR-094-switch-to-module-database-roles.md";
-
-  /** この番号以降のchangesetは、業務スキーマの権限をアプリロールに与えない。これより前の付与は、012が取り消す。番号のないファイルは、この番号以降とみなす。 */
-  private static final int MODULE_ROLES_SINCE = 12;
 
   /** changesetに渡すアプリロールの名前のプレースホルダ。 */
   private static final String APP_ROLE = "${appDatabaseUsername}";
@@ -48,9 +44,6 @@ final class ChangesetPrivilegeRules {
   /** {@code ALTER DEFAULT PRIVILEGES}のスキーマの指定。 */
   private static final Pattern IN_SCHEMA =
       Pattern.compile("\\bIN\\s+SCHEMA\\b", Pattern.CASE_INSENSITIVE);
-
-  /** changesetのファイル名の先頭の連番。 */
-  private static final Pattern FILE_NUMBER = Pattern.compile("^(\\d{3})");
 
   /** モジュールのロールの名前。 */
   private static final Pattern MODULE_ROLE = Pattern.compile("^[a-z]+_module$");
@@ -150,10 +143,8 @@ final class ChangesetPrivilegeRules {
   /* package */ static List<ConventionViolation> check(final Changeset changeset) {
     final List<ConventionViolation> violations = new ArrayList<>();
     final String id = changeset.changesetId();
-    final boolean mayGrantAppRole =
-        number(changeset).filter(number -> number < MODULE_ROLES_SINCE).isPresent();
     statementsOf(changeset.changes().stream())
-        .forEach(statement -> check(id, statement, !mayGrantAppRole, violations));
+        .forEach(statement -> check(id, statement, true, violations));
     statementsOf(changeset.rollbackChanges().stream())
         .forEach(statement -> check(id, statement, false, violations));
     return violations;
@@ -257,10 +248,5 @@ final class ChangesetPrivilegeRules {
 
   private static boolean isKnownRole(final String role) {
     return APP_ROLE.equals(role) || MODULE_ROLE.matcher(role).matches();
-  }
-
-  private static Optional<Integer> number(final Changeset changeset) {
-    final Matcher matcher = FILE_NUMBER.matcher(changeset.fileName());
-    return matcher.find() ? Optional.of(Integer.parseInt(matcher.group(1))) : Optional.empty();
   }
 }

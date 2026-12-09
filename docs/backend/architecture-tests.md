@@ -584,7 +584,10 @@ DBの規約のほかの検査は`backend/src/test/java/com/example/demo/persiste
 権限の規則は次のとおりである。根拠は[DB接続情報とロール分離](../database/connections.md)にある。
 
 - G1：アプリロールは、`modulith`以外のスキーマのUSAGEと、`modulith`以外の表への権限を持たない。DDLの属性も持たない。
-- G3：権限のSQL（`GRANT`、`REVOKE`、`ALTER DEFAULT PRIVILEGES`）は、`ChangesetPrivilegeRules`が判定する。`PUBLIC`、`WITH GRANT OPTION`、DML以外の権限、スキーマを指定しない`ALTER DEFAULT PRIVILEGES`、モジュールのロール（`<module>_module`）とアプリロールのプレースホルダ以外の付与先を拒否する。012以降のchangesetは、業務のスキーマの権限をアプリロールに与えない。権限のSQLだけのchangesetは、任意のSQL（M17）の許可リストに載せない。
+- G3：権限のSQL（`GRANT`、`REVOKE`、`ALTER DEFAULT PRIVILEGES`）は、`ChangesetPrivilegeRules`が判定する。
+  `PUBLIC`、`WITH GRANT OPTION`、DML以外の権限、スキーマを指定しない`ALTER DEFAULT PRIVILEGES`、モジュールのロール（`<module>_module`）とアプリロールのプレースホルダ以外の付与先を拒否する。
+  changesetは、rollbackを除き、業務のスキーマの権限をアプリロールに与えない。
+  権限のSQLだけのchangesetは、任意のSQL（M17）の許可リストに載せない。
 - G4：モジュールのロールの一覧が`ModuleRoles.MODULES`と一致し、ログインできず、DDLの属性を持たず、アプリロールが継承なしで切り替えられる。
 - G5：モジュールのロールの権限が、自分のスキーマのDML、依存の方向のSELECT、`modulith.event_publication`へのINSERTだけで、期待する集合と完全に一致する。
 
