@@ -74,7 +74,7 @@ clone したら、[スキルの取得元と更新](docs/agents/skill-sources.md)
 | Frontend         | TanStack React Query       | 5.103.2    | server state                                   |
 | Frontend         | TanStack React Form        | 1.33.5     | form state                                     |
 | Frontend         | TanStack React Table       | 9.2.4      | テーブル                                       |
-| Frontend         | Zod                        | 4.6.5      | スキーマ検証                                   |
+| Frontend         | Zod                        | 4.6.6      | スキーマ検証                                   |
 | Frontend         | i18next                    | 26.4.2     | 多言語対応                                     |
 | Frontend         | Orval                      | 8.36.0     | OpenAPI から API client と MSW handler を生成  |
 | Frontend         | Tailwind CSS               | 4.3.3      | スタイリング                                   |
@@ -84,10 +84,10 @@ clone したら、[スキルの取得元と更新](docs/agents/skill-sources.md)
 | Frontend         | Playwright                 | 1.63.0     | E2E テスト                                     |
 | Frontend         | Node.js                    | 24.21.0    |                                                |
 | Frontend         | pnpm                       | 11.21.0    |                                                |
-| インフラとツール | PostgreSQL                 | 18         |                                                |
-| インフラとツール | Keycloak                   | 26.7.3     | OIDC の認可サーバー                            |
-| インフラとツール | Grafana OpenTelemetry LGTM | 0.40.0     | 可観測性データの集約                           |
-| インフラとツール | OpenTelemetry Collector    | 0.165.0    | ログの属性の絞り込み                           |
+| インフラとツール | PostgreSQL                 | 19         |                                                |
+| インフラとツール | Keycloak                   | 26.8.2     | OIDC の認可サーバー                            |
+| インフラとツール | Grafana OpenTelemetry LGTM | 0.41.1     | 可観測性データの集約                           |
+| インフラとツール | OpenTelemetry Collector    | 0.166.0    | ログの属性の絞り込み                           |
 
 ログ相関、PII、保持は[可観測性データの規約](docs/observability/conventions.md)、フロントエンドの構成は[フロントエンドアーキテクチャ](docs/frontend/architecture.md)を参照してください。
 その他のパッケージのバージョンは `backend/build.gradle` と、`frontend/` の下の各 `package.json` と `frontend/pnpm-workspace.yaml` の `catalog:`、Task、betterleaks、iwe、Java、zizmor、Kiro CLI のバージョンは `mise.toml` を参照してください。
@@ -332,7 +332,7 @@ Docker Compose の操作（サービスの起動、停止、状態確認、Keycl
 
 ### 道具とイメージの版の一致
 
-- `task lint-pinned-versions`は、同じ道具やイメージの版と、技術スタック表のBackendの版を手で書いた場所（[`tooling/pinned-versions/pins.tsv`](tooling/pinned-versions/pins.tsv)）が、組ごとに同じ版を指すことを検査します。
+- `task lint-pinned-versions`は、同じ道具やイメージの版と、技術スタック表の版（TypeScriptとLiquibase以外）を手で書いた場所（[`tooling/pinned-versions/pins.tsv`](tooling/pinned-versions/pins.tsv)）が、組ごとに同じ版を指すことを検査します。
   同じ版を書く場所を足したら、同じ変更で`pins.tsv`に行を足します。
   LefthookとCIで実行する条件は[Lintとテストのリファレンス](docs/tooling/lint-and-test.md)にあります。
 

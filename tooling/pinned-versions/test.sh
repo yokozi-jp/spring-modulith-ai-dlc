@@ -106,9 +106,10 @@ expect "4つ目の列を持つ行は失敗する" 1 "$tmp/bad.tsv" "$tmp/repo" "
 printf '# コメントだけ\n' >"$tmp/bad.tsv"
 expect "組の行が無い pins.tsv は失敗する" 1 "$tmp/bad.tsv" "$tmp/repo" "pins.tsv に組の行が無い"
 
-# README の技術スタック表と build.gradle の組を、実際の pins.tsv の正規表現で確かめる（#751）。
+# README の技術スタック表の Backend の版と build.gradle の組を、実際の pins.tsv の正規表現で確かめる（#751）。
 mkdir -p "$tmp/rv/backend"
-grep -E $'\t(README\\.md|backend/build\\.gradle)\t' "$dir/pins.tsv" >"$tmp/rv.tsv"
+# build.gradle の行を持つ組の、README と build.gradle の行だけを写す。
+awk -F'\t' 'NR==FNR{if($2=="backend/build.gradle")g[$1];next} ($1 in g)&&($2=="README.md"||$2=="backend/build.gradle")' "$dir/pins.tsv" "$dir/pins.tsv" >"$tmp/rv.tsv"
 gradle() {
   cat >"$tmp/rv/backend/build.gradle" <<'G'
     id 'org.springframework.boot' version '4.2.0'

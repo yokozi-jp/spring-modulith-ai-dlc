@@ -262,9 +262,11 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
 - **`task lint-scratch-git`**：自己検査の`tooling/*/test.sh`と`.kiro/hooks/*.test.sh`が、gitを実行する前に[`tooling/scratch-git/scratch-git.sh`](../../tooling/scratch-git/scratch-git.sh)を`source`しているかを検査する（`source`しないファイルでは、どの行のgitも失敗にする）。
   失敗にする書き方は`tooling/scratch-git/test.sh`のケースが正で、この文書には写さない。
   見落とす書き方は、`tooling/scratch-git/scratch-git-check.sh`の`ponytail:`の注記にある。
-- **`task lint-pinned-versions`**：同じ道具やイメージの版と、READMEの技術スタック表のBackendの版を手で書いた場所が、組ごとに同じ値を指すかを検査する。
+- **`task lint-pinned-versions`**：同じ道具やイメージの版と、READMEの技術スタック表の版（TypeScriptとLiquibase以外）を手で書いた場所が、組ごとに同じ値を指すかを検査する。
   組、場所、入れない場所は[`tooling/pinned-versions/pins.tsv`](../../tooling/pinned-versions/pins.tsv)が正で、失敗にする状態は`tooling/pinned-versions/test.sh`のケースが正である。
   同じ版を書く場所を足したら、同じ変更で`pins.tsv`に行を足す。
+  Dependabotがcatalog、`package.json`、composeのimageの版だけを上げたPull Requestは、READMEの表との食い違いで落ちる。
+  そのPull RequestのブランチにREADMEの版を直すcommitを足す。
   場所は`pins.tsv`が決めるので、Lefthookのjobはglobを持たずに毎回のcommitで動き、CIでは`static-analysis.yml`の`taskfile`のjobが、変更のパスによらず毎回実行する。
 - **`task adr-check`**：判断が絡む変更にADRが伴うかを確認する。
   `frontend/`の変更のうち、テストファイル（`*.test.*`、`*.spec.*`）、`frontend/apps/*/e2e/`、`frontend/lint/fixtures/`、`frontend/apps/*/src/testing/`は対象から外す。
