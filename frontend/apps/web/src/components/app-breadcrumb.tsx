@@ -44,7 +44,9 @@ export const AppBreadcrumb = (): ReactElement | undefined => {
             <Fragment key={pathname}>
               <BreadcrumbItem className="hidden md:inline-flex">
                 {/* oxlint-disable-next-line jsx-a11y/anchor-is-valid -- href は render に渡した Link が付ける。 */}
-                <BreadcrumbLink render={<Link to={pathname} />}>{t(label)}</BreadcrumbLink>
+                <BreadcrumbLink render={<Link to={pathname} activeOptions={{ exact: true }} />}>
+                  {t(label)}
+                </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator className="hidden md:block" />
             </Fragment>

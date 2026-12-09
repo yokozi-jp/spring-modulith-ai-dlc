@@ -69,10 +69,9 @@ describe("AppBreadcrumb", () => {
     const breadcrumb = await screen.findByRole("navigation", { name: "現在位置" });
 
     expect(screen.getByRole("separator")).toHaveAttribute("aria-orientation", "vertical");
-    expect(within(breadcrumb).getByRole("link", { name: "ホーム" })).toHaveAttribute(
-      "href",
-      "/home",
-    );
+    const homeLink = within(breadcrumb).getByRole("link", { name: "ホーム" });
+    expect(homeLink).toHaveAttribute("href", "/home");
+    expect(homeLink).not.toHaveAttribute("aria-current");
     expect(within(breadcrumb).getByText("メンバー管理")).toHaveAttribute("aria-current", "page");
   });
 

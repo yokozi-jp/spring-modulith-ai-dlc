@@ -68,6 +68,7 @@ feature固有styleは対象componentの近くへ置く。
   `BreadcrumbPage` は、上流の `role="link"` と `aria-disabled` を外し、`aria-current="page"` だけを持つ。
   現在の画面を、押せないリンクとして読み上げさせないためである。
   遷移する項目は、`BreadcrumbLink` の `render` にTanStack Routerの `Link` を渡す。
+  `Link` は既定でpathの前方一致で `aria-current="page"` を付けるので、上位の項目の `Link` には `activeOptions={{ exact: true }}` を渡す。
   `BreadcrumbLink` は `jsx-a11y.components` で `a` に対応づくので、`href` を持たない `BreadcrumbLink` を `jsx-a11y/anchor-is-valid` が報告する。
   `render` に `Link` を渡す行だけ、理由を書いて止める（`components/app-breadcrumb.tsx`）。
   `--diff` で上流と比べるときは、これらの差を残す。
