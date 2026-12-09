@@ -214,6 +214,10 @@ task fe-dev                # SPAを起動し、APIとOIDCを同一オリジン�
 `task dev`（`task be-run`）は、バックエンドの起動の前に、開発用の代表データ（テナントと所属）の足りない行を入れる。
 `task be-migrate`の前に`task dev`を実行したときは表がないので入らず、マイグレーションの後の次の起動で入る。
 シーダーはテストのソースにあるので、テストのソースがコンパイルできないと`task be-run`と`task dev`は起動しない。
+
+起動したら、`http://localhost:5173/`をブラウザで開く。
+ログインはKeycloak（`http://localhost:8080`）の画面で行い、`docker/keycloak/realm.json`の開発用ユーザー`test-user`か`test-admin`を使う。
+どちらもパスワードは`test-password`である。
 その場合はテストを直すか、`backend`で`./gradlew bootRun`を直接実行する。
 
 `.env.example`に変数が増えたら、`.env`に同じ変数を足す。
