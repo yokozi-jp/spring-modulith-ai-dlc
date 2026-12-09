@@ -56,10 +56,15 @@ feature固有styleは対象componentの近くへ置く。
   `EmptyTitle` は、`div` ではなく見出しの要素にし、`level`（1から3）で選ぶ。
   `level` が 1 のときは文字も大きくする（`shadcn/no-restyle` が呼び出し側の `className` を禁じるため）。
   `--diff` で上流と比べるときは、この差を残す。
-- **サイドバー、シート、アバター**：`Sidebar` は、アプリが使う部品だけを残して上流から削っている。
+- **サイドバー、シート、アバター、ツールチップ**：`Sidebar` は、アプリが使う部品だけを残して上流から削っている。
   `Sheet` は左から開く形だけを残し、`Avatar` は `AvatarFallback` までにしている。
-  アイコンへ折りたたむ形、メニューのツールチップ、Cookie への開閉の保存、キーボードショートカットは持たない。
-  文言は `packages/ui` に持てないので、`Sidebar` の `label` と `mobileDescription`、`SidebarTrigger` の `aria-label` を呼び出し側が渡す。
+  デスクトップで閉じた形は、幅 3rem のアイコンだけの帯（上流の `collapsible="icon"`）だけにし、`collapsible` の prop と、画面の外へずらす形は持たない。
+  縁を押して開閉する `SidebarRail` と、帯のメニューで項目名を出すツールチップは持つ。
+  帯では項目名が見えないので、`SidebarMenuButton` の `tooltip` を必須にしている。
+  帯に置く上部と下部の中身は、文字を `group-data-[state=collapsed]:sr-only` で隠し、読み上げには残す（`features/tenancy/components/sidebar-tenant.tsx`）。
+  Cookie への開閉の保存と、キーボードショートカットは持たない。
+  `Tooltip` は上流のままにし、`TooltipProvider` は `SidebarProvider` が置く。
+  文言は `packages/ui` に持てないので、`Sidebar` の `label` と `mobileDescription`、`SidebarTrigger` と `SidebarRail` の `aria-label`、`SidebarMenuButton` の `tooltip` を呼び出し側が渡す。
   選択中のメニューは、リンクの `aria-current="page"` で表す。
   `--diff` で上流と比べるときは、これらの差を残す。
   必要になった部品は、そのときに上流から足す。
