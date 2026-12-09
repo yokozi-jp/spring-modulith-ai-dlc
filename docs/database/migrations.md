@@ -60,8 +60,10 @@ changesetのファイルは、次の規則で作ります。
   日時が重なったとき、暦にない日時のとき、今より1日を超えて後の日時のときは、`ChangesetLintTest`（M16）が失敗します。
 - ブランチを作った後にmainへ新しいchangesetが入ったら、mergeの前に自分のchangesetの日時を、名前を付ける時点のUTCの日時（`date -u +%Y%m%d%H%M%S`）に付け直します。
   付け直さないと、新しいDBはファイル名の順に、mainで適用済みのDBはmergeの順にchangesetを適用し、2つの適用順が食い違います。
-  足したchangesetの名前がmerge baseの最後のchangesetより前に並ぶと、`task applied-changesets-check`が失敗します。
-  検査は流した時点のmainと比べるので、検査の後にmainへ入ったchangesetとの順は、検査を流し直すまで確かめません。
+  足したchangesetの名前が比較の起点の最後のchangesetより前に並ぶと、`task applied-changesets-check`が失敗します。
+  比較の起点は、手元ではブランチを切った点（最後に取得した`origin/main`とのmerge base）、Pull RequestのCIではCIを流した時点のmain、mainへのpushのCIでは1つ前のmainのcommit（`CHANGESETS_DIFF_BASE=HEAD^`）です。
+  mainの保護は、mergeの前に最新のmainでCIを流し直すことを求めていません。
+  そのため、2つのPull Requestが、互いが入る前のmainで通ったCIのままmergeされると、名前の順の食い違いはmergeの後のmainへのpushのCIで初めて見つかります。
   mainに入っていないchangesetは名前を変えてよく、mainに入った後は変えません（`task applied-changesets-check`）。
 
 ## 論理名のコメント

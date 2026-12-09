@@ -51,7 +51,8 @@ changelog は `includeAll` で changeset をファイル名の順に適用する
 ### Negative
 
 - ブランチを作った後に main へ新しい changeset が入ったら、merge の前に名前を付け直す手間がかかる。
-- `task applied-changesets-check` は流した時点の main と比べるので、検査の後に main へ入った changeset との順は、検査を流し直すまで確かめない。
+- 名前の順の検査は、手元ではブランチを切った点、Pull Request の CI では CI を流した時点の main、main への push の CI では 1 つ前の main の commit と比べる。
+  main の保護は merge の前に最新の main で CI を流し直すことを求めないので、2 つの Pull Request が互いの入る前の main で通った CI のまま merge されると、食い違いは merge の後の main への push の CI で初めて見つかる。
 - 名前が連番より長い（14 桁）。
 
 ### Neutral

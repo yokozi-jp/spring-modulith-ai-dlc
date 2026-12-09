@@ -278,6 +278,7 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
 - **`task applied-changesets-check`**：`origin/main`とのmerge baseにあるLiquibaseのchangesetを、`HEAD`までに書き換え、消し、renameしていれば失敗する（[マイグレーション](../database/migrations.md)）。
   足したchangesetの名前が、merge baseの最後のchangesetより前に並ぶときも失敗する。
   pre-pushの`applied-changesets`（changesetを変えたとき）、`task be-lint`、Backend CIのLintが実行する。
+  mainへのpushのBackend CIは、`CHANGESETS_DIFF_BASE=HEAD^`で1つ前のmainのcommitと比べる。
   上書きする手段は持たず、例外は[一度だけの基準の作り直し](../database/migrations.md#一度だけの基準の作り直し)だけである。
   自己検査は`task applied-changesets-test`である。
 

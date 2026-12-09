@@ -2,7 +2,7 @@
 # check.sh: origin/main との merge base にある Liquibase の changeset を、HEAD までに書き換え、消し、rename していれば失敗する。
 # 足した changeset の名前が merge base の最後の changeset より前に並ぶときも失敗する。
 # 理由と、上書きする手段を持たないことは docs/database/migrations.md にある。
-# 環境変数: CHANGESETS_DIFF_BASE（既定 origin/main）。比較の起点が無いときは理由を出して通す（task adr-check と同じ形）。
+# 環境変数: CHANGESETS_DIFF_BASE（既定 origin/main。main への push の Backend CI は HEAD^）。比較の起点が無いときは理由を出して通す（task adr-check と同じ形）。
 set -u
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
