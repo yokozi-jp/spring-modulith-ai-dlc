@@ -17,7 +17,7 @@ tags: [convention, frontend, file-role]
 テストごとに provider や後片付けを書くと、本番と違う設定で描画したり、前のテストの差し替えが次のテストに残ったりする。
 **テストの道具**は、その準備を一か所にまとめ、テストから一つの呼出で使えるようにしたコードである。
 道具は本番の設定を作り直さない。
-`createTestQueryClient` は `createQueryClient` を、`renderRoute` は `routerDefaults` と `routeTree` を使う。
+`createTestQueryClient` は `createQueryClient` を、`renderRouter` は `routerDefaults` を、`renderRoute` は `routeTree` を使う。
 
 道具は次の種類に分かれる。
 ファイルの全体は `src/testing/` を見る。この文書に全ファイルの一覧を持たないのは、道具を足したときに一覧へ書き漏らすからである。
@@ -88,38 +88,49 @@ export const createGate = (): { promise: Promise<void>; release: () => void } =>
 ```
 
 テストは、止める側の loader か handler で `promise` を返し、確かめたい状態を見てから `release` を呼ぶ（`router-defaults.test.tsx`）。
+`renderRouter` は最初の loader を終えてから描画するので、読み込み中の表示は、描画した後の遷移の loader を止めて確かめる。
 
 ```tsx
     const loader = createGate();
-    renderRouter(
+    // renderRouter は最初の loader を終えてから描画するので、描画した後の遷移で loader を止める。
+    const { router } = await renderRouter(
       treeWithLoader(() => loader.promise),
-      "/",
-      0,
+      "/start",
+      {
+        locale: "en",
+        defaultPendingMs: 0,
+      },
     );
+    const navigation = router.navigate({ to: "/" });
 
     await expect(screen.findByRole("status")).resolves.toHaveProperty("textContent", "Loading…");
 
     loader.release();
+    await navigation;
     await expect(screen.findByText("loaded")).resolves.toBeTruthy();
 ```
 
 典型的な例は、本番の関数で組み立てて描画する `apps/web/src/testing/render-route.tsx` である（import を省く）。
 
 ```tsx
-/** main.tsx と同じ provider と router の既定値で、path の route を loader から描画する。 */
-export const renderRoute = async (
+/** main.tsx と同じ provider と router の既定値で、tree の router を作り、path の route を loader から描画する。 */
+export const renderRouter = async (
+  tree: AnyRoute,
   path: string,
-  options?: { locale?: "ja" | "en" },
-): Promise<{ router: RegisteredRouter; queryClient: QueryClient; user: UserEvent }> => {
+  options?: { locale?: "ja" | "en"; defaultPendingMs?: number },
+): Promise<{ router: AnyRouter; queryClient: QueryClient; user: UserEvent }> => {
   await i18n.changeLanguage(options?.locale ?? "ja");
   // jsdom は scrollTo を実装していない（scrollRestoration が呼ぶ）。
   vi.spyOn(globalThis, "scrollTo").mockReturnValue();
   const queryClient = createTestQueryClient();
   const router = createRouter({
     history: createMemoryHistory({ initialEntries: [path] }),
-    routeTree,
+    routeTree: tree,
     context: { queryClient },
     ...routerDefaults,
+    ...(options?.defaultPendingMs === undefined
+      ? {}
+      : { defaultPendingMs: options.defaultPendingMs }),
   });
   // 描画の後に呼ぶと Transitioner の load と重なり loader が 2 回走るため、描画の前に最初の loader を終える。
   await router.load();
@@ -134,6 +145,13 @@ export const renderRoute = async (
   );
   return { router, queryClient, user };
 };
+
+/** アプリの route の木を renderRouter で描画する。 */
+export const renderRoute = (
+  path: string,
+  options?: { locale?: "ja" | "en" },
+): Promise<{ router: RegisteredRouter; queryClient: QueryClient; user: UserEvent }> =>
+  renderRouter(routeTree, path, options);
 ```
 
 `createTestQueryClient` は、本番の設定を受け継いで query の再試行だけを外す（`apps/web/src/testing/query-client.ts`）。

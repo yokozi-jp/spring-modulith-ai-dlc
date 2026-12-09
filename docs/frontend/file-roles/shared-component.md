@@ -187,7 +187,7 @@ export const ProblemNotice = ({ notice }: { notice: Notice | undefined }): React
 
 jsdom の component test で、role と label から要素を探し、利用者から見える結果を確かめる（[フロントエンドのテストと検証](../testing.md)）。
 
-- router の既定の表示は、`frontend/apps/web/src/router-defaults.test.tsx` が `routerDefaults` で router を作って確かめる。
+- router の既定の表示は、`frontend/apps/web/src/router-defaults.test.tsx` が `renderRouter` で `routerDefaults` の router を作って確かめる。
   not found の見出しとリンク、loader の失敗で詳細を出さないことと再試行、403 で再試行を出さずホームへのリンクを出すこと、読み込み中の `status` を見る。
 - アプリシェルは、`frontend/apps/web/src/components/app-shell.test.tsx` が `renderRoute("/")` で描画し、ログアウトの form の送信を確かめる。
 - パンくずは、`frontend/apps/web/src/components/app-breadcrumb.test.tsx` がテスト用の route の木で上位の項目のリンクと狭い画面で隠す項目を確かめ、`routes/_authenticated/-layout.test.tsx` が route ごとの名前を確かめる。
@@ -198,7 +198,7 @@ jsdom の component test で、role と label から要素を探し、利用者�
 
 ```tsx
   it("存在しない path では、言語に合わせた not found の表示と、ホームへ戻るリンクを出す", async () => {
-    renderRouter(routeTree, "/no-such-page");
+    await renderRouter(routeTree, "/no-such-page", { locale: "en" });
 
     await expect(screen.findByRole("heading", { name: "Page not found" })).resolves.toBeTruthy();
     expect(screen.getByRole("link", { name: "Back to home" }).getAttribute("href")).toBe("/");

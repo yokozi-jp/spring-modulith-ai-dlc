@@ -1,28 +1,16 @@
 /* @vitest-environment jsdom */
 
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  Outlet,
-  RouterProvider,
-} from "@tanstack/react-router";
-import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { createRootRoute, createRoute, Outlet } from "@tanstack/react-router";
+import { screen, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
-import { I18nextProvider } from "react-i18next";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
-import { i18n } from "@/i18n";
+import { renderRouter } from "@/testing/render-route";
 
 import { AppBreadcrumb } from "./app-breadcrumb";
 
 /** 名前を持つ親子の route（/home と /home/members）の router で、path を描画する。 */
 const prepareBreadcrumb = async (path: string): Promise<UserEvent> => {
-  await i18n.changeLanguage("ja");
-  // jsdom は scrollTo を実装していない（遷移のたびに router が呼ぶ）。
-  vi.spyOn(globalThis, "scrollTo").mockReturnValue();
   const rootRoute = createRootRoute({
     component: () => (
       <>
@@ -41,16 +29,9 @@ const prepareBreadcrumb = async (path: string): Promise<UserEvent> => {
     path: "members",
     staticData: { breadcrumb: "tenancy.manageMembers" },
   });
-  const router = createRouter({
-    history: createMemoryHistory({ initialEntries: [path] }),
-    routeTree: rootRoute.addChildren([homeRoute.addChildren([membersRoute])]),
-  });
-  await router.load();
-  const user = userEvent.setup();
-  render(
-    <I18nextProvider i18n={i18n}>
-      <RouterProvider router={router} />
-    </I18nextProvider>,
+  const { user } = await renderRouter(
+    rootRoute.addChildren([homeRoute.addChildren([membersRoute])]),
+    path,
   );
   return user;
 };
