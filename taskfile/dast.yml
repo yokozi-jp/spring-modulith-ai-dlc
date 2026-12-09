@@ -72,7 +72,7 @@ tasks:
           task be-migrate COMPOSE_ENV_FILE="$TEST_ENV_FILE"
           # test-admin を 1 つのテナントだけに所属させ、ログインの後に選ばずにテナントへ入れる。
           # テナントを選ぶ前は業務の API と認証の確認の /api/missing が 403 になり、scan が業務の API に届かない。
-          task be-seed COMPOSE_ENV_FILE="$TEST_ENV_FILE"
+          task be-seed-tenancy COMPOSE_ENV_FILE="$TEST_ENV_FILE"
 
           {{.DOCKER}} run --detach --name "$backend_name" --network host \
             --env-file "$TEST_ENV_FILE" --env SERVER_PORT=18081 \

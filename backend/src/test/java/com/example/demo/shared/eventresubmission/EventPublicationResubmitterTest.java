@@ -409,7 +409,7 @@ class EventPublicationResubmitterTest {
   void resubmitOnceSelectsByTarget(final Scenario scenario) {
     final String id = failedOnce(scenario);
 
-    assertThat(runOnce(new Target.Policy("payment")).resubmitted()).as("payment の方針").isZero();
+    assertThat(runOnce(new Target.Policy("default")).resubmitted()).as("default の方針").isZero();
     assertThat(runOnce(new Target.EventType("java.lang.String")).resubmitted()).as("他の型").isZero();
     assertThat(runOnce(new Target.EventType(EVENT_TYPE)).resubmitted()).as("同じ型").isEqualTo(1);
     awaitState(scenario.stimulate(() -> {}), id, COMPLETED, s -> s.archived() == 1);

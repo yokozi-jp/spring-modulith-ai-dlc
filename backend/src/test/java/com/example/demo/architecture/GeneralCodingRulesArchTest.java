@@ -87,7 +87,7 @@ class GeneralCodingRulesArchTest {
           .because(
               "見つからないことを JDK の NoSuchElementException で表すと、ApiExceptionHandler が 404 にできず 500 になるため。"
                   + "直し方：見つからない集約や行には shared.failure の NotFoundException を投げ、"
-                  + "Optional は orElseThrow(() -> new NotFoundException(\"order not found: orderId=...\")) で取り出す。"
+                  + "Optional は orElseThrow(() -> new NotFoundException(\"tenant not found: tenantId=...\")) で取り出す。"
                   + "プログラムの誤りは IllegalStateException にする。"
                   + "規約：docs/backend/class-roles/business-exception.md、"
                   + "docs/adr/ADR-062-map-business-exceptions-to-404-409-422.md");

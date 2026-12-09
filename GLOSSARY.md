@@ -1,6 +1,6 @@
 # spring-modulith-ai-dlc
 
-AI harness を検証するための参照業務機能（商品、注文、決済）で使う用語を定める。
+テナントと利用者の管理（`tenancy` モジュール）で使う用語を定める。
 
 ## Language
 

@@ -84,17 +84,14 @@ up() {
   slot_env="$(bash "$SLOT_SH" acquire .env.test web)" || { rm -rf "$STATE"; exit 1; }
   printf '%s\n' "$slot_env" > "$STATE/slot.env"
   load_slot
-  # 起動の手順は task e2e と共有する。失敗しても、作りかけのコンテナを down が自分のものと分かるよう記録する。
+  # 起動の手順は task e2e と共有する。テナントと所属は task e2e-up が task be-seed-tenancy で入れる。
+  # 失敗しても、作りかけのコンテナを down が自分のものと分かるよう記録する。
   local status=0
   task e2e-up || status=$?
   containers > "$STATE/containers"
   if [ "$status" -ne 0 ]; then
     echo "task e2e-up が失敗しました。ログを読んだら stack.sh down で片付けてください。" >&2
     exit "$status"
-  fi
-  if ! task be-seed COMPOSE_ENV_FILE="$TEST_ENV_FILE"; then
-    echo "task be-seed が失敗しました。ログを読んだら stack.sh down で片付けてください。" >&2
-    exit 1
   fi
 
   # setsid の中の sh が process group の先頭なので、その $$ を記録する。
@@ -125,15 +122,8 @@ keycloak_issuer() {
 }
 wiremock_admin() { curl --fail --silent --max-time 3 "http://127.0.0.1:$TEST_WIREMOCK_PORT/__admin/mappings"; }
 psql_demo() { compose exec -T postgres psql -U demo -d demo -v ON_ERROR_STOP=1 -qtA; }
-# アプリのロールは業務のスキーマを読めないので、モジュールのロールへ切り替える（ADR-094）。
-# 業務の表はテナントごとに分かれるので、ログインの後に選ぶテナントを名前で引いて設定する（ADR-107）。
-seeded_orders() {
-  local tenant
-  tenant="$(psql_demo < "$SEEDED_TENANT_SQL")"
-  [[ "$tenant" =~ ^[0-9a-f-]{36}$ ]] || return 1
-  printf '%s\n' "SET ROLE ordering_module;" "SET app.current_tenant = '$tenant';" "select count(*) from ordering.t_order where customer_order_code in ('SEED-C01', 'SEED-C02', 'SEED-C03', 'SEED-C04', 'SEED-C05', 'SEED-C06');" \
-    | psql_demo | grep -qx 6
-}
+# drive.mjs と同じ SQL で、ログインの後に選ぶテナントを名前で引く（ADR-107）。
+seeded_tenant() { [[ "$(psql_demo < "$SEEDED_TENANT_SQL")" =~ ^[0-9a-f-]{36}$ ]]; }
 source_unchanged() { [ "$(cat "$STATE/fingerprint")" = "$(fingerprint)" ]; }
 
 check() {
@@ -158,8 +148,8 @@ doctor() {
   check "backend が ready（localhost:$TEST_BACKEND_PORT）" backend_ready
   check "preview の proxy が backend へ届く（未認証の /api/missing が 401）" preview_reaches_backend
   check "Keycloak の issuer が http://127.0.0.1:$TEST_KEYCLOAK_PORT/realms/spring-modulith" keycloak_issuer
-  check "決済代行の WireMock の管理 API が応答する（127.0.0.1:$TEST_WIREMOCK_PORT）" wiremock_admin
-  check "代表の注文（SEED-C01 から SEED-C06）が入っている" seeded_orders
+  check "WireMock の管理 API が応答する（127.0.0.1:$TEST_WIREMOCK_PORT）" wiremock_admin
+  check "ログインの後に選ぶテナント（サンプル商事）が入っている" seeded_tenant
   check "起動後に ${APP_PATHS[*]} が変わっていない（変わったら down と up をやり直す）" source_unchanged
   if [ "$failed" -ne 0 ]; then
     echo "doctor: 検証できる状態ではありません。" >&2

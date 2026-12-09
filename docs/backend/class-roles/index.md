@@ -8,7 +8,7 @@
 - [クラスの役割：Entity](entity.md)：集約の中に明細のような識別子を持つ型を作るとき
 - [クラスの役割：値オブジェクト](value-object.md)：識別子、金額、数量のような値と不変条件の型や、固定の値の集合の enum を作るとき
 - [クラスの役割：Repository](repository.md)：集約を保存し取り出すインタフェースを作るとき、メソッドを足すとき
-- [クラスの役割：外部システムのインタフェース](external-system-interface.md)：決済などの外部システムを呼ぶインタフェースを作るとき
+- [クラスの役割：外部システムのインタフェース](external-system-interface.md)：メールの送信などの外部システムを呼ぶインタフェースを作るとき
 - [クラスの役割：Domain Service](domain-service.md)：業務規則の置き場所が集約や値オブジェクトに決まらないとき、Domain Service を作るとき
 - [クラスの役割：Command](command.md)：状態を変えるユースケースの入力の record を作るとき、入力の項目を足すとき
 - [クラスの役割：CommandHandler](command-handler.md)：状態を変えるユースケースを作るとき、トランザクション境界とイベントの発行の場所、外部システムを呼ぶ場所を確かめるとき

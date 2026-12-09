@@ -25,7 +25,7 @@ PostgreSQLのデータは、イメージの`VOLUME`が匿名ボリュームを�
 
 ## 設定と接続先
 
-接続先（`DB_*`、`MIGRATION_DB_*`、`PAYMENT_GATEWAY_BASE_URL`、`AWS_ENDPOINT_URL_SESV2`）は、起動したコンテナの値がほかのすべての設定より優先される。
+接続先（`DB_*`、`MIGRATION_DB_*`、`AWS_ENDPOINT_URL_SESV2`）は、起動したコンテナの値がほかのすべての設定より優先される。
 SES v2 の接続先と、ダミーの `AWS_REGION`、`AWS_ACCESS_KEY_ID`、`AWS_SECRET_ACCESS_KEY` も同じ経路で渡し、`SesV2ClientConfig` が Client に入れる（[ADR-125](../adr/ADR-125-send-mail-with-ses-v2-api-and-fake-it-with-wiremock.md)）。
 接続先以外の設定は`.env.test`から読む。
 Gradleの`test`とPITは`.env.test`を`spring.config.import`で読み込み、開発用の`.env`を使わない。
@@ -67,7 +67,7 @@ WSLのコア数は`.wslconfig`の`processors`で決まる。既定のforkは、�
 
 ```bash
 task be-test                                              # 全テストとカバレッジの検証
-cd backend && ./gradlew test --tests '*OrderApiTest'      # 一部だけ
+cd backend && ./gradlew test --tests '*CurrentTenantMemberApiTest'      # 一部だけ
 cd backend && ./gradlew test -PtestForks=1                # forkを1つにする（既定は2）
 ```
 
@@ -80,4 +80,4 @@ cd backend && ./gradlew test -PtestForks=1                # forkを1つにする
   イメージが`VOLUME`を宣言するなら、そのパスをtmpfsにする（`docker image inspect <イメージ> --format '{{json .Config.Volumes}}'`で確かめる）。
 - `testkit`の外のテストクラスは、Testcontainersの型（`@Testcontainers`、`@Container`、`@ServiceConnection`、`GenericContainer`など）を使わない。
   `TestConventionsArchTest`の`containersAreStartedOnlyByTestkit`が検査する。
-- 1つのテストクラスだけが使う偽物（`PaymentGatewayClientIntegrationTest`のプロセス内のWireMockなど）は、そのクラスで起動し、`@DynamicPropertySource`で接続先を上書きしてよい。
+- 1つのテストクラスだけが使う偽物（`HarnessGatewayClientTest`のプロセス内のWireMockなど）は、そのクラスで起動し、`@DynamicPropertySource`で接続先を上書きしてよい。

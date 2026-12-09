@@ -1,0 +1,7 @@
+databaseChangeLog:
+  - changeSet:
+      id: 20261208003600-tag-schema-v1
+      author: system
+      changes:
+        - tagDatabase:
+            tag: schema-v1

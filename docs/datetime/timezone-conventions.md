@@ -59,7 +59,7 @@ APIは絶対時刻をUTCで返し、フロントエンドが画面の要件に�
 - Spring Boot（Jackson、`connection-init-sql`）：[application.yaml](../../backend/src/main/resources/application.yaml)
 - JVM（`user.timezone`、PgJDBCが接続時に送るセッションタイムゾーン）：コンテナは[Dockerfile](../../backend/Dockerfile)、`bootRun`と`seedLocalData`のUTCと`test`の`America/New_York`は[build.gradle](../../backend/build.gradle)
 - PostgreSQLサーバー（他のクライアントとログへの防御策）：[compose.yml](../../docker/compose.yml)
-- DBマイグレーション：[001-create-event-publication-tables.yaml](../../backend/src/main/resources/db/changelog/changesets/001-create-event-publication-tables.yaml)
+- DBマイグレーション：[20261208000100-create-event-publication-tables.yaml](../../backend/src/main/resources/db/changelog/changesets/20261208000100-create-event-publication-tables.yaml)
 
 ## フロントエンド
 

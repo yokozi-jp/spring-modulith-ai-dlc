@@ -1,5 +1,6 @@
 package com.example.demo.testkit;
 
+import com.example.demo.harness.HarnessModule;
 import com.example.demo.shared.persistence.ModuleRoleTransactionManager;
 import com.example.demo.shared.tenancy.TenantContext;
 import java.sql.Connection;
@@ -20,6 +21,8 @@ import org.springframework.transaction.interceptor.TransactionAttribute;
  * <p>本番のトランザクションマネージャーは、業務のモジュールのトランザクションをテナントの束縛の中でだけ始める（ADR-107）。テストのトランザクションはテストのメソッドより前に {@code
  * TransactionalTestExecutionListener} が始め、{@code ScopedValue} の束縛の中に入れられない。そのため、{@link
  * DatabaseTest} が付ける {@link #LABEL} のトランザクションだけ、始める間だけテナントを束縛して本番の処理に渡す。
+ *
+ * <p>ロールは、本番のモジュールにテスト専用の harness を足した規則（{@link HarnessModule#MODULE_ROLES}）で引く。
  */
 public final class DatabaseTestTransactionManager extends ModuleRoleTransactionManager {
 
@@ -31,7 +34,7 @@ public final class DatabaseTestTransactionManager extends ModuleRoleTransactionM
 
   /** 接続先のデータソースで作る。 */
   public DatabaseTestTransactionManager(final DataSource dataSource) {
-    super(dataSource);
+    super(dataSource, HarnessModule.MODULE_ROLES);
   }
 
   @Override

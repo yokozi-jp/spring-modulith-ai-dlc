@@ -51,7 +51,7 @@ spring:
     execution:
       propagate-context: true
       # 非同期の Listener の同時実行数に上限は置かない。DB の接続の pool が唯一の制限である（ADR-141、docs/integration/async-flow-control.md）。
-      # 注文の集中で最初の配信が接続を取れない問題は #795 で扱う。
+      # イベントの集中で最初の配信が接続を取れない問題は #795 で扱う。
 
   # DB
   datasource:
@@ -112,14 +112,14 @@ spring:
   http:
     clients:
       # 自分の値を持たない Boot の RestClient の既定。今は IdP のトークンの取得と、E2E の OIDC discovery が使う。
-      # ログインは利用者が待つが、トランザクションの外なので、read-timeout は決済代行（2s）より長く 5s にする。
-      # 決済代行は自分の値で上書きする。メールは AWS SDK の HTTP クライアントなので、この値を使わない。
+      # ログインは利用者が待つが、トランザクションの外なので、read-timeout は外部システムの Client の開始値（2s、ADR-019）より長く 5s にする。
+      # 外部システムの Client は自分の値で上書きする。メールは AWS SDK の HTTP クライアントなので、この値を使わない。
       connect-timeout: 1s
       read-timeout: 5s
       # request factory を JDK の HttpClient に固定する（classpath にほかのクライアントがあっても変わらない）
       imperative:
         factory: jdk
-      # リダイレクトを辿らない。設定にない URL へ請求や discovery を送り直さない
+      # リダイレクトを辿らない。設定にない URL へ要求や discovery を送り直さない
       redirects: dont-follow
   # Jackson（JSON シリアライズ/デシリアライズ）: Spring Boot 4 のデフォルトである Jackson 3 を使う。
   # 自動構成された JsonMapper をプロパティで調整する（独自 Bean で丸ごと差し替えない）。
@@ -220,9 +220,6 @@ event-publication:
       default:
         multiplier: 2
         max-wait: PT1H
-      payment:
-        multiplier: 2
-        max-wait: PT1H
   # 手での 1 回の再投入。対象（target）は起動のときだけ環境変数 EVENT_PUBLICATION_RESUBMIT_ONCE_TARGET で渡す。
   # 渡すと Web のサーバーと定期の実行を動かさず、再投入した出版の処理を待って終了コードを返す。
   resubmit-once:
@@ -251,16 +248,6 @@ idempotency-key:
     # 1 つの DELETE で消す行の上限。トランザクションを短く保ち、消し残しは同じ回で繰り返し消す。
     batch-size: 1000
 
-# 決済代行の URL。既定値を置かず、未設定なら起動に失敗する。ローカルと E2E だけが WireMock を指す。
-payment-gateway:
-  base-url: ${PAYMENT_GATEWAY_BASE_URL}
-  # ADR-019 の開始値。環境で変えないため固定値にする。
-  # Listener はトランザクションの中で決済代行を呼ぶ（ADR-050）ため、
-  # (connect-timeout + read-timeout) × retry の試行回数 + 再試行の待ちの合計を、
-  # どの環境でも DB_IDLE_IN_TRANSACTION_TIMEOUT_MS より短くする（ADR-055）。DemoApplicationTest が確かめる。
-  connect-timeout: 1s
-  read-timeout: 2s
-
 # メールの送信（ADR-125）。From のアドレスと表示名、SES の設定セット、送ってよい宛先に既定値を置かず、未設定なら起動に失敗する。
 # リージョン（AWS_REGION）と、ローカルとテストの接続先と資格情報（AWS_ENDPOINT_URL_SESV2 など）は SesV2ClientConfig が読む。
 mail-sender:
@@ -287,11 +274,6 @@ resilience4j:
         wait-duration-in-open-state: 30s
         permitted-number-of-calls-in-half-open-state: 5
     instances:
-      payment-gateway:
-        base-config: default
-        # 429 以外の 4xx は資格情報か契約の不備で、決済代行の不調ではないので失敗として数えない（ADR-072）。
-        # 429 は一時障害なので数える。ignore-exceptions に HttpClientErrorException を書くと 429 まで無視するため、述語にする。
-        ignore-exception-predicate: com.example.demo.payment.infrastructure.client.IgnoredClientErrorPredicate
       mail-sender:
         base-config: default
         # スロットリング以外の 4xx は SES の不調ではないので失敗として数えない（docs/mail/sending.md の「結果と失敗の扱い」）。
@@ -315,9 +297,6 @@ resilience4j:
           - org.springframework.web.client.HttpServerErrorException$ServiceUnavailable
           - org.springframework.web.client.HttpServerErrorException$GatewayTimeout
     instances:
-      # 冪等キーを渡すが、CommandHandler のトランザクションの中で呼ぶため default（試行 1 回）を継承する。
-      payment-gateway:
-        base-config: default
       # SES の SendEmail には冪等キーがないため、default（試行 1 回）を継承する。SDK の再試行も止める（ADR-125）。
       mail-sender:
         base-config: default

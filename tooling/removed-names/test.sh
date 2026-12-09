@@ -29,10 +29,11 @@ git -C "$tmp/repo" init -q
 printf '# 履歴\nOldWriter を使っていた。\n' >"$tmp/repo/docs/adr/ADR-001-history.md"
 printf '# 規約\nNewWriter を使う。\n' >"$tmp/repo/docs/backend/rule.md"
 printf 'OldWriter\n' >"$tmp/repo/backend/src/generated/Gen.java"
-printf '# コメントの行\nOldWriter\t^docs/adr/ADR-001-\n' >"$tmp/names.txt"
+printf '# 運用の手順\nOldWriter を使っていた。\n' >"$tmp/repo/docs/backend/history.md"
+printf '# コメントの行\nOldWriter\t^docs/backend/history\\.md:\n' >"$tmp/names.txt"
 git -C "$tmp/repo" add -A
 
-expect "履歴のパスと生成コードに残る旧名は許す" 0 "OK   removed-names"
+expect "names.txt に書いたパス、ADR、生成コードに残る旧名は許す" 0 "OK   removed-names"
 
 printf '# OldWriter の列を足す。\n' >"$tmp/repo/$changesets/001-add-column.yaml"
 git -C "$tmp/repo" add -A
@@ -57,8 +58,23 @@ for file in AGENTS.md .kiro/steering/area.md .agents/skills/area/SKILL.md; do
   rm "$tmp/repo/$file"
 done
 
+printf 'OldWriter\t-\n' >"$tmp/names.txt"
+expect "許すパスを書かない旧名は、ADR の外に残れば失敗にする" 1 "docs/backend/history.md:2"
+if grep -qF "docs/adr/" "$out"; then
+  echo "FAIL: 失敗の出力に、見ないはずの ADR が出た"
+  sed 's/^/    /' "$out"
+  failures=$((failures + 1))
+fi
+
 printf 'OldWriter ^docs/adr/ADR-001-\n' >"$tmp/names.txt"
 expect "区切りがタブでない行は失敗にする" 1 "names.txt の行が"
+
+printf 'OldWriter\t-\n' >"$tmp/names.txt"
+printf '# ADR の索引\nOldWriter を使う。\n' >"$tmp/repo/docs/adr/index.md"
+git -C "$tmp/repo" add -A
+expect "ADR の本文の外（docs/adr/index.md）に残った旧名は失敗にする" 1 "docs/adr/index.md:2"
+git -C "$tmp/repo" rm -q --cached docs/adr/index.md
+rm "$tmp/repo/docs/adr/index.md"
 
 printf 'old-task\t-\n' >"$tmp/names.txt"
 printf '# 規約\ntask old-task を使う。\n' >"$tmp/repo/docs/backend/rule.md"

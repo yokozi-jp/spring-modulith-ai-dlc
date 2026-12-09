@@ -50,7 +50,7 @@ feature固有styleは対象componentの近くへ置く。
   Oxlintの `ui-composition/no-raw-element` が、表に載せた12の要素を検査する（[フロントエンドのLint設定](lint-config.md#ファイルの範囲ごとの制限)）。
   表に無い素の要素（`textarea`など）で部品が要るときは、先に`packages/ui`へ追加し、表に載せる。
 - **通知**：`<output>`の中身は文章の要素（`strong`と`span`）に限るので、`ProblemNotice`は`Alert`にしない。`Alert`の部品は`div`で、`output`に入れると内容モデルに反する。
-- **遷移のリンクの選択中の表示**：状態の絞り込みのようなリンクは、`buttonVariants`の`variant`と太字で選択中を表す（`OrderStatusFilter`）。
+- **遷移のリンクの選択中の表示**：状態の絞り込みのようなリンクは、`buttonVariants`の`variant`と太字で選択中を表す（状態の絞り込みのlinkの並び）。
 - **空状態、確認dialog、skeleton**：shadcnの `Empty`、`AlertDialog`、`Skeleton` を、最初に使う時点でregistryから `packages/ui` へ追加する。
   `Empty` は追加済みで、上流から1点変えている。
   `EmptyTitle` は、`div` ではなく見出しの要素にし、`level`（1から3）で選ぶ。

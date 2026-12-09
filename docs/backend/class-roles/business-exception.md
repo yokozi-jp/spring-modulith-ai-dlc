@@ -33,7 +33,7 @@ HTTP のステータス、本文、ログレベルは `platform.error` の `ApiE
 ## 例外と値の使い分け
 
 要求を断り、トランザクションで書いたものを取り消す失敗は、業務上の失敗の例外で投げる。
-業務の状態に記録して正常に終える結果（決済の拒否、契約の不備、請求しない、処理済み）は、[Result](result.md) の値で返す。
+業務の状態に記録して正常に終える結果（外部システムの拒否、処理済み、何もしない）は、[Result](result.md) の値で返す。
 場合が閉じていれば、Result を sealed interface と record で表す。
 
 迷ったら、失敗の前に書いた行とイベントの出版を commit してよいかで決める。
@@ -54,7 +54,7 @@ rollback させたい失敗は、例外にする。
 - 三つの型は Domain、Application、Presentation、Infrastructure のどの層からも使ってよい。
 - 新しい型を足さない。
   四つ目の型が要るときは ADR で決める。
-- 集約ごとの型（`OrderNotFoundException`）を作らない。
+- 集約ごとの型（`TenantNotFoundException`）を作らない。
   三つの型は `final` であり、継承できない。
 
 ## 422 の理由の enum
@@ -65,7 +65,7 @@ rollback させたい失敗は、例外にする。
   enum はモジュールごとに、理由を投げる層のパッケージに置く。
   集約と Domain Service が投げる理由は `<module>.domain.model` に置く。
   Presentation だけが投げる理由は `<module>.presentation.web` に置く（Presentation は Domain に依存できない）。
-- enum の名前は `<対象>Failure`（`OrderFailure`、`TenantFailure`、`TenantSelectionFailure`）にし、定数は理由を表す名前にする（`PRODUCT_NOT_FOUND`、`NO_LINES`）。
+- enum の名前は `<対象>Failure`（`TenantFailure`、`TenantSelectionFailure`）にし、定数は理由を表す名前にする（`LAST_ADMIN`）。
   集約の状態が操作を許さない理由の名前は、[集約](aggregate.md#置き場所と命名)に従う。
 - enum は `com.example.demo.<module>` の下に置き、type と `title` のキーを書かない。
   `platform.error` の `ProblemTypes` が、type `/problems/<module>/<定数の kebab-case>` と `title` のキー `problem.title.<module>/<定数の kebab-case>` を作る。
@@ -79,9 +79,9 @@ rollback させたい失敗は、例外にする。
 
 ## 必須の記述
 
-- メッセージは開発者向けの英語にし、対象と識別子を `order not found: orderId=...` の形で含める。
+- メッセージは開発者向けの英語にし、対象と識別子を `tenant not found: tenantId=...` の形で含める。
   メッセージは応答の本文に出ず、ログにだけ出る。
-- `Optional` からは `orElseThrow(() -> new NotFoundException("order not found: orderId=" + orderId))` で取り出す。
+- `Optional` からは `orElseThrow(() -> new NotFoundException("tenant not found: tenantId=" + tenantId))` で取り出す。
 - 集約の状態遷移と Domain Service の業務規則の違反は `BusinessRuleViolationException` で投げる。
 - Repository の実装は、Spring と jOOQ の例外（`CannotAcquireLockException`、`DuplicateKeyException`）を Repository の外へ出さず、自分で catch して変えることもしない。
   書き込みは `TableWriter` が、SQLSTATE で見分けて、原因を付けずに種類を付けた `ConflictException` に変える（[jOOQ の Repository](jooq-repository.md)）。
@@ -119,73 +119,52 @@ Listener の扱いは[非同期処理の失敗時の再試行と回復](../../in
 
 ## 最小の例と典型的な例
 
-最小の例は、CommandHandler で見つからない集約を `NotFoundException` で投げる `handle` である（抜粋）。
+最小の例は、CommandHandler で見つからない集約を `NotFoundException` で投げる `ChangeMemberRoleCommandHandler` である（抜粋）。
 
 ```java
-final Order order =
-    orderRepository
-        .findById(new OrderId(UUID.fromString(command.orderId())))
-        .orElseThrow(
-            () -> new NotFoundException("order not found: orderId=" + command.orderId()));
+final Tenant tenant =
+    tenantRepository
+        .findById(tenantId)
+        .orElseThrow(() -> new NotFoundException("tenant not found: tenantId=" + tenantId));
 ```
 
-典型的な例は、集約の許されない状態遷移を `BusinessRuleViolationException` で投げる `Order` である（抜粋）。
-理由は、同じ `domain.model` の `OrderFailure` の定数で渡す。
+典型的な例は、業務の規則に反する操作を `BusinessRuleViolationException` で投げる `Tenant` である（`backend/src/main/java/com/example/demo/tenancy/domain/model/Tenant.java` の抜粋）。
+理由は、同じ `domain.model` の `TenantFailure` の定数で渡す。
 
 ```java
-public enum OrderFailure implements FailureReason {
-  /** 下書きでない注文を変更、確定、取消しようとした。 */
-  NOT_DRAFT,
-  /** 存在しない商品を指定した。 */
-  PRODUCT_NOT_FOUND
+/** テナントの業務規則の違反の理由。定数ごとに 422 の problem type と title が決まる（ADR-127）。 */
+public enum TenantFailure implements FailureReason {
+  /** 最後の管理者の役割を下げるか、所属を外そうとした。 */
+  LAST_ADMIN
 }
 ```
 
 ```java
-/** 下書きの注文を確定する。 */
-public void confirm() {
-  state =
-      switch (state) {
-        case Draft _ -> new Confirmed();
-        case Confirmed _, Cancelled _ -> throw notDraft();
-      };
-}
-
-/** 下書きでない注文の操作を拒む例外を作る。状態は record の単純名で書き、状態の record が持つ値をログに出さない。 */
-private BusinessRuleViolationException notDraft() {
-  return new BusinessRuleViolationException(
-      OrderFailure.NOT_DRAFT,
-      "order is not draft: orderId="
-          + id.value()
-          + ", status="
-          + state.getClass().getSimpleName());
+/** 置き換えると管理者がいなくなる場合は拒否する。target は例外のメッセージに入れる操作の対象。 */
+private void replaceMembers(final UserId target, final List<TenantMember> next) {
+  if (hasAdmin(members) && !hasAdmin(next)) {
+    throw new BusinessRuleViolationException(
+        TenantFailure.LAST_ADMIN,
+        "tenant must keep an admin: tenantId=" + id.value() + ", userId=" + target.value());
+  }
+  members = List.copyOf(next);
 }
 ```
 
-`NOT_DRAFT` の 422 は、type が `/problems/ordering/not-draft`、`title` が `messages_ja.properties` の `problem.title.ordering.not-draft` になる。
+`LAST_ADMIN` の 422 は、type が `/problems/tenancy/last-admin`、`title` が `messages_ja.properties` の `problem.title.tenancy/last-admin` になる。
 
 Controller は参照の結果がなければ `NotFoundException` を投げ、ステータスを自分で決めない（[Controller](controller.md)）。
 
-```java
-@GetMapping("/{orderId}")
-/* package */ OrderDetailsResponse details(@PathVariable final UUID orderId) {
-  return orderQueries
-      .findDetails(orderId.toString())
-      .map(OrderDetailsResponse::from)
-      .orElseThrow(() -> new NotFoundException("order not found: orderId=" + orderId));
-}
-```
-
 ## 対応するテスト
 
-集約と Domain Service の単体テストで、投げる例外の型、理由、メッセージの識別子を確かめる（`isInstanceOfSatisfying(BusinessRuleViolationException.class, exception -> assertThat(exception.reason()).isEqualTo(OrderFailure.NOT_DRAFT))`）。
+集約と Domain Service の単体テストで、投げる例外の型、理由、メッセージの識別子を確かめる（`isInstanceOfSatisfying(BusinessRuleViolationException.class, exception -> assertThat(exception.reason()).isEqualTo(TenantFailure.LAST_ADMIN))`）。
 値オブジェクトの単体テストは、`IllegalArgumentException` を確かめる。
 例外から HTTP のステータス、本文、ログへの対応づけは `ApiErrorContractTest` と `ApiExceptionHandlerTest` が確かめるため、機能ごとのテストでは確かめない。
 type の一覧と、すべての type に日本語と英語の `title` があることは `ProblemTypesTest` が、OpenAPI の `ProblemDetail.type` に type が載ることは `OpenApiContractTest` が確かめる。
 
 ## アンチパターン
 
-- 集約ごとの例外の型（`OrderNotFoundException`）を作る。
+- 集約ごとの例外の型（`TenantNotFoundException`）を作る。
   `ApiExceptionHandler` が知る型が集約の数だけ増える。
 - 見つからないことや業務規則の違反を `NoSuchElementException`、`IllegalStateException` で投げる。
   HTTP の 500 になり、プログラムの誤りと区別できない。

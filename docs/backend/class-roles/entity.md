@@ -16,9 +16,9 @@ Entity は、集約の中で識別子によって区別する型であり、`dom
 
 [集約](aggregate.md)の中には、値が変わっても同じものとして扱う要素がある。
 **Entity** は、そのような要素を識別子で区別する型である。
-注文の明細（`OrderLine`）は、数量が変わっても明細番号（`lineNumber`）が同じなら同じ明細である。
+集約の明細（`<Aggregate>Line`）は、数量が変わっても明細番号（`lineNumber`）が同じなら同じ明細である。
 
-集約ルート（`Order`）も Entity の一種だが、扱いは[集約](aggregate.md)に示す。
+集約ルート（`<Aggregate>`）も Entity の一種だが、扱いは[集約](aggregate.md)に示す。
 この文書は、集約ルート以外の Entity を扱う。
 
 Entity は[値オブジェクト](value-object.md)ではない。
@@ -27,8 +27,8 @@ Entity は[値オブジェクト](value-object.md)ではない。
 ## 置き場所と命名
 
 - 集約ルートと同じ `com.example.demo.<feature>.domain.model` に置く。
-- 名前はユビキタス言語の名詞にする（`OrderLine`）。
-  `OrderLineEntity`、`OrderLineData` にしない。
+- 名前はユビキタス言語の名詞にする（`<Aggregate>Line`）。
+  `<Aggregate>LineEntity`、`<Aggregate>LineData` にしない。
 - 識別子は集約の中で一意な値にする（`lineNumber`）。
 - 状態を変えるメソッドは業務の動詞にし（`changeQuantity`）、アクセサは `get` を付けず record と同じ形にする。
 
@@ -50,51 +50,36 @@ Entity は[値オブジェクト](value-object.md)ではない。
 
 ## 最小の例と典型的な例
 
-最小の例は、注文の明細の `OrderLine` である。
+今の本番のコードには、集約ルート以外の Entity がない。
+`tenancy` の所属（`TenantMember`）は、識別子を持たず、`Tenant` が一覧ごと置き換える record である。
+次の形は、明細を持つ集約を足すときの最小の例である。
 
 ```java
-package com.example.demo.ordering.domain.model;
+package com.example.demo.<feature>.domain.model;
 
-/** 注文の明細。注文の中で明細番号によって識別する。 */
-public final class OrderLine {
+/** <集約>の明細。<集約>の中で明細番号によって識別する。 */
+public final class <Aggregate>Line {
 
-  /** 注文の中の明細番号。 */
+  /** <集約>の中の明細番号。 */
   private final int lineNumber;
-
-  /** 商品コード。 */
-  private final ProductCode productCode;
-
-  /** 単価。 */
-  private final Money unitPrice;
 
   /** 数量。 */
   private Quantity quantity;
 
   /** 明細を作る。 */
-  public OrderLine(
-      final int lineNumber,
-      final ProductCode productCode,
-      final Quantity quantity,
-      final Money unitPrice) {
+  public <Aggregate>Line(final int lineNumber, final Quantity quantity) {
     this.lineNumber = lineNumber;
-    this.productCode = productCode;
     this.quantity = quantity;
-    this.unitPrice = unitPrice;
   }
 
-  /** 単価に数量を掛けた小計を返す。 */
-  public Money subtotal() {
-    return unitPrice.times(quantity);
-  }
-
-  /** 数量を変える。注文の changeLineQuantity だけが呼ぶ。 */
+  /** 数量を変える。集約ルートの changeLineQuantity だけが呼ぶ。 */
   /* package */ void changeQuantity(final Quantity quantity) {
     this.quantity = quantity;
   }
 
   @Override
   public boolean equals(final Object other) {
-    return other instanceof OrderLine line && lineNumber == line.lineNumber;
+    return other instanceof <Aggregate>Line line && lineNumber == line.lineNumber;
   }
 
   @Override
@@ -102,68 +87,29 @@ public final class OrderLine {
     return Integer.hashCode(lineNumber);
   }
 
-  // lineNumber()、productCode()、quantity()、unitPrice() のアクセサも同じ形で書く。
+  // lineNumber()、quantity() のアクセサも同じ形で書く。
 }
 ```
 
-典型的な例は、集約ルートの `Order` が明細の数量を変える場面である。
-外からは `Order.changeLineQuantity` だけを呼び、`OrderLine.changeQuantity` を直接呼ばない。
-
-```java
-// com.example.demo.ordering.domain.model.Order（抜粋）
-/** 受付の注文の明細の数量を変える。 */
-public void changeLineQuantity(final int lineNumber, final Quantity quantity) {
-  switch (state) {
-    case Placed _ -> line(lineNumber).changeQuantity(quantity);
-    case Confirmed _, Shipped _ -> throw rejected(OrderFailure.NOT_EDITABLE);
-  }
-}
-
-/** 明細番号の明細を返す。 */
-private OrderLine line(final int lineNumber) {
-  return lines.stream()
-      .filter(line -> line.lineNumber() == lineNumber)
-      .findFirst()
-      .orElseThrow(
-          () ->
-              new IllegalArgumentException(
-                  "order line not found: orderId=" + id.value() + ", lineNumber=" + lineNumber));
-}
-```
-
-状態の switch と `rejected` は[集約](aggregate.md)の例と同じである。
+外からは集約ルートの `changeLineQuantity` だけを呼び、`<Aggregate>Line.changeQuantity` を直接呼ばない。
+集約ルートは、状態の switch で変えてよい状態かを確かめてから明細のメソッドを呼ぶ（[集約](aggregate.md)の「遷移と判定」）。
 
 ## 対応するテスト
 
-Spring を起動しない JUnit のテストを、Entity と同じパッケージのテストソースに置く（`OrderLineTest`）。
+Spring を起動しない JUnit のテストを、Entity と同じパッケージのテストソースに置く（`<Aggregate>LineTest`）。
+明細番号が同じで数量が違う明細を等しいとみなすことを確かめる。
 状態の変更は、集約ルートの操作として[集約](aggregate.md)のテストで確かめる。
-
-```java
-/** 注文の明細の計算と等価性を検証する。 */
-class OrderLineTest {
-
-  @Test
-  @DisplayName("明細番号が同じ明細は、数量が違っても同じ明細とみなす")
-  void linesWithSameNumberAreEqual() {
-    final Money unitPrice = new Money(new BigDecimal("500"));
-    final OrderLine line = new OrderLine(1, new ProductCode("P-1"), new Quantity(1), unitPrice);
-    final OrderLine other = new OrderLine(1, new ProductCode("P-1"), new Quantity(3), unitPrice);
-
-    assertThat(line).isEqualTo(other);
-  }
-}
-```
 
 ## アンチパターン
 
-- 状態を変えるメソッドを public にし、CommandHandler が `OrderLine` を直接変える。
+- 状態を変えるメソッドを public にし、CommandHandler が `<Aggregate>Line` を直接変える。
   集約ルートの不変条件（受付のときだけ数量を変えられる）を通らずに状態が変わる。
 - `equals` と `hashCode` をすべてのフィールドで実装する。
   数量を変えた明細が別の明細になる。
 - Entity を record にする。
   record はすべての component で等価性を判定し、状態を変えられない。
 - Entity が親の集約ルートをフィールドで持つ。
-- Entity ごとに Repository を作る（`OrderLineRepository`）。
+- Entity ごとに Repository を作る（`<Aggregate>LineRepository`）。
 
 ## 作成時のチェックリスト
 

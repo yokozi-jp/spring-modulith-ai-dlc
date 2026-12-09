@@ -17,7 +17,7 @@ tags: [convention, backend, class-role]
 機能モジュールの間で状態の変化を伝える手段は、イベントだけである。
 **イベント**（`<Event>`）は、すでに起きた業務上の出来事を表す record であり、他モジュールが読む公開契約である。
 
-イベントは、自モジュールで外部システムを呼ぶ処理を、業務データの更新をコミットした後に始める手段でもある（`OrderConfirmed` を受けた `OrderConfirmedListener` が決済を始める）。
+イベントは、自モジュールで外部システムを呼ぶ処理を、業務データの更新をコミットした後に始める手段でもある（`<Aggregate>Confirmed` を受けた `<Aggregate>ConfirmedListener` が外部システムを呼ぶ）。
 イベント出版レジストリは業務データの更新と同じトランザクションでイベントを記録するため、トランザクションアウトボックスとして働く（[メッセージングの設計](../../integration/async-messaging-design.md)の「DB 更新とメッセージ発行の整合」）。
 
 イベントは、相手に処理を命じるメッセージではない。
@@ -29,10 +29,10 @@ tags: [convention, backend, class-role]
 ## 置き場所と命名
 
 - 発行するモジュールのルート `com.example.demo.<feature>` に置く。
-- 名前は集約の名前と過去分詞にする（`OrderPlaced`、`OrderConfirmed`、`OrderCancelled`）。
-  `PlaceOrder`、`OrderPlaceEvent`、`OrderCancelRequested` のような命令形や現在形にしない。
-- 受信するクラスは、受信側のモジュールの `application` に `<Event>Listener` として置く（`OrderPlacedListener`、`OrderCancelledListener`）。
-  自モジュールのイベントは、発行したモジュールの `application` の `<Event>Listener` で受ける（`OrderConfirmedListener`）。
+- 名前は集約の名前と過去分詞にする（テストの harness の `LedgerOpened`）。
+  `OpenLedger`、`LedgerOpenEvent`、`LedgerOpenRequested` のような命令形や現在形にしない。
+- 受信するクラスは、受信側のモジュールの `application` に `<Event>Listener` として置く（`LedgerOpenedListener`）。
+  自モジュールのイベントは、発行したモジュールの `application` の `<Event>Listener` で受ける。
 
 ## 必須の記述
 
@@ -42,7 +42,7 @@ tags: [convention, backend, class-role]
 - テナントを持つイベントは `shared.tenancy.TenantScoped` を実装し、`TenantId tenantId` を持つ。
   発行する CommandHandler は `TenantContext.current()` を詰める。
   `@ApplicationModuleListener` が受けるイベントは `TenantScoped` を実装する必要がある（[ADR-105](../../adr/ADR-105-bind-tenant-to-request-and-event-context.md)）。
-- 集約の識別子と、出来事の時刻（`placedAt`、`cancelledAt`）を持つ。
+- 集約の識別子と、出来事の時刻（`confirmedAt`、`cancelledAt`）を持つ。
   時刻は `Instant` にし、CommandHandler が `Instant.now(clock)` で取った値か、集約が持つ値を入れる。
 - 発行は `<UseCase>CommandHandler` の `handle` の中で、`ApplicationEventPublisher.publishEvent` を呼んで行う。
   `handle` は `@Transactional` なので、イベントは業務データの更新と同じトランザクションでイベント出版レジストリに記録される。
@@ -60,60 +60,54 @@ tags: [convention, backend, class-role]
 ## 依存してよい型、してはいけない型
 
 - **依存してよい型**：`java..` の標準型、`org.jspecify..`、同じルートパッケージの record と enum、`shared.tenancy` の `TenantId` と `TenantScoped`。
-- **依存してはいけない型**：Domain の型（`OrderId`、`Order`）、`application` の Command と Result、`presentation.web` の Request と Response、jOOQ の生成型、Spring と Jackson の型、他モジュールのルートの型。
+- **依存してはいけない型**：Domain の型（`<Aggregate>Id`、`<Aggregate>`）、`application` の Command と Result、`presentation.web` の Request と Response、jOOQ の生成型、Spring と Jackson の型、他モジュールのルートの型。
 
 ## 最小の例と典型的な例
 
-最小の例は、注文を取り消したことを表す `OrderCancelled` である。
-
-```java
-package com.example.demo.ordering;
-
-import java.time.Instant;
-
-/** 注文を取り消したことを他モジュールへ知らせる。 */
-public record OrderCancelled(String orderId, Instant cancelledAt) {}
-```
-
-注文を確定したことを表す `OrderConfirmed(String orderId, Instant confirmedAt, TenantId tenantId)` も同じ形である。
+今の本番のコードには、イベントがない。
+最小の例は、テストの harness の元帳を開いたことを表す `LedgerOpened` である（`backend/src/test/java/com/example/demo/harness/LedgerOpened.java`）。
+元帳の識別子と、元帳を開いた時刻を持つ。
 `@ApplicationModuleListener` で受けるイベントなので、`TenantScoped` を実装し、テナントを持つ。
 
-典型的な例は、`OrderPlaced` の定義、発行、受信の三つである。
-
 ```java
-package com.example.demo.ordering;
+package com.example.demo.harness;
 
 import com.example.demo.shared.tenancy.TenantId;
 import com.example.demo.shared.tenancy.TenantScoped;
 import java.time.Instant;
+import java.util.UUID;
 
-/** 注文を受け付けたことを他モジュールへ知らせる。 */
-public record OrderPlaced(String orderId, String customerId, Instant placedAt, TenantId tenantId)
+/**
+ * 元帳を開いたことを、後続の処理へ通知するイベント。
+ *
+ * @param ledgerId 開いた元帳の公開ID
+ * @param openedAt 元帳を開いた時刻
+ * @param tenantId 元帳を開いたテナント
+ */
+public record LedgerOpened(UUID ledgerId, Instant openedAt, TenantId tenantId)
     implements TenantScoped {}
 ```
 
-発行は、注文を保存した直後に `PlaceOrderCommandHandler` の `handle` の中で行う。
+典型的な例は、発行と受信である。
+発行は、集約を保存した直後に `<UseCase>CommandHandler` の `handle` の中で行う。
 
 ```java
-// com.example.demo.ordering.application.PlaceOrderCommandHandler（抜粋）
-orderRepository.add(order);
+// com.example.demo.<feature>.application.Confirm<Aggregate>CommandHandler（抜粋）
+<aggregate>Repository.update(<aggregate>);
 events.publishEvent(
-    new OrderPlaced(
-        order.id().value().toString(),
-        order.customerId().value(),
-        order.placedAt(),
-        TenantContext.current()));
-return new PlaceOrderResult(order.id().value().toString());
+    new <Aggregate>Confirmed(
+        <aggregate>.id().value().toString(), Instant.now(clock), TenantContext.current()));
+return new Confirm<Aggregate>Result(<aggregate>.id().value().toString());
 ```
 
-受信は、在庫モジュールの `OrderPlacedListener` が行い、自モジュールの CommandHandler を一つ呼ぶ。
+受信は、受信側のモジュールの `<Event>Listener` が行い、自モジュールの CommandHandler を一つ呼ぶ（`backend/src/test/java/com/example/demo/harness/application/LedgerOpenedListener.java`）。
 
 ```java
-// com.example.demo.inventory.application.OrderPlacedListener（抜粋）
-/** イベントから Command を作り、CommandHandler へ渡す。 */
+// com.example.demo.harness.application.LedgerOpenedListener（抜粋）
+/** イベントの元帳の最初の明細を記録する。 */
 @ApplicationModuleListener
-public void on(final OrderPlaced event) {
-  reserveStock.handle(new ReserveStockCommand(event.orderId()));
+public void on(final LedgerOpened event) {
+  recordEntry.handle(new RecordLedgerEntryCommand(event.ledgerId()));
 }
 ```
 
@@ -174,7 +168,7 @@ ArchUnit が形を検査し、この record を使う側のテストが中身を
   `ApplicationEventPublisher.publishEvent` の一行を間接にするだけである。
 - 発行や受信のクラスを `infrastructure` に置く。
 - Controller、Listener、Domain Service からイベントを発行する。
-- 命令形の名前のイベント（`ReserveStock`）で、相手のモジュールに処理を命じる。
+- 命令形の名前のイベント（`SendMail`）で、相手のモジュールに処理を命じる。
 - イベントに集約の全項目を詰め、受信側が自分の複製を作る前提にする。
   受信側が追加の情報を要するときは、発行側の[参照のインタフェース](feature-queries.md)で読む。
 

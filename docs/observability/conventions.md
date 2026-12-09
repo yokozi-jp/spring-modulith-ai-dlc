@@ -177,7 +177,7 @@ exporter と `memory_limiter` は、両方のファイルに同じ名前と同�
 - 画面遷移は本文を `Browser view` に固定し、`telemetry.signal`、`view.name`、`session.id` だけを残す。
 - Web Vitals は本文を `Browser web vital` に固定し、`telemetry.signal`、`measurement.type`、`measurement.name`、`measurement.value`、`view.name`、`session.id` だけを残す。
 
-route template の allowlist は `/`、`/logged-out`、`/login-failed`、`/members`、`/orders/`、`/orders/$orderId/`、`/orders/new`、`/session-expired`、`/tenants` で、`transform/frontend_validate` の 1 か所だけに書く。
+route template の allowlist は `/`、`/logged-out`、`/login-failed`、`/members`、`/session-expired`、`/tenants` で、`transform/frontend_validate` の 1 か所だけに書く。
 route params の `$` は、Collector の環境変数の展開と正規表現の終端を避けるため、allowlist に `[$$]` と書く。
 `task fe-route-tree-check` と `task otel-collector-check` は、この allowlist が `routeTree.gen.ts` の `fullPaths` と一致しなければ失敗する。
 route を追加するときは、Collector の allowlist とこの文書を同じ変更で更新する。
@@ -252,7 +252,7 @@ JSON でない本文を送られるたびに、送り手が書いた文字を含
 - **`ObservabilityContractTest`**：key-value と例外が LogRecord の属性になることと、ログとトレースの resource が同じ `service.instance.id` を持つことを確かめる。
   MDC の `tenant.id` と `user.id` がコンソールの JSON の入れ子の項目と LogRecord の属性に出ることと、テナントを選んだ要求の中のログと受信の span がその 2 つを持つことも確かめる。同じ要求の trace が `security filterchain` の span を持たず、認可の span を持つことも確かめる（`http.server.request.duration` の tag が持たないことは[指標の名前と属性](metrics.md#検証)で確かめる）。
 - **`ClientSpanContractTest`**：Boot の `RestClient.Builder` から作った client で、クエリ、fragment、userinfo、`Authorization`、`Cookie`、request body に秘密を入れて呼び、4xx の例外を含む終えた span のどこにも秘密がないこと、`http.url` と `uri` がクエリなしで残ること、`http.client.requests` の `uri` の tag がクエリを持たないことを確かめる。`QueryFreeClientRequestObservationConvention` を外すと落ちる。
-- **`OrderConfirmedListenerTest`**：リスナーの中のログが、イベントのテナントの `tenant.id` を持ち、発行したスレッドの MDC の `user.id` を持たないことを確かめる。
+- **`LedgerOpenedListenerTest`**：テストの harness のリスナーの中のログが、イベントのテナントの `tenant.id` を持ち、発行したスレッドの MDC の `user.id` を持たないことを確かめる。
 - **`TenantContextTest`**：MDC の `tenant.id` が、入れ子の束縛から戻ると外側のテナントに戻り、束縛を出ると消えることを確かめる。
 
 ## 本番の保存先

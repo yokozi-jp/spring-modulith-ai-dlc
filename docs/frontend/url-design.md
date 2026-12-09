@@ -14,18 +14,18 @@ pathの語はkebab-case、parameter名はlowerCamelCaseにし、末尾にスラ�
 ## パスの構成
 
 画面のpathは、その画面が操作するリソースを中心に構成する。
-以下の `{orderId}` はpath parameterを表す記法である。
+以下の `{userId}` はpath parameterを表す記法である。
 
-- リソースは複数形の名詞で表す（`/orders`）。
-- 個々のリソースは識別子で表す（`/orders/{orderId}`）。
-- 親子関係は階層で表す（`/customers/{customerId}/orders/{orderId}`）。
-- 新規作成、編集、承認などの操作は、リソースのpathの後ろに操作名を一つ付けて表す（`/orders/new`、`/orders/{orderId}/edit`、`/orders/{orderId}/confirm`）。
+- リソースは複数形の名詞で表す（`/members`）。
+- 個々のリソースは識別子で表す（`/members/{userId}`）。
+- 親子関係は階層で表す（`/tenants/{tenantId}/members/{userId}`）。
+- 新規作成、編集、承認などの操作は、リソースのpathの後ろに操作名を一つ付けて表す（`/members/new`、`/members/{userId}/edit`、`/members/{userId}/approve`）。
 
 `search`、`get`、`delete` のような動詞と、`detail` のように情報を足さない語をpathに入れない。
 リソース名は、意味が通じる範囲で略さない。
 一つの画面に到達するURLは一つにし、同じ内容を別のpathやsearch parameterで表す代替URLを作らない。
 
-TanStack Routerのfile-based routingでは、path parameterを `$orderId` のように書く。
+TanStack Routerのfile-based routingでは、path parameterを `$userId` のように書く。
 末尾のスラッシュは、TanStack Routerの `trailingSlash` を既定の `never` のまま使って付けない。
 
 ## 予約されたパス
@@ -40,8 +40,8 @@ TanStack Routerのfile-based routingでは、path parameterを `$orderId` のよ
 
 ## 命名
 
-- pathの語はkebab-caseにする（`/system-orders`）。
-- path parameterとsearch parameterの名前はlowerCamelCaseにする（`orderId`、`productId`）。
+- pathの語はkebab-caseにする（`/tenant-members`）。
+- path parameterとsearch parameterの名前はlowerCamelCaseにする（`userId`、`tenantId`）。
 - search parameterは `?key=value` の形にし、値だけの `?value` を使わない。
 
 ## search parameter

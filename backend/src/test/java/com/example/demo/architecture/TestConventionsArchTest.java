@@ -10,11 +10,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 import com.example.demo.DemoApplication;
 import com.example.demo.LocalDataSeeder;
-import com.example.demo.ordering.infrastructure.persistence.OrderSeeds;
-import com.example.demo.payment.infrastructure.persistence.PaymentSeeds;
-import com.example.demo.product.ProductSeeds;
-import com.example.demo.testkit.BusinessSeeds;
-import com.example.demo.testkit.SeedValues;
+import com.example.demo.tenancy.TenancySeeds;
 import com.example.demo.testkit.SharedTestConfiguration;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaAccess;
@@ -179,12 +175,7 @@ class TestConventionsArchTest {
 
   /** 開発用の代表データを作るクラス。{@code LocalDataSeeder} のほかは使わない。 */
   private static final DescribedPredicate<JavaClass> DEV_SEED_CLASSES =
-      belongToAnyOf(
-          BusinessSeeds.class,
-          SeedValues.class,
-          ProductSeeds.class,
-          OrderSeeds.class,
-          PaymentSeeds.class);
+      belongToAnyOf(TenancySeeds.class);
 
   /** 開発用の代表データを作るクラスは、シーダー（{@code LocalDataSeeder}）だけが使う。テストは、代表データの値と件数に頼らず、必要な行を自分で入れる。 */
   @ArchTest
@@ -193,21 +184,23 @@ class TestConventionsArchTest {
           .that(DescribedPredicate.not(DEV_SEED_CLASSES))
           .and(DescribedPredicate.not(belongToAnyOf(LocalDataSeeder.class)))
           .and()
-          .doNotHaveSimpleName("SeedValuesTest")
+          .doNotHaveSimpleName("LocalDataSeederTest")
+          .and()
+          .doNotHaveSimpleName("TenancySeedsTest")
           .and()
           .resideOutsideOfPackage(ARCHITECTURE_PACKAGE)
           .should()
           .dependOnClassesThat(DEV_SEED_CLASSES)
           .because(
               "開発用の代表データの値や件数を変えると、それに頼るテストが落ちるため。"
-                  + "直し方：テストが要る行は、TestProducts のような補助か jOOQ の insert で、そのテストが入れる。"
+                  + "直し方：テストが要る行は、TestTenancy のような補助か jOOQ の insert で、そのテストが入れる。"
                   + "規約：docs/tooling/dev-workflow.md")
           .allowEmptyShould(true);
 
   /**
    * 名前が {@code Seeds} で終わるテストのクラスは、{@link #DEV_SEED_CLASSES} に載せる。載せ忘れると、{@link
-   * #devSeedDataIsUsedOnlyByLocalDataSeeder} がそのクラスへの依存を止めない。テナントと所属の {@code TenancySeeds} と、{@code
-   * TableWriter} のテストの {@code FixtureSeeds} は、代表データではないので除く。
+   * #devSeedDataIsUsedOnlyByLocalDataSeeder} がそのクラスへの依存を止めない。{@code TableWriter} のテストの {@code
+   * FixtureSeeds} は、代表データではないので除く。
    */
   @ArchTest
   /* package */ static final ArchRule seedsClassesAreListedAsDevSeedClasses =
@@ -215,16 +208,13 @@ class TestConventionsArchTest {
           .that()
           .haveSimpleNameEndingWith("Seeds")
           .and()
-          .doNotHaveSimpleName("TenancySeeds")
-          .and()
           .doNotHaveSimpleName("FixtureSeeds")
           .should(ArchCondition.from(DEV_SEED_CLASSES))
           .because(
               "代表データを作るクラスを DEV_SEED_CLASSES に載せ忘れると、テストがそのクラスに依存しても止まらないため。"
                   + "直し方：TestConventionsArchTest の DEV_SEED_CLASSES にそのクラスを足す。"
                   + "代表データではないクラスなら、この規則の除外に名前を足す。"
-                  + "規約：docs/tooling/dev-workflow.md")
-          .allowEmptyShould(true);
+                  + "規約：docs/tooling/dev-workflow.md");
 
   /** {@code assertTimeoutPreemptively} を禁止する。別スレッド実行で本番経路と文脈が変わるため。 */
   @ArchTest

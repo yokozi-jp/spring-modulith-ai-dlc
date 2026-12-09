@@ -11,7 +11,7 @@ import type { Mock } from "vite-plus/test";
 import { createGate } from "@/testing/gate";
 import { recordKeysAndRespond } from "@/testing/idempotency-keys";
 import { server } from "@/testing/msw";
-import { problemResponse } from "@/testing/orders";
+import { problemResponse } from "@/testing/problem-response";
 import { createTestQueryClient } from "@/testing/query-client";
 
 // Node の fetch は相対 URL を解決しないため、絶対 URL にする。
@@ -233,7 +233,7 @@ describe("createQueryClient", () => {
 
   it.each([
     ["版の競合の 409", 409, "/problems/version-conflict"],
-    ["業務の規則の 422", 422, "/problems/ordering/not-draft"],
+    ["業務の規則の 422", 422, "/problems/tenancy/last-admin"],
     ["ペイロードの不一致の 400", 400, "/problems/idempotency-key-payload-mismatch"],
   ])("mutation の %s は再試行しない", async (_name, status, type) => {
     prepareBrowserGlobals();

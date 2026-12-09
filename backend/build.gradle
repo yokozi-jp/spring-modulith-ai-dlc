@@ -47,7 +47,7 @@ tasks.named('bootRun') {
 // 開発用の代表データ（#114）。シーダーは src/test にあり、本番の jar と runtimeClasspath に入れない。
 tasks.register('seedLocalData', JavaExec) {
     group = 'application'
-    description = 'ローカルの業務データが空なら代表データを入れる（-PseedMode=auto|seed|reset|tenancy）'
+    description = 'ローカルのDBにテナントと所属の代表データを入れる（-PseedMode=auto|tenancy）'
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'com.example.demo.LocalDataSeeder'
     args(providers.gradleProperty('seedMode').getOrElse('auto'))
@@ -171,7 +171,7 @@ dependencies {
     testImplementation "net.sourceforge.pmd:pmd-java:${pmdVersion}"
     // 開発用の代表データの生成値（#114）。シーダーだけが使う。Spring BOM の管理外のため版を明示する。
     testImplementation 'net.datafaker:datafaker:2.7.0'
-    // 決済代行の結合テストの偽物。standalone は Jetty を shade 済みで Spring Boot の依存と衝突しない。
+    // 外部システムの Client の結合テストの偽物（HarnessGatewayClientTest）。standalone は Jetty を shade 済みで Spring Boot の依存と衝突しない。
     // 版は docker/compose-test.yml の WireMock のイメージの tag から読み、jar とイメージを同じ版にする。Spring BOM の管理外。
     if (wiremockMatch != null) {
         testImplementation "org.wiremock:wiremock-standalone:${wiremockMatch.group(1)}"
@@ -271,7 +271,7 @@ tasks.named('test') {
     // ComposeImagesTest は開発用の compose のイメージも読むため、変えたらテストをやり直す。
     inputs.file(layout.projectDirectory.file('../docker/compose.yml')).withPropertyName('devCompose')
     inputs.dir(layout.projectDirectory.dir('../docker/initdb')).withPropertyName('testInitdb')
-    // 決済代行の結合テストは docker/wiremock のスタブを読むため、スタブを変えたらテストをやり直す。
+    // テストの WireMock のコンテナは docker/wiremock のスタブを読むため、スタブを変えたらテストをやり直す。
     inputs.dir(layout.projectDirectory.dir('../docker/wiremock')).withPropertyName('wiremockStubs')
     // MailAddressTest はフロントエンドと共有する入力の表を読むため、表を変えたらテストをやり直す。
     inputs.file(layout.projectDirectory.file('../openapi/mail-address-cases.json')).withPropertyName('mailAddressCases')

@@ -58,8 +58,8 @@ tags: [convention, database, liquibase, security, credentials]
 - `lock_timeout`は`statement_timeout`より短くします。
 - `statement_timeout`は`DB_POOL_CONNECTION_TIMEOUT_MS`以下にします。
 - `idle_in_transaction_session_timeout`は、トランザクションの中で呼ぶ外部システムの最悪の時間より長くします。
-  決済のListenerはトランザクションの中で決済代行を呼び、待つ間はトランザクションを開いたままです（[ADR-050](../adr/ADR-050-define-backend-class-roles-and-naming.md)）。
-  今の最悪の時間は3秒で、計算と検査は[外部システムのClient](../backend/class-roles/external-client.md)と`DemoApplicationTest`にあります。
+  Listenerはトランザクションの中で外部システムを呼び、待つ間はトランザクションを開いたままです（[ADR-050](../adr/ADR-050-define-backend-class-roles-and-naming.md)）。
+  最悪の時間の計算と検査は[外部システムのClient](../backend/class-roles/external-client.md)と`DemoApplicationTest`にあります。
 
 `postgresql.conf`、RDSのパラメータグループ、`ALTER ROLE`では設定しません。
 1つのトランザクションだけ上限を変えるときは、`SET LOCAL`を使い、理由をコードに書きます。
@@ -78,13 +78,12 @@ LiquibaseとjOOQ生成はHikariCPを通らないため、この上限を受け�
 アプリケーション、Liquibase、jOOQ生成、テストのDB操作はsuperuserで接続しません。
 superuserのパスワードは、ローカルでは`.env`の`POSTGRES_SUPERUSER_PASSWORD`をComposeのsecretで渡し、テストでは使い捨ての値を使います。
 マイグレーション用ロールがsuperuserでも`BYPASSRLS`でもないことは、カタログのテスト（`SchemaInspectionTest`の規則G2）が確かめます。
-001 changesetは`modulith`スキーマを作成し、そのUSAGEとイベント出版テーブルだけのDML権限を`DB_USERNAME`へ付与します。
-業務のスキーマ（`product`、`ordering`、`payment`）の権限は、012 changesetがアプリケーション用ロールから取り上げ、モジュールのロールへ移します（次の「モジュールのロール」）。
-`tenancy`スキーマの権限は、014 changesetが作成のときからモジュールのロールだけに与えます。
+`20261208000100-create-event-publication-tables`は`modulith`スキーマを作成し、そのUSAGEとイベント出版テーブルだけのDML権限を`DB_USERNAME`へ付与します。
+業務のスキーマの権限は、スキーマを作るchangesetが、作成のときからモジュールのロールだけに与えます（`tenancy`は`20261208001400-create-tenancy-tables`、次の「モジュールのロール」）。
 Liquibase管理スキーマと管理テーブルへのアプリ権限は付与しません。
-001 changesetを初期状態から書き換えたことと、既存のボリュームでは`docker/initdb`が再実行されずマイグレーション用ロールがsuperuserのまま残ることから、既存DBは移行せず`task compose-reset CONFIRM_RESET=yes`で作り直します。
+`20261208000100-create-event-publication-tables`を初期状態から書き換えたことと、既存のボリュームでは`docker/initdb`が再実行されずマイグレーション用ロールがsuperuserのまま残ることから、既存DBは移行せず`task compose-reset CONFIRM_RESET=yes`で作り直します。
 ステージングと本番も既存DBを再利用せず、`liquibase`スキーマだけをマイグレーション用ロールの所有で作ってから初回マイグレーションを実行します。
-001 changesetがアプリケーションロール（`DB_USERNAME`）へGRANTし、012と014のchangesetがモジュールのロールへGRANTするため、ステージングと本番では、アプリケーションロールとモジュールのロールを初回マイグレーションより前にRDS側で作成しておきます。
+`20261208000100-create-event-publication-tables`がアプリケーションロール（`DB_USERNAME`）へGRANTし、`20261208001400-create-tenancy-tables`などのchangesetがモジュールのロールへGRANTするため、ステージングと本番では、アプリケーションロールとモジュールのロールを初回マイグレーションより前にRDS側で作成しておきます。
 `docker/initdb`のような自動作成経路がないため、未作成のままマイグレーションを実行するとGRANTで失敗します。
 `be-release-migrate`とDB切り戻し用Taskfileのタスクはローカルの`.env`を読み込まず、共通の接続先（`DB_URL`、または`DB_HOST`/`DB_PORT`/`DB_NAME`）と権限付与先の`DB_USERNAME`、`MIGRATION_DB_USERNAME`、`MIGRATION_DB_PASSWORD`が注入されていなければGradle実行前に失敗します。
 アプリケーション用アカウントには業務処理に必要なDML権限を与え、`CREATE`、`ALTER`、`DROP`を与えません。
@@ -101,7 +100,7 @@ Liquibase用アカウントには、DDL、Liquibase管理テーブルの更新�
 
 ## モジュールのロール
 
-業務のスキーマは、アプリケーション用ロールではなく、モジュールごとのログインできないロール`<module>_module`（`product_module`、`ordering_module`、`payment_module`、`tenancy_module`）が読み書きする（[ADR-094](../adr/ADR-094-switch-to-module-database-roles.md)）。
+業務のスキーマは、アプリケーション用ロールではなく、モジュールごとのログインできないロール`<module>_module`（今は`tenancy_module`だけで、テストのDBには`harness_module`もある）が読み書きする（[ADR-094](../adr/ADR-094-switch-to-module-database-roles.md)）。
 別のモジュールの表への書き込みと、依存の方向に逆らう読み取りは、DBの権限エラー（SQLSTATE `42501`）で止まる。
 
 - **切り替え**：`ModuleRoleTransactionManager`が、トランザクションを始めた直後に、トランザクションの名前（クラス名とメソッド名）から引いたモジュールのロールへ`set_config('role', ?, true)`で切り替える。
@@ -111,7 +110,10 @@ Liquibase用アカウントには、DDL、Liquibase管理テーブルの更新�
   CommandHandlerの外でモジュールの表を扱う共通処理（期限を過ぎた冪等性キーの掃除）は、`ModuleRoles.transactionNameIn`でモジュールの下の名前を付けた`TransactionTemplate`で始め、そのモジュールのロールで動く。
   ロールは物理的なトランザクションを始めた外側の名前で決まり、`REQUIRED`で参加した別のモジュールの`<Feature>Queries`は呼び出し元のロールで動く。
 - **アプリケーション用ロール**：業務のスキーマに権限を持たない。`modulith`スキーマ（イベントの出版、ShedLock、セッションの表）だけを読み書きする。モジュールのロールの継承はなく、`SET ROLE`で切り替えるだけのメンバーである。
-- **モジュールのロールの権限**：自分のスキーマのUSAGEと表のSELECT、INSERT、UPDATE、DELETE。依存の方向（`ordering`から`product`、`payment`から`ordering`）にだけ、依存先のスキーマのUSAGEとSELECT。`modulith`スキーマのUSAGEと`modulith.event_publication`へのINSERT。`tenancy`はどのモジュールにも依存せず、どのモジュールも`tenancy`に依存しないため、依存の方向のSELECTを持たない。
+- **モジュールのロールの権限**：自分のスキーマのUSAGEと表のSELECT、INSERT、UPDATE、DELETE。
+  依存の方向（Spring Modulithが見つけた直接の依存先）にだけ、依存先のスキーマのUSAGEとSELECT。
+  `modulith`スキーマのUSAGEと`modulith.event_publication`へのINSERT。
+  `tenancy`はどのモジュールにも依存せず、どのモジュールも`tenancy`に依存しないため、依存の方向のSELECTを持たない。
 - **新しい表**：権限はスキーマごとの`ALTER DEFAULT PRIVILEGES`で決まるため、既存のスキーマに表を足すchangesetは権限を書かない。新しいモジュールのスキーマを作るchangesetは、モジュールのロールへ、そのスキーマのUSAGEと`ALTER DEFAULT PRIVILEGES`、`modulith`スキーマのUSAGEと`modulith.event_publication`へのINSERT、依存先のスキーマのUSAGEと表のSELECTを与える。依存先のSELECTは、依存先のスキーマの`ALTER DEFAULT PRIVILEGES`にも足す。イベントを出版しないモジュールにも`modulith`の権限を与える（規則G5が、すべてのモジュールのロールに同じ権限を求めるため）。権限のSQLの書き方はchangesetの検査（規則G3）、権限の漏れと余りはカタログのテスト（`SchemaInspectionTest`の規則G4、G5）が止める。
 - **ロールの作成**：ロールはマイグレーションより先に、環境を作る手順で作る。マイグレーション用ロールに`CREATEROLE`を持たせない。ロールの名前は固定で、1つのDBクラスターに1つの環境を置く。
 - **限界**：アプリケーション用ロールは、どのSQLからでも`SET ROLE`で別のロールへ切り替えられる。DBのロールで止められるのは誤りで、故意の迂回は止められない。ArchUnitの規則（接続の設定を変える`DSLContext`と`DSL`のAPIの禁止、`JdbcTemplate`と生のJDBCの禁止）で補う（[ArchUnitのテスト](../backend/architecture-tests.md)）。
@@ -122,8 +124,8 @@ Liquibase用アカウントには、DDL、Liquibase管理テーブルの更新�
 モジュールを足すときは、`docker/initdb/03-create-module-roles.sh`の`modules`と`ModuleRoles.MODULES`にも同じ名前を足す。
 
 ```sql
-CREATE ROLE product_module NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
-GRANT product_module TO <app> WITH INHERIT FALSE, SET TRUE;
+CREATE ROLE <module>_module NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+GRANT <module>_module TO <app> WITH INHERIT FALSE, SET TRUE;
 ```
 
 `task compose-reset CONFIRM_RESET=yes`で作り直すまで、既存のローカルのDBにはモジュールのロールがない。

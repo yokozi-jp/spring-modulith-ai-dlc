@@ -154,38 +154,21 @@ Java では `ResubmissionPoliciesTest` の `abandonAndDueFollowListenerLimit` �
 
 ## 同期の記録
 
-同期コミット：`c5002fc926cc6b4c40e7591becdb9584f56844f3`（main）
+同期コミット：`883edd43e8b42c274adb1aff221fdb1412812852`（main。参照業務機能を消す #912 の土台）
 
-前の同期コミット（`9787a47d276a18204556ae7224ecf9401818d74a`）からの関わるファイルの変更を読み、`covered-files.txt` に今の内容のハッシュを書いた。
-#899 が、関わるファイルの `@SuppressWarnings` と、その理由のコメントを消した。差分は注釈とコメントだけで、コードの振る舞いは変わらず、モデルと設定は変えていない。
-`EventPublicationResubmissionConfig` の変更（#883）は `@SuppressWarnings` の追加だけで、`application.yaml` の変更（#867）はコメントだけである。
-`build.gradle` の変更（#883、#842、リリースの版）は Spotless、PMD、springdoc、AWS SDK、テストの heap の版と設定で、Spring Boot 4.2.0、Spring Modulith 2.2.0、ShedLock 7.11.0 は変わらないため、ライブラリは読み直していない。
+参照業務機能を消す変更（ADR-151）の `application.yaml` の `event-publication.resubmission` の差分を読んだ。
+消したのは参照業務機能のリスナーの方針で、値（`multiplier` が 2、`max-wait` が PT1H、`abandon-after-attempts` なし）は `default` と同じだった。
+残る方針は `default` だけで、モデルの設定の `Multiplier`、`MaxWait`、`PolicyAbandon` の範囲は変わらない。
+本番のリスナーは無くなり、方針を選ぶ `@ResubmissionPolicy` もテストのコードにだけ残る。
+ほかの関わるファイルと、Spring Boot、Spring Modulith、ShedLock の版は変わっていない。
+`check.sh` の 7 つの設定は通り、`mutants.py` の 10 の変異はすべて捕まった。
 モデルと設定は変えていない。
 
-前の同期（`f5ef3cf0937c45060d56e15451b18f71b414eef8`）
+モデルが写すライブラリのクラスは、次の版のソースで読んだ。
 
-前の同期コミット（`8dea10562e6fc5dcf2bf3e7e0ef1361c4d39e211`）からの main の変更のうち、関わる節に触れるものを読み、「変更がこの検証に関わるか」のファイルと対応表がモデルと一致することを確かめた。モデルと設定は変えていない。
-- #762（#740 の squash merge）：`StalePublications` の 1 文の UPDATE は、前の同期で確かめたコードと同じである。
-- #794：`concurrency-limit` を外し、`max-per-run` を 100 から 2 にした。配信の待ちは DB の接続（`QueueMax`）だけになり、モデルは前から接続の待ちとして写している。`max-per-run` は定数に持たず、一覧の長さの上限は検査の範囲に影響しない。接続を取れずにリスナーが始まらない経路は、モデルにない（#795）。
-- #810：`LockConfig`（`REQUIRES_NEW` の jOOQ の provider、DB の時刻、ロック名 `LOCK_NAME` は変わらない）、`PeriodicLockTiming`（`lockAtLeastFor` = `interval / 2`、上限 > 間隔の `@AssertTrue`）、`Properties.runBudget`（`lockAtMostFor / 2`）、`Scheduling` の `@Scheduled`（`fixedDelay` と `initialDelay` は `interval`）、`ResubmitOnceConfig` は、移しただけでモデルの行と一致する。
-- #760 と #766：冪等性キーの掃除は同じ `LockingTaskExecutor` を別のロック名（`idempotency-key-purge`）で使い、archive の保持期限の削除はロックを使わず archive だけを消す。どちらも再投入のロックの行と `event_publication` の行に触れず、`@Scheduled` のタスクが増えても、仮想スレッドの `SimpleAsyncTaskScheduler` は `spring.task.scheduling` の上限を持たないため、再投入のジョブの回は重ならない（`ThreadFree`）。
-- `ResubmissionOptionsLearningTest` は、古い出版を `FAILED` に戻す Spring Modulith の学習テストを、使わなくなったため消した。残りの学習テスト（`resubmit` と `AbandonPolicy`）は同じ。
-- `build.gradle` の変更（jOOQ 3.21.10、error_prone 2.53.0、AWS SDK 2.59.4、テストの依存）と `application.yaml` の変更（セッション、観測、冪等性キーと archive の節）は、関わる節に触れない。Spring Boot 4.2.0、Spring Modulith 2.2.0、ShedLock 7.11.0 は変わらないため、ライブラリは読み直していない。
-`check.sh` の全設定が期待どおりで、`mutants.py` の全変異が `caught` であることを確かめた。
+- Spring Modulith 2.2.0：`DefaultEventPublicationRegistry`（`markStalePublicationsFailed`、`markFailed(Status, Staleness)`、`processFailedPublications`、`markFailedOrAbandoned`）、`Staleness`、`StalenessProperties`、`StalenessMonitorConfiguration`、`EventPublicationAutoConfiguration`（`abandonPolicies`）、`AbandonPolicies`、`ResubmissionProperties`、`ResubmissionOptions`、`DefaultEventPublication`、`CompletionRegisteringAdvisor`、`PersistentApplicationEventMulticaster`、`JdbcEventPublicationRepositoryV2`（`findByStatus`、`markFailed`、`markResubmitted`、`markAbandoned`、型を読めないイベントの行を落とす読み出し）
+- ShedLock 7.11.0：`DefaultLockingTaskExecutor`、`JooqStorageAccessor`
+- Spring Framework 7.1.0：`SimpleAsyncTaskScheduler`
+- Spring Boot 4.2.0：`DefaultTaskSchedulerConfiguration`、`TaskSchedulingConfigurations`
 
-前の同期（`8dea10562e6fc5dcf2bf3e7e0ef1361c4d39e211`、#740 の Pull Request の土台）
-
-#740 の Pull Request のコード（古い出版を `FAILED` に戻す処理を、`StalePublications` の 1 文の UPDATE に替えた後）で、「変更がこの検証に関わるか」のファイルと対応表がモデルと一致することを確かめ、`StaleFind` と `StaleMark` を 1 つの `StaleMark` にし、既知の発見 1 と 2 と 2 つの設定を消し、変異 `stale-mark-without-recheck` を足した。
-前の同期コミット（`648c83ddf1709bb64b0e1c3ff368ddd5bf796754`）からの main の変更のうち、関わる節に触れるのは #747（#741 の squash merge）だけで、#741 の Pull Request のコードは前の同期で確かめ済みである。
-読んだライブラリは、Spring Modulith 2.2.0 の `DefaultEventPublicationRegistry.markFailed(Status, Staleness)`（`findByStatus` の後に `getLastPublicationDate()` が `now - 閾値` より前の出版を選ぶ）と `JdbcEventPublicationRepositoryV2`（`findByStatus` の `STATUS = ?` と、`markFailed` の `completion_date IS NULL` の更新）で、新しい UPDATE の条件はこの 2 つの選び方と同じである。
-
-前の同期（`648c83ddf1709bb64b0e1c3ff368ddd5bf796754`、#741 の Pull Request の土台）
-
-#741 の Pull Request のコード（方針ごとの `abandon-after-attempts`、`ResubmissionPolicies` の `AbandonPolicy` と `maxResubmissions`）で、「変更がこの検証に関わるか」のファイルと対応表がモデルと一致することを確かめ、`PolicyAbandon`、`MaxDue`、`NoResubmissionWhenAbandonOnFirst`、`policy-abandon-on-first.cfg`、変異 `policy-one-resubmits-once` を足した。
-前の同期コミットからの main の変更は、#556 の squash merge（56361d77）、メールの依存と設定（#732）、テストの fork の数（#744）で、#556 の Pull Request のコードは前の同期で確かめ済み、他の二つは関わる節に触れない。
-読んだライブラリは、Spring Modulith 2.2.0 の `AbandonPolicies`（利用者の `AbandonPolicy` を順に聞き、`ABANDON` と `RETAIN` で既定を飛ばす）と `EventPublicationAutoConfiguration.abandonPolicies`（`AbandonPolicy` の bean を `orderedStream` で集める）である。
-
-前の同期（`34e927baf0ba528776da46f805d9f0d1e129f51f`、#556 の Pull Request の土台）では、#556 の Pull Request のコード（古い出版を `FAILED` に戻す処理を再投入のロックの中に移した後）で、「変更がこの検証に関わるか」のファイルと対応表がモデルと一致することを確かめた。
-前の同期コミット（`91119568e0d323a37290e4474028c0c9c3a9b77a`）からの、`shared.eventresubmission` への移動、`FailedPublicationSweep` への集約、Spring Boot 4.2.0 への更新も読んだ。
-読んだライブラリは、Spring Modulith 2.2.0 の `DefaultEventPublicationRegistry`（`markStalePublicationsFailed`、`markFailed(Status, Staleness)`、`processFailedPublications`、`markFailedOrAbandoned`）、`Staleness`、`StalenessProperties`、`StalenessMonitorConfiguration`、`EventPublicationAutoConfiguration`、`JdbcEventPublicationRepositoryV2`（行の読み出しで型を読めないイベントを落とすこと）、ShedLock 7.11.0 の `DefaultLockingTaskExecutor`、Spring Framework 7.1.0 の `SimpleAsyncTaskScheduler`、Spring Boot 4.2.0 の `DefaultTaskSchedulerConfiguration` と `TaskSchedulingConfigurations` である。
-前の同期で読んだ ShedLock 7.11.0 の `JooqStorageAccessor`、Spring Modulith 2.2.0 の `AbandonPolicies`、`ResubmissionProperties`、`DefaultEventPublication`、`JdbcEventPublicationRepositoryV2` の `markFailed`、`markResubmitted`、`markAbandoned`、`CompletionRegisteringAdvisor`、`PersistentApplicationEventMulticaster`、`ResubmissionOptions` は版が変わっていないため、読み直していない。
+これより前の同期の記録は、#912 を merge する前の git の履歴にある。

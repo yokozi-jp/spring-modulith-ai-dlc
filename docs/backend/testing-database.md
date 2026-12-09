@@ -30,10 +30,11 @@ Gradleのforkごとに別のDBになるため、forkどうしの後始末は衝�
 アプリロールは業務のスキーマに権限を持たず、トランザクションの名前（クラス名とメソッド名）から引いたモジュールのロールへ切り替えたときだけ、そのモジュールのスキーマを読み書きできる（[DB接続情報とロール分離](../database/connections.md)の「モジュールのロール」）。
 テストのトランザクションも同じ規則で動く。
 
-- **テストクラスがモジュールのパッケージにあるとき**：`@DatabaseTest`のロールバック用トランザクションは、テストクラスの名前（`com.example.demo.ordering...`）から、そのモジュールのロールで動く。`@JooqTest`は`@Configuration`を読み込まないため、`@DatabaseTest`が切り替えを行うトランザクションマネージャーを`@Import`する。
+- **テストクラスがモジュールのパッケージにあるとき**：`@DatabaseTest`のロールバック用トランザクションは、テストクラスの名前（`com.example.demo.tenancy...`）から、そのモジュールのロールで動く。
+  `@JooqTest`は`@Configuration`を読み込まないため、`@DatabaseTest`が切り替えを行うトランザクションマネージャーを`@Import`する。
 - **テストクラスがモジュールの外にあるとき、または別のモジュールの表を読み書きするとき**：[AsModule](../../backend/src/test/java/com/example/demo/testkit/AsModule.java)で、本番と同じSQLでモジュールのロールとテナントを設定して本体を実行する。
   テナントは引数で渡し、渡さなければテストの利用者のテナント（[AsTenant](../../backend/src/test/java/com/example/demo/testkit/AsTenant.java)の`TENANT`）にする。
-  商品を登録する`TestProducts`のような補助は、`AsModule`の中で書く。
+  テナントと所属を入れる`TestTenancy`のような補助は、`AsModule`の中で書く。
 - **`Scenario#stimulate`の中でCommandHandlerを呼ぶとき**：`stimulate`は名前のないトランザクションで呼ぶため、そのままではアプリロールで動き、権限エラーになる。本番のControllerが名前付きのトランザクションで入るのと同じく、`AsModule`の中で呼ぶ。
 
 業務のスキーマの読み書きを、モジュールの境界の外から確かめるテストは`ModuleRoleIsolationTest`、トランザクションマネージャーの切り替えとプールの接続への残留は`ModuleRoleTransactionTest`が確かめる。
@@ -59,7 +60,7 @@ Gradleのforkごとに別のDBになるため、forkどうしの後始末は衝�
   `@BeforeEach`とテストのメソッドが`AsTenant.TENANT`の束縛の中で動き、トランザクションマネージャーがそのテナントを設定する。
 - **別のテナントの行を読み書きするとき**：`AsModule`の`call`か`run`にそのテナントを渡す。
   別のテナントの行は、そのテストが必要な行だけを`AsModule`の`run`で入れる（[TenantIsolationTest](../../backend/src/test/java/com/example/demo/persistence/TenantIsolationTest.java)）。
-  開発用のシーダーの[BusinessSeeds](../../backend/src/test/java/com/example/demo/testkit/BusinessSeeds.java)は呼ばない。
+  開発用のシーダーの[LocalDataSeeder](../../backend/src/test/java/com/example/demo/LocalDataSeeder.java)は呼ばない。
   開発用の代表データの値と件数を変えても、テストが落ちないようにするためである。
   `TestConventionsArchTest`の`devSeedDataIsUsedOnlyByLocalDataSeeder`が検査する。
 - **テナントを使わない処理と、テナントのない読み書きの失敗を確かめるとき**：`AsModule.callWithoutTenant`で、ロールだけを設定して本体を実行する。

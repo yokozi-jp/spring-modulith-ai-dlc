@@ -471,15 +471,11 @@ class ClassRoleArchTest {
   /**
    * 参照の結果の {@code status()} と名前が {@code Status} で終わるメソッドを、別のモジュールから呼ばない規則を組み立てる。
    *
-   * <p>メソッド参照も検出する。ログに注文の状態を出す決済の {@code ChargeOrderCommandHandler} だけを除く（ADR-075）。
+   * <p>メソッド参照も検出する。
    */
-  // ponytail: 除外はクラス単位なので、除外したクラスに状態の名前による分岐を足しても検出しない。
-  // 除外を外すには、ログを状態の名前なしにするか、OrderDetails に表示用の項目を足す（ADR-075）。
   /* package */ static ArchRule queryResultStatusIsNotReadByOtherModulesRule(
       final String basePackage) {
-    final String loggingException = basePackage + ".payment.application.ChargeOrderCommandHandler";
     return noClasses()
-        .that(not(name(loggingException)))
         .should()
         .accessTargetWhere(
             DescribedPredicate.describe(
@@ -487,7 +483,7 @@ class ClassRoleArchTest {
                 (JavaAccess<?> access) -> readsOtherModuleStatus(basePackage, access)))
         .because(
             "状態の名前を文字列で比べて分岐すると、持ち主が enum の定数の名前を変えたり定数を足したりしてもコンパイルが通り、分岐だけが黙って壊れるため。"
-                + "直し方：状態を持つモジュールの参照の結果に意味の項目（boolean confirmed、boolean onSale）を足し、"
+                + "直し方：状態を持つモジュールの参照の結果に意味の項目（boolean confirmed）を足し、"
                 + "読む側はその項目で分岐する。"
                 + conventions("docs/backend/class-roles/query-result.md", ADR_075));
   }

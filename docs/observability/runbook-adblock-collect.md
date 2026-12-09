@@ -89,7 +89,7 @@ for (const { filter } of notSupportedFilters) {
 }
 
 const match = (url, type) => {
-  const sourceUrl = `${new URL(url).origin}/orders`;
+  const sourceUrl = `${new URL(url).origin}/members`;
   return engine.match(Request.fromRawDetails({ url, sourceUrl, type }));
 };
 const types = ["xhr", "fetch", "ping"];

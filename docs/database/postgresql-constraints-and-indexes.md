@@ -26,7 +26,7 @@ Spring Modulithのイベント出版テーブルのように、フレームワ�
 外部キー制約は、同じモジュールの表どうしの参照にだけ作る。
 理由は[ADR-108](../adr/ADR-108-add-tenant-composite-foreign-keys-within-modules.md)に示す。
 
-- **業務テーブルどうしの参照**：`(tenant_public_id, 参照先の主キー)`の複合の外部キーにし、参照先に同じ組のユニークインデックスを作る（`ordering.t_order_line`から`ordering.t_order`）。
+- **業務テーブルどうしの参照**：`(tenant_public_id, 参照先の主キー)`の複合の外部キーにし、参照先に同じ組のユニークインデックスを作る（テストの harness の`harness.t_ledger_entry`から`harness.t_ledger`）。
   業務テーブルの範囲は[PostgreSQLのマルチテナント設計](postgresql-multitenancy.md#rlsでテナントを分ける業務テーブル)に示す。
 - **`tenancy`の表どうしの参照**：RLSの外のスキーマなので、参照先の主キーだけの単独の列の外部キーにする。
   今の該当は、`tenancy.m_user_identity.user_id`と`tenancy.m_membership.user_id`から`tenancy.m_user.user_id`、`tenancy.m_membership.tenant_id`から`tenancy.m_tenant.tenant_id`である。
@@ -35,7 +35,7 @@ Spring Modulithのイベント出版テーブルのように、フレームワ�
   別のモジュールの行は`<対象>_public_id`の`uuid`の列で指す（[PostgreSQLの主キー](postgresql-primary-keys.md)）。
   理由は[ADR-089](../adr/ADR-089-keep-primary-keys-inside-modules-and-expose-public-ids.md)に示す。
 
-同じスキーマのほかの表の主キーと同じ名前の列（`t_order_line`の`order_id`など）は、その表への参照とみなし、外部キーを作る。
+同じスキーマのほかの表の主キーと同じ名前の列（`m_membership`の`tenant_id`など）は、その表への参照とみなし、外部キーを作る。
 
 外部キーは、changesetの`addForeignKeyConstraint`で作る。
 列の`constraints`には書かず、`onDelete`、`onUpdate`、`deleteCascade`を付けない。

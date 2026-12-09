@@ -27,12 +27,14 @@ E2E テストは、複数画面にまたがる主要な利用者の流れだけ�
 ファイルは各ディレクトリの直下に置き、`e2e/` の直下とディレクトリの下にサブディレクトリを作らない（認証の保存先 `.auth/` は除く）。
 
 - `specs/`：シナリオの `*.spec.ts`。`support/` と `page-objects/` を import できる。
-- `setup/`：ログインや WireMock の初期化を行う `*.setup.ts`。`support/` を import できる。
-- `page-objects/`：画面ごとのクラス `*-page.ts`（[ページオブジェクト](#ページオブジェクト)）。`support/` の `order-status.ts` だけを import できる。
+- `setup/`：ログインなど、全 spec の前に一度だけ行う準備の `*.setup.ts`。
+  `support/` を import できる。
+- `page-objects/`：画面ごとのクラス `*-page.ts`（[ページオブジェクト](#ページオブジェクト)）。
+  `support/` の `states.ts` だけを import できる。
 - `support/`：複数の spec が使う補助。`support/` と `page-objects/` を import できる。
 
 置き場所と import の向きは `frontend/lint/e2e-layout.test.js` が検査し、`task fe-verify` と CI で流れる。
-ページオブジェクトが import できる `support/` のファイルは、lint の `no-restricted-imports` が `order-status.ts` に絞る（[フロントエンドのLint設定](../frontend/lint-config.md#ファイルの範囲ごとの制限)）。
+ページオブジェクトが import できる `support/` のファイルは、lint の `no-restricted-imports` が `states.ts` に絞る（[フロントエンドのLint設定](../frontend/lint-config.md#ファイルの範囲ごとの制限)）。
 層をまたぐ import は `../` になるので、`apps/*/e2e/**` では `import/no-relative-parent-imports` を外している。
 `playwright.config.ts` は接尾辞（`*.setup.ts`、`*.spec.ts`）で test を選ぶので、`testDir` は `e2e` のままである。
 
@@ -48,27 +50,18 @@ E2E テストは、複数画面にまたがる主要な利用者の流れだけ�
 - `environment.ts`：ログイン情報をルートの `.env.test` から読み、`storageState` のパス（`e2e/.auth/user.json`）を決める。
   web の origin（`webOrigin`）と IdP の origin（`idpOrigin`）は、slot が渡す `E2E_WEB_PORT` と `OIDC_ISSUER_URI` から決め、無ければ slot 0 の値を使う。
   Keycloak の画面でログインする手順（`signInOnKeycloak`）も持ち、setup、ログアウトの spec、未認証の spec が共有する。
-- `shared-screens.ts`：ログアウトのボタンと、注文の画面以外で 2 つ以上の spec が待つ見出しの locator、ログアウト後の画面と認証済みのトップページの確認、未認証で開いたときのログインの入力画面の確認。
+- `shared-screens.ts`：ログアウトのボタンと、2 つ以上の spec が待つ見出しの locator、ログアウト後の画面と認証済みのトップページの確認、未認証で開いたときのログインの入力画面の確認。
 - `telemetry.ts`：`/collect` へ送られたテレメトリの本文を読み、待つ補助。
-- `payment-gateway.ts`：決済代行の WireMock の管理 API を呼ぶ補助。
-  注文ごとの失敗のスタブ（`failChargesFor`）と、注文 ID を冪等性キーにした請求の回数（`chargeRequestCount`）である。
 - `screens.ts`：`a11y.spec.ts` と `mobile.spec.ts` が共有する画面の表 `screens` と、ログアウト後の画面の表 `loggedOutScreens`。
-- `fixtures.ts`：商品を登録する API（`POST /api/v1/products`）で商品を作る `productFactory`、画面で注文を作る `createOrder` と、axe で画面を検査する `makeAxeBuilder` と `expectNoA11yViolations`（[アクセシビリティの検査](#アクセシビリティの検査)）。
+- `fixtures.ts`：画面のクラスの fixture（`tenantsPage`）と、axe で画面を検査する `makeAxeBuilder` と `expectNoA11yViolations`（[アクセシビリティの検査](#アクセシビリティの検査)）。
+  テストが自分のデータを作る fixture も、ここに足す（[テストデータ](#テストデータ)）。
 - `each-test.ts`：全テストの前後の処理（[準備と後片付け](#準備と後片付け)）。
-- `api.ts`：公開 API の応答の本文を読む `readJson` と、注文の決済記録を読む `listPayments`。
-- `order-status.ts`：注文の状態の名前（[ページオブジェクト](#ページオブジェクト)）。
 
 画面の操作と文言は、[ページオブジェクト](#ページオブジェクト)に従い、画面ごとのクラスに置く。
-決済の欄は、確定した注文に決済記録がない間、確定から 15 秒まで 1 秒ごとに自分で読み直し、その間は処理中を出す。
-期間が過ぎても記録がなければ再投入待ちを出し、読み直しのボタンを出す。
-決済の欄の文言を待つ spec は、画面を読み直さず、`OrderDetailPage` の `paymentStatus` が変わるのを `paymentTextTimeoutMs`（30 秒）まで待つ。
-再投入しないことの確認は、画面を読み直さずに読み直しのボタンを押す。
 
-業務の流れの spec は次の 2 つである。
-
-- `order-payment.spec.ts`：注文の作成、確定、Listener の請求、決済の表示と、決済代行の 5xx、タイムアウト、拒否、CSRF を確かめる。
-  一覧の状態の絞り込み、取消済みの注文の詳細、作成の画面で販売終了の商品を出さないことも、自分で作った注文と商品で確かめる。
-- `order-conflict.spec.ts`：同じ注文を 2 つのタブで開き、楽観的ロックの競合と、画面が示す回復の選択肢ごとの結果を確かめる。
+業務の流れの spec はまだない。
+今の spec は、ログイン、ログアウト、セッション切れ、未認証の移動、CSRF の再送（`csrf-retry.spec.ts`）、配信点の振る舞い、画面ごとの検査を確かめる。
+業務機能を足すときは、その機能の利用者の流れを、自分で作ったデータで確かめる spec を足す。
 
 画面ごとのアクセシビリティは `a11y.spec.ts` が、画面の幅ごとの横スクロールとアクセシビリティは `mobile.spec.ts` が確かめる（[アクセシビリティの検査](#アクセシビリティの検査)、[画面の幅の検査](#画面の幅の検査)）。
 
@@ -87,41 +80,38 @@ E2E テストは、複数画面にまたがる主要な利用者の流れだけ�
 
 ## テストデータ
 
-E2E は開発用のシーダー（`LocalDataSeeder`）の代表データを使わない（[ADR-130](../adr/ADR-130-create-e2e-data-per-test-with-product-registration-api.md)）。
+E2E は開発用のシーダー（`LocalDataSeeder`）の代表データを使わない（[ADR-151](../adr/ADR-151-remove-sample-features-and-reset-the-liquibase-baseline.md)）。
 各テストは、自分専用のデータを画面か公開 API で作る。
 
-- 注文は、画面か公開 API で作る。画面で作り、下書き、確定済み、取消済みを選ぶときは `createOrder` を使う。決済代行の拒否、5xx、遅延は `failChargesFor` で作る（[外部システムの偽物](#外部システムの偽物)）。
-- 商品は、`fixtures.ts` の `productFactory` で作る。
-  `productFactory({ onSale: false })` は販売終了の商品を作り、`unitPrice` で単価を決める。
-  商品コードと商品名は呼ぶたびに一意になる。
-- `productFactory` は、テストの page（共有の `storageState` でログインし、テナントを選んだ状態）の Cookie で、商品を登録する API（`POST /api/v1/products`）を呼ぶ。
-  CSRF の token（`__Host-XSRF-TOKEN` の値を `X-XSRF-TOKEN` に付ける）と `Idempotency-Key` は `productFactory` の中でだけ付ける。
-  `page.request` は CSRF の token を自分では付けないので、spec が `page.request` で直接送る更新の要求は 403 になる（`order-payment.spec.ts` が確かめる）。
-- 他のテストと衝突しないよう、客先注文番号には `fixtures.ts` の `uniqueCode` で一意な値を含める。
-  一覧には並列のテストのデータも並ぶので、自分の商品名と客先注文番号で絞って数える。
+- テストが要るデータは、画面か公開 API で作る fixture を `fixtures.ts` に足す（例：`itemFactory`）。
+  fixture は、テストの page（共有の `storageState` でログインし、テナントを選んだ状態）の Cookie で公開 API を呼ぶ。
+  CSRF の token（`__Host-XSRF-TOKEN` の値を `X-XSRF-TOKEN` に付ける）と `Idempotency-Key` は fixture の中でだけ付ける。
+  `page.request` は CSRF の token を自分では付けないので、spec が `page.request` で直接送る更新の要求は 403 になる。
+- 他のテストと衝突しないよう、作るデータの名前やコードには `crypto.randomUUID()` から作る一意な値を含める。
+  一覧には並列のテストのデータも並ぶので、自分のデータの名前で絞って数える。
 - 共有するのは、テナントと所属（`task e2e-up` が `task be-seed-tenancy` で入れる）と、Keycloak の利用者（`docker/keycloak/realm.json`）だけである。
   共有のデータは読むだけにし、変更しない。
 - テストの実行順や、他のテストが作ったデータに依存しない。
-- spec に `SEED-` の文字列を書かない。`task fe-check` の `lint-e2e-seed` が失敗にする。
 - 画面と公開 API で作れない状態が必要になっても、テストのためだけの入口（Profile やプロパティで有効にする入口、テストのための別プロセス）を作らない。
   業務の操作として API が要るなら、その API を本番に足す。
 
 ## 外部システムの偽物
 
 外部システムは、compose-test の WireMock が偽る（[ADR-072](../adr/ADR-072-fake-external-systems-with-wiremock.md)）。
-backend を再起動せず、シナリオの途中で注文ごとに応答を切り替える。
+backend を再起動せず、シナリオの途中で要求ごとに応答を切り替える。
+今は、メールの送信（SES）の成功を返す共有のスタブだけがある。
 
 - 成功の応答は、`docker/wiremock/mappings/` の共有のスタブが返す。
-- 失敗（5xx、遅延）と業務上の拒否（`201` の `status: DECLINED`）は、`failChargesFor` で管理 API（`POST /__admin/mappings`）から足し、テストの終わりに返された関数で取り除く（`DELETE /__admin/mappings/{id}`）。
-  スタブは冪等性キー（注文 ID）で絞り、共有のスタブより優先度を高くするため、並列のテストと他の注文は成功のままになる。
-- setup project の `payment-gateway.setup.ts` が、開始時に `POST /__admin/mappings/reset` を一度呼ぶ。
-  前の実行で後片付けが走らずに残った注文ごとのスタブを持ち越さないためである。
+- 失敗（5xx、遅延）や業務上の拒否は、spec が管理 API（`POST /__admin/mappings`）で足し、テストの終わりに取り除く（`DELETE /__admin/mappings/{id}`）。
+  スタブは要求の中の一意な値（冪等性キーなど）で絞り、共有のスタブより優先度を高くするため、並列のテストは成功のままになる。
+- 実行中に足すスタブがあるときは、setup project の `*.setup.ts` が開始時に `POST /__admin/mappings/reset` を一度呼ぶ。
+  前の実行で後片付けが走らずに残ったスタブを持ち越さないためである。
 - 全体に効く失敗のスタブを足さない。
-  並列のテストと他の注文まで失敗させる。
+  並列のテストまで失敗させる。
 
 ## 送ったメールを読む
 
-backend が送ったメールは、compose-test の WireMock（`.env.test` の `PAYMENT_GATEWAY_BASE_URL`。決済代行と同じ WireMock を指す）の要求の記録から読む（[ADR-125](../adr/ADR-125-send-mail-with-ses-v2-api-and-fake-it-with-wiremock.md)）。
+backend が送ったメールは、compose-test の WireMock（slot の `TEST_WIREMOCK_PORT` の `http://127.0.0.1:<ポート>`）の要求の記録から読む（[ADR-125](../adr/ADR-125-send-mail-with-ses-v2-api-and-fake-it-with-wiremock.md)）。
 メールを読む spec はまだない。
 
 - 管理 API の `POST /__admin/requests/find` に、`/v2/email/outbound-emails` のパスと、`$.Destination.ToAddresses[0]` で絞った一意の宛先を送ると、`requests[].body` に SDK が送った JSON の文字列が返る。
@@ -147,8 +137,8 @@ setup project は、`storageState` を持たない browser context で `/oauth2/
 
 ログインの失敗は、認可リクエストのないコールバックを直接開く `login-failed.spec.ts` が、配信点の proxy を通って `/login-failed` の画面に着くことで確かめる。
 
-操作の途中のセッション切れは、専用の browser context でログインして `/orders` を開き、`__Host-APP_SESSION` の Cookie を外してから一覧の絞り込みを操作する `session-expired.spec.ts` が確かめる。
-API が成功した後の 401 なので、`/session-expired` に着き、「もう一度ログイン」から絞り込んだ画面へ戻る。
+操作の途中のセッション切れは、専用の browser context でログインしてトップページを開き、`__Host-APP_SESSION` の Cookie を外してから「所属を管理する」のリンクを押す `session-expired.spec.ts` が確かめる。
+API が成功した後の 401 なので、`/session-expired` に着き、「もう一度ログイン」から操作していた画面（`/members`）へ戻る。
 Cookie を外した要求は、DB のセッションを消した要求と同じく、サーバー側で未認証になり 401 を受ける。
 
 ## 書き方
@@ -201,7 +191,7 @@ jsdom は layout を計算せず、実ブラウザで確かめられる層は E2
   表の領域がキーボードで操作できるかを見る `scrollable-region-focusable` は、表が実際にスクロールする幅でないと検査できないので、ここで流す。
 - 表の領域の中の横スクロール（`Table` の `overflow-x-auto`）は、ページ全体のあふれではないので失敗にしない。
 - 画面の screenshot は、`expectNoA11yViolations` が幅ごとに HTML report へ添付する。
-- 一覧や詳細の画面を開くために、`mobile.spec.ts` も注文を作るので、`task e2e` の所要時間が伸びる。
+- 一覧や詳細の画面を開くためにデータを作る画面は、`mobile.spec.ts` でもデータを作るので、`task e2e` の所要時間が伸びる。
 
 ## 自分の API の置き換え
 
@@ -214,27 +204,28 @@ E2E は、自分の backend の API の応答を置き換えない。
 ## ページオブジェクト
 
 画面の操作と要素の探し方は、画面ごとのクラス（ページオブジェクト）に置く。
-spec は `new` せず、`fixtures.ts` の `test.extend` が注入する fixture（`orderCreatePage`、`orderListPage`、`orderDetailPage`）で受け取る。
+spec は `new` せず、`fixtures.ts` の `test.extend` が注入する fixture（`tenantsPage`）で受け取る。
 spec で `*-page.ts` を値として import すると、lint（`e2e/no-page-object-import`）が失敗にする。型としての import は許す。
 
 - クラスは、画面の操作のメソッドと、要素の Locator と、画面の定数を持つ。
   固定の Locator は getter、引数を取る Locator は引数付きのメソッドにする。
   要素を探すための文言は Locator の中に置く。
-  spec が期待値として直接使う文言（`paymentNotYetText`）と、画面が自分で状態を変えるのを待つ上限（`paymentTextTimeoutMs`）は、定数としてクラスに置く。
+  spec が期待値として直接使う文言と、画面が自分で状態を変えるのを待つ上限は、定数としてクラスに置く。
   1 つの spec だけが使う期待値の文言は、その spec に置いてよい。
   Locator は、CSS や test id を使わず、利用者から見える名前（role と accessible name、label、画面の文言）で探す。
 - アサーションは spec に置く。
   クラスは「何を操作するか」を持ち、「何を確かめるか」は持たない。
   `expect` を呼ばないので、クラスは `fixtures.ts` を import しない。
-  `*-page.ts` から `@playwright/test` の `expect` と、`support/order-status.ts` 以外の `support/` を import すると、lint が失敗にする（`expect` を呼ぶ `fixtures.ts` や `shared-screens.ts` を経由して確かめないため）。
-- 別のタブで同じ画面を開くときは、クラスのメソッド（`OrderDetailPage.openInNewTab`）が同じクラスの新しいインスタンスを返す。
+  `*-page.ts` から `@playwright/test` の `expect` と、`support/states.ts` 以外の `support/` を import すると、lint が失敗にする（`expect` を呼ぶ `fixtures.ts` や `shared-screens.ts` を経由して確かめないため）。
+- 別のタブで同じ画面を開くときは、クラスのメソッド（`openInNewTab`）が同じクラスの新しいインスタンスを返す。
   spec が `new` で作らない。
 - クラスは `Page` だけを受け取り、`Page` を公開しない。
   `page.request` や screenshot が要る spec は、`page` fixture を別に受け取る。
-- 複数の画面が使う部品（明細の表、決済の欄など）は、画面のクラスが共有するなら別のクラス（Component Object）に分ける。
+- 複数の画面が使う部品（表、状態の欄など）は、画面のクラスが共有するなら別のクラス（Component Object）に分ける。
   今は、同じ部品を使う画面が 1 つなので分けていない。分けるときは、`page-objects/` の接尾辞と import の規則（`e2e-layout.test.js`）も一緒に見直す。
-- 状態の名前（`OrderStatus`、`OrderStatusLabel`）は、どの画面のクラスにも属さないので `support/order-status.ts` に置く。
-- 注文の画面以外の spec（ログイン、ログアウト、トップページ）は、`support/shared-screens.ts` の関数のままである。
+- 業務の状態の名前は、どの画面のクラスにも属さないので `support/states.ts` に置く（画面のクラスから import できる `support/` のファイルはこれだけである）。
+- 画面のクラスは今、テナントを選ぶ画面（`page-objects/tenants-page.ts`）だけにある。
+  ほかの spec（ログイン、ログアウト、トップページ）は、`support/shared-screens.ts` の関数のままである。
   画面のクラスを足す spec は `page-objects/<画面>-page.ts` に置き、`shared-screens.ts` には足さない。
   `shared-screens.ts` の関数は、その spec を変更するときに画面のクラスへ移す。
 - Screenplay は導入しない。画面のクラスで足りる規模である。
@@ -247,7 +238,7 @@ retry の回数を増やして隠さない。
 
 ## 実行環境
 
-`task e2e` は `docker/compose-test.yml` の `e2e` profile で PostgreSQL、Keycloak、決済代行の WireMock、backend を起動する。
+`task e2e` は `docker/compose-test.yml` の `e2e` profile で PostgreSQL、Keycloak、WireMock、backend を起動する。
 WireMock には profile を付けず、`task test` と共有する。
 backend は compose の network に置き、PostgreSQL、Keycloak、WireMock へ service 名で接続する。
 compose の `environment` が `.env.test` の接続先を service 名に上書きする。
@@ -266,7 +257,7 @@ slot 0 の port は次のとおりである。
 | 8080 | backend                                                    |
 | 5433 | PostgreSQL                                                 |
 | 8081 | Keycloak                                                   |
-| 8082 | 決済代行と SES の WireMock（Playwright が管理 API を呼ぶ） |
+| 8082 | SES の WireMock（Playwright が管理 API を呼ぶ）            |
 
 - slot 0 の 5173 と 8080 は、開発用の Vite と Keycloak と同じ port である。
   slot を取るときに、port が `127.0.0.1` で応答する slot は飛ばす。
@@ -326,7 +317,7 @@ build、コンテナの起動、後片付けは行わない。
 
 ## 証拠
 
-- spec は、主要な状態（決済済み、再投入待ち、拒否、対象外、競合の選択肢）の screenshot を、`expectNoA11yViolations` で axe の結果と一緒に HTML report に添付する。
+- spec は、業務の流れの主要な状態（成功、拒否、権限がない、競合の選択肢など）の screenshot を、`expectNoA11yViolations` で axe の結果と一緒に HTML report に添付する。
 - CI は、成功時に `e2e-evidence` artifact に HTML report を保存する。
   `backend.log` は失敗の調査にだけ使うため、成功時には保存せず、失敗時の `e2e-results` だけに入れる。
   retry で成功したテストも、失敗した試行の trace を HTML report に残す。
@@ -336,16 +327,15 @@ build、コンテナの起動、後片付けは行わない。
 
 ## E2E で確かめない範囲
 
-- イベント出版の状態、試行の回数、再投入の後の決済記録は、backend の `PaymentGatewayClientIntegrationTest` が本番の Client と手での 1 回の再投入で確かめる。
+- イベント出版の状態、試行の回数、再投入は、E2E では確かめない。
   出版の状態を読む公開の入口も、再投入の公開の入口も無く、共有の backend の DB に手での 1 回の再投入を起動すると並列のテストの出版も再投入して壊すためである。
   E2E の backend は `.env.test` で定期の再投入を無効にしている（[ADR-079](../adr/ADR-079-resubmit-failed-event-publications-periodically-with-shedlock.md)）。
-  E2E は、一時障害のあいだと成功に戻した後に、画面が再投入待ちを表示し、請求が 1 回のままであることだけを確かめる。
 - Safari と WebKit では実行しない。
   CSRF の Cookie は `Secure` の `__Host-` の名前で（[ADR-066](../adr/ADR-066-harden-csrf-cookie-with-host-prefix.md)）、Safari が `http://localhost` でこの Cookie を保存するかは未確認である（[#158](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/158)）。
-  保存しなければ更新の要求に token を付けられないため、WebKit では CSRF で守る更新、ログアウト、注文の流れの全体が未検証である。
-- Tempo と Loki での trace とログのつながり（backend、ordering、Listener、payment）は、`task e2e` では確かめない。
+  保存しなければ更新の要求に token を付けられないため、WebKit では CSRF で守る更新とログアウトが未検証である。
+- Tempo と Loki での trace とログのつながりは、`task e2e` では確かめない。
   E2E には Collector を置かない（[ADR-068](../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md)）。
-  代わりに、backend の `OrderConfirmedListenerTest` と `CommonColumnsListenerTraceTest` が確定の trace の Listener への引き継ぎを確かめる。
+  代わりに、backend の `CommonColumnsListenerTraceTest` が trace の Listener への引き継ぎを確かめる。
 
 ## CI
 

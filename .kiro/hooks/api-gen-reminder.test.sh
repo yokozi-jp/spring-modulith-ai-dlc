@@ -32,18 +32,18 @@ matches() {
 }
 
 for path in \
-  backend/src/main/java/com/example/demo/ordering/presentation/web/OrderController.java \
-  backend/src/main/java/com/example/demo/ordering/presentation/web/CreateOrderRequest.java \
-  /home/user/spring-modulith-ai-dlc-worktree/backend/src/main/java/com/example/demo/payment/presentation/web/PaymentSummaryResponse.java; do
+  backend/src/main/java/com/example/demo/tenancy/presentation/web/MembershipController.java \
+  backend/src/main/java/com/example/demo/tenancy/presentation/web/request/ChangeMemberRoleRequest.java \
+  /home/user/spring-modulith-ai-dlc-worktree/backend/src/main/java/com/example/demo/tenancy/presentation/web/response/MembershipResponse.java; do
   [ -n "$(matches "$path")" ] || fail "the matcher does not match $path"
 done
 for path in \
-  backend/src/main/java/com/example/demo/ordering/application/OrderService.java \
-  backend/src/test/java/com/example/demo/ordering/presentation/web/OrderControllerTest.java \
-  backend/src/main/java/com/example/demo/ordering/notpresentation/web/X.java \
+  backend/src/main/java/com/example/demo/tenancy/application/TenancyQueryService.java \
+  backend/src/test/java/com/example/demo/tenancy/presentation/web/CurrentTenantMemberApiTest.java \
+  backend/src/main/java/com/example/demo/tenancy/notpresentation/web/X.java \
   backend/src/main/resources/messages.properties \
   openapi/openapi.yaml \
-  frontend/packages/api/src/generated/endpoints/order/order.ts; do
+  frontend/packages/api/src/generated/endpoints/tenancy/tenancy.ts; do
   [ -z "$(matches "$path")" ] || fail "the matcher matches $path"
 done
 

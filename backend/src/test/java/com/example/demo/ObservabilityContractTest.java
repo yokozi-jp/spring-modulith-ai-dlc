@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.example.demo.harness.HarnessModule;
 import com.example.demo.testkit.AppUsers;
 import com.example.demo.testkit.CapturedLogRecords;
 import com.example.demo.testkit.CapturedSpans;
@@ -52,7 +53,7 @@ import tools.jackson.databind.json.JsonMapper;
 @ExtendWith(ReinstallLogAppenderExtension.class)
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(SharedTestConfiguration.class)
+@Import({SharedTestConfiguration.class, HarnessModule.class})
 @ExtendWith(OutputCaptureExtension.class)
 class ObservabilityContractTest {
 
@@ -65,8 +66,8 @@ class ObservabilityContractTest {
   /** 403 のログの、応答の problem type の項目。 */
   private static final AttributeKey<String> PROBLEM_TYPE = AttributeKey.stringKey("problem.type");
 
-  /** 注文の API のパスの前半。 */
-  private static final String ORDERS_PATH = "/api/v1/orders/";
+  /** テナントの決まっている必要がある業務の API（テスト専用の harness の元帳）のパスの前半。 */
+  private static final String LEDGERS_PATH = "/api/v1/ledgers/";
 
   /** HTTP の受信の span の、要求のパスの属性（OpenTelemetry の semantic conventions）。 */
   private static final String URL_PATH = "url.path";
@@ -108,17 +109,17 @@ class ObservabilityContractTest {
 
   @Test
   @DisplayName("SLF4J の key-value は OTLP の LogRecord 属性になる")
-  // appender が key-value を属性にすることだけを確かめる。order.id は Collector の allowlist にないため、
+  // appender が key-value を属性にすることだけを確かめる。ledger.id は Collector の allowlist にないため、
   // 実際の出口では除かれる（docs/observability/conventions.md）。
   void keyValuePairsBecomeLogRecordAttributes() {
     final String event = "observability key-value contract";
 
-    log.atInfo().addKeyValue("order.id", "order-1").log(event);
+    log.atInfo().addKeyValue("ledger.id", "ledger-1").log(event);
 
     final Attributes attributes = singleRecordAttributes(event);
     assertEquals(
-        "order-1",
-        attributes.get(AttributeKey.stringKey("order.id")),
+        "ledger-1",
+        attributes.get(AttributeKey.stringKey("ledger.id")),
         () -> event + ": " + attributes);
   }
 
@@ -174,11 +175,11 @@ class ObservabilityContractTest {
   @Test
   @DisplayName("テナントを選んだ利用者の要求の中のログは tenant.id と user.id を持ち、要求の後の MDC に残らない")
   void requestLogCarriesTenantAndUser() throws Exception {
-    final String orderId = UUID.randomUUID().toString();
+    final String ledgerId = UUID.randomUUID().toString();
 
     mockMvc
         .perform(
-            MockMvcRequestBuilders.get("/api/v1/orders/{orderId}", orderId)
+            MockMvcRequestBuilders.get("/api/v1/ledgers/{ledgerId}", ledgerId)
                 .with(AppUsers.oidcLogin()))
         .andExpect(MockMvcResultMatchers.status().isNotFound());
 
@@ -187,10 +188,10 @@ class ObservabilityContractTest {
             .map(LogRecordData::getAttributes)
             .filter(candidate ->
                 String.valueOf(candidate.get(AttributeKey.stringKey("exception.message")))
-                    .contains(orderId))
+                    .contains(ledgerId))
             .findFirst()
             .orElseThrow(
-                () -> new AssertionError("orderId=" + orderId + " の API business failure"));
+                () -> new AssertionError("ledgerId=" + ledgerId + " の API business failure"));
     assertEquals(AppUsers.TENANT_ID, attributes.get(TENANT_ID), attributes::toString);
     assertEquals(AppUsers.USER_ID, attributes.get(USER_ID), attributes::toString);
     assertNull(MDC.get(TENANT_ID.getKey()), "要求の後の MDC の tenant.id");
@@ -200,19 +201,19 @@ class ObservabilityContractTest {
   @Test
   @DisplayName("テナントを選んだ利用者の要求の受信の span は tenant.id と user.id を属性に持つ")
   void serverSpanCarriesTenantAndUser() throws Exception {
-    final String orderId = UUID.randomUUID().toString();
+    final String ledgerId = UUID.randomUUID().toString();
 
     mockMvc
         .perform(
-            MockMvcRequestBuilders.get("/api/v1/orders/{orderId}", orderId)
+            MockMvcRequestBuilders.get("/api/v1/ledgers/{ledgerId}", ledgerId)
                 .with(AppUsers.oidcLogin()))
         .andExpect(MockMvcResultMatchers.status().isNotFound());
 
     final List<SpanData> spans =
-        capturedSpans.withAttribute(URL_PATH, ORDERS_PATH + orderId).stream()
+        capturedSpans.withAttribute(URL_PATH, LEDGERS_PATH + ledgerId).stream()
             .filter(span -> span.getKind() == SpanKind.SERVER)
             .toList();
-    assertEquals(1, spans.size(), () -> "orderId=" + orderId + " の受信の span: " + spans);
+    assertEquals(1, spans.size(), () -> "ledgerId=" + ledgerId + " の受信の span: " + spans);
     final Attributes attributes = spans.getFirst().getAttributes();
     assertEquals(AppUsers.TENANT_ID, attributes.get(TENANT_ID), attributes::toString);
     assertEquals(AppUsers.USER_ID, attributes.get(USER_ID), attributes::toString);
@@ -221,19 +222,19 @@ class ObservabilityContractTest {
   @Test
   @DisplayName("要求の trace は security filterchain の span を持たず、認可の span を持つ")
   void requestTraceHasNoFilterChainSpans() throws Exception {
-    final String orderId = UUID.randomUUID().toString();
+    final String ledgerId = UUID.randomUUID().toString();
 
     mockMvc
         .perform(
-            MockMvcRequestBuilders.get("/api/v1/orders/{orderId}", orderId)
+            MockMvcRequestBuilders.get("/api/v1/ledgers/{ledgerId}", ledgerId)
                 .with(AppUsers.oidcLogin()))
         .andExpect(MockMvcResultMatchers.status().isNotFound());
 
     final String traceId =
-        capturedSpans.withAttribute(URL_PATH, ORDERS_PATH + orderId).stream()
+        capturedSpans.withAttribute(URL_PATH, LEDGERS_PATH + ledgerId).stream()
             .filter(span -> span.getKind() == SpanKind.SERVER)
             .findFirst()
-            .orElseThrow(() -> new AssertionError("orderId=" + orderId + " の受信の span がない"))
+            .orElseThrow(() -> new AssertionError("ledgerId=" + ledgerId + " の受信の span がない"))
             .getTraceId();
     final List<String> names =
         capturedSpans.all().stream()
@@ -283,7 +284,7 @@ class ObservabilityContractTest {
   @Test
   @DisplayName("テナントを選ぶ前の利用者の拒否のログは、その problem.type と user.id を持ち、tenant.id を持たない")
   void tenantNotSelectedLogCarriesUserWithoutTenant() throws Exception {
-    final String path = ORDERS_PATH + UUID.randomUUID();
+    final String path = LEDGERS_PATH + UUID.randomUUID();
     final OidcUser user = AppUsers.oidcUser();
 
     mockMvc
@@ -301,7 +302,7 @@ class ObservabilityContractTest {
   @Test
   @DisplayName("CSRF の検証の失敗のログは、その problem.type と user.id を持ち、tenant.id を持たない")
   void csrfFailureLogCarriesUserWithoutTenant() throws Exception {
-    final String path = ORDERS_PATH + UUID.randomUUID();
+    final String path = LEDGERS_PATH + UUID.randomUUID();
 
     mockMvc
         .perform(MockMvcRequestBuilders.post(path).with(AppUsers.oidcLogin()))
@@ -314,7 +315,7 @@ class ObservabilityContractTest {
   @Test
   @DisplayName("別のオリジンからの更新の拒否のログは、その problem.type と user.id を持ち、tenant.id を持たない")
   void crossOriginRejectionLogCarriesUserWithoutTenant() throws Exception {
-    final String path = ORDERS_PATH + UUID.randomUUID();
+    final String path = LEDGERS_PATH + UUID.randomUUID();
 
     mockMvc
         .perform(
@@ -334,7 +335,7 @@ class ObservabilityContractTest {
   @Test
   @DisplayName("認証していない要求の 401 のログは、user.id も tenant.id も持たない")
   void unauthenticatedLogCarriesNeitherUserNorTenant() throws Exception {
-    final String path = ORDERS_PATH + UUID.randomUUID();
+    final String path = LEDGERS_PATH + UUID.randomUUID();
 
     mockMvc
         .perform(MockMvcRequestBuilders.get(path))
@@ -371,7 +372,7 @@ class ObservabilityContractTest {
     return records.getFirst().getAttributes();
   }
 
-  /** {@code GET /api/v1/orders/{orderId}} が 404 を返した要求の {@code http.server.request.duration}。 */
+  /** 本文が {@code event} のただ 1 つの LogRecord の属性。 */
   private Attributes singleRecordAttributes(final String event) {
     final List<LogRecordData> records = capturedLogRecords.withBody(event);
     assertEquals(1, records.size(), () -> "body=" + event + " の LogRecord 件数");

@@ -24,7 +24,7 @@ ItemReader は DB に直接触れない。
 
 - Job を持つ機能モジュールの `com.example.demo.<module>.batch` に置く。
 - 名前は Job の名前の JobName に `ItemReader` を付ける（`CloseMonthItemReader`）。
-- 読む行のキーと条件を、自分のモジュールの [参照のインタフェース](feature-queries.md) のメソッドにする（`OrderQueries#findUnclosedOrderIds`）。
+- 読む行のキーと条件を、自分のモジュールの [参照のインタフェース](feature-queries.md) のメソッドにする（`<Feature>Queries#findUnclosedIds`）。
 
 ## 必須の記述
 
@@ -46,17 +46,17 @@ ItemReader は DB に直接触れない。
 ## 最小の例
 
 ```java
-// com.example.demo.ordering.batch.CloseMonthItemReader（抜粋）
+// com.example.demo.<module>.batch.CloseMonthItemReader（抜粋）
 @Override
 public @Nullable String read() {
   if (buffer.isEmpty()) {
-    buffer.addAll(orderQueries.findUnclosedOrderIds(period, lastOrderId, PAGE_SIZE));
+    buffer.addAll(queries.findUnclosedIds(period, lastId, PAGE_SIZE));
     if (buffer.isEmpty()) {
       return null;
     }
   }
-  lastOrderId = buffer.removeFirst();
-  return lastOrderId;
+  lastId = buffer.removeFirst();
+  return lastId;
 }
 ```
 

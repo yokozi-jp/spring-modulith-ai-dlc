@@ -110,7 +110,6 @@ pre-commit:
             glob:
               - "frontend/**"
               - "infrastructure/**"
-              - "tooling/e2e-seed-lint/**"
             run: |
               echo "{staged_files}" >/dev/null
               task fe-check
@@ -340,12 +339,12 @@ pre-push:
     - name: adr-check
       run: task adr-check
 
-    # push 前に、適用した changeset の書き換え、削除、rename を止める（task applied-changesets-check）。
+    # push 前に、適用した changeset の書き換え、削除、rename と、その前に並ぶ名前の追加を止める（task applied-changesets-check）。
     - name: applied-changesets
       glob:
         - "backend/src/main/resources/db/changelog/changesets/**"
       run: task applied-changesets-check
-      fail_text: "適用した changeset を書き換えています。task applied-changesets-check で再実行してください。"
+      fail_text: "適用した changeset を書き換えたか、その前に並ぶ名前の changeset を足しています。task applied-changesets-check で再実行してください。"
 
     # push 前に、テストファイルの削除、テストケースの減少、過去のイベントの fixture の変更と削除を警告（ナッジ）。止めず、TESTS_ACK=1 で抑制。
     - name: test-weakening

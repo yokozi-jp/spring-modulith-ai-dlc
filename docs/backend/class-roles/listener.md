@@ -28,11 +28,11 @@ Listener は Infrastructure の Adapter でもない。
 ## 置き場所と命名
 
 - 受信する側のモジュールの `com.example.demo.<feature>.application` に置く（在庫モジュールの `com.example.demo.inventory.application`）。
-  自モジュールのイベントを受けるときは、発行したモジュールの `application` に置く（`OrderConfirmedListener` は `com.example.demo.ordering.application`）。
-- 名前はイベントの名前に `Listener` を付ける（`OrderPlacedListener`、`OrderCancelledListener`）。
+  自モジュールのイベントを受けるときは、発行したモジュールの `application` に置く（`<Aggregate>ConfirmedListener` は `com.example.demo.<feature>.application`）。
+- 名前はイベントの名前に `Listener` を付ける（テストの harness の `LedgerOpenedListener`）。
 - イベント一つに Listener を一つ作る。
 - 受信するメソッドの名前は `on` にする。
-- 呼ぶ CommandHandler は、受信側の業務の動詞で名付ける（`OrderPlacedListener` は `ReserveStockCommandHandler`、`OrderCancelledListener` は `ReleaseStockCommandHandler`、`OrderConfirmedListener` は `ChargeOrderCommandHandler` を呼ぶ）。
+- 呼ぶ CommandHandler は、受信側の業務の動詞で名付ける（`LedgerOpenedListener` は `RecordLedgerEntryCommandHandler` を呼ぶ）。
 
 ## 必須の記述
 
@@ -45,13 +45,13 @@ Listener は Infrastructure の Adapter でもない。
 - イベントは `@ApplicationModuleListener` だけで受け、Listener 以外のクラスでも `@EventListener` と `@TransactionalEventListener` を直接付けず、`ApplicationListener` を実装しない。
   理由は[アンチパターン](#アンチパターン)に示す。
   Spring Boot の起動の完了のようなフレームワークのイベントを受ける必要が出たら、先にこの規則と、`ClassRoleArchTest` の `eventListenersAreApplicationModuleListeners` と `applicationListenerIsNotImplemented` を変える。
-- `on` はイベントの値で [Command](command.md) を作り（`new ReserveStockCommand(event.orderId())`）、CommandHandler の `handle` を一回呼ぶ。
+- `on` はイベントの値で [Command](command.md) を作り（`new <UseCase>Command(event.<id>())`）、CommandHandler の `handle` を一回呼ぶ。
 - イベントに後から足した `@Nullable` の component は、足す前に保存した出版を再投入すると `null` で届く。
   `on` と呼ぶ CommandHandler は、その component が `null` のイベントも処理する（[イベント](event.md)の「必須の記述」）。
 - `@Transactional` を付けない。
   `@ApplicationModuleListener` がトランザクションを開く。
 - 依存は呼ぶ CommandHandler 一つだけにし、package-private のコンストラクタで受け取る。
-  フィールド名は CommandHandler の動詞にする（`reserveStock`）。
+  フィールド名は CommandHandler の動詞にする（`recordEntry`）。
 - 同じイベントを二回以上受けても結果が変わらないよう、呼ぶ CommandHandler を冪等にする。
   冪等にする方法と重複の判定の書き方は[順序保証と冪等性](../../integration/async-ordering-and-idempotency.md)に従う。
 - イベントの値で状態を決めず、呼ぶ CommandHandler が処理のときに今の状態を読んで判定する。
@@ -74,100 +74,71 @@ Listener は Infrastructure の Adapter でもない。
 
 ## 最小の例と典型的な例
 
-最小の例は、注文の受付を受けて在庫の引き当てを始める `OrderPlacedListener` である。
+今の本番のコードには、Listener がない。
+最小の例は、テストの harness の元帳を開いたことを受けて最初の明細を記録する `LedgerOpenedListener` である（`backend/src/test/java/com/example/demo/harness/application/LedgerOpenedListener.java`）。
+harness の Bean はアプリの部品の走査が読むベースパッケージの下のテストのコードにあるので、`@Service` の代わりに `@TestComponent` を付け、`HarnessModule` を `@Import` したテストの文脈にだけ載せる（[ADR-151](../../adr/ADR-151-remove-sample-features-and-reset-the-liquibase-baseline.md)）。
+本番のモジュールの Listener は `@Service` を付ける。
 
 ```java
-package com.example.demo.inventory.application;
+package com.example.demo.harness.application;
 
-import com.example.demo.ordering.OrderPlaced;
-import org.springframework.modulith.events.ApplicationModuleListener;
-import org.springframework.stereotype.Service;
+/** 元帳を開いたことを受け取り、最初の明細を記録する。 */
+@TestComponent
+class LedgerOpenedListener {
 
-/** 注文の受付を受け取り、在庫の引き当てを始める。 */
-@Service
-class OrderPlacedListener {
+  /** 明細を記録する CommandHandler。 */
+  private final RecordLedgerEntryCommandHandler recordEntry;
 
-  /** 在庫を引き当てる CommandHandler。 */
-  private final ReserveStockCommandHandler reserveStock;
-
-  /** 在庫を引き当てる CommandHandler を受け取る。 */
-  /* package */ OrderPlacedListener(final ReserveStockCommandHandler reserveStock) {
-    this.reserveStock = reserveStock;
+  /** 明細を記録する CommandHandler を受け取る。 */
+  /* package */ LedgerOpenedListener(final RecordLedgerEntryCommandHandler recordEntry) {
+    this.recordEntry = recordEntry;
   }
 
-  /** イベントから Command を作り、CommandHandler へ渡す。 */
+  /** イベントの元帳の最初の明細を記録する。 */
   @ApplicationModuleListener
-  public void on(final OrderPlaced event) {
-    reserveStock.handle(new ReserveStockCommand(event.orderId()));
+  public void on(final LedgerOpened event) {
+    recordEntry.handle(new RecordLedgerEntryCommand(event.ledgerId()));
   }
 }
 ```
 
-典型的な例は、同じ形で注文の取消を受け、在庫を戻す `OrderCancelledListener` である（抜粋）。
-二つのイベントを一つのクラスで受けず、イベントごとに Listener を分ける。
-
-```java
-// com.example.demo.inventory.application.OrderCancelledListener（抜粋）
-/** イベントから Command を作り、CommandHandler へ渡す。 */
-@ApplicationModuleListener
-public void on(final OrderCancelled event) {
-  releaseStock.handle(new ReleaseStockCommand(event.orderId()));
-}
-```
-
-自モジュールのイベントを受ける例は、注文の確定を受けて決済を始める `OrderConfirmedListener` である（抜粋）。
-
-```java
-// com.example.demo.ordering.application.OrderConfirmedListener（抜粋）
-/** イベントから Command を作り、CommandHandler へ渡す。 */
-@ApplicationModuleListener
-public void on(final OrderConfirmed event) {
-  chargeOrder.handle(new ChargeOrderCommand(event.orderId()));
-}
-```
-
-`ChargeOrderCommandHandler` は、支払い済みの注文では何もせず、注文 ID を冪等性キーにして請求するため、同じイベントを二回受けても二重に請求しない（[CommandHandler](command-handler.md)）。
-
-呼ばれる `ReserveStockCommandHandler` が注文の明細を読む例は、[参照のインタフェース](feature-queries.md)に示す。
+`RecordLedgerEntryCommandHandler` は明細を `INSERT ... ON CONFLICT DO NOTHING` で記録するため、同じイベントを二回受けても明細は一行のままである（[冪等の書き方の例](#冪等の書き方の例)）。
 
 ## 対応するテスト
 
 `@ApplicationModuleTest` で受信する側のモジュールを起動し、`Scenario` の `publish` でイベントを発行して、CommandHandler が変えた状態を `andWaitForStateChange` で待つ。
 `publish` するイベントのテナントには、`AsTenant.TENANT` を使う。
-`ReserveStockCommandHandler` は注文モジュールの `OrderQueries` を使い、注文モジュールは顧客モジュールの `CustomerQueries` と商品モジュールの `ProductQueries` を使う（[CommandHandler](command-handler.md)）。
-`BootstrapMode.DIRECT_DEPENDENCIES` は直接依存するモジュールだけを起動するため、注文モジュールの Bean が使う顧客と商品のモジュールの Bean がなく、文脈が起動しない。
+`BootstrapMode.DIRECT_DEPENDENCIES` は直接依存するモジュールだけを起動するため、依存先のモジュールの Bean が使う、さらに先のモジュールの Bean がなく、文脈が起動しないことがある。
 依存するモジュールがさらに別のモジュールに依存するときは、`BootstrapMode.ALL_DEPENDENCIES` で間接の依存まで起動する。
 Listener の処理はコミットされるため、`CleanGeneratedTablesExtension` で各テスト後に後始末する。
 書き方は[バックエンドのDBテスト](../testing-database.md)の「Spring Modulithのイベント」と、[バックエンドのテストコードの書き方](../testing-code-style.md)の「非同期待機」に従う。
 
 ```java
-/** 注文の受付のイベントで在庫を引き当てることを検証する。 */
+/** <Event> のイベントで <UseCase> を始めることを検証する。 */
 @ApplicationModuleTest(mode = BootstrapMode.ALL_DEPENDENCIES)
 @Import(SharedTestConfiguration.class)
 @ExtendWith(CleanGeneratedTablesExtension.class)
-class OrderPlacedListenerTest {
+class <Event>ListenerTest {
 
   @Test
-  @DisplayName("注文の受付のイベントを受けると、その注文の在庫を引き当てる")
-  void reservesStockWhenOrderIsPlaced(final Scenario scenario) {
-    final String orderId = savePlacedOrder();
+  @DisplayName("<Event> のイベントを受けると、その<集約>の状態を変える")
+  void changesStateOn<Event>(final Scenario scenario) {
+    final String id = saveAggregate();
 
     scenario
-        .publish(
-            new OrderPlaced(
-                orderId, "C-1", Instant.parse("2026-10-03T00:00:00Z"), AsTenant.TENANT))
-        .andWaitForStateChange(() -> isReserved(orderId))
-        .andVerify(reserved -> assertThat(reserved).as("orderId=%s の引き当て", orderId).isTrue());
+        .publish(new <Event>(id, Instant.parse("2026-10-03T00:00:00Z"), AsTenant.TENANT))
+        .andWaitForStateChange(() -> isChanged(id))
+        .andVerify(changed -> assertThat(changed).as("id=%s の状態", id).isTrue());
   }
 
-  // savePlacedOrder() は注文を保存してその ID を返し、isReserved(orderId) は在庫の引き当てを読む（省略）。
+  // saveAggregate() は前提の集約を保存してその ID を返し、isChanged(id) は変えた状態を読む（省略）。
 }
 ```
 
 ### 順序のテスト
 
 発行側の状態が先に進んだ後にイベントが届くテストを書く。
-`OrderConfirmedListenerTest.cancelledOrderIsNotCharged` は、注文を取り消した後に `OrderConfirmed` を発行し、請求も決済記録もなく、出版が完了になることを確かめる。
+発行側の集約を取り消した後に、取り消す前の状態のイベントを発行し、外部システムの呼び出しも行の変更もなく、出版が完了になることを確かめる。
 観点は[非同期処理のテスト](../../integration/async-testing.md)の「順序のテスト」に従う。
 
 ### 冪等性の入力例
@@ -175,70 +146,60 @@ class OrderPlacedListenerTest {
 全件の結合テスト `ListenerIdempotencyTest` は、すべての Listener に同じイベントを順に 2 回と同時に 2 回届け、入力例のない Listener があると失敗する（[非同期処理のテスト](../../integration/async-testing.md)の「冪等性のテスト」）。
 Listener を足したら、次の手順で入力例を足す。
 
-1. 受信する側のモジュールのテストのパッケージに、`testkit.idempotency` の `ListenerExample` を実装するクラスを置く（`payment.application` の `OrderConfirmedListenerExample`）。
+1. 受信する側のモジュールのテストのパッケージに、`testkit.idempotency` の `ListenerExample` を実装するクラスを置く（harness の `LedgerOpenedListenerExample`）。
 2. そのクラスを、`ListenerIdempotencyTest` の `@Import` に足す。
    テストは入力例を Spring の文脈の Bean として集めるため、`@Import` に足さない入力例は使われず、Listener が入力例のない違反になる。
 3. `listener()` で `ListenerId.forListener(<Listener>.class)` を返す。
    `forListener` は、Listener のただ 1 つの `@ApplicationModuleListener` のメソッドから、イベント出版の `listener_id` と同じ ID を作る。
 4. `prepare(TenantId tenant)` で、引数のテナントに前提の状態を呼ぶたびに新しく作り、そのテナントのイベントを返す。
-   前提は、Listener が業務の本筋の処理を通る状態にする（`OrderConfirmedListener` なら、確定した注文）。
+   前提は、Listener が業務の本筋の処理を通る状態にする（`LedgerOpenedListener` なら、開いた元帳）。
 5. `cd backend && ./gradlew test --tests '*ListenerIdempotencyTest'` を実行し、足した Listener の ID を挙げた失敗が出ないことを確かめる。
 
-脇の道を通る前提（取り消した注文など）を選ぶと、1 回目の配信が行を変えずにテストが失敗するか、1 行だけ変えて本筋の重複を確かめずに通る。
+脇の道を通る前提（取り消した集約など）を選ぶと、1 回目の配信が行を変えずにテストが失敗するか、1 行だけ変えて本筋の重複を確かめずに通る。
 
 ## 冪等の書き方の例
 
 同じイベントは、定期の再投入と手での再投入で二回以上届き、同時に二つ届くこともある。
-次の二つは決済の実コードからの抜粋である。
+次の二つは、テストの harness のコードからの抜粋である。
 
-一つ目は、CommandHandler が結果の行を先に読み、あれば外部システムを呼ばずに返す例である（`ChargeOrderCommandHandler`）。
-先読みは外部システムの二度目の呼び出しを省く最適化であり、重複の判定は決済記録の `INSERT ... ON CONFLICT DO NOTHING` が行う。
-同時に届いた二つ目の配信は、先読みをすり抜けて決済記録の INSERT で一つ目の行ロックを待つ。
-一つ目がコミットすると INSERT は 0 件になり、二つ目は一つ目の決済記録を返して正常に終える。
+一つ目は、CommandHandler が結果の行を `INSERT ... ON CONFLICT DO NOTHING` で書き、重複の判定を一意制約に任せる例である（`RecordLedgerEntryCommandHandler`）。
+同時に届いた二つ目の配信は、明細の INSERT で一つ目の行ロックを待つ。
+一つ目がコミットすると INSERT は 0 件になり、二つ目は正常に終える。
+外部システムを呼ぶ CommandHandler は、結果の行を先に読み、あれば呼ばずに返してよい。
+先読みは二度目の呼び出しを省く最適化であり、重複の判定は INSERT の一意制約が行う。
 
 ```java
-public ChargeOrderResult handle(final ChargeOrderCommand command) {
-  final OrderId orderId = new OrderId(UUID.fromString(command.orderId()));
-  final Optional<Payment> existing = paymentRepository.findByOrderId(orderId);
-  if (existing.isPresent()) {
-    return new ChargeOrderResult.AlreadyRecorded(existing.get().id().value().toString());
-  }
-  // ...
-  final ChargeOutcome outcome = paymentGateway.charge(orderId, amount);
-  final Payment payment = Payment.record(orderId, amount, outcome, Instant.now(clock));
-  if (!paymentRepository.add(payment)) {
-    // 衝突した行はコミット済みで、READ COMMITTED の次の文から見える。
-    final Payment recorded =
-        paymentRepository
-            .findByOrderId(orderId)
-            .orElseThrow(() ->
-                new IllegalStateException(
-                    "payment was not inserted but not found: orderId=" + orderId.value()));
-    return new ChargeOrderResult.AlreadyRecorded(recorded.id().value().toString());
-  }
-  return new ChargeOrderResult.Charged(payment.id().value().toString());
+@Transactional
+public void handle(final RecordLedgerEntryCommand command) {
+  final UUID ledgerId = command.ledgerId();
+  final Long id =
+      dsl.select(T_LEDGER.LEDGER_ID)
+          .from(T_LEDGER)
+          .where(T_LEDGER.PUBLIC_ID.eq(ledgerId))
+          .fetchSingle(T_LEDGER.LEDGER_ID);
+  dsl.insertInto(T_LEDGER_ENTRY)
+      .set(T_LEDGER_ENTRY.LEDGER_ID, id)
+      .set(T_LEDGER_ENTRY.ENTRY_NO, FIRST_ENTRY)
+      .set(commonColumns.forInsert(T_LEDGER_ENTRY))
+      .onConflictDoNothing()
+      .execute();
 }
 ```
 
-二つ目は、外部システムの Client が注文 ID を冪等性キーとして `Idempotency-Key` のヘッダーで送る例である（`PaymentGatewayClient`）。
-先読みをすり抜けた二つ目の配信は、決済記録の INSERT の前に同じ引数で請求を呼ぶが、決済代行は同じキーの請求を二重にしない。
+二つ目は、外部システムの Client が冪等性キーを `Idempotency-Key` のヘッダーで送る例である（`HarnessGatewayClient`）。
+先読みをすり抜けた二つ目の配信が同じ引数で呼んでも、外部システムが同じキーの要求を二重に処理しなければ、結果は一回分になる。
 
 ```java
-public ChargeOutcome charge(final OrderId orderId, final Money amount) {
-  final String key = orderId.value().toString();
-  // ...
-}
-
-private ResponseEntity<ChargeReply> post(final String key, final Money amount) {
-  return restClient
-      .post()
-      .uri("/v1/charges")
-      .header(IDEMPOTENCY_KEY, key)
-      .contentType(MediaType.APPLICATION_JSON)
-      .body(new ChargeBody(key, amount.amount(), CURRENCY))
-      .retrieve()
-      .toEntity(ChargeReply.class);
-}
+// HarnessGatewayClient.send（抜粋）
+reply =
+    restClient
+        .post()
+        .uri(PATH)
+        .header("Idempotency-Key", key.toString())
+        .contentType(MediaType.APPLICATION_JSON)
+        .body(new SendBody(amount))
+        .retrieve()
+        .toEntity(SendReply.class);
 ```
 
 ## アンチパターン
@@ -280,7 +241,7 @@ private ResponseEntity<ChargeReply> post(final String key, final Money amount) {
 - [ ] 呼ぶ CommandHandler は、重複を DB が直列にする操作（`INSERT ... ON CONFLICT DO NOTHING`、`lock_no` を WHERE に書く `TableWriter.update`、`SELECT ... FOR UPDATE` の後の判定）で判定し、重複を処理済みとして正常に終える（`TableWriter.update` の 0 件の更新は、種類 `version` の `ConflictException` だけを catch して読み直す）。［結合テストで検査：ListenerIdempotencyTest］
 - [ ] 同じイベントの 2 回目の配信は、外部システムを呼ばないか、1 回目と同じ引数で呼ぶ。［結合テストで検査：ListenerIdempotencyTest］
 - [ ] Listener の入力例を足す。［結合テストで検査：ListenerIdempotencyTest］
-- [ ] 発行側の状態が先に進んだ後に届いたイベントのテストを書く（例は `OrderConfirmedListenerTest.cancelledOrderIsNotCharged`）。［自分で点検］
+- [ ] 発行側の状態が先に進んだ後に届いたイベントのテストを書く（観点は[非同期処理のテスト](../../integration/async-testing.md)の「順序のテスト」）。［自分で点検］
 - [ ] Runbook の[リスナーごとの失敗の原因と直し方](../../observability/runbook-event-publication-resubmission.md#リスナーごとの失敗の原因と直し方)の表に、このリスナーの行を足す。［自分で点検］
 - [ ] 冪等キーを持たない外部システムを呼ぶなら、`@ResubmissionPolicy` の方針に `abandon-after-attempts: 1` を書くか決める。［自分で点検］
 - [ ] 入力例の前提が、Listener の業務の本筋の処理を通る（脇の道で 1 行だけ変えて通していない）。［自分で点検］

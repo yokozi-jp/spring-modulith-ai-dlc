@@ -3,7 +3,7 @@
 
 [[mutant]]
 name = "children-before-root"
-change = "JooqOrderRepository.update writes the lines before tableWriter.update"
+change = "JooqTenantRepository.update writes the memberships before tableWriter.update"
 config = "two-saves"
 invariants = ["OnlyConflictErrors"]
 
@@ -38,8 +38,8 @@ new = '''
        THEN /\ rootPend' = [holder |-> i, lock |-> root.lock + 1, tag |-> i]'''
 
 [[mutant]]
-name = "no-delete-of-removed-lines"
-change = "ChildWriter.replace drops the DELETE of the saved lines the aggregate no longer has"
+name = "no-delete-of-removed-rows"
+change = "ChildWriter.replace drops the DELETE of the saved rows the aggregate no longer has"
 config = "two-saves"
 invariants = ["AggregateWhole"]
 

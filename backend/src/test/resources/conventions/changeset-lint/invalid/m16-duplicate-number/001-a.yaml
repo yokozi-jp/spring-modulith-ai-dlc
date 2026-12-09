@@ -1,7 +1,0 @@
-databaseChangeLog:
-  - changeSet:
-      id: "001-a"
-      author: system
-      changes:
-        - tagDatabase:
-            tag: a

@@ -34,7 +34,7 @@ OpenAPI契約の説明はJavadocに書き、springdocがtherapi-runtime-javadoc�
 
 - Controllerのクラスに`@Tag(name, description)`を付け、tagの説明は`description`に書く。
   `@Tag`を明示すると、クラスのJavadocはtagの説明に使われない。
-- tagの名前は業務機能のパッケージ名をkebab-caseにし（`ordering`、`delivery-schedule`）、`-controller`で終わらせない。
+- tagの名前は業務機能のパッケージ名をkebab-caseにし（`tenancy`、`delivery-schedule`）、`-controller`で終わらせない。
 - 1つのoperationにtagを1つだけ付ける。
 - operationIdは`@Operation(operationId = "...")`で明示し、名前は[Web APIの方式とURLの設計](api-style.md#operationid)に従う。
 
@@ -46,7 +46,7 @@ OpenAPI契約の説明はJavadocに書き、springdocがtherapi-runtime-javadoc�
 ## component schemaの名前
 
 swagger-coreはcomponent schemaをJavaの単純クラス名で識別するため、API全体のDTOで単純名を重複させない。
-異なるDTOのネスト型に`Line`のような汎用名を再利用せず、`PlaceOrderLineRequest`や`OrderLineResponse`のように役割を含む名前を付ける。
+異なるDTOのネスト型に`Line`のような汎用名を再利用せず、`TenantMembersDetailsResponse`の入れ子の`TenantMemberResponse`のように役割を含む名前を付ける。
 FQNやcustom resolverで衝突を回避せず、Javaの型名自体を一意にする。
 
 ## example
@@ -93,101 +93,83 @@ FQNやcustom resolverで衝突を回避せず、Javaの型名自体を一意に�
 
 ## 例
 
-注文のControllerの例を示す（依存とメソッドの本体は省く）。
+選んだテナントの所属のControllerの例を示す（`backend/src/main/java/com/example/demo/tenancy/presentation/web/CurrentTenantMemberController.java`。
+依存とメソッドの本体は省く）。
 
 ```java
-/** 注文の HTTP API。 */
+/**
+ * セッションで選んだテナントの所属の HTTP API。テナントの管理者だけが呼べる。
+ *
+ * <p>対象のテナントは、リクエストの値ではなく、セッションで選んだテナントから取る。管理者のロールの判定は {@code TenantSecurityCustomizer} が行う。
+ */
 @RestController
-@RequestMapping(path = "/api/v{version}/orders", version = "1")
-@Tag(name = "ordering", description = "注文の API")
-class OrderController {
+@RequestMapping(path = TenancyPaths.CURRENT_TENANT_MEMBERS, version = "1")
+@Tag(name = "tenancy", description = "テナントと所属の API")
+class CurrentTenantMemberController {
 
   /**
-   * 注文を受け付ける。
+   * 選んだテナントに所属している利用者の一覧を返す。
    *
-   * <p>受け付けた注文の URI を Location に入れて返す。
+   * <p>一覧は所属した順に items で包んで返す。lockNo は変更の操作で送り返す。管理者以外には 403 を返す。
    *
-   * @param request 受け付ける注文の内容
-   * @return 本文のない 201 の応答
+   * @param authentication ログインした利用者の認証
+   * @return 所属の一覧
    */
-  @Operation(operationId = "placeOrder")
-  @ApiResponse(
-      responseCode = "201",
-      headers =
-          @Header(
-              name = "Location",
-              description = "受け付けた注文の URI",
-              schema = @Schema(type = "string", format = "uri")))
-  @ApiResponse(responseCode = "422", ref = "#/components/responses/UnprocessableContentProblem")
-  @PostMapping
-  /* package */ ResponseEntity<Void> place(@Valid @RequestBody final PlaceOrderRequest request) {
-    // CommandHandler を呼び、ResponseEntity.created(location).build() を返す。
+  @Operation(operationId = "listTenantMembers")
+  @GetMapping
+  /* package */ TenantMembersDetailsResponse search(final Authentication authentication) {
+    // TenancyQueries を呼び、TenantMembersDetailsResponse.from(...) を返す。
   }
 
   /**
-   * 注文の詳細を返す。
+   * 所属している利用者の役割を変える。
    *
-   * <p>注文がなければ 404 を返す。
+   * <p>変更は、その利用者の次のリクエストから効く。管理者以外には 403、最後の管理者を下げると 422 を返す。
    *
-   * @param orderId 注文の ID
-   * @return 注文の詳細
-   */
-  @Operation(operationId = "findOrderById")
-  @ApiResponse(responseCode = "200")
-  @ApiResponse(responseCode = "404", ref = "#/components/responses/NotFoundProblem")
-  @GetMapping("/{orderId}")
-  /* package */ OrderDetailsResponse details(@PathVariable final UUID orderId) {
-    // OrderQueries を呼び、OrderDetailsResponse.from(...) を返す。
-  }
-
-  /**
-   * 注文を取り消す。
-   *
-   * <p>注文がなければ 404、画面が読んだ後に注文が変わっていれば 409、取り消せない状態なら 422 を返す。
-   *
-   * @param orderId 取り消す注文の ID
-   * @param request 画面が読んだ注文のロック番号
+   * @param userId 役割を変える利用者の ID
+   * @param idempotencyKey 役割の変更の操作ごとにクライアントが採番したキー
+   * @param request 新しい役割と、画面が読んだテナントのロック番号
    * @return 本文のない 204 の応答
    */
-  @Operation(operationId = "cancelOrder")
+  @Operation(operationId = "changeTenantMemberRole")
   @ApiResponse(responseCode = "204")
   @ApiResponse(responseCode = "404", ref = "#/components/responses/NotFoundProblem")
   @ApiResponse(responseCode = "409", ref = "#/components/responses/ConflictProblem")
   @ApiResponse(responseCode = "422", ref = "#/components/responses/UnprocessableContentProblem")
-  @PostMapping("/{orderId}/cancel")
-  /* package */ ResponseEntity<Void> cancel(
-      @PathVariable final UUID orderId, @Valid @RequestBody final CancelOrderRequest request) {
+  @PutMapping("/{userId}")
+  /* package */ ResponseEntity<Void> changeRole(
+      @PathVariable final UUID userId,
+      final IdempotencyKey idempotencyKey,
+      @Valid @RequestBody final ChangeMemberRoleRequest request) {
     // CommandHandler を呼び、ResponseEntity.noContent().build() を返す。
   }
 }
 ```
 
+作成の操作は、`@ApiResponse(responseCode = "201", headers = @Header(name = "Location", ...))` で `Location` の説明を書く。
+
 要求と応答のrecordは、全componentの`@param`と、対象のpropertyの`example`を持つ。
 
 ```java
 /**
- * 注文を受け付ける API の本文。
+ * テナントに所属している利用者の役割を変える API の本文。
  *
- * @param customerId 注文する顧客の ID
- * @param quantity 注文する数量
- * @param giftWrap ギフト包装をするかどうか
+ * @param role 新しい役割のコード値（ADMIN、MEMBER）
+ * @param lockNo 画面が読んだテナントのロック番号
  */
-public record PlaceOrderRequest(
-    @NotNull @Schema(example = "3a9d6e1f-8b2c-4d7e-a5f0-6c1b2e3d4f5a") UUID customerId,
-    @Positive @Schema(example = "2") int quantity,
-    boolean giftWrap) {}
+public record ChangeMemberRoleRequest(
+    @NotNull @Pattern(regexp = "^(ADMIN|MEMBER)$") @Schema(example = "MEMBER") String role,
+    @NotNull @Min(1) @Schema(example = "1") long lockNo) {}
 
 /**
- * 注文の詳細を返す API の本文。
+ * テナントの所属の一覧を items で包んで返す API の本文。
  *
- * @param orderId 注文の ID
- * @param status 注文の状態の区分値
- * @param lines 注文の明細
+ * @param lockNo 所属を変える操作の本文で送り返す、テナントのロック番号
+ * @param items 所属している利用者。所属した順に並ぶ
  */
-public record OrderDetailsResponse(
-    @Schema(example = "5f0c2a8e-7d1b-4c3a-9e6f-1a2b3c4d5e6f") UUID orderId,
-    @Schema(example = "PLACED") String status,
-    List<OrderDetailsResponse.OrderLineResponse> lines) {}
+public record TenantMembersDetailsResponse(
+    @NotNull @Schema(example = "1") long lockNo,
+    @NotNull List<TenantMembersDetailsResponse.TenantMemberResponse> items) {}
 ```
 
 ## 旧リポジトリの方式を採らない理由

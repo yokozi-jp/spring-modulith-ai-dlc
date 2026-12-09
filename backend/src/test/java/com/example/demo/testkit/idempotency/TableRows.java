@@ -2,7 +2,7 @@ package com.example.demo.testkit.idempotency;
 
 import static com.example.demo.jooq.tenancy.Tables.M_TENANT;
 
-import com.example.demo.jooq.DefaultCatalog;
+import com.example.demo.harness.HarnessModule;
 import com.example.demo.jooq.modulith.Modulith;
 import com.example.demo.shared.persistence.ModuleRoleTransactionManager;
 import com.example.demo.shared.persistence.ModuleRoles;
@@ -69,7 +69,7 @@ import org.springframework.core.env.Environment;
             .map(TenantId::new)
             .toList();
     final List<Table<?>> tables =
-        DefaultCatalog.DEFAULT_CATALOG.getSchemas().stream()
+        HarnessModule.SCHEMAS.stream()
             .filter(schema -> !schema.equals(Modulith.MODULITH))
             .flatMap(schema -> schema.getTables().stream())
             .toList();

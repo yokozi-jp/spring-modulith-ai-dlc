@@ -68,7 +68,7 @@ class ResubmitOnceConfigTest {
         new ResubmitOnceConfig.ResubmitOnceEnvironment();
     final MockEnvironment once =
         new MockEnvironment()
-            .withProperty("event-publication.resubmit-once.target", "policy:payment")
+            .withProperty("event-publication.resubmit-once.target", "policy:external")
             .withProperty(ENABLED, "true");
     final MockEnvironment normal =
         new MockEnvironment().withProperty(ENABLED, Boolean.TRUE.toString());
@@ -144,7 +144,7 @@ class ResubmitOnceConfigTest {
         "false, false",
         "FALSE, false",
         "all, false",
-        "policy:payment, false"
+        "policy:external, false"
       },
       quoteCharacter = '\'')
   @DisplayName("手での 1 回の再投入の対象が空白でなければ、Web と定期の実行を止め、runner も作る（false も同じ）")
@@ -195,15 +195,15 @@ class ResubmitOnceConfigTest {
     final EventPublicationResubmitOnce job = Mockito.mock(EventPublicationResubmitOnce.class);
     Mockito.when(job.run(Target.parse("all")))
         .thenReturn(new EventPublicationResubmitOnce.Outcome(2, 2, 0, 0));
-    Mockito.when(job.run(Target.parse("policy:payment")))
+    Mockito.when(job.run(Target.parse("policy:external")))
         .thenReturn(new EventPublicationResubmitOnce.Outcome(2, 1, 1, 0));
     Mockito.when(job.run(Target.parse("policy:missing")))
         .thenThrow(new IllegalArgumentException("unknown"));
 
     assertThat(ResubmitOnceConfig.resubmitOnceExitCode(job, "all")).isZero();
-    assertThat(ResubmitOnceConfig.resubmitOnceExitCode(job, "policy:payment")).isEqualTo(1);
+    assertThat(ResubmitOnceConfig.resubmitOnceExitCode(job, "policy:external")).isEqualTo(1);
     assertThat(ResubmitOnceConfig.resubmitOnceExitCode(job, "policy:missing")).isEqualTo(1);
-    assertThat(ResubmitOnceConfig.resubmitOnceExitCode(job, "OrderConfirmed"))
+    assertThat(ResubmitOnceConfig.resubmitOnceExitCode(job, "LedgerOpened"))
         .as("読めない対象は、job を呼ばずに 1 を返す")
         .isEqualTo(1);
     assertThat(ResubmitOnceConfig.resubmitOnceExitCode(job, null)).isEqualTo(1);

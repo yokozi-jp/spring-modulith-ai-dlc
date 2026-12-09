@@ -17,11 +17,11 @@ Mermaid で表しにくいシステム構成図だけを diagrams.net で作り�
 
 ```mermaid
 sequenceDiagram
-    participant API as 注文 API
+    participant API as 所属 API
     participant DB
-    API->>DB: 受付日付を取得 [business_date]
-    API->>API: 支払金額を計算（ビジネスロジック1）
-    API->>DB: 登録 [orders]
+    API->>DB: テナントの所属を取得 [m_membership]
+    API->>API: 管理者が残るかを判定（ビジネスロジック1）
+    API->>DB: 更新 [m_membership]
 ```
 
 - DB への矢印には、読み書きするテーブル名を角括弧で添える。

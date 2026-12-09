@@ -154,7 +154,7 @@ class AggregateStateArchTest {
         .because(
             "restore は組み立てた状態をそのまま受け取るため、Repository の外で呼ぶと、"
                 + "遷移のメソッドの状態の switch を通らずに、任意の状態の集約を作れるため。"
-                + "直し方：新しい集約は業務の動詞の static メソッド（Order.draft）で作り、"
+                + "直し方：新しい集約は業務の動詞の static メソッド（<Aggregate>.draft）で作り、"
                 + "状態は集約ルートの遷移のメソッドで変え、保存済みの集約は Repository から読む。"
                 + ClassRoleArchTest.conventions(AGGREGATE_DOC, TYPE_MODELING_DOC, ADR_147));
   }

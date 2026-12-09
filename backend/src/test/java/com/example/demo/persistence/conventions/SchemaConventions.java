@@ -44,9 +44,8 @@ final class SchemaConventions {
   /** スキーマ検査の許可リスト。 */
   /* package */ static final List<AllowlistEntry> ALLOWLIST =
       List.of(
-          new AllowlistEntry("T14", "ordering.t_idempotency_key.result_json", RESULT_JSON_REASON),
           new AllowlistEntry("T14", "tenancy.t_idempotency_key.result_json", RESULT_JSON_REASON),
-          new AllowlistEntry("T14", "product.t_idempotency_key.result_json", RESULT_JSON_REASON));
+          new AllowlistEntry("T14", "harness.t_idempotency_key.result_json", RESULT_JSON_REASON));
 
   /** DBオブジェクトの規約の文書。 */
   private static final String OBJECTS_DOC = "docs/database/postgresql-database-objects.md";

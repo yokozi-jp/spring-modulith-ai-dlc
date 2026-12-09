@@ -19,7 +19,7 @@ def databaseName = System.getenv('DB_NAME') ?: 'demo'
 def databaseUrl = System.getenv('DB_URL') ?: "jdbc:postgresql://${databaseHost}:${databasePort}/${databaseName}"
 def appDatabaseUsername = System.getenv('DB_USERNAME') ?: ''
 def migrationDatabaseSchema = 'liquibase'
-def databaseSchemas = ['modulith', 'product', 'ordering', 'payment', 'tenancy']
+def databaseSchemas = ['modulith', 'tenancy']
 
 // 接続先はアプリケーションと共有し、役割差は資格情報だけにする。
 def migrationDatabaseUrl = databaseUrl
@@ -253,7 +253,7 @@ tasks.named('tag') {
     description = '命令的タグ付与は禁止されています。changelogのtagDatabase changesetを使用してください。'
     doFirst {
         throw new IllegalArgumentException(
-            '命令的なLiquibase tagは使用しません。連番changelogへtagDatabase changesetを追加してください。'
+            '命令的なLiquibase tagは使用しません。changelogへtagDatabase changesetを追加してください。'
         )
     }
 }
@@ -293,7 +293,7 @@ def validateCurrentSchemaTag = tasks.register('validateCurrentSchemaTag') {
         }
         if (filesDeclaringCurrentTag.size() != 1 || changelogFiles.last() != filesDeclaringCurrentTag[0]) {
             throw new IllegalArgumentException(
-                "現在のスキーマタグ${currentDatabaseSchemaTag}は連番changelogの末尾に一度だけ宣言してください。"
+                "現在のスキーマタグ${currentDatabaseSchemaTag}は、ファイル名の順で最後のchangesetに一度だけ宣言してください。"
             )
         }
     }

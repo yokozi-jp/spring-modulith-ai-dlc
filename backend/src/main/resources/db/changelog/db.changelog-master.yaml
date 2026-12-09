@@ -1,6 +1,6 @@
 # Liquibase マスターチェンジログ。
 # 各マイグレーションは changesets/ 配下に作成し、includeAll で一括取り込む。
-# ファイル名は連番プレフィックス（001-, 002-, ...）を付け、実行順を保証する。
+# ファイル名の接頭辞（yyyyMMddHHmmss-）は名前を付ける時点のUTCの日時（date -u +%Y%m%d%H%M%S）にし、includeAll がファイル名の順に適用する（docs/database/migrations.md）。
 databaseChangeLog:
   - includeAll:
       path: changesets

@@ -10,11 +10,11 @@ export const Default: StoryObj<typeof meta> = {
   render: (args) => (
     <Empty {...args}>
       <EmptyHeader>
-        <EmptyTitle>注文がありません</EmptyTitle>
-        <EmptyDescription>最初の注文を作成してください。</EmptyDescription>
+        <EmptyTitle>データがありません</EmptyTitle>
+        <EmptyDescription>条件を変えて、もう一度探してください。</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <Button>注文を作成する</Button>
+        <Button>条件を変える</Button>
       </EmptyContent>
     </Empty>
   ),

@@ -3,12 +3,16 @@ package com.example.demo.persistence.conventions;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.demo.DemoApplication;
+import com.example.demo.harness.HarnessModule;
+import com.example.demo.jooq.harness.Harness;
 import com.example.demo.shared.persistence.ModuleRoles;
 import com.example.demo.testkit.DatabaseTest;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -18,6 +22,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.jooq.DSLContext;
+import org.jooq.DataType;
+import org.jooq.SQLDialect;
+import org.jooq.impl.DSL;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,8 +51,19 @@ class SchemaInspectionTest {
   private static final Pattern TABLE_ROW =
       Pattern.compile("^\\| `([a-z0-9_]+\\.[a-z0-9_]+)`\\s*\\|", Pattern.MULTILINE);
 
-  /** Liquibaseの管理テーブルのスキーマ。一覧に載せない。 */
+  /** Liquibaseの管理テーブルのスキーマ。一覧に載せない。テスト専用のharnessのスキーマも、本番にないため載せない。 */
   private static final String LIQUIBASE_SCHEMA = "liquibase";
+
+  /**
+   * Spring Modulith のモジュール。テストのトランザクションの外のクラスの初期化で読む。クラスを読む間に DB の接続が {@code
+   * idle_in_transaction_session_timeout} を超えて切られないためである。
+   */
+  private static final ApplicationModules APPLICATION_MODULES =
+      ApplicationModules.of(DemoApplication.class);
+
+  /** harness の jOOQ の型を PostgreSQL の型の名前にする設定。 */
+  private static final org.jooq.Configuration POSTGRES =
+      DSL.using(SQLDialect.POSTGRES).configuration();
 
   /** アプリロールで接続したjOOQのコンテキスト。 */
   @Autowired private DSLContext dsl;
@@ -71,7 +89,8 @@ class SchemaInspectionTest {
 
     final List<ConventionViolation> violations = new ArrayList<>();
     violations.addAll(
-        ModulePrivilegeConventions.roles(snapshot.moduleRoles(), ModuleRoles.MODULES));
+        ModulePrivilegeConventions.roles(
+            snapshot.moduleRoles(), HarnessModule.MODULE_ROLES.modules()));
     violations.addAll(
         ModulePrivilegeConventions.privileges(
             snapshot.moduleRoles(), moduleDependencies(), snapshot.relations()));
@@ -79,22 +98,72 @@ class SchemaInspectionTest {
     assertThat(violations).as("モジュールのロールの違反: %s", violations).isEmpty();
   }
 
-  /** Spring Modulith が見つけた、機能モジュールの直接の依存先（機能モジュールだけ）。 */
+  /**
+   * Spring Modulith が見つけた、機能モジュールの直接の依存先（機能モジュールだけ）。
+   *
+   * <p>テスト専用の harness は Spring Modulith のモジュールでない（テストのコードを読まない）。harness の changeset が tenancy の表の
+   * SELECT を与えるので、tenancy に依存するとみなす（ADR-151）。
+   */
   private static Map<String, Set<String>> moduleDependencies() {
-    final ApplicationModules modules = ApplicationModules.of(DemoApplication.class);
-    return ModuleRoles.MODULES.stream()
-        .collect(
-            Collectors.toMap(
-                Function.identity(),
-                name ->
-                    modules
-                        .getModuleByName(name)
-                        .orElseThrow(() -> new AssertionError("モジュールがない: " + name))
-                        .getDirectDependencies(modules)
-                        .uniqueModules()
-                        .map(module -> module.getIdentifier().toString())
-                        .filter(ModuleRoles.MODULES::contains)
-                        .collect(Collectors.toSet())));
+    final ApplicationModules modules = APPLICATION_MODULES;
+    final Map<String, Set<String>> dependencies =
+        new HashMap<>(
+            ModuleRoles.MODULES.stream()
+                .collect(
+                    Collectors.toMap(
+                        Function.identity(),
+                        name ->
+                            modules
+                                .getModuleByName(name)
+                                .orElseThrow(() -> new AssertionError("モジュールがない: " + name))
+                                .getDirectDependencies(modules)
+                                .uniqueModules()
+                                .map(module -> module.getIdentifier().toString())
+                                .filter(ModuleRoles.MODULES::contains)
+                                .collect(Collectors.toSet()))));
+    // harness の changeset（db/harness/changesets/20261208000100-create-harness-tables.yaml）の
+    // tenancy への GRANT を写す。GRANT を変えたら、この辺も同じ変更で変える。
+    dependencies.put(HarnessModule.MODULE, Set.of("tenancy"));
+    return dependencies;
+  }
+
+  @Test
+  @DisplayName("手で書いた harness の jOOQ の表は、テストの DB の harness のスキーマと、表、カラム、型、NULL の可否が一致する")
+  void harnessJooqTablesMatchSchema() {
+    final Set<String> declared =
+        Harness.HARNESS.getTables().stream()
+            .flatMap(table ->
+                Arrays.stream(table.fields())
+                    .map(field ->
+                        column(
+                            table.getName(),
+                            field.getName(),
+                            typeName(field.getDataType()),
+                            !field.getDataType().nullable())))
+            .collect(Collectors.toCollection(TreeSet::new));
+    final Set<String> migrated =
+        SchemaCatalog.read(dsl, migrationRole).columns().stream()
+            .filter(row -> HarnessModule.MODULE.equals(row.schema()))
+            .map(row -> column(row.table(), row.column(), row.typeName(), row.notNull()))
+            .collect(Collectors.toCollection(TreeSet::new));
+
+    assertThat(declared)
+        .as(
+            "jooq/harness/Harness.java の表のカラム。直し方：harness の changeset を変えたら、同じ変更で Harness.java の表を合わせる")
+        .isEqualTo(migrated);
+  }
+
+  private static String column(
+      final String table, final String column, final String type, final boolean notNull) {
+    return table + "." + column + " " + type + (notNull ? " not null" : "");
+  }
+
+  /**
+   * jOOQ の型を、{@code format_type} が返す PostgreSQL の型の名前にする。jOOQ は integer と character varying を別名で書く。
+   */
+  private static String typeName(final DataType<?> type) {
+    final String name = type.getCastTypeName(POSTGRES);
+    return "int".equals(name) ? "integer" : name.replaceFirst("^varchar\\(", "character varying(");
   }
 
   @Test
@@ -104,6 +173,7 @@ class SchemaInspectionTest {
         SchemaCatalog.read(dsl, migrationRole).relations().stream()
             .filter(CatalogSnapshot.RelationRow::isTable)
             .filter(row -> !LIQUIBASE_SCHEMA.equals(row.schema()))
+            .filter(row -> !HarnessModule.MODULE.equals(row.schema()))
             .map(row -> row.schema() + "." + row.name())
             .collect(Collectors.toCollection(TreeSet::new));
 

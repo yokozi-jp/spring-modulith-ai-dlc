@@ -131,8 +131,11 @@ jobs:
       - name: Check DB clock SQL
         run: task lint-db-clock
 
-      # 適用した changeset の書き換え、削除、rename を止める（docs/database/migrations.md）。
+      # 適用した changeset の書き換え、削除、rename と、その前に並ぶ名前の追加を止める（docs/database/migrations.md）。
+      # main への push は 1 つ前の main の commit と比べ、古い main で通った Pull Request の merge の後の食い違いを見つける。
       - name: Check applied changesets
+        env:
+          CHANGESETS_DIFF_BASE: ${{ github.event_name == 'push' && 'HEAD^' || '' }}
         run: |
           task applied-changesets-test
           task applied-changesets-check

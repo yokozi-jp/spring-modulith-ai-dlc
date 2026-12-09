@@ -112,7 +112,7 @@ describe("E2E のファイルの配置", () => {
   it.each([
     "specs/home.spec.ts",
     "setup/auth.setup.ts",
-    "page-objects/order-list-page.ts",
+    "page-objects/members-page.ts",
     "support/fixtures.ts",
   ])("%s を許可する", (file) => {
     expect(placementViolations(file)).toStrictEqual([]);
@@ -127,8 +127,8 @@ describe("E2E のファイルの配置", () => {
     "setup/home.spec.ts",
     "support/home.spec.ts",
     "support/auth.setup.ts",
-    "support/order-list-page.ts",
-    "page-objects/order-status.ts",
+    "support/members-page.ts",
+    "page-objects/states.ts",
     "page-objects/home.spec.ts",
     "support/notes.md",
   ])("%s を拒否する", (file) => {
@@ -137,10 +137,10 @@ describe("E2E のファイルの配置", () => {
 
   it.each([
     ["specs/a.spec.ts", 'import { x } from "../support/fixtures";'],
-    ["specs/a.spec.ts", 'import type { P } from "../page-objects/order-list-page";'],
+    ["specs/a.spec.ts", 'import type { P } from "../page-objects/members-page";'],
     ["setup/a.setup.ts", 'import { x } from "../support/environment";'],
-    ["page-objects/a-page.ts", 'import type { S } from "../support/order-status.ts";'],
-    ["support/fixtures.ts", 'import { P } from "../page-objects/order-list-page.ts";'],
+    ["page-objects/a-page.ts", 'import type { S } from "../support/states.ts";'],
+    ["support/fixtures.ts", 'import { P } from "../page-objects/members-page.ts";'],
     ["support/fixtures.ts", 'import { x } from "./environment.ts";'],
     ["support/fixtures.ts", 'import { x } from "@playwright/test";'],
   ])("%s の %s を許可する", (file, source) => {
@@ -152,7 +152,7 @@ describe("E2E のファイルの配置", () => {
     ["specs/a.spec.ts", 'import { x } from "../../src/main";'],
     ["specs/a.spec.ts", 'import "../../src/main";'],
     ["specs/a.spec.ts", 'const m = await import("../../src/main");'],
-    ["setup/a.setup.ts", 'import { P } from "../page-objects/order-list-page";'],
+    ["setup/a.setup.ts", 'import { P } from "../page-objects/members-page";'],
     ["page-objects/a-page.ts", 'import { x } from "./b-page.ts";'],
     ["support/fixtures.ts", 'import { x } from "../specs/a.spec.ts";'],
   ])("%s の %s を拒否する", (file, source) => {

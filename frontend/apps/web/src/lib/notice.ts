@@ -10,7 +10,7 @@ export interface Notice {
 }
 
 /** backend の title を見出しに、操作ごとの catalog の文を説明にする（docs/frontend/update-conflicts.md）。 */
-export const problemNotice = (t: TFunction, error: unknown, description: string): Notice => {
+const problemNotice = (t: TFunction, error: unknown, description: string): Notice => {
   const title = error instanceof ApiProblemError ? error.problem?.title : undefined;
   return { heading: title ?? t("notice.generalTitle"), description };
 };
@@ -21,7 +21,7 @@ const problemStatus = (error: unknown): number | undefined =>
 /**
  * 404 と 409 と 422 は操作ごとの説明を、それ以外は一般の失敗を通知にする。
  * 同じ Idempotency-Key の処理中の 409 は、自動の再試行を使い切った後に届くので、操作によらない説明にする（ADR-126）。
- * 入力検証の 400 は扱わないので、form のある画面では formFailure を使う。
+ * 入力検証の 400 は扱わないので、form のある画面では、入力欄の誤りに振り分ける feature の関数を使う。
  * conflict は省略できない。409 を呼び出し側で先に扱う場合だけ、明示して undefined を渡す。
  * 404 を操作の失敗として扱う画面だけ、notFound を渡す。
  */

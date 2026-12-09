@@ -20,9 +20,9 @@ Domain Service は、集約にも値オブジェクトにも置けない業務�
 
 Domain Service を作るのは、次の三つの場合だけである。
 
-1. **複数の集約にまたがる規則**：顧客の会員ランクと注文の小計から割引額を決める `DiscountPolicy`。
+1. **複数の集約にまたがる規則**：二つの集約の値を合わせて決まる規則。
 2. **どの集約にも自然に属さない計算**：複数の値オブジェクトだけから決まる計算。
-3. **Repository を使って確かめる規則**：「未出荷の注文は3件まで」を確かめる `OrderLimitPolicy`。
+3. **Repository を使って確かめる規則**：「利用者ごとに開いている<集約>は3件まで」を確かめる `<Aggregate>LimitPolicy`。
 
 Domain Service は、ユースケースの進行役ではない。
 トランザクション、イベントの発行、外部システムの呼び出し、他モジュールの参照は `<UseCase>CommandHandler` が担う。
@@ -31,10 +31,10 @@ CommandHandler は Domain Service に、必要な値を Domain の型で渡す�
 ## 置き場所と命名
 
 - `com.example.demo.<feature>.domain.service` に置く。
-- 名前は業務規則を表す名詞にする（`DiscountPolicy`、`OrderLimitPolicy`）。
-  `OrderDomainService`、`OrderManager`、`OrderHelper` のような、規則を表さない名前にしない。
+- 名前は業務規則を表す名詞にする（`<Aggregate>LimitPolicy`）。
+  `<Aggregate>DomainService`、`<Aggregate>Manager`、`<Aggregate>Helper` のような、規則を表さない名前にしない。
 - メソッドは規則の内容を表す名前にする。
-  値を決めるメソッドは結果の名前（`discountFor`）、確かめるメソッドは `ensure` で始める（`ensureCanPlace`）。
+  値を決めるメソッドは結果の名前（`limitFor`）、確かめるメソッドは `ensure` で始める（`ensureCanOpen`）。
 
 ## 必須の記述
 
@@ -54,105 +54,55 @@ CommandHandler は Domain Service に、必要な値を Domain の型で渡す�
 ## 依存してよい型、してはいけない型
 
 - **依存してよい型**：`java.lang..`、`java.util..`、`java.math..`、`java.time..` の標準型、`org.jspecify..`、`lombok..`、同じモジュールの `domain.model` と `domain.service` の型（Repository を含む）、`shared.failure` の例外、`shared.tenancy.TenantId`、`org.springframework.stereotype.Service`。
-- **依存してはいけない型**：`@Service` 以外の Spring の型（`@Transactional`、`ApplicationEventPublisher`）、`org.slf4j`、モジュールルートの型と他モジュールの `<Feature>Queries`、`application`、Infrastructure、外部システムのインタフェース（`PaymentGateway`）。
+- **依存してはいけない型**：`@Service` 以外の Spring の型（`@Transactional`、`ApplicationEventPublisher`）、`org.slf4j`、モジュールルートの型と他モジュールの `<Feature>Queries`、`application`、Infrastructure、外部システムのインタフェース（`MailSender`）。
 
 ## 最小の例と典型的な例
 
-最小の例は、Repository を使わない `DiscountPolicy` である。
+今の本番のコードには、Domain Service がない。
+次の形は、Repository で数えて規則を確かめる Domain Service を足すときの例である。
+違反の理由は、同じモジュールの `domain.model` の enum の定数で渡す（[業務上の失敗の例外](business-exception.md#422-の理由の-enum)）。
 
 ```java
-package com.example.demo.ordering.domain.service;
+package com.example.demo.<feature>.domain.service;
 
-/** 会員ランクと注文の小計から割引額を決める。 */
+/** 「利用者ごとに開いている<集約>は3件まで」という、複数の<集約>にまたがる業務規則。 */
 @Service
-public class DiscountPolicy {
+public class <Aggregate>LimitPolicy {
 
-  /** ゴールド会員の割引率。 */
-  private static final BigDecimal GOLD_RATE = new BigDecimal("0.05");
+  /** 利用者1人あたりの開いている<集約>の上限。 */
+  private static final long MAX_OPEN = 3;
 
-  /** ゴールド会員には小計の 5 % を小数点以下を切り捨てて返し、標準会員には 0 を返す。 */
-  public Money discountFor(final MembershipRank rank, final Money subtotal) {
-    return switch (rank) {
-      case GOLD ->
-          new Money(subtotal.amount().multiply(GOLD_RATE).setScale(0, RoundingMode.DOWN));
-      case STANDARD -> Money.ZERO;
-    };
-  }
-}
-```
+  /** 開いている<集約>を数える Repository。 */
+  private final <Aggregate>Repository repository;
 
-典型的な例は、Repository で数えて規則を確かめる `OrderLimitPolicy` である。
-違反の理由は、この例の `domain.model` の enum `OrderFailure` の定数 `UNSHIPPED_LIMIT_REACHED` で渡す（[業務上の失敗の例外](business-exception.md#422-の理由の-enum)）。
-
-```java
-package com.example.demo.ordering.domain.service;
-
-/** 「未出荷の注文は3件まで」という、複数の注文にまたがる業務規則。 */
-@Service
-public class OrderLimitPolicy {
-
-  /** 顧客1人あたりの未出荷の注文の上限。 */
-  private static final long MAX_UNSHIPPED_ORDERS = 3;
-
-  /** 未出荷の注文を数える Repository。 */
-  private final OrderRepository orderRepository;
-
-  /** 未出荷の注文を数える Repository を受け取る。 */
-  public OrderLimitPolicy(final OrderRepository orderRepository) {
-    this.orderRepository = orderRepository;
+  /** 開いている<集約>を数える Repository を受け取る。 */
+  public <Aggregate>LimitPolicy(final <Aggregate>Repository repository) {
+    this.repository = repository;
   }
 
-  /** 顧客が新しい注文を出せることを確かめる。 */
-  public void ensureCanPlace(final CustomerId customerId) {
-    if (orderRepository.countUnshippedByCustomer(customerId) >= MAX_UNSHIPPED_ORDERS) {
+  /** 利用者が新しい<集約>を開けることを確かめる。 */
+  public void ensureCanOpen(final UserId userId) {
+    if (repository.countOpenBy(userId) >= MAX_OPEN) {
       throw new BusinessRuleViolationException(
-          OrderFailure.UNSHIPPED_LIMIT_REACHED,
-          "unshipped order limit reached: customerId=" + customerId.value());
+          <Aggregate>Failure.OPEN_LIMIT_REACHED,
+          "open limit reached: userId=" + userId.value());
     }
   }
 }
 ```
 
-`PlaceOrderCommandHandler` は、他モジュールから読んだ値を Domain の型に直して Domain Service に渡す。
-
-```java
-// com.example.demo.ordering.application.PlaceOrderCommandHandler（抜粋）
-orderLimitPolicy.ensureCanPlace(customerId);
-final CustomerMembership membership =
-    customerQueries
-        .findMembership(command.customerId())
-        .orElseThrow(
-            () ->
-                new NotFoundException("customer not found: customerId=" + command.customerId()));
-final MembershipRank rank = MembershipRank.valueOf(membership.rank());
-order.applyDiscount(discountPolicy.discountFor(rank, order.subtotal()));
-```
+`<UseCase>CommandHandler` は、他モジュールから読んだ値を Domain の型に直して Domain Service に渡す（`limitPolicy.ensureCanOpen(userId)`）。
 
 ## 対応するテスト
 
-Spring を起動しない JUnit のテストを、Domain Service と同じパッケージのテストソースに置く（`DiscountPolicyTest`、`OrderLimitPolicyTest`）。
-Repository を使う Domain Service には、テストの中で `OrderRepository` を実装した小さなクラスを渡す。
-
-```java
-/** 会員ランクに応じた割引額を検証する。 */
-class DiscountPolicyTest {
-
-  @Test
-  @DisplayName("ゴールド会員は小計の 5 % を小数点以下切り捨てで割り引く")
-  void goldMemberGetsFivePercentRoundedDown() {
-    final Money discount =
-        new DiscountPolicy().discountFor(MembershipRank.GOLD, new Money(new BigDecimal("1999")));
-
-    assertThat(discount).isEqualTo(new Money(new BigDecimal("99")));
-  }
-}
-```
+Spring を起動しない JUnit のテストを、Domain Service と同じパッケージのテストソースに置く（`<Aggregate>LimitPolicyTest`）。
+Repository を使う Domain Service には、テストの中で `<Aggregate>Repository` を実装した小さなクラスを渡す。
 
 ## アンチパターン
 
 - 業務規則をすべて Domain Service に置き、集約を getter だけのデータの入れ物にする。
   [ドメインモデル貧血症](https://www.martinfowler.com/bliki/AnemicDomainModel.html)になり、集約の不変条件が守られない。
-- 一つの集約だけで判定できる規則（注文の状態遷移）を Domain Service に置く。
+- 一つの集約だけで判定できる規則（集約の状態遷移）を Domain Service に置く。
 - Domain Service で `@Transactional` を付ける、イベントを発行する、外部システムを呼ぶ、ログを出す。
   これらは `<UseCase>CommandHandler` の役割である。
 - 他モジュールの `<Feature>Queries` を Domain Service から呼ぶ。

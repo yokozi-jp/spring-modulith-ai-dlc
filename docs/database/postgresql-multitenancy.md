@@ -38,7 +38,8 @@ tags: [convention, database, postgresql, multi-tenancy, rls, future-arch-guideli
 ## RLSでテナントを分ける業務テーブル
 
 changesetが作るスキーマのうち、`modulith`と`tenancy`を除くスキーマの表を、すべて業務テーブルとしてRLSでテナントごとに分ける。
-今の業務テーブルは、`product.m_product`、`product.t_idempotency_key`、`ordering.t_order`、`ordering.t_order_line`、`ordering.t_idempotency_key`、`payment.t_payment`である。
+本番の業務テーブルはまだない。
+テストのDBにだけある`harness`のスキーマの表（`t_ledger`、`t_ledger_entry`、`h_ledger_entry`、`t_idempotency_key`）が、業務テーブルとして検査の対象になる（[ADR-151](../adr/ADR-151-remove-sample-features-and-reset-the-liquibase-baseline.md)）。
 
 - 業務テーブルは、テナントの`public_id`を`tenant_public_id`（`uuid`、NOT NULL）として持つ。
   テナントの主キーは持たない（[PostgreSQLの主キー](postgresql-primary-keys.md#主キーと公開用idの使い分け)）。
@@ -90,8 +91,8 @@ SELECT set_config('role', ?, true), set_config('app.current_tenant', ?, true)
   設定の名前（`role`と`app.current_tenant`）はSQLに固定し、値をバインド変数で渡す。
 - テナントは`TenantContext.findCurrent()`で束縛から読む（[ADR-105](../adr/ADR-105-bind-tenant-to-request-and-event-context.md)）。
   束縛がないトランザクションでは`app.current_tenant`を設定しない。
-- 業務テーブルを持つモジュール（`product`、`ordering`、`payment`）のトランザクションを、テナントを束縛せずに始めたら、SQLを流す前に`IllegalStateException`で失敗させる。
-  モジュールの一覧は、`ModuleRoles.MODULES`から`ModuleRoles.RLS_EXEMPT_MODULES`（RLSの外に置くモジュール）を除いた`ModuleRoles.TENANT_SCOPED_MODULES`である。
+- 業務テーブルを持つモジュール（テストでは`harness`）のトランザクションを、テナントを束縛せずに始めたら、SQLを流す前に`IllegalStateException`で失敗させる。
+  モジュールの一覧は、`ModuleRoles`のモジュールから`ModuleRoles.RLS_EXEMPT_MODULES`（RLSの外に置くモジュール）を除いた`tenantScopedModules()`である。
   カタログとchangesetの検査は、RLSの外に置くスキーマを、`modulith`と`RLS_EXEMPT_MODULES`から導く。
   `tenancy`のトランザクションと、モジュールが分からないトランザクションは、テナントなしで始められる。
 - モジュールが分からないトランザクションでは、ロールを設定しない（[DB接続情報とロール分離](connections.md#モジュールのロール)）。
@@ -107,12 +108,10 @@ SELECT set_config('role', ?, true), set_config('app.current_tenant', ?, true)
 
 ## 全テナントの行を書き換える処理
 
-業務テーブルの全テナントの行を書き換える処理（データの移行、開発用の代表データのreset、期限を過ぎた冪等性キーの掃除）は、テナントを1つずつ設定して流す。
+業務テーブルの全テナントの行を書き換える処理（データの移行、期限を過ぎた冪等性キーの掃除）は、テナントを1つずつ設定して流す。
 RLSの外の`tenancy`のスキーマの表は、テナントを設定せず、`tenancy`のロールで全テナントの行を1つずつの文で書き換えてよい（冪等性キーの表の理由は[ADR-126](../adr/ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md)）。
 全テナントの行を読めるロールと、`BYPASSRLS`を持つロールは使わない。
 マイグレーションロールも`FORCE ROW LEVEL SECURITY`でポリシーを受けるため、changesetのデータの移行もテナントを設定して流す。
-
-開発用の代表データの「空」の判定とresetの削除も、`tenancy.m_tenant`のテナントごとに、そのテナントを設定して行う（[開発ワークフロー](../tooling/dev-workflow.md#代表データを入れ直すとき)）。
 
 ## RLSの検査
 
@@ -123,12 +122,12 @@ RLSの規則は次の検査で確かめる。
 - **カタログのテスト**：`SchemaConventionsTest`と`SchemaInspectionTest`が、業務テーブルに`ENABLE`と`FORCE`があること（規則S3）、`tenant_public_id`の型、NOT NULL、既定値（規則S4）、ポリシーが`PUBLIC`を対象にする1つだけで`missing_ok`を使わないこと（規則S5）を確かめる。
   表の一覧を持たずにカタログから導くため、「RLSでテナントを分ける業務テーブル」の範囲に表を足すと、その表も検査の対象になる。
 - **changesetのlint**：`ChangesetLintTest`が、RLSとポリシーのSQLが上の3文の形だけであること（規則S1）と、3文が同じchangesetに揃うこと（規則S2）を確かめる。
-- **`@DatabaseTest`**：`TenantIsolationTest`が、別のテナントの行を読めず書けないこと、明細が別のテナントの注文を指せないこと、テナントを設定しないモジュールのロールの読み取りとINSERTがエラーになることを確かめる。
+- **`@DatabaseTest`**：`TenantIsolationTest`が、別のテナントの行を読めず書けないこと、元帳明細が別のテナントの元帳を指せないこと、テナントを設定しないモジュールのロールの読み取りとINSERTがエラーになることを確かめる。
   表の所有者のマイグレーションロールの接続でも、テナントを設定しない読み取りがエラーになり、設定したテナントの行だけを読むことを確かめ、`FORCE ROW LEVEL SECURITY`の効き目を見る。
   トランザクションマネージャーを通らない読み取りが、汎用の実行計画が残った接続ではエラーにならず0件を返すことも確かめ、マネージャーの検査が要る前提を示す。
   テナントのないトランザクションの中で、テストの補助の`AsModule`がテナントを設定して戻した後も、テナントのない読み取りがエラーになることを確かめる。
-  業務テーブルは、`ModuleRoles.TENANT_SCOPED_MODULES`のスキーマのjOOQの生成した表から導く。
-- **`@CommittedDatabaseTest`**：`ModuleRoleTransactionTest`が、commitとrollbackの後、プールの接続にロールとテナントが残らないことと、テナントを束縛しない`product`、`ordering`、`payment`のトランザクションを始めないことを確かめる。
+  業務テーブルは、`harness`の`tenantScopedModules()`のスキーマのjOOQの表から導く。
+- **`@CommittedDatabaseTest`**：`ModuleRoleTransactionTest`が、commitとrollbackの後、プールの接続にロールとテナントが残らないことと、テナントを束縛しない`harness`のトランザクションを始めないことを確かめる。
   設定の後に空文字列が残る接続でも、ポリシーが失敗する側に倒れることを、残った設定ごとのSQLSTATE（未設定なら`42704`、空文字列なら`22P02`）で確かめる。
 
 ## ノイジーネイバーへの対策

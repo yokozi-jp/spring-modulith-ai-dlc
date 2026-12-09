@@ -146,7 +146,7 @@ class OpenApiContractTest {
             jsonPath(
                 "$.components.schemas.ProblemDetail.properties.type['x-extensible-enum']",
                 hasItems(
-                    "about:blank", "/problems/version-conflict", "/problems/ordering/not-draft")));
+                    "about:blank", "/problems/version-conflict", "/problems/tenancy/last-admin")));
   }
 
   private static ResultMatcher problemResponseExists(final String name) {

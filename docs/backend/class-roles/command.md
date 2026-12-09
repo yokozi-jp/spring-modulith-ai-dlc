@@ -27,10 +27,10 @@ Command はモジュールルートの公開契約でもない。
 ## 置き場所と命名
 
 - `com.example.demo.<feature>.application` に置く。
-- 名前はユースケースの名前に `Command` を付ける（`PlaceOrderCommand`、`ConfirmOrderCommand`、`CancelOrderCommand`）。
-  ユースケースの名前は業務の動詞と集約の名前にし、`CreateOrderCommand`、`UpdateOrderCommand`、`DeleteOrderCommand` のような CRUD の動詞にしない。
-- CommandHandler と [Result](result.md) は同じ `<UseCase>` を使う（`PlaceOrderCommandHandler`、`PlaceOrderResult`）。
-- 繰り返す項目は、ネストした record `Line` にする（`PlaceOrderCommand.Line`）。
+- 名前はユースケースの名前に `Command` を付ける（`ChangeMemberRoleCommand`、`RemoveMemberCommand`、`SignInUserCommand`）。
+  ユースケースの名前は業務の動詞と対象の名前にし、`UpdateMembershipCommand`、`DeleteMembershipCommand` のような CRUD の動詞にしない。
+- CommandHandler と [Result](result.md) は同じ `<UseCase>` を使う（`ChangeMemberRoleCommandHandler`、`ChangeMemberRoleResult`）。
+- 繰り返す項目は、ネストした record `Line` にする（`<UseCase>Command.Line`）。
 
 ## 必須の記述
 
@@ -41,11 +41,11 @@ Command はモジュールルートの公開契約でもない。
   `Idempotency-Key` を求める操作（[再試行への備え](../../web-api/http-methods.md#再試行への備え)の「対象」）の Command は、`shared.idempotency` の `IdempotencyKey` を `idempotencyKey` に持ち、`IdempotentCommand` を実装する。
   Controller が受け取ったキーを、Request の `toCommand` の引数で渡す。
   Listener がイベントから作る Command は持たない。
-- 入力が集約の ID とロック番号だけでも Command を作る（`CancelOrderCommand(String orderId, ExpectedLockNo expectedLockNo)`）。
-- Controller が作り、既存の集約の状態を変える Command は、クライアントが参照の応答で受け取ったロック番号を `ExpectedLockNo expectedLockNo` に持ち、`shared.concurrency` の `VersionedCommand` を実装する（`ConfirmOrderCommand`、`CancelOrderCommand`、`ShipOrderCommand`）。
+- 入力が対象の ID とロック番号だけでも Command を作る（`RemoveMemberCommand`）。
+- Controller が作り、既存の集約の状態を変える Command は、クライアントが参照の応答で受け取ったロック番号を `ExpectedLockNo expectedLockNo` に持ち、`shared.concurrency` の `VersionedCommand` を実装する（`ChangeMemberRoleCommand`、`RemoveMemberCommand`）。
   [Request](request.md) が受け取った数値から `ExpectedLockNo` を作る。
   CommandHandler はこの値を集約の `ensureLockNo` に渡し、[PostgreSQL の排他制御](../../database/postgresql-concurrency-control.md)の「画面などから受け取った `lock_no`」との比較にする。
-  新しい集約を作る Command（`PlaceOrderCommand`）と、Listener がイベントから作る Command（`ReserveStockCommand`、`ChargeOrderCommand`）は `ExpectedLockNo` を持たず、`VersionedCommand` を実装しない。
+  新しい集約を作る Command（`SignInUserCommand`）と、Listener がイベントから作る Command は `ExpectedLockNo` を持たず、`VersionedCommand` を実装しない。
   同じ Command を Request と Listener の両方が作ると、`VersionedCommand` を外せないため、Request 用と Listener 用に分ける。
 - `List` の component は、コンパクトコンストラクタで `List.copyOf` に置き換える。
   置き換えないと `task be-lint` の SpotBugs が報告する。
@@ -64,55 +64,57 @@ Command はモジュールルートの公開契約でもない。
 ## 依存してよい型、してはいけない型
 
 - **依存してよい型**：`java..` の標準型、`org.jspecify..`、自分にネストした record、`shared.concurrency` の `ExpectedLockNo` と `VersionedCommand`、`shared.idempotency` の `IdempotencyKey` と `IdempotentCommand`。
-- **依存してはいけない型**：Domain の型（`OrderId`、`Quantity`）、モジュールルートの型、`presentation.web` の Request、jOOQ の生成型、Spring と Jakarta Bean Validation の型、他モジュールの型。
+- **依存してはいけない型**：Domain の型（`UserId`、`Role`）、モジュールルートの型、`presentation.web` の Request、jOOQ の生成型、Spring と Jakarta Bean Validation の型、他モジュールの型。
 
 ## 最小の例と典型的な例
 
-最小の例は、取り消す注文の ID とロック番号だけを持つ `CancelOrderCommand` である。
+最小の例は、ログインした利用者の ID トークンの値だけを持つ `SignInUserCommand` である。
 
 ```java
-package com.example.demo.ordering.application;
+package com.example.demo.tenancy.application;
+
+/**
+ * IdP でログインした利用者をアプリの利用者に対応づけるユースケースの入力。
+ *
+ * @param issuer ID トークンの {@code iss}
+ * @param subject ID トークンの {@code sub}
+ */
+public record SignInUserCommand(String issuer, String subject) {}
+```
+
+典型的な例は、既存のテナントを変え、`Idempotency-Key` を求める `ChangeMemberRoleCommand` である（`backend/src/main/java/com/example/demo/tenancy/application/ChangeMemberRoleCommand.java`）。
+
+```java
+package com.example.demo.tenancy.application;
 
 import com.example.demo.shared.concurrency.ExpectedLockNo;
 import com.example.demo.shared.concurrency.VersionedCommand;
+import com.example.demo.shared.idempotency.IdempotencyKey;
+import com.example.demo.shared.idempotency.IdempotentCommand;
 
-/** 注文を取り消すユースケースの入力。 */
-public record CancelOrderCommand(String orderId, ExpectedLockNo expectedLockNo)
-    implements VersionedCommand {}
+/**
+ * テナントに所属している利用者の役割を変えるユースケースの入力。
+ *
+ * @param userId 役割を変える利用者の ID
+ * @param role 新しい役割のコード値（ADMIN か MEMBER）
+ * @param expectedLockNo 画面が読んだテナントのロック番号
+ * @param idempotencyKey クライアントが役割の変更の操作ごとに採番したキー
+ */
+public record ChangeMemberRoleCommand(
+    String userId, String role, ExpectedLockNo expectedLockNo, IdempotencyKey idempotencyKey)
+    implements VersionedCommand, IdempotentCommand {}
 ```
 
-注文を確定する `ConfirmOrderCommand(String orderId, ExpectedLockNo expectedLockNo)` と、出荷する `ShipOrderCommand(String orderId, ExpectedLockNo expectedLockNo)` も同じ形である。
-Listener が `OrderConfirmed` から作る `ChargeOrderCommand(String orderId)` は、注文の ID だけを持つ。
+`RemoveMemberCommand(String userId, ExpectedLockNo expectedLockNo, IdempotencyKey idempotencyKey)` も同じ形である。
 
-典型的な例は、明細をネストした record で持つ `PlaceOrderCommand` である。
+Controller は Request から Command を作り、パス変数の値とキーは `toCommand` の引数で渡す。
 
 ```java
-package com.example.demo.ordering.application;
-
-import java.util.List;
-
-/** 注文を受け付けるユースケースの入力。 */
-public record PlaceOrderCommand(String customerId, List<PlaceOrderCommand.Line> lines) {
-
-  /** 明細を変更できないリストとして持つ。 */
-  public PlaceOrderCommand {
-    lines = List.copyOf(lines);
-  }
-
-  /** 注文する商品と数量。 */
-  public record Line(String productCode, int quantity) {}
-}
+// com.example.demo.tenancy.presentation.web.CurrentTenantMemberController（抜粋）
+changeMemberRole.handle(request.toCommand(userId, idempotencyKey));
 ```
 
-Controller は Request から Command を作り、パス変数の値は `toCommand` の引数で渡す。
-
-```java
-// com.example.demo.ordering.presentation.web.OrderController（抜粋）
-final PlaceOrderResult result = placeOrder.handle(request.toCommand());
-cancelOrder.handle(request.toCommand(orderId));
-```
-
-Listener は、受け取ったイベントの値から Command を作る（`new ReserveStockCommand(event.orderId())`）。
+Listener は、受け取ったイベントの値から Command を作る（`new <UseCase>Command(event.<id>())`）。
 
 ## 対応するテスト
 
@@ -121,11 +123,11 @@ ArchUnit が形を検査し、この record を使う側のテストが中身を
 
 ## アンチパターン
 
-- Command に値オブジェクト（`OrderId`、`Quantity`）を持たせる。
+- Command に値オブジェクト（`UserId`、`Role`）を持たせる。
   Controller と Listener が Domain に依存する。
 - Command に `@NotBlank` などの Bean Validation の制約を付け、CommandHandler で検証する。
   形式の検証が Request と Command の二か所に分かれる。
-- 入力が ID とロック番号だけのとき、Command を作らずに `handle(String orderId, long lockNo)` にする。
+- 入力が ID とロック番号だけのとき、Command を作らずに `handle(String userId, long lockNo)` にする。
 - Controller が作り、既存の集約の状態を変える Command に `VersionedCommand` を実装させず、画面が読んだ版を確かめずに更新する。
   他の人の変更を、気付かずに上書きする。
 - Request を CommandHandler に渡し、Command を兼ねさせる。

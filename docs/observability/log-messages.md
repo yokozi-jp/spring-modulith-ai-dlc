@@ -32,8 +32,8 @@ event 名に絵文字、ANSI エスケープシーケンス、改行を含めな
 
 ```java
 log.atWarn()
-    .addKeyValue("order.id", orderId)
-    .log("Order allocation failed");
+    .addKeyValue("ledger.id", ledgerId)
+    .log("Ledger entry recording failed");
 ```
 
 属性の値は文字列、数値、真偽値のいずれかにする。

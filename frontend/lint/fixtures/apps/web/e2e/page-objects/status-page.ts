@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import type { OrderStatus } from "../support/order-status";
+import type { BusinessState } from "../support/states";
 
 export class StatusPage {
   private readonly page: Page;
@@ -9,7 +9,7 @@ export class StatusPage {
     this.page = page;
   }
 
-  public status(): OrderStatus {
+  public status(): BusinessState {
     return this.page.url() === "" ? "DRAFT" : "DRAFT";
   }
 }

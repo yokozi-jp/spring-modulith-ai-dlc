@@ -25,7 +25,7 @@ ItemWriter は業務処理の置き場所ではない。
 
 - Job を持つ機能モジュールの `com.example.demo.<module>.batch` に置く。
 - 名前は Job の名前の JobName に `ItemWriter` を付ける（`CloseMonthItemWriter`）。
-- 呼ぶ CommandHandler は、業務の動詞で名付ける（`CloseOrderCommandHandler`）。
+- 呼ぶ CommandHandler は、業務の動詞で名付ける（`Close<Aggregate>CommandHandler`）。
 
 ## 必須の記述
 
@@ -51,11 +51,11 @@ ItemWriter は業務処理の置き場所ではない。
 ## 最小の例
 
 ```java
-// com.example.demo.ordering.batch.CloseMonthItemWriter（抜粋）
+// com.example.demo.<module>.batch.CloseMonthItemWriter（抜粋）
 @Override
-public void write(final Chunk<? extends String> orderIds) {
-  for (final String orderId : orderIds) {
-    closeOrder.handle(new CloseOrderCommand(orderId));
+public void write(final Chunk<? extends String> ids) {
+  for (final String id : ids) {
+    close.handle(new Close<Aggregate>Command(id));
   }
 }
 ```

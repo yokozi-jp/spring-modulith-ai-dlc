@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
@@ -23,9 +22,6 @@ final class ChangesetPrivilegeRules {
   /** 規則の根拠の文書。 */
   private static final String DOC =
       "docs/database/connections.md、docs/adr/ADR-094-switch-to-module-database-roles.md";
-
-  /** この番号以降のchangesetは、業務スキーマの権限をアプリロールに与えない。これより前の付与は、012が取り消す。番号のないファイルは、この番号以降とみなす。 */
-  private static final int MODULE_ROLES_SINCE = 12;
 
   /** changesetに渡すアプリロールの名前のプレースホルダ。 */
   private static final String APP_ROLE = "${appDatabaseUsername}";
@@ -48,9 +44,6 @@ final class ChangesetPrivilegeRules {
   /** {@code ALTER DEFAULT PRIVILEGES}のスキーマの指定。 */
   private static final Pattern IN_SCHEMA =
       Pattern.compile("\\bIN\\s+SCHEMA\\b", Pattern.CASE_INSENSITIVE);
-
-  /** changesetのファイル名の先頭の連番。 */
-  private static final Pattern FILE_NUMBER = Pattern.compile("^(\\d{3})");
 
   /** モジュールのロールの名前。 */
   private static final Pattern MODULE_ROLE = Pattern.compile("^[a-z]+_module$");
@@ -94,7 +87,7 @@ final class ChangesetPrivilegeRules {
           "\\s(?:TO|FROM)\\s+(.+?)(?:\\s+(?:WITH|GRANTED\\s+BY)\\s.*|\\s+(?:CASCADE|RESTRICT))?$",
           Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
 
-  /** 規則の一覧。 */
+  /** {@code changes}とrollbackの両方の文の規則。 */
   private static final List<Rule> RULES =
       List.of(
           new Rule(
@@ -116,14 +109,25 @@ final class ChangesetPrivilegeRules {
               statement ->
                   statement.roles().isEmpty()
                       || !statement.roles().stream().allMatch(ChangesetPrivilegeRules::isKnownRole),
-              "付与先と取り消し元は、モジュールのロール（<module>_module）か、アプリロールのプレースホルダだけにする"),
-          new Rule(
-              statement ->
-                  statement.forbidAppRole()
-                      && statement.grants()
-                      && statement.roles().contains(APP_ROLE)
-                      && !schemas(statement.text()).stream().allMatch(FRAMEWORK_SCHEMA::equals),
-              "業務スキーマの権限はアプリロールに与えず、モジュールのロールに与える"));
+              "付与先と取り消し元は、モジュールのロール（<module>_module）か、アプリロールのプレースホルダだけにする"));
+
+  /**
+   * {@code changes}の文の規則。{@link #RULES}に、業務スキーマの権限をアプリロールに与えない規則を足す。
+   *
+   * <p>rollbackは、{@code changes}が取り消したアプリロールの権限を戻してよいので、足した規則を適用しない。
+   */
+  private static final List<Rule> CHANGE_RULES =
+      Stream.concat(
+              RULES.stream(),
+              Stream.of(
+                  new Rule(
+                      statement ->
+                          statement.grants()
+                              && statement.roles().contains(APP_ROLE)
+                              && !schemas(statement.text()).stream()
+                                  .allMatch(FRAMEWORK_SCHEMA::equals),
+                      "業務スキーマの権限はアプリロールに与えず、モジュールのロールに与える")))
+          .toList();
 
   private ChangesetPrivilegeRules() {
     // 静的メソッドだけを持つ。
@@ -150,12 +154,10 @@ final class ChangesetPrivilegeRules {
   /* package */ static List<ConventionViolation> check(final Changeset changeset) {
     final List<ConventionViolation> violations = new ArrayList<>();
     final String id = changeset.changesetId();
-    final boolean mayGrantAppRole =
-        number(changeset).filter(number -> number < MODULE_ROLES_SINCE).isPresent();
     statementsOf(changeset.changes().stream())
-        .forEach(statement -> check(id, statement, !mayGrantAppRole, violations));
+        .forEach(statement -> check(id, statement, CHANGE_RULES, violations));
     statementsOf(changeset.rollbackChanges().stream())
-        .forEach(statement -> check(id, statement, false, violations));
+        .forEach(statement -> check(id, statement, RULES, violations));
     return violations;
   }
 
@@ -169,7 +171,7 @@ final class ChangesetPrivilegeRules {
   private static void check(
       final String id,
       final String statement,
-      final boolean forbidAppRoleOutsideFramework,
+      final List<Rule> rules,
       final List<ConventionViolation> out) {
     final String upper = statement.toUpperCase(Locale.ROOT);
     final Statement parsed =
@@ -177,9 +179,8 @@ final class ChangesetPrivilegeRules {
             statement,
             upper.contains("GRANT") && !upper.startsWith("REVOKE"),
             upper.startsWith("ALTER"),
-            roles(statement),
-            forbidAppRoleOutsideFramework);
-    RULES.stream()
+            roles(statement));
+    rules.stream()
         .filter(rule -> rule.violated().test(parsed))
         .forEach(rule ->
             out.add(
@@ -194,10 +195,8 @@ final class ChangesetPrivilegeRules {
    * @param grants 権限を与える文か（{@code REVOKE}は含まない）
    * @param alter {@code ALTER DEFAULT PRIVILEGES}か
    * @param roles 付与先か取り消し元のロール
-   * @param forbidAppRole 業務スキーマの権限をアプリロールに与えることを禁じるか
    */
-  private record Statement(
-      String text, boolean grants, boolean alter, List<String> roles, boolean forbidAppRole) {}
+  private record Statement(String text, boolean grants, boolean alter, List<String> roles) {}
 
   /**
    * 権限のSQLの規則。{@code violated}を満たす文は、{@code reason}の違反になる。
@@ -257,10 +256,5 @@ final class ChangesetPrivilegeRules {
 
   private static boolean isKnownRole(final String role) {
     return APP_ROLE.equals(role) || MODULE_ROLE.matcher(role).matches();
-  }
-
-  private static Optional<Integer> number(final Changeset changeset) {
-    final Matcher matcher = FILE_NUMBER.matcher(changeset.fileName());
-    return matcher.find() ? Optional.of(Integer.parseInt(matcher.group(1))) : Optional.empty();
   }
 }

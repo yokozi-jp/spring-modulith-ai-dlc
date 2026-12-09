@@ -28,24 +28,22 @@ Domain の型を Application の外へ出さず、HTTP API の形と Domain を�
 ## 置き場所と命名
 
 - `com.example.demo.<feature>.presentation.web` に置く。Request と Response はサブパッケージの `request` と `response` に置き、このパッケージには Controller だけを置く。
-- 名前は集約の名前に `Controller` を付ける（`OrderController`）。
-- `@RequestMapping` のパスは `/api/v{version}/` に集約の複数形を付け（`/api/v{version}/orders`）、`version` に API のバージョンを書く（`version = "1"`）。
+- 名前は集約の名前に `Controller` を付ける（`MembershipController`、`CurrentTenantMemberController`）。
+- `@RequestMapping` のパスは `/api/v{version}/` に集約の複数形を付け（`/api/v{version}/memberships`）、`version` に API のバージョンを書く（`version = "1"`）。
   `ApiVersionArchTest` が検査する（[APIの互換性と廃止](../../web-api/versioning.md)）。
   URL の形は[Web APIの方式とURLの設計](../../web-api/api-style.md)に従う。
-- ハンドラメソッドの名前は操作の動詞にする（`place`、`confirm`、`cancel`、`details`、`search`）。
-- ハンドラメソッドには `@Operation(operationId = "...")` で operationId を明示する（`placeOrder`、`confirmOrder`、`cancelOrder`、`findOrderById`、`listOrders`）。
+- ハンドラメソッドの名前は操作の動詞にする（`changeRole`、`remove`、`details`、`search`）。
+- ハンドラメソッドには `@Operation(operationId = "...")` で operationId を明示する（`changeTenantMemberRole`、`removeTenantMember`、`listTenantMembers`、`listMemberships`）。
   名前は[Web APIの方式とURLの設計](../../web-api/api-style.md#operationid)の「operationId」に従う。
 
-注文の Controller は、次の HTTP の形にする。
+選んだテナントの所属の Controller（`CurrentTenantMemberController`）は、次の HTTP の形にする。
 
-- **`POST /api/v1/orders`**：`PlaceOrderRequest` を受けて注文を受け付け、201 と作成した注文の URI の `Location` を返し、本文を返さない。
-- **`POST /api/v1/orders/{orderId}/confirm`**：ロック番号を持つ `ConfirmOrderRequest` を受け、パス変数と合わせて `ConfirmOrderCommand` を作って確定し、204 を返す。
-- **`POST /api/v1/orders/{orderId}/cancel`**：ロック番号を持つ `CancelOrderRequest` を受け、パス変数と合わせて `CancelOrderCommand` を作って取り消し、204 を返す。
-- **`GET /api/v1/orders/{orderId}`**：`OrderQueries.findDetails` の結果を、ロック番号を含む `OrderDetailsResponse` にして 200 で返す。
-  注文がなければ `shared.failure` の `NotFoundException` を投げ、`ApiExceptionHandler` が 404 にする。
-- **`GET /api/v1/orders?customerId=…`**：`OrderQueries.search` の結果を `OrderSummaryListResponse` の `items` に入れて 200 で返す。
+- **`GET /api/v1/current-tenant/members`**：`TenancyQueries.findMembers` の結果を、ロック番号を含む `TenantMembersDetailsResponse` にして 200 で返す。
+- **`PUT /api/v1/current-tenant/members/{userId}`**：新しい役割とロック番号を持つ `ChangeMemberRoleRequest` を受け、パス変数とキーと合わせて `ChangeMemberRoleCommand` を作って役割を変え、204 を返す。
+  所属していない利用者なら `shared.failure` の `NotFoundException` を投げ、`ApiExceptionHandler` が 404 にする。
+- **`DELETE /api/v1/current-tenant/members/{userId}?lockNo=…`**：ロック番号を `RemoveMemberRequest` に渡し、`RemoveMemberCommand` を作って所属を外し、204 を返す。
 
-確定と取消は、[Web APIの方式とURLの設計](../../web-api/api-style.md)の「カスタムメソッド」の形にする。
+集約の確定や取消のような状態の遷移は、[Web APIの方式とURLの設計](../../web-api/api-style.md)の「カスタムメソッド」の形にする。
 ロック番号の受け渡しは[更新の競合制御](../../web-api/optimistic-locking.md)に、作成の応答は[HTTPメソッドの使い分け](../../web-api/http-methods.md)の「作成」に、ステータスコードは[HTTPステータスコードの選択](../../web-api/status-codes.md)に、一覧の形は[レスポンスボディの形式](../../web-api/response-body.md)に従う。
 
 ## 必須の記述
@@ -56,7 +54,7 @@ Domain の型を Application の外へ出さず、HTTP API の形と Domain を�
 - 依存は package-private のコンストラクタで受け取る。
 - ハンドラメソッドは、マッピングのアノテーションの次の行に `/* package */` を書いた package-private のメソッドにする。
 - 状態を変える操作は `@Valid @RequestBody` で Request を受け、`request.toCommand(...)` で Command にする。
-  パス変数の値は `toCommand` の引数で渡す（`request.toCommand(orderId)`）。
+  パス変数の値は `toCommand` の引数で渡す（`request.toCommand(userId, idempotencyKey)`）。
   `Idempotency-Key` を求める操作は、パス変数の次の引数を注釈のない `final IdempotencyKey idempotencyKey` にし、`toCommand` の引数で渡す（[ADR-126](../../adr/ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md)）。
   ヘッダーを読む注釈も、契約のパラメータの注釈も書かない。
   応答は、1 回目と再送で同じ方法（201 と `Location`、204）で作る。
@@ -80,116 +78,50 @@ Domain の型を Application の外へ出さず、HTTP API の形と Domain を�
 
 ## 最小の例と典型的な例
 
-最小の例は、パス変数の注文 ID と本文のロック番号で注文を取り消す `OrderController` である。
+最小の例は、ログインした利用者の所属の一覧を返す `MembershipController` である（`backend/src/main/java/com/example/demo/tenancy/presentation/web/MembershipController.java`）。
+
+典型的な例は、パス変数の利用者 ID とキーと本文のロック番号で所属を変える `CurrentTenantMemberController` である（抜粋）。
+依存は `tenancyQueries`、`changeMemberRole`、`removeMember` の三つである。
 
 ```java
-package com.example.demo.ordering.presentation.web;
-
-/** 注文の HTTP API。 */
+/**
+ * セッションで選んだテナントの所属の HTTP API。テナントの管理者だけが呼べる。
+ *
+ * <p>対象のテナントは、リクエストの値ではなく、セッションで選んだテナントから取る。管理者のロールの判定は {@code TenantSecurityCustomizer} が行う。
+ */
 @RestController
-@RequestMapping(path = "/api/v{version}/orders", version = "1")
-@Tag(name = "ordering", description = "注文の API")
-class OrderController {
-
-  /** 注文を取り消す CommandHandler。 */
-  private final CancelOrderCommandHandler cancelOrder;
-
-  /** 依存を受け取る。 */
-  /* package */ OrderController(final CancelOrderCommandHandler cancelOrder) {
-    this.cancelOrder = cancelOrder;
-  }
+@RequestMapping(path = TenancyPaths.CURRENT_TENANT_MEMBERS, version = "1")
+@Tag(name = "tenancy", description = "テナントと所属の API")
+class CurrentTenantMemberController {
 
   /**
-   * 注文を取り消す。
+   * 所属している利用者を外す。
    *
-   * <p>取り消せない状態なら 409 を返す。
+   * <p>外した利用者は、次のリクエストから業務の API を呼べない。管理者以外には 403、最後の管理者を外すと 422 を返す。
    *
-   * @param orderId 取り消す注文の ID
-   * @param request 画面が読んだ注文のロック番号
+   * @param userId 所属を外す利用者の ID
+   * @param idempotencyKey 所属の取り外しの操作ごとにクライアントが採番したキー
+   * @param lockNo 画面が読んだテナントのロック番号
    * @return 本文のない 204 の応答
    */
-  @Operation(operationId = "cancelOrder")
+  @Operation(operationId = "removeTenantMember")
   @ApiResponse(responseCode = "204")
+  @ApiResponse(responseCode = "404", ref = "#/components/responses/NotFoundProblem")
   @ApiResponse(responseCode = "409", ref = "#/components/responses/ConflictProblem")
-  @PostMapping("/{orderId}/cancel")
-  /* package */ ResponseEntity<Void> cancel(
-      @PathVariable final UUID orderId, @Valid @RequestBody final CancelOrderRequest request) {
-    cancelOrder.handle(request.toCommand(orderId));
+  @ApiResponse(responseCode = "422", ref = "#/components/responses/UnprocessableContentProblem")
+  @DeleteMapping("/{userId}")
+  /* package */ ResponseEntity<Void> remove(
+      @PathVariable final UUID userId,
+      final IdempotencyKey idempotencyKey,
+      @RequestParam @Min(1) final long lockNo) {
+    removeMember.handle(new RemoveMemberRequest(lockNo).toCommand(userId, idempotencyKey));
     return ResponseEntity.noContent().build();
   }
 }
 ```
 
-典型的な例は、残りの操作を足した `OrderController` である（抜粋）。
-依存は `placeOrder`、`confirmOrder`、`cancelOrder`、`orderQueries` の四つである。
-`confirm` は `cancel` と同じ形なので省く。
-`search` は `@ApiResponse` を書かないため、springdoc が 200 を付ける。
-
-```java
-/**
- * 注文を受け付ける。
- *
- * <p>作成した注文の URI を Location に入れて返す。
- *
- * @param request 受け付ける注文の内容
- * @return 本文のない 201 の応答
- */
-@Operation(operationId = "placeOrder")
-@ApiResponse(
-    responseCode = "201",
-    headers =
-        @Header(
-            name = "Location",
-            description = "作成した注文の URI",
-            schema = @Schema(type = "string", format = "uri")))
-@ApiResponse(responseCode = "422", ref = "#/components/responses/UnprocessableContentProblem")
-@PostMapping
-/* package */ ResponseEntity<Void> place(@Valid @RequestBody final PlaceOrderRequest request) {
-  final PlaceOrderResult result = placeOrder.handle(request.toCommand());
-  final URI location =
-      ServletUriComponentsBuilder.fromCurrentRequest()
-          .path("/{orderId}")
-          .buildAndExpand(result.orderId())
-          .toUri();
-  return ResponseEntity.created(location).build();
-}
-
-/**
- * 注文の詳細を返す。
- *
- * <p>注文がなければ 404 を返す。
- *
- * @param orderId 注文の ID
- * @return 注文の詳細
- */
-@Operation(operationId = "findOrderById")
-@ApiResponse(responseCode = "200")
-@ApiResponse(responseCode = "404", ref = "#/components/responses/NotFoundProblem")
-@GetMapping("/{orderId}")
-/* package */ OrderDetailsResponse details(@PathVariable final UUID orderId) {
-  return orderQueries
-      .findDetails(orderId.toString())
-      .map(OrderDetailsResponse::from)
-      .orElseThrow(() -> new NotFoundException("order not found: orderId=" + orderId));
-}
-
-/**
- * 顧客の注文の一覧を返す。
- *
- * <p>一覧は items で包んで返す。
- *
- * @param customerId 注文した顧客の ID
- * @return 顧客の注文の一覧
- */
-@Operation(operationId = "listOrders")
-@GetMapping
-/* package */ OrderSummaryListResponse search(@RequestParam final UUID customerId) {
-  return new OrderSummaryListResponse(
-      orderQueries.search(new OrderSearchCriteria(customerId.toString())).stream()
-          .map(OrderSummaryResponse::from)
-          .toList());
-}
-```
+役割の変更（`changeRole`）は [Request](request.md) の例に、一覧（`search`）は[参照のインタフェース](feature-queries.md)の例にある。
+作成の操作は、`ServletUriComponentsBuilder.fromCurrentRequest()` で作った `Location` を 201 で返す（[Result](result.md)）。
 
 ## 対応するテスト
 
@@ -198,36 +130,26 @@ class OrderController {
 更新の操作には `with(user(...))` と `with(csrf())` を付ける。
 
 テストメソッドには `@ContractCase(method, path, status)` を付け、確かめる operation と status の組を宣言する。
-`path` は OpenAPI の path の形（`/api/v1/orders/{orderId}`）で書き、宣言する status はそのテストが `andExpect(status()...)` で期待する値に限る。
+`path` は OpenAPI の path の形（`/api/v1/current-tenant/members/{userId}`）で書き、宣言する status はそのテストが `andExpect(status()...)` で期待する値に限る。
 `ApiContractCoverageTest` は、コミット済みの `openapi/openapi.yaml` の組のうち宣言のないものがあれば失敗する（[ADR-077](../../adr/ADR-077-check-contract-test-coverage-per-response-status.md)）。
 401 と更新の 403 は `ApiContractTest` が全 operation をまとめて確かめる。
 送る要求は宣言から作る（`@ArgumentsSource(ContractCaseArguments.class)`）ので、新しい operation を足したらその宣言だけを加える。
 
 ```java
-/** 注文の HTTP API の契約を検証する。 */
-@SpringBootTest
-@AutoConfigureMockMvc
-@Import(SharedTestConfiguration.class)
-class OrderControllerTest {
+// com.example.demo.tenancy.presentation.web.CurrentTenantMemberApiTest（抜粋）
+@Test
+@DisplayName("最後の管理者の役割を下げる操作と所属を外す操作は 422 になり、所属は変わらない")
+@ContractCase(method = RequestMethod.PUT, path = MEMBERS + "/{userId}", status = 422)
+@ContractCase(method = RequestMethod.DELETE, path = MEMBERS + "/{userId}", status = 422)
+void lastAdminCannotBeDemotedOrRemoved() throws Exception {
+  final RequestPostProcessor asAdmin = inTenant(tenant, "ADMIN");
 
-  /** 実際の Spring MVC と Security filter chain を通すクライアント。 */
-  @Autowired private MockMvc mockMvc;
-
-  @Test
-  @DisplayName("明細のない注文の受付は 400 の Problem Details を返す")
-  @ContractCase(method = RequestMethod.POST, path = "/api/v1/orders", status = 400)
-  void placeWithoutLinesReturnsBadRequest() throws Exception {
-    mockMvc
-        .perform(
-            post("/api/v1/orders")
-                .with(user("test-user"))
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"customerId\":\"3a9d6e1f-8b2c-4d7e-a5f0-6c1b2e3d4f5a\",\"lines\":[]}"))
-        .andExpect(status().isBadRequest())
-        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-        .andExpect(jsonPath("$.status").value(400));
-  }
+  changeRole(AppUsers.USER_ID, "MEMBER", 1, asAdmin)
+      .andExpect(status().isUnprocessableContent())
+      .andExpect(jsonPath("$.type").value(LAST_ADMIN));
+  remove(AppUsers.USER_ID, 1, asAdmin)
+      .andExpect(status().isUnprocessableContent())
+      .andExpect(jsonPath("$.type").value(LAST_ADMIN));
 }
 ```
 
@@ -237,12 +159,12 @@ class OrderControllerTest {
 - 業務規則や状態の判定を Controller に書く。
 - 例外を catch して、独自のエラー応答を作る。
   エラー応答の形が API ごとにばらつく。
-- ルートの record（`OrderDetails`）をそのまま JSON で返す。
+- ルートの record（`TenantMembersDetails`）をそのまま JSON で返す。
 - 一覧を JSON の配列のまま返す。
 - 作成の応答で 200 と本文を返し、`Location` を返さない。
-- 確定や取消を `PUT /api/v1/orders/{orderId}` の状態の書き換えで表す。
+- 確定や取消を `PUT /api/v1/<resources>/{id}` の状態の書き換えで表す。
 - 確定や取消で、ロック番号を受けずにパス変数だけで Command を作る。
-  画面が読んだ後に他の人が変えた注文を、気付かずに上書きする。
+  画面が読んだ後に他の人が変えた集約を、気付かずに上書きする。
 - 画面ごとに Controller を作り、同じ集約の API を複数のクラスに分ける。
 
 ## 作成時のチェックリスト

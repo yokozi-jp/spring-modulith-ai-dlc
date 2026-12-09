@@ -1,13 +1,13 @@
 package com.example.demo.persistence;
 
+import static com.example.demo.jooq.harness.Harness.T_LEDGER;
 import static com.example.demo.jooq.modulith.Tables.EVENT_PUBLICATION;
-import static com.example.demo.jooq.ordering.Tables.T_ORDER;
-import static com.example.demo.jooq.payment.Tables.T_PAYMENT;
-import static com.example.demo.jooq.product.Tables.M_PRODUCT;
+import static com.example.demo.jooq.tenancy.Tables.M_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import com.example.demo.harness.HarnessModule;
 import com.example.demo.testkit.AsModule;
 import com.example.demo.testkit.DatabaseTest;
 import java.sql.SQLException;
@@ -36,14 +36,11 @@ import org.springframework.core.NestedExceptionUtils;
 @DatabaseTest
 class ModuleRoleIsolationTest {
 
-  /** 商品のモジュール。 */
-  private static final String PRODUCT = "product";
+  /** テナントと所属のモジュール。 */
+  private static final String TENANCY = "tenancy";
 
-  /** 注文のモジュール。 */
-  private static final String ORDERING = "ordering";
-
-  /** 決済のモジュール。 */
-  private static final String PAYMENT = "payment";
+  /** tenancy に依存する、テスト専用のモジュール（ADR-151）。 */
+  private static final String HARNESS = HarnessModule.MODULE;
 
   /** 権限エラー（insufficient_privilege）の SQLSTATE。 */
   private static final String INSUFFICIENT_PRIVILEGE = "42501";
@@ -55,18 +52,13 @@ class ModuleRoleIsolationTest {
   /** テスト用の DB の jOOQ のコンテキスト。テストごとにロールバックする。 */
   @Autowired private DSLContext dsl;
 
-  /** 依存の方向に沿った読み取り（ordering から product、payment から ordering）と、自分のスキーマの読み書きだけが通る。 */
+  /** 依存の方向に沿った読み取り（harness から tenancy）と、自分のスキーマの読み書きだけが通る。 */
   private static Arguments[] reads() {
     return new Arguments[] {
-      Arguments.of(PRODUCT, M_PRODUCT, true),
-      Arguments.of(PRODUCT, T_ORDER, false),
-      Arguments.of(PRODUCT, T_PAYMENT, false),
-      Arguments.of(ORDERING, T_ORDER, true),
-      Arguments.of(ORDERING, M_PRODUCT, true),
-      Arguments.of(ORDERING, T_PAYMENT, false),
-      Arguments.of(PAYMENT, T_PAYMENT, true),
-      Arguments.of(PAYMENT, T_ORDER, true),
-      Arguments.of(PAYMENT, M_PRODUCT, false),
+      Arguments.of(TENANCY, M_TENANT, true),
+      Arguments.of(TENANCY, T_LEDGER, false),
+      Arguments.of(HARNESS, T_LEDGER, true),
+      Arguments.of(HARNESS, M_TENANT, true),
     };
   }
 
@@ -87,13 +79,10 @@ class ModuleRoleIsolationTest {
   /** 自分のスキーマだけに書ける。依存先のスキーマへの書き込みは、読み取りが通る場合も通らない。 */
   private static Arguments[] writes() {
     return new Arguments[] {
-      Arguments.of(PRODUCT, M_PRODUCT, true),
-      Arguments.of(ORDERING, T_ORDER, true),
-      Arguments.of(ORDERING, M_PRODUCT, false),
-      Arguments.of(PAYMENT, T_PAYMENT, true),
-      Arguments.of(PAYMENT, T_ORDER, false),
-      Arguments.of(PAYMENT, M_PRODUCT, false),
-      Arguments.of(PRODUCT, T_ORDER, false),
+      Arguments.of(TENANCY, M_TENANT, true),
+      Arguments.of(TENANCY, T_LEDGER, false),
+      Arguments.of(HARNESS, T_LEDGER, true),
+      Arguments.of(HARNESS, M_TENANT, false),
     };
   }
 
@@ -124,11 +113,11 @@ class ModuleRoleIsolationTest {
   @Test
   @DisplayName("ロールを切り替えないアプリロールは、業務のスキーマを読み書きできない")
   void appRoleCannotTouchBusinessSchemas() {
-    assertPermissionDenied(() -> dsl.transaction(cfg -> cfg.dsl().fetchCount(M_PRODUCT)));
-    assertPermissionDenied(() -> dsl.transaction(cfg -> cfg.dsl().fetchCount(T_ORDER)));
+    assertPermissionDenied(() -> dsl.transaction(cfg -> cfg.dsl().fetchCount(M_TENANT)));
+    assertPermissionDenied(() -> dsl.transaction(cfg -> cfg.dsl().fetchCount(T_LEDGER)));
     assertPermissionDenied(() ->
         dsl.transaction(
-            cfg -> cfg.dsl().deleteFrom(T_PAYMENT).where(DSL.falseCondition()).execute()));
+            cfg -> cfg.dsl().deleteFrom(T_LEDGER).where(DSL.falseCondition()).execute()));
   }
 
   @Test
@@ -159,15 +148,17 @@ class ModuleRoleIsolationTest {
                 .set(EVENT_PUBLICATION.PUBLICATION_DATE, Instant.parse("2026-11-18T00:00:00Z"))
                 .execute();
 
-    assertThatCode(() -> AsModule.run(dsl, ORDERING, insert)).doesNotThrowAnyException();
-    assertPermissionDenied(() -> AsModule.run(dsl, ORDERING, select));
-    assertPermissionDenied(() -> AsModule.run(dsl, ORDERING, update));
+    for (final String module : List.of(TENANCY, HARNESS)) {
+      assertThatCode(() -> AsModule.run(dsl, module, insert)).as(module).doesNotThrowAnyException();
+      assertPermissionDenied(() -> AsModule.run(dsl, module, select));
+      assertPermissionDenied(() -> AsModule.run(dsl, module, update));
+    }
   }
 
   @Test
   @DisplayName("モジュールのロールの本体が失敗しても、呼び出し元のトランザクションはアプリロールへ戻る")
   void roleIsRestoredAfterFailedBody() {
-    assertPermissionDenied(() -> AsModule.run(dsl, ORDERING, tx -> tx.fetchCount(T_PAYMENT)));
+    assertPermissionDenied(() -> AsModule.run(dsl, TENANCY, tx -> tx.fetchCount(T_LEDGER)));
 
     assertThat(dsl.fetchValue("select current_user")).isEqualTo(appRole);
   }

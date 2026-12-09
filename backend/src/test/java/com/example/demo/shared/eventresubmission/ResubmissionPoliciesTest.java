@@ -37,7 +37,7 @@ class ResubmissionPoliciesTest {
   private static final String MISSING_CLASS = "com.example.demo.NoSuchClass";
 
   /** 設定にある方針の名前。 */
-  private static final String PAYMENT = "payment";
+  private static final String EXTERNAL = "external";
 
   /** 最初の配信の失敗で諦める方針の名前（abandon-after-attempts = 1）。 */
   private static final String ONCE = "once";
@@ -51,13 +51,13 @@ class ResubmissionPoliciesTest {
   /** 再投入の回数の上限。 */
   private static final int MAX_RESUBMISSIONS = 5;
 
-  /** 方針の設定値。{@code default} と、倍率の違う {@code payment} を持つ。 */
+  /** 方針の設定値。{@code default} と、倍率の違う {@code external} を持つ。 */
   private static final EventPublicationResubmissionConfig.Properties PROPERTIES =
       ResubmissionTestSupport.properties(
           Map.of(
               EventPublicationResubmissionConfig.DEFAULT_POLICY,
               new EventPublicationResubmissionConfig.Policy(2, Duration.ofHours(1), null),
-              PAYMENT,
+              EXTERNAL,
               new EventPublicationResubmissionConfig.Policy(3, Duration.ofHours(1), null),
               ONCE,
               new EventPublicationResubmissionConfig.Policy(2, Duration.ofHours(1), 1),
@@ -69,7 +69,7 @@ class ResubmissionPoliciesTest {
   void unresolvableBeanIsSkipped() throws NoSuchMethodException {
     final DefaultListableBeanFactory beanFactory = new DefaultListableBeanFactory();
     beanFactory.registerBeanDefinition("missing", new RootBeanDefinition(MISSING_CLASS));
-    beanFactory.registerBeanDefinition("payment", new RootBeanDefinition(PaymentListener.class));
+    beanFactory.registerBeanDefinition("external", new RootBeanDefinition(ExternalListener.class));
     // 存在しないクラス名の bean は CannotLoadBeanClassException になる。これが読み飛ばしの前提である。
     assertThatThrownBy(() -> AutoProxyUtils.determineTargetClass(beanFactory, "missing"))
         .isInstanceOf(CannotLoadBeanClassException.class);
@@ -79,8 +79,8 @@ class ResubmissionPoliciesTest {
     assertThat(
             policies.nameOf(
                 ListenerIds.fromMethod(
-                    PaymentListener.class.getDeclaredMethod("on", String.class))))
-        .isEqualTo(PAYMENT);
+                    ExternalListener.class.getDeclaredMethod("on", String.class))))
+        .isEqualTo(EXTERNAL);
   }
 
   @Test
@@ -103,7 +103,7 @@ class ResubmissionPoliciesTest {
 
     final ResubmissionPolicies policies = policiesOf(beanFactory);
 
-    assertThat(policies.nameOf("custom-id")).isEqualTo(PAYMENT);
+    assertThat(policies.nameOf("custom-id")).isEqualTo(EXTERNAL);
     assertThat(policies.nameOf("other-id"))
         .isEqualTo(EventPublicationResubmissionConfig.DEFAULT_POLICY);
   }
@@ -112,9 +112,9 @@ class ResubmissionPoliciesTest {
   @DisplayName("id が空なら、リスナーの ID はメソッドの完全修飾名と引数の型になる")
   void emptyIdFallsBackToQualifiedMethodNameAndParameterTypes() throws NoSuchMethodException {
     final String id =
-        ListenerIds.fromMethod(PaymentListener.class.getDeclaredMethod("on", String.class));
+        ListenerIds.fromMethod(ExternalListener.class.getDeclaredMethod("on", String.class));
 
-    assertThat(id).isEqualTo(PaymentListener.class.getName() + ".on(java.lang.String)");
+    assertThat(id).isEqualTo(ExternalListener.class.getName() + ".on(java.lang.String)");
   }
 
   @Test
@@ -123,7 +123,7 @@ class ResubmissionPoliciesTest {
     final DefaultListableBeanFactory beanFactory = new DefaultListableBeanFactory();
     beanFactory.registerBeanDefinition("named", new RootBeanDefinition(NamedListener.class));
     final ResubmissionPolicies policies = policiesOf(beanFactory);
-    // 2 回目の再投入の前の待ち時間は、default が 5 分 × 2 = 10 分、payment が 5 分 × 3 = 15 分。
+    // 2 回目の再投入の前の待ち時間は、default が 5 分 × 2 = 10 分、external が 5 分 × 3 = 15 分。
     final Instant defaultWait = T0.plus(Duration.ofMinutes(10));
 
     assertThat(policies.isDue(failed(2), defaultWait)).as("default のちょうど待ち時間").isFalse();
@@ -131,7 +131,7 @@ class ResubmissionPoliciesTest {
         .as("default の待ち時間の 1 マイクロ秒後")
         .isTrue();
     assertThat(policies.isDue(failed("custom-id", 2), defaultWait.plus(1, ChronoUnit.MICROS)))
-        .as("payment の待ち時間の前")
+        .as("external の待ち時間の前")
         .isFalse();
   }
 
@@ -168,7 +168,7 @@ class ResubmissionPoliciesTest {
     final DefaultListableBeanFactory beanFactory = new DefaultListableBeanFactory();
     beanFactory.registerBeanDefinition("once", new RootBeanDefinition(OnceListener.class));
     beanFactory.registerBeanDefinition("limited", new RootBeanDefinition(LimitedListener.class));
-    beanFactory.registerBeanDefinition(PAYMENT, new RootBeanDefinition(PaymentListener.class));
+    beanFactory.registerBeanDefinition(EXTERNAL, new RootBeanDefinition(ExternalListener.class));
 
     final ResubmissionPolicies policies = policiesOf(beanFactory);
 
@@ -209,10 +209,10 @@ class ResubmissionPoliciesTest {
   }
 
   /** 方針を指定し、id を明示しないリスナー。 */
-  /* package */ static class PaymentListener {
+  /* package */ static class ExternalListener {
 
     @ApplicationModuleListener
-    @ResubmissionPolicy(PAYMENT)
+    @ResubmissionPolicy(EXTERNAL)
     /* package */ void on(final String event) {
       // 呼ばれない。
     }
@@ -242,7 +242,7 @@ class ResubmissionPoliciesTest {
   /* package */ static class NamedListener {
 
     @ApplicationModuleListener(id = "custom-id")
-    @ResubmissionPolicy(PAYMENT)
+    @ResubmissionPolicy(EXTERNAL)
     /* package */ void on(final String event) {
       // 呼ばれない。
     }
@@ -251,7 +251,7 @@ class ResubmissionPoliciesTest {
   /** {@code @ApplicationModuleListener} を持たないのに方針を付けたクラス。 */
   /* package */ static class NonListener {
 
-    @ResubmissionPolicy(PAYMENT)
+    @ResubmissionPolicy(EXTERNAL)
     /* package */ void on(final String event) {
       // 呼ばれない。
     }

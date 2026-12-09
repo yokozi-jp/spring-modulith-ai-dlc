@@ -6,6 +6,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -27,6 +28,10 @@ final class ChangesetLint {
   /* package */ static final Path PRODUCTION_CHANGESETS =
       Path.of("src", "main", "resources", "db", "changelog", "changesets");
 
+  /** テスト専用の harness のモジュールのchangesetのディレクトリ（ADR-151）。 */
+  /* package */ static final Path HARNESS_CHANGESETS =
+      Path.of("src", "test", "resources", "db", "harness", "changesets");
+
   /** フレームワークがスキーマを定めるため、テーブルの規則を適用しないスキーマ。 */
   /* package */ static final Set<String> FRAMEWORK_SCHEMAS = Set.of("modulith");
 
@@ -41,15 +46,12 @@ final class ChangesetLint {
    */
   /* package */ static final List<AllowlistEntry> ALLOWLIST =
       Stream.of(
-              moduleSchemaSql("001-create-event-publication-tables", "modulith"),
-              moduleSchemaSql("003-create-product-tables", "product"),
-              moduleSchemaSql("004-create-order-tables", "ordering"),
-              moduleSchemaSql("006-create-payment-tables", "payment"),
-              moduleSchemaSql("014-create-tenancy-tables", "tenancy"),
+              moduleSchemaSql("20261208000100-create-event-publication-tables", "modulith"),
+              moduleSchemaSql("20261208001400-create-tenancy-tables", "tenancy"),
               List.of(
                   new AllowlistEntry(
                       ARBITRARY_SQL,
-                      "027-add-event-publication-archive-abandoned-index: CREATE INDEX CONCURRENTLY"
+                      "20261208002700-add-event-publication-archive-abandoned-index: CREATE INDEX CONCURRENTLY"
                           + " event_publication_archive_abandoned_idx ON"
                           + " modulith.event_publication_archive (publication_date) WHERE status ="
                           + " 'ABANDONED';",
@@ -57,12 +59,16 @@ final class ChangesetLint {
                           + "稼働中のarchiveの表へ書き込みを止めずに作る（ADR-079）。"),
                   new AllowlistEntry(
                       ARBITRARY_SQL,
-                      "027-add-event-publication-archive-abandoned-index: DROP INDEX CONCURRENTLY"
+                      "20261208002700-add-event-publication-archive-abandoned-index: DROP INDEX CONCURRENTLY"
                           + " IF EXISTS modulith.event_publication_archive_abandoned_idx;",
                       "中断したCREATE INDEX CONCURRENTLYが残す無効な索引を再試行の前に消すSQLと、そのrollbackである。"
                           + "dropIndexはCONCURRENTLYを書けない。")))
           .flatMap(List::stream)
           .toList();
+
+  /** harness のchangesetの許可リスト。本番のモジュールと同じく、自スキーマの作成と削除だけを任意のSQLで書く。 */
+  /* package */ static final List<AllowlistEntry> HARNESS_ALLOWLIST =
+      moduleSchemaSql("20261208000100-create-harness-tables", "harness");
 
   private ChangesetLint() {
     // 静的メソッドだけを持つ。
@@ -87,13 +93,14 @@ final class ChangesetLint {
    *
    * @param changesetsDir changesetのディレクトリ
    * @param allowlist 許可リスト
+   * @param clock ファイル名の日時と比べる今の日時を読む時計
    * @return 許可リストで抑止されなかった違反と、使われなかった許可リストの項目
    */
   /* package */ static List<ConventionViolation> lint(
-      final Path changesetsDir, final List<AllowlistEntry> allowlist) {
+      final Path changesetsDir, final List<AllowlistEntry> allowlist, final Clock clock) {
     final List<String> fileNames = fileNames(changesetsDir);
     final List<ConventionViolation> found =
-        new ArrayList<>(ChangesetStructureRules.fileNames(fileNames));
+        new ArrayList<>(ChangesetStructureRules.fileNames(fileNames, clock));
     final List<Changeset> changesets = new ArrayList<>();
     for (final String fileName : fileNames) {
       if (fileName.endsWith(".yaml")) {

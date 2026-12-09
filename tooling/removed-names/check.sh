@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # 削除した識別子（names.txt）が、docs、.agents、AGENTS.md、.kiro/steering、backend/src に残っていないことを確かめる。
 # 使い方: tooling/removed-names/check.sh [names.txt]（リポジトリのどこから実行してもよい）
-# 残してよいのは、names.txt に書いたパスだけである（判断の履歴）。
-# 生成コードと、Liquibase の changeset は見ない。適用した changeset は書き換えない履歴だからである（docs/database/migrations.md）。
+# 残してよいのは、names.txt に書いたパスだけである（規則の fixture など）。
+# 生成コード、Liquibase の changeset、ADR の本文（docs/adr/ADR-*）は見ない。ADR の索引、規約、テンプレートは見る。適用した changeset は書き換えない履歴で（docs/database/migrations.md）、ADR は判断の履歴だからである。
 # 規約や skill が旧名のまま残ると、エージェントがそれを写して、削除した API を呼ぶためである。
 set -euo pipefail
 
@@ -13,7 +13,7 @@ names="$(realpath "${1:-$dir/names.txt}")"
 cd "$(git rev-parse --show-toplevel)"
 roots=(docs .agents AGENTS.md .kiro/steering backend/src)
 # ponytail: changeset は適用したかを見ずに、すべて見ない。まだ適用していない新しい changeset の旧名も見逃す。
-excluded=(':!backend/src/generated' ':!backend/src/main/resources/db/changelog/changesets')
+excluded=(':!backend/src/generated' ':!backend/src/main/resources/db/changelog/changesets' ':!docs/adr/ADR-*')
 status=0
 
 while IFS=$'\t' read -r name allowed; do

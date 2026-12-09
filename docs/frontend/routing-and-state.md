@@ -26,7 +26,7 @@ Orvalが生成したquery optionsだけで要件を表せる場合は、loader�
 
 別のtagの生成Hookは、他のfeatureから直接使ってよく、変換は使う側で生成Hookの `query` のoptionsの `select` に書く。
 
-複数queryの合成、業務上の既定値、追加のselect処理が必要な場合だけ、用途を表すcustom Hookで生成Hookを組み合わせ、引数を組む関数はfeatureのmoduleに置く（`listOrdersParams`）。
+複数queryの合成、業務上の既定値、追加のselect処理が必要な場合だけ、用途を表すcustom Hookで生成Hookを組み合わせ、引数を組む関数はfeatureのmoduleに置く。
 
 dataは生成Hookだけで読み書きする（[ADR-144](../adr/ADR-144-read-frontend-data-through-generated-hooks-and-tighten-lint.md)）。
 TanStack Queryの `useQuery`、`useSuspenseQuery`、`useMutation` などの取得とmutationのHookと、`@frontend/api/api-fetch` は、`src/api`、`src/testing`、テストファイルの外でimportしない。
@@ -51,12 +51,13 @@ src/routes/
     ├── tenants.tsx        # /tenants（テナントを選ぶ画面）
     └── _tenant/
         ├── route.tsx      # 選んだテナントを確かめるbeforeLoad
-        └── orders/
-            ├── index.tsx      # /orders
-            ├── new.tsx        # /orders/new
-            └── $orderId/
-                ├── index.tsx  # /orders/$orderId
-                └── edit.tsx   # /orders/$orderId/edit
+        ├── members.tsx    # /members（所属の管理）
+        └── items/         # 架空の品目の業務機能
+            ├── index.tsx      # /items
+            ├── new.tsx        # /items/new
+            └── $itemId/
+                ├── index.tsx  # /items/$itemId
+                └── edit.tsx   # /items/$itemId/edit
 ```
 
 `route.tsx` は、子が共有する `beforeLoad`、`loader`、`validateSearch`、layoutがあるときだけ作る。
@@ -154,9 +155,9 @@ mutationの後のcacheは次のとおりに扱う。
 - `router.invalidate()` は呼ばない。例外は、mutationの結果が `beforeLoad` やloaderの戻り値（`useLoaderData` で読む値）を変える場合である。
 - 画面遷移と通知は `mutate` に渡すcallbackに置き、生成Hookの `mutation` のoptionsやglobalのcallbackに置かない。`mutate` のcallbackは再取得が終わった後に呼ばれるので、最新のcacheを読める。生成Hookの `mutation` のoptionsに書いた `onSuccess`、`onError`、`onSettled` は、Oxlintの `generated-api/no-mutation-callbacks-in-options` が報告する。
 - `src/api` で応答を `setQueryData` でcacheに書くときは、cacheの形（`{ data, status, headers }`）と型をqueryの型に合わせる。
-- mutationの結果が非同期のListenerで後から決まるとき（確定の後の決済記録）は、無効化の再取得だけでは結果を拾えない。
+- mutationの結果が非同期のListenerで後から決まるとき（確定の後に別のモジュールが記録する結果）は、無効化の再取得だけでは結果を拾えない。
   queryの `refetchInterval` を関数にし、結果がない間だけ読み直し、期間か回数の上限を名前付きの定数で置き、失敗したら止める。
-  上限を過ぎたら読み直しのボタンを出し、状態の文言はlive regionに入れる（例は `payment-status.tsx`）。
+  上限を過ぎたら読み直しのボタンを出し、状態の文言はlive regionに入れる。
 
 409が返る画面の扱いは[更新の競合（409）の画面の扱い](update-conflicts.md)に従う。
 
@@ -176,7 +177,7 @@ HooksはReactのstate、context、effectなどをfunction componentから使う�
 
 これらで扱えない共有stateが実在するまでは、ReduxやZustandなどのglobal storeを追加しない。
 
-featureのcustom Hookは、`useOrderStatusActions` や `useDraftOrderForm` のような具体的な用途名で表せる場合に作る。
+featureのcustom Hookは、`useMemberActions` のような具体的な用途名で表せる場合に作る。
 stateful logicの再利用、外部systemとの同期、画面のmutation、form、通知の状態をcomponentから分けること、のどれでもよい。
 呼び出し元が一つの画面だけでもよく、再利用の有無は判断しない。
 

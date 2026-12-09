@@ -63,7 +63,7 @@ UTCの0時の瞬間で返さない。
 区分値は、DBに格納しているenumの名前だけを返し、表示名を返さない（[ADR-065](../adr/ADR-065-store-category-values-as-enum-names.md)）。
 
 ```json
-{ "orderId": "12345", "status": "CONFIRMED" }
+{ "userId": "0b6f2c1e-4d3a-4e5f-8a7b-9c0d1e2f3a4b", "role": "ADMIN" }
 ```
 
 区分値の一覧と表示名はフロントエンドが持ち、区分値を取得するAPIを作らない。

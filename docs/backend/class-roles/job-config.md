@@ -22,12 +22,12 @@ Job の設定は業務処理の置き場所ではない。
 
 ## 置き場所と命名
 
-- Job を持つ機能モジュールの `com.example.demo.<module>.batch` に置く（`com.example.demo.ordering.batch`）。
+- Job を持つ機能モジュールの `com.example.demo.<module>.batch` に置く。
 - クラスの名前は、Job の名前の JobName に `JobConfig` を付ける（`CloseMonthJobConfig`）。
-- Job の名前は `<module>.<JobName>` にする（`ordering.CloseMonth`）。
+- Job の名前は `<module>.<JobName>` にする（`<module>.CloseMonth`）。
   JobName は、業務の動詞から始まるパスカルケースにする。
   起動のときに `spring.batch.job.name` に渡す名前で、設計書の識別子でもある（[機能の設計書](../../writing/design-doc-feature-specs.md)）。
-- Step の名前は、Job の名前に `.` と Step の役割を付ける（`ordering.CloseMonth.close`）。
+- Step の名前は、Job の名前に `.` と Step の役割を付ける（`<module>.CloseMonth.close`）。
 - 1 つの Job に 1 つの `<Job>JobConfig` を作る。
 
 ## 必須の記述
@@ -53,10 +53,10 @@ Job の設定は業務処理の置き場所ではない。
 次は、テナントごとの partition で月次の締めを流す Job の設定の抜粋である。
 
 ```java
-// com.example.demo.ordering.batch.CloseMonthJobConfig（抜粋）
+// com.example.demo.<module>.batch.CloseMonthJobConfig（抜粋）
 @Bean
 Job closeMonthJob(final JobRepository jobRepository, final Step closeMonthByTenant) {
-  return new JobBuilder("ordering.CloseMonth", jobRepository)
+  return new JobBuilder("<module>.CloseMonth", jobRepository)
       .validator(new DefaultJobParametersValidator(new String[] {"period"}, new String[0]))
       .start(closeMonthByTenant)
       .build();
@@ -65,14 +65,14 @@ Job closeMonthJob(final JobRepository jobRepository, final Step closeMonthByTena
 @Bean
 JobPeriodRule closeMonthPeriods() {
   return new JobPeriodRule(
-      "ordering.CloseMonth", LocalDate.of(2026, 12, 1), Period.ofMonths(1), Duration.ofHours(1));
+      "<module>.CloseMonth", LocalDate.of(2026, 12, 1), Period.ofMonths(1), Duration.ofHours(1));
 }
 
 @Bean
 Step closeMonthByTenant(
     final JobRepository jobRepository, final TenancyQueries tenancy, final Step closeMonth) {
-  return new StepBuilder("ordering.CloseMonth.byTenant", jobRepository)
-      .partitioner("ordering.CloseMonth.close", gridSize -> byTenant(tenancy))
+  return new StepBuilder("<module>.CloseMonth.byTenant", jobRepository)
+      .partitioner("<module>.CloseMonth.close", gridSize -> byTenant(tenancy))
       .step(closeMonth)
       .build();
 }
@@ -82,7 +82,7 @@ Step closeMonth(
     final JobRepository jobRepository,
     final CloseMonthItemReader reader,
     final CloseMonthItemWriter writer) {
-  return new StepBuilder("ordering.CloseMonth.close", jobRepository)
+  return new StepBuilder("<module>.CloseMonth.close", jobRepository)
       .<String, String>chunk(100)
       .reader(reader)
       .writer(writer)

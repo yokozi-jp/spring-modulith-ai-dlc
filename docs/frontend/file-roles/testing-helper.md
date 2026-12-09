@@ -1,7 +1,7 @@
 ---
 type: Convention
 title: ファイルの役割：テストの道具
-description: src/testing に置く、MSW の handler と fixture を除くテストの道具（Vitest の setupFiles、route の描画、テスト用の QueryClient、処理を止める gate、CSRF の Cookie の差し替え、注文の詳細の画面の操作、Idempotency-Key の記録、Node のテストの翻訳）の定義、置き場所と命名、必須の記述、依存、例、テスト、アンチパターン、作成時のチェックリストを定める。複数のテストが使う準備のコードを足すとき、setupFiles の後片付けを変えるとき、route を描画するテストを書くときに読む。
+description: src/testing に置く、MSW の handler と fixture を除くテストの道具（Vitest の setupFiles、route の描画、テスト用の QueryClient、処理を止める gate、画面の操作、Idempotency-Key の記録、Node のテストの翻訳）の定義、置き場所と命名、必須の記述、依存、例、テスト、アンチパターン、作成時のチェックリストを定める。複数のテストが使う準備のコードを足すとき、setupFiles の後片付けを変えるとき、route を描画するテストを書くときに読む。
 tags: [convention, frontend, file-role]
 ---
 
@@ -24,8 +24,8 @@ tags: [convention, frontend, file-role]
 
 - **setupFiles**（`each-test.ts`）：全テストに要る準備と後片付け。package ごとに一つ置き、`vite.config.ts` の `test.setupFiles` から指す
 - **本番の設定でテストの対象を組み立てる道具**（`render-route.tsx`、`query-client.ts`）：本番の関数を呼び、テストに要る差分だけを変える
-- **処理の流れを操る道具**（`gate.ts`、`idempotency-keys.ts`、`csrf-cookie.ts`）：promise を止める、要求の header を記録する、`document.cookie` を差し替える
-- **画面の操作と要素の取得**（`order-detail-screen.ts`）：描画された画面を操作し、要素を取る
+- **処理の流れを操る道具**（`gate.ts`、`idempotency-keys.ts`）：promise を止める、要求の header を記録する
+- **画面の操作と要素の取得**（`<画面>-screen.ts`）：複数のテストが同じ画面を操作するとき、操作と要素の取り方をまとめる
 - **Node のテストの翻訳**（`catalog-i18n.ts`）：`ja.json` だけを読んだ instance から `t` を取る
 
 MSW の server（`src/testing/msw.ts`）と、業務機能ごとの fixture と handler（`src/testing/<feature>.ts`）は [MSW の handler と fixture](msw-handler.md) が扱う。

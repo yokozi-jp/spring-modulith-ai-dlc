@@ -2,6 +2,7 @@ package com.example.demo.shared.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.demo.harness.HarnessModule;
 import com.example.demo.shared.idempotency.IdempotencyKey;
 import com.example.demo.shared.idempotency.IdempotentCommand;
 import com.example.demo.shared.tenancy.TenantContext;
@@ -38,8 +39,8 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.TransactionStatus;
 
 /**
- * {@link IdempotencyKeyPurge} が、期限を迎えた {@code Idempotency-Key} の行を、RLS
- * のモジュール（ordering、product）はテナントごとに、tenancy は全テナントの行を消し、期限の前の行を残すことを、時刻を固定して確かめる（ADR-126）。
+ * {@link IdempotencyKeyPurge} が、期限を迎えた {@code Idempotency-Key} の行を、RLS のモジュール（テスト専用の
+ * harness）はテナントごとに、tenancy は全テナントの行を消し、期限の前の行を残すことを、時刻を固定して確かめる（ADR-126）。
  *
  * <p>ジョブはモジュールのロールのトランザクションを自分で始めるので、コミットする。1 つの DELETE の上限を 1 行にして、消し残しを同じ回で繰り返し消すことも確かめる。
  */
@@ -68,11 +69,8 @@ class IdempotencyKeyPurgeTest {
   /** 実行の回数の {@code outcome}。例外で終わった回。 */
   private static final String FAILED = "failed";
 
-  /** RLS のキーの表を持つモジュール。 */
-  private static final String ORDERING = "ordering";
-
-  /** RLS のキーの表を持つもう 1 つのモジュール。 */
-  private static final String PRODUCT = "product";
+  /** RLS のキーの表を持つ、テスト専用のモジュール。 */
+  private static final String HARNESS = HarnessModule.MODULE;
 
   /** RLS の外のキーの表を持つモジュール。 */
   private static final String TENANCY = "tenancy";
@@ -110,32 +108,29 @@ class IdempotencyKeyPurgeTest {
   @Test
   @DisplayName("期限を迎えた行を RLS のモジュールは各テナントで、tenancy は全テナントで消し、期限まで 1 マイクロ秒残る行を残す")
   void purgesExpiredRowsAndKeepsLiveRows() {
-    final IdempotencyKey liveInOrdering = IdempotencyKeys.next();
-    final IdempotencyKey liveInProduct = IdempotencyKeys.next();
+    final IdempotencyKey liveInHarnessA = IdempotencyKeys.next();
+    final IdempotencyKey liveInHarnessB = IdempotencyKeys.next();
     final IdempotencyKey liveInTenancy = IdempotencyKeys.next();
-    write(ORDERING, tenantA, NOW, IdempotencyKeys.next());
-    write(ORDERING, tenantA, NOW, IdempotencyKeys.next());
-    write(ORDERING, tenantB, NOW, IdempotencyKeys.next());
-    write(ORDERING, tenantA, JUST_AFTER, liveInOrdering);
-    write(PRODUCT, tenantA, NOW, IdempotencyKeys.next());
-    write(PRODUCT, tenantB, NOW, IdempotencyKeys.next());
-    write(PRODUCT, tenantB, JUST_AFTER, liveInProduct);
+    write(HARNESS, tenantA, NOW, IdempotencyKeys.next());
+    write(HARNESS, tenantA, NOW, IdempotencyKeys.next());
+    write(HARNESS, tenantB, NOW, IdempotencyKeys.next());
+    write(HARNESS, tenantA, JUST_AFTER, liveInHarnessA);
+    write(HARNESS, tenantB, NOW, IdempotencyKeys.next());
+    write(HARNESS, tenantB, JUST_AFTER, liveInHarnessB);
     write(TENANCY, tenantA, NOW, IdempotencyKeys.next());
     write(TENANCY, tenantB, NOW, IdempotencyKeys.next());
     write(TENANCY, tenantB, JUST_AFTER, liveInTenancy);
 
     purge().purgeOnce();
 
-    assertThat(keys(ORDERING, tenantA))
-        .as("テナント A の ordering の行")
-        .containsExactly(liveInOrdering.value());
-    assertThat(keys(ORDERING, tenantB)).as("テナント B の ordering の行").isEmpty();
-    assertThat(keys(PRODUCT, tenantA)).as("テナント A の product の行").isEmpty();
-    assertThat(keys(PRODUCT, tenantB))
-        .as("テナント B の product の行")
-        .containsExactly(liveInProduct.value());
+    assertThat(keys(HARNESS, tenantA))
+        .as("テナント A の harness の行")
+        .containsExactly(liveInHarnessA.value());
+    assertThat(keys(HARNESS, tenantB))
+        .as("テナント B の harness の行")
+        .containsExactly(liveInHarnessB.value());
     assertThat(tenancyKeys()).as("tenancy の全テナントの行").containsExactly(liveInTenancy.value());
-    assertThat(meterRegistry.get("idempotency.key.purged").counter().count()).isEqualTo(7.0);
+    assertThat(meterRegistry.get("idempotency.key.purged").counter().count()).isEqualTo(6.0);
     assertThat(runs(COMPLETED)).isEqualTo(1.0);
   }
 
@@ -143,11 +138,11 @@ class IdempotencyKeyPurgeTest {
   @DisplayName("掃除の後は、期限の前でも違うペイロードで同じキーを新しいキーとして処理し、掃除がなければペイロードの不一致になる")
   void purgedKeyIsTreatedAsNew() {
     final IdempotencyKey key = IdempotencyKeys.next();
-    write(ORDERING, tenantA, NOW, key, "A");
+    write(HARNESS, tenantA, NOW, key, "A");
     purge().purgeOnce();
-    assertThat(keys(ORDERING, tenantA)).as("掃除の後の行").isEmpty();
+    assertThat(keys(HARNESS, tenantA)).as("掃除の後の行").isEmpty();
 
-    final Result taken = write(ORDERING, tenantA, JUST_AFTER, key, "B");
+    final Result taken = write(HARNESS, tenantA, JUST_AFTER, key, "B");
 
     assertThat(taken).as("key=%s の掃除の後の Result", key.value()).isEqualTo(new Result("B"));
     assertThat(operations).as("key=%s の処理の回数", key.value()).hasValue(2);
@@ -157,21 +152,22 @@ class IdempotencyKeyPurgeTest {
   @DisplayName("別のトランザクションが取り直しているキーの行は待たずに飛ばし、消さずに回を終える")
   void keepsRowLockedByAnotherTransaction() {
     final IdempotencyKey key = IdempotencyKeys.next();
-    write(ORDERING, tenantA, NOW, key);
+    write(HARNESS, tenantA, NOW, key);
 
     AsModule.run(
         dsl,
-        ORDERING,
+        HARNESS,
         tenantA,
         tx -> {
-          final IdempotencyKeyTable table = IdempotencyKeyTable.inCatalog().get(ORDERING);
+          final IdempotencyKeyTable table =
+              HarnessModule.MODULE_ROLES.idempotencyKeyTables().get(HARNESS);
           tx.select(table.id()).from(table.table()).forUpdate().fetch();
           CompletableFuture.runAsync(() -> purge().purgeOnce())
               .orTimeout(LOCK_WAIT_LIMIT.toSeconds(), TimeUnit.SECONDS)
               .join();
         });
 
-    assertThat(keys(ORDERING, tenantA)).as("ロックの間の行").containsExactly(key.value());
+    assertThat(keys(HARNESS, tenantA)).as("ロックの間の行").containsExactly(key.value());
     assertThat(meterRegistry.get("idempotency.key.purged").counter().count()).isZero();
     assertThat(runs(COMPLETED)).as("ロックされた行を飛ばして終えた回").isEqualTo(1.0);
   }
@@ -179,24 +175,24 @@ class IdempotencyKeyPurgeTest {
   @Test
   @DisplayName("1 つのテナントの表で失敗しても、後ろの表とテナントを消し、消した行を数え、失敗の回に数える")
   void continuesAfterFailureAndCountsFailedRun() {
-    write(ORDERING, tenantA, NOW, IdempotencyKeys.next());
-    write(ORDERING, tenantB, NOW, IdempotencyKeys.next());
-    write(PRODUCT, tenantA, NOW, IdempotencyKeys.next());
+    write(HARNESS, tenantA, NOW, IdempotencyKeys.next());
+    write(HARNESS, tenantB, NOW, IdempotencyKeys.next());
     write(TENANCY, tenantA, NOW, IdempotencyKeys.next());
+    write(TENANCY, tenantB, NOW, IdempotencyKeys.next());
 
     new IdempotencyKeyPurge(
             dsl,
-            new FailingOrderingTransactionManager(transactionManager, tenantA),
+            new FailingHarnessTransactionManager(transactionManager, tenantA),
             lockingTaskExecutor,
             Clock.fixed(EXPIRES_AT, ZoneOffset.UTC),
             meterRegistry,
-            PROPERTIES)
+            PROPERTIES,
+            HarnessModule.MODULE_ROLES)
         .purgeOnce();
 
-    assertThat(keys(ORDERING, tenantA)).as("失敗したテナントの行").hasSize(1);
-    assertThat(keys(ORDERING, tenantB)).as("ほかのテナントの ordering の行").isEmpty();
-    assertThat(keys(PRODUCT, tenantA)).as("後ろのモジュールの行").isEmpty();
-    assertThat(tenancyKeys()).as("tenancy の行").isEmpty();
+    assertThat(keys(HARNESS, tenantA)).as("失敗したテナントの行").hasSize(1);
+    assertThat(keys(HARNESS, tenantB)).as("ほかのテナントの harness の行").isEmpty();
+    assertThat(tenancyKeys()).as("後ろのモジュール（tenancy）の行").isEmpty();
     assertThat(meterRegistry.get("idempotency.key.purged").counter().count()).isEqualTo(3.0);
     assertThat(runs(FAILED)).isEqualTo(1.0);
     assertThat(runs(COMPLETED)).isZero();
@@ -206,7 +202,7 @@ class IdempotencyKeyPurgeTest {
   @DisplayName("他のインスタンスがロックを持つ間は行を消さず、skipped を 1 だけ増やす")
   void skipsWhileAnotherInstanceHoldsLock() {
     final IdempotencyKey key = IdempotencyKeys.next();
-    write(ORDERING, tenantA, NOW, key);
+    write(HARNESS, tenantA, NOW, key);
     final SimpleLock held =
         lockProvider
             .lock(
@@ -222,7 +218,7 @@ class IdempotencyKeyPurgeTest {
       held.unlock();
     }
 
-    assertThat(keys(ORDERING, tenantA)).as("ロックの間の行").containsExactly(key.value());
+    assertThat(keys(HARNESS, tenantA)).as("ロックの間の行").containsExactly(key.value());
     assertThat(runs("skipped")).isEqualTo(1.0);
     assertThat(runs(COMPLETED)).isZero();
   }
@@ -235,7 +231,8 @@ class IdempotencyKeyPurgeTest {
         lockingTaskExecutor,
         Clock.fixed(EXPIRES_AT, ZoneOffset.UTC),
         meterRegistry,
-        PROPERTIES);
+        PROPERTIES,
+        HarnessModule.MODULE_ROLES);
   }
 
   private double runs(final String outcome) {
@@ -272,7 +269,8 @@ class IdempotencyKeyPurgeTest {
                                 new JooqIdempotency(
                                         tx,
                                         TestCommonColumns.at(now),
-                                        Clock.fixed(now, ZoneOffset.UTC))
+                                        Clock.fixed(now, ZoneOffset.UTC),
+                                        HarnessModule.MODULE_ROLES)
                                     .execute(
                                         new Order(code, key),
                                         Result.class,
@@ -284,26 +282,27 @@ class IdempotencyKeyPurgeTest {
 
   /** テナントのモジュールのキーを読む。 */
   private List<UUID> keys(final String module, final TenantId tenant) {
-    final IdempotencyKeyTable table = IdempotencyKeyTable.inCatalog().get(module);
+    final IdempotencyKeyTable table = HarnessModule.MODULE_ROLES.idempotencyKeyTables().get(module);
     return AsModule.call(
         dsl, module, tenant, tx -> tx.select(table.key()).from(table.table()).fetch(table.key()));
   }
 
   /** 全テナントの tenancy のキーを読む。 */
   private List<UUID> tenancyKeys() {
-    final IdempotencyKeyTable table = IdempotencyKeyTable.inCatalog().get(TENANCY);
+    final IdempotencyKeyTable table =
+        HarnessModule.MODULE_ROLES.idempotencyKeyTables().get(TENANCY);
     return AsModule.callWithoutTenant(
         dsl, TENANCY, tx -> tx.select(table.key()).from(table.table()).fetch(table.key()));
   }
 
-  /** テナント {@code failing} の ordering のトランザクションを始められない、トランザクションマネージャー。 */
-  private record FailingOrderingTransactionManager(
+  /** テナント {@code failing} の harness のトランザクションを始められない、トランザクションマネージャー。 */
+  private record FailingHarnessTransactionManager(
       PlatformTransactionManager delegate, TenantId failing) implements PlatformTransactionManager {
 
     @Override
     public TransactionStatus getTransaction(final @Nullable TransactionDefinition definition) {
       if (definition != null
-          && Objects.requireNonNull(definition.getName()).contains(ORDERING)
+          && Objects.requireNonNull(definition.getName()).contains(HARNESS)
           && TenantContext.findCurrent().filter(failing::equals).isPresent()) {
         throw new CannotCreateTransactionException("テストの失敗");
       }

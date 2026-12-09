@@ -85,13 +85,8 @@ PITのHTMLとXMLのレポートは、変異対象がある場合に`backend/buil
 - **`task fe-check`**：workspaceのルートの`frontend`で`vp check`を実行し、Oxfmt、Oxlint、TypeScriptの型を非破壊で検査する。
   続けて`infrastructure/`で`vp check`を実行する。
   `infrastructure/`が読むlint設定は、[Lintの設定](../frontend/lint-config.md#frontendの外のinfrastructure)にある。
-  続けて`lint-e2e-seed`を実行する。
   最後に、`e2e/support/`と`e2e/page-objects/`の全ファイルをNodeで直接importでき（相対のimportに拡張子`.ts`がある）、Playwrightの外から使えることを確かめる。
   `fixtures.ts`が読む`@axe-core/playwright`をNodeのESMとして解決できることも、このimportで確かめる。
-- **`task lint-e2e-seed`**：`frontend/apps/web/e2e/`（`.auth/`を除く）に`SEED-`の文字列が大文字小文字を問わずにあれば失敗する。
-  ディレクトリが無いときも失敗する。
-  E2Eは開発用のシーダーの代表データを読まず、各テストがデータを作る（[ADR-130](../adr/ADR-130-create-e2e-data-per-test-with-product-registration-api.md)）。
-  検査の本体は`tooling/e2e-seed-lint/e2e-seed-lint.sh`で、検出の前に`tooling/e2e-seed-lint/test.sh`が、fixtureで終了コードと出力を確かめる。
 - **`task fe-storybook-build`**：Storybookをbuildし、storyのimportとbundleが壊れていないか検査する（`fe-verify`に含む）（[ADR-149](../adr/ADR-149-adopt-storybook-for-ui-parts-and-composed-screens.md)）。
 - **`task fe-knip`**：未参照ファイル、未使用export、未使用依存をKnipで検査する。
   `packages/ui`は`includeEntryExports: true`にし、`exports`で公開した部品の未使用exportも報告する。
@@ -201,6 +196,9 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
   `removed-names-check`は内部タスクで、`tooling/removed-names/names.txt`に書いた削除した識別子が、`docs/`、`.agents/`、`AGENTS.md`、`.kiro/steering/`、`backend/src/`に残っていないことを確かめる。
   `frontend/`は、`names.txt`の識別子と同じ名前を別の意味で使う部品があるため見ない。
   生成コードとLiquibaseのchangesetは見ない。適用したchangesetは書き換えない履歴である（[DBマイグレーション規約](../database/migrations.md)）。
+  `docs/adr/`も見ない。
+  ADRは判断の履歴で、消した名前を背景と選択肢に残すためである。
+  テンプレートを使う人のコードにも現れる一般的な語は`names.txt`に載せない。
   `be-lint`と`skills-check`からも動く。`backend-ci`のlintジョブは`be-lint`を呼ばないので、`check.sh`を直接実行する。
   `check.sh`の自己検査（`tooling/removed-names/test.sh`）は`okf-check`だけが実行する。
   識別子を削除、改名するときは、同じ変更で`names.txt`に足す。検査するのは識別子だけで、古い言い回しは見つけられない。changesetのほかに残してよいのは、`names.txt`に書いた判断の履歴（ADRの背景と選択肢）だけである。
@@ -277,7 +275,12 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
   警告は標準エラーに出し、終了コードは常に0にする。`TESTS_ACK=1`で抑制し、比較の起点が無ければ理由を出して通す。
   `.skip`、`.only`、理由のない`@Disabled`、coverageの低下は別の検査が止めるので、ここでは扱わない。
   自己検査は`tooling/test-weakening/test.sh`で、`task test-weakening-test`で実行する。`task ci-gate-check`もCIで実行する。
-- **`task applied-changesets-check`**：`origin/main`とのmerge baseにあるLiquibaseのchangesetを、`HEAD`までに書き換え、消し、renameしていれば失敗する（[マイグレーション](../database/migrations.md)）。新しいchangesetの追加は止めない。pre-pushの`applied-changesets`（changesetを変えたとき）、`task be-lint`、Backend CIのLintが実行する。上書きする手段は持たない。自己検査は`task applied-changesets-test`である。
+- **`task applied-changesets-check`**：`origin/main`とのmerge baseにあるLiquibaseのchangesetを、`HEAD`までに書き換え、消し、renameしていれば失敗する（[マイグレーション](../database/migrations.md)）。
+  足したchangesetの名前が、merge baseの最後のchangesetより前に並ぶときも失敗する。
+  pre-pushの`applied-changesets`（changesetを変えたとき）、`task be-lint`、Backend CIのLintが実行する。
+  mainへのpushのBackend CIは、`CHANGESETS_DIFF_BASE=HEAD^`で1つ前のmainのcommitと比べる。
+  上書きする手段は持たず、例外は[一度だけの基準の作り直し](../database/migrations.md#一度だけの基準の作り直し)だけである。
+  自己検査は`task applied-changesets-test`である。
 
 Knipとjscpdの採用理由は[ADR-035](../adr/ADR-035-adopt-jscpd-and-knip-quality-gates.md)を、jscpdがimport文を比べず、閾値を2.0%にする理由は[ADR-106](../adr/ADR-106-ignore-import-statements-in-jscpd.md)を参照する。
 DASTの検出ではタスクを失敗させず、起動、ログイン、CSRFの前提確認、OpenAPIの取り込みの失敗だけで失敗させる（[ADR-056](../adr/ADR-056-run-authenticated-dast-with-zap-in-ci.md)）。
@@ -290,7 +293,7 @@ betterleaksの誤検知の除外の書き方は[betterleaksの誤検知の除外
 - **commit-msg（すべて）**：commitlintを実行する。
 - **pre-commit（すべて）**：`scan-secrets`と`lint-pinned-versions`を実行する。
 - **pre-commit（OpenAPI契約、`.spectral.yaml`、Orvalの設定、`frontend/apps/web/package.json`、生成物の変更）**：`api-lint`（`docker info`が失敗すればスキップ）と`api-client-check`を実行する。
-- **pre-commit（フロントエンドか`tooling/e2e-seed-lint/`の変更）**：`fe-check`を実行する。
+- **pre-commit（フロントエンドの変更）**：`fe-check`を実行する。
   前項と同じgroupで順に実行し、Orvalの再生成と型検査を同時に走らせない。
 - **pre-commit（Dockerfileの変更）**：`lint-docker`相当と`lint-docker-check`相当を実行する。
 - **pre-commit（Composeファイルの変更）**：`lint-compose`相当を実行する。
@@ -349,7 +352,6 @@ pre-pushの「変更」は、`origin/main`とのmerge-baseからの差分で判�
   scheduleでは全言語を解析する（[ADR-150](../adr/ADR-150-narrow-ci-triggers-to-the-inputs-each-check-reads.md)）。
   java-kotlinはBackend CIのtestと同じGradle cacheをread-onlyで復元し、Plugin Portalからのプラグイン取得で落ちないようにする。
 - **`frontend-ci.yml`**：`fe-verify`、`fe-route-tree-check`、`api-client-check`を実行する。
-  `fe-verify`の`fe-check`が`lint-e2e-seed`を実行するため、`tooling/e2e-seed-lint/`の変更でも動く。
 - **`api-contract.yml`**：`api-lint`、`api-lint-rules-test`、`api-breaking`、`api-docs`を実行し、設計書をartifactにする。
   mainへのpushでは設計書をGitHub Pagesに公開する。
 - **`betterleaks.yml`**：`lint-betterleaks`と`scan-secrets-all`を実行する。PRでは`BETTERLEAKS_LOG_OPTS`にbaseからheadまでの範囲を渡す。

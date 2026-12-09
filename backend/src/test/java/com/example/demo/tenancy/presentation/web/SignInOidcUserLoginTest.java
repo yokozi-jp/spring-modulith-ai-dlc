@@ -1,17 +1,18 @@
 package com.example.demo.tenancy.presentation.web;
 
-import static com.example.demo.jooq.ordering.Tables.T_ORDER;
+import static com.example.demo.jooq.harness.Harness.T_LEDGER;
+import static com.example.demo.jooq.harness.Harness.T_LEDGER_ENTRY;
 import static com.example.demo.jooq.tenancy.Tables.M_USER;
 import static com.example.demo.jooq.tenancy.Tables.M_USER_IDENTITY;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.example.demo.ordering.application.DraftOrderCommand;
-import com.example.demo.ordering.application.DraftOrderCommandHandler;
-import com.example.demo.product.TestProducts;
+import com.example.demo.harness.HarnessModule;
+import com.example.demo.harness.application.RecordLedgerEntryCommand;
+import com.example.demo.harness.application.RecordLedgerEntryCommandHandler;
+import com.example.demo.shared.persistence.TestCommonColumns;
 import com.example.demo.testkit.AsModule;
 import com.example.demo.testkit.BindTestTenantExtension;
 import com.example.demo.testkit.CleanGeneratedTablesExtension;
-import com.example.demo.testkit.IdempotencyKeys;
 import com.example.demo.testkit.SharedTestConfiguration;
 import com.example.demo.testkit.UniqueCodes;
 import java.time.Instant;
@@ -47,7 +48,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 /** IdP のログインから、アプリの利用者を引くか作り、書き込みの作成者に利用者の ID が入るまでを、実際の Spring の構成で検証する。 */
 @SpringBootTest
-@Import(SharedTestConfiguration.class)
+@Import({SharedTestConfiguration.class, HarnessModule.class})
 @ExtendWith({CleanGeneratedTablesExtension.class, BindTestTenantExtension.class})
 class SignInOidcUserLoginTest {
 
@@ -67,8 +68,8 @@ class SignInOidcUserLoginTest {
   /** 実際の Security filter chain。 */
   @Autowired private FilterChainProxy springSecurityFilterChain;
 
-  /** 下書きの注文を作る、利用者の操作の書き込み。 */
-  @Autowired private DraftOrderCommandHandler draftOrder;
+  /** 元帳の明細を記録する、利用者の操作の書き込み（テスト専用の harness）。 */
+  @Autowired private RecordLedgerEntryCommandHandler recordLedgerEntry;
 
   /** 行を読む jOOQ のコンテキスト。 */
   @Autowired private DSLContext dsl;
@@ -124,30 +125,39 @@ class SignInOidcUserLoginTest {
   void writesRegisterTheAppUserIdAsOperator() {
     final String subject = newSubject();
     final OidcUser user = login(subject);
-    final UUID product = TestProducts.onSale(dsl, UniqueCodes.next("P"), "120.00");
-    final String customerOrderCode = UniqueCodes.next("C");
+    final UUID ledger = UUID.randomUUID();
+    final long ledgerId =
+        AsModule.call(
+            dsl,
+            HarnessModule.MODULE,
+            tx ->
+                TestCommonColumns.callAs(() ->
+                    tx.insertInto(T_LEDGER)
+                        .set(T_LEDGER.PUBLIC_ID, ledger)
+                        .set(T_LEDGER.LEDGER_CODE, UniqueCodes.next("L"))
+                        .set(T_LEDGER.LEDGER_STATUS_TYP, "OPEN")
+                        .set(T_LEDGER.BALANCE, 0)
+                        .set(TestCommonColumns.at(ISSUED_AT).forInsert(T_LEDGER))
+                        .returning(T_LEDGER.LEDGER_ID)
+                        .fetchSingle(T_LEDGER.LEDGER_ID)));
     SecurityContextHolder.getContext()
         .setAuthentication(new OAuth2AuthenticationToken(user, user.getAuthorities(), "web"));
 
-    draftOrder.handle(
-        new DraftOrderCommand(
-            customerOrderCode,
-            List.of(new DraftOrderCommand.Line(product.toString(), 1)),
-            IdempotencyKeys.next()));
+    recordLedgerEntry.handle(new RecordLedgerEntryCommand(ledger));
 
     final List<String> operators =
         AsModule.call(
             dsl,
-            "ordering",
+            HarnessModule.MODULE,
             tx ->
                 List.of(
-                    tx.select(T_ORDER.CREATED_BY, T_ORDER.UPDATED_BY)
-                        .from(T_ORDER)
-                        .where(T_ORDER.CUSTOMER_ORDER_CODE.eq(customerOrderCode))
+                    tx.select(T_LEDGER_ENTRY.CREATED_BY, T_LEDGER_ENTRY.UPDATED_BY)
+                        .from(T_LEDGER_ENTRY)
+                        .where(T_LEDGER_ENTRY.LEDGER_ID.eq(ledgerId))
                         .fetchSingle()
                         .into(String[].class)));
     assertThat(operators)
-        .as("customerOrderCode=%s の注文の作成者と更新者", customerOrderCode)
+        .as("ledgerId=%s の明細の作成者と更新者", ledgerId)
         .containsExactly(user.getName(), user.getName());
     assertThat(user.getName()).isNotEqualTo(subject);
   }

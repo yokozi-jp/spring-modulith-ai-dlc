@@ -5,9 +5,6 @@ package com.example.demo.jooq;
 
 
 import com.example.demo.jooq.modulith.Modulith;
-import com.example.demo.jooq.ordering.Ordering;
-import com.example.demo.jooq.payment.Payment;
-import com.example.demo.jooq.product.Product;
 import com.example.demo.jooq.tenancy.Tenancy;
 
 import java.util.Arrays;
@@ -47,21 +44,6 @@ public class DefaultCatalog extends CatalogImpl {
     public final Modulith MODULITH = Modulith.MODULITH;
 
     /**
-     * The schema <code>ordering</code>.
-     */
-    public final Ordering ORDERING = Ordering.ORDERING;
-
-    /**
-     * The schema <code>payment</code>.
-     */
-    public final Payment PAYMENT = Payment.PAYMENT;
-
-    /**
-     * The schema <code>product</code>.
-     */
-    public final Product PRODUCT = Product.PRODUCT;
-
-    /**
      * The schema <code>tenancy</code>.
      */
     public final Tenancy TENANCY = Tenancy.TENANCY;
@@ -78,9 +60,6 @@ public class DefaultCatalog extends CatalogImpl {
     public final List<Schema> getSchemas() {
         return Arrays.asList(
             Modulith.MODULITH,
-            Ordering.ORDERING,
-            Payment.PAYMENT,
-            Product.PRODUCT,
             Tenancy.TENANCY
         );
     }

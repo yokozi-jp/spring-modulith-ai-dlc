@@ -78,18 +78,19 @@ API 層は業務の処理を持たない。
 
 ## 最小の例と典型的な例
 
-最小の例は、`preloadQuery` を loader から呼ぶ route である（`frontend/apps/web/src/routes/_authenticated/_tenant/orders/new.tsx`）。
+最小の例は、`preloadQuery` を loader から呼ぶ route である（`frontend/apps/web/src/routes/_authenticated/_tenant/members.tsx`）。
 
 ```tsx
-import { getListProductsSuspenseQueryOptions } from "@frontend/api/endpoints/product/product";
+import { getListTenantMembersSuspenseQueryOptions } from "@frontend/api/endpoints/tenancy/tenancy";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { preloadQuery } from "@/api/preload-query";
-import { OrderNewPage } from "@/features/orders/pages/order-new-page";
+import { TenantMembersPage } from "@/features/tenancy/pages/tenant-members-page";
 
-export const Route = createFileRoute("/_authenticated/_tenant/orders/new")({
-  loader: ({ context }) => preloadQuery(context.queryClient, getListProductsSuspenseQueryOptions()),
-  component: OrderNewPage,
+export const Route = createFileRoute("/_authenticated/_tenant/members")({
+  loader: ({ context }) =>
+    preloadQuery(context.queryClient, getListTenantMembersSuspenseQueryOptions()),
+  component: TenantMembersPage,
 });
 ```
 
@@ -97,7 +98,7 @@ component は、同じ引数で生成の `use<Operation>Suspense()` を呼んで
 生成 Hook は中で同じ `get<Operation>SuspenseQueryOptions()` を作るので、loader と同じ query key になる。
 
 ```tsx
-  const { data, error } = useListTenantMembersSuspense();
+  const { data } = useListTenantMembersSuspense();
 ```
 
 典型的な例は `createQueryClient` である（`frontend/apps/web/src/api/query-client.ts`）。

@@ -23,7 +23,7 @@
 - 適用した Liquibase の changeset を書き換える（コメントだけでも）：`task applied-changesets-check`（pre-push と Backend CI）
 - docs の 「PMD で検査：<規則>」 が ruleset に無い規則を指す：`DocsReferenceTest`
 - 同じ PMD の規則を、ruleset を直さずに何か所も `@SuppressWarnings` で抑止する：［テスト で検査：PmdSuppressionLimitTest］
-- 検査が、確かめる対象に届く前に通る（書き出しなし、受け口の起動前、非 ASCII で切れるパス、検査の単位より粗い和集合で照合する、読む対象がなくても通る）：検査ごとに `tooling/<検査>/test.sh` が壊した入力で落ちることを確かめる（`tooling/openapi-drift/test.sh`、`tooling/otel-collector-check/test.sh`、`tooling/steering-check/test.sh`、`tooling/ci-gate-check/test.sh`）
+- 検査が、確かめる対象に届く前に通る（書き出しなし、受け口の起動前、非 ASCII で切れるパス、検査の単位より粗い和集合で照合する、読む対象がなくても通る）：検査ごとに `tooling/<検査>/test.sh` が壊した入力で落ちることを確かめる（`tooling/openapi-drift/test.sh`、`tooling/otel-collector-check/test.sh`、`tooling/steering-check/test.sh`、`tooling/ci-gate-check/test.sh`）。ArchUnit の規則が対象のクラスなしで通る：［テスト で検査：EmptyArchRulesTest］（`ALLOWED_EMPTY` に理由の行がなければ落ちる）
 - workflow の `paths:` と `changed.sh` の引数が、job が呼ぶタスクの定義ファイル（`taskfile/*.yml`、ルートの `Taskfile.yml`）、job が直接実行するかタスクが実行する `tooling/` の下の道具、道具の版のファイルを入れ忘れ、そのファイルだけを変えた PR で検査が動かない：`task ci-gate-check`（job ごとに照合する）
 - docs のリンクが `docs/` の外の存在しないファイルを指す（宛先を改名、削除した Pull Request を含む）：`task okf-check` の `docs-links-check`（`static-analysis.yml` でも毎回動く）
 - 集約を保存する Repository を足したのに、`formal-verify-aggregate-write` の `covered-files.txt` へ足さない：`AggregateWriteSkillTest`
@@ -38,7 +38,7 @@
 - lint の fixture を vitest が実行し、fixture の中身が書き換わる：`frontend/vite.config.ts` の `test.exclude`
 - frontend で `/// <reference types="node" />` を書き、手元ではルートの `node_modules` で通り CI で TS2688 になる：oxlint の `typescript/triple-slash-reference`
 - 同じ道具やイメージの版を複数のファイルに手で書き、1か所だけ上げる：`task lint-pinned-versions`（版を書く場所を足したら `tooling/pinned-versions/pins.tsv` に足す）
-- テストが開発用の代表データ（`BusinessSeeds`、`SeedValues`、`ProductSeeds`、`OrderSeeds`、`PaymentSeeds`）に依存し、代表データの値や件数を変えるとテストが落ちる：`TestConventionsArchTest` の `devSeedDataIsUsedOnlyByLocalDataSeeder`（テストが要る行は、そのテストが入れる）
+- テストが開発用の代表データ（`TenancySeeds`）に依存し、代表データの値や件数を変えるとテストが落ちる：`TestConventionsArchTest` の `devSeedDataIsUsedOnlyByLocalDataSeeder`（テストが要る行は、そのテストが入れる）
 - frontend で、同じ種類のファイルが同じ理由で同じ規則をコメントで止め続け、`vite.config.ts` の override にしない：`frontend/lint/disable-reason.test.js`
 
 ## テスト
@@ -62,7 +62,7 @@ Issue、PR、コメント、web のページ、依存のファイルを読む前
 
 ### 検証スキル
 
-画面、API、注文、決済、ログインに関わる変更を確かめるとき、不具合を再現するとき、Pull Request の Evidence を作るときは `/verify-demo` を使う。
+画面、API、ログイン、テナントに関わる変更を確かめるとき、不具合を再現するとき、Pull Request の Evidence を作るときは `/verify-demo` を使う。
 
 ローカルの Grafana で指標（RED、JVM、Hikari、jOOQ）が届くか、同梱ダッシュボードが出るかを確かめるときは `/verify-grafana` を使う。
 

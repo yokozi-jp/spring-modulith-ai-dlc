@@ -81,8 +81,8 @@ class ProblemDetailsTraceIdContractTest {
             "advice の 405",
             delete("/api/v1/error-fixture/items").with(oidcLogin()).with(csrf()),
             405),
-        Arguments.of("Spring Security の 401", get("/api/v1/orders"), 401),
-        Arguments.of("CSRF トークンのない更新の 403", post("/api/v1/orders").with(oidcLogin()), 403));
+        Arguments.of("Spring Security の 401", get("/api/v1/ledgers"), 401),
+        Arguments.of("CSRF トークンのない更新の 403", post("/api/v1/ledgers").with(oidcLogin()), 403));
   }
 
   @ParameterizedTest(name = "{0}")
@@ -115,7 +115,7 @@ class ProblemDetailsTraceIdContractTest {
       final String name, final String method, final int expectedStatus) throws Exception {
     final String traceId = newTraceId();
     final HttpRequest request =
-        HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/orders"))
+        HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/ledgers"))
             .method(method, HttpRequest.BodyPublishers.noBody())
             .header(TRACEPARENT, unsampledTraceparent(traceId))
             .build();

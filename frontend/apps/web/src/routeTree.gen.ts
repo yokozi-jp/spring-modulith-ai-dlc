@@ -17,9 +17,6 @@ import { Route as AuthenticatedTenantRouteRouteImport } from './routes/_authenti
 import { Route as AuthenticatedTenantsRouteImport } from './routes/_authenticated/tenants'
 import { Route as AuthenticatedTenantIndexRouteImport } from './routes/_authenticated/_tenant/index'
 import { Route as AuthenticatedTenantMembersRouteImport } from './routes/_authenticated/_tenant/members'
-import { Route as AuthenticatedTenantOrdersIndexRouteImport } from './routes/_authenticated/_tenant/orders/index'
-import { Route as AuthenticatedTenantOrdersNewRouteImport } from './routes/_authenticated/_tenant/orders/new'
-import { Route as AuthenticatedTenantOrdersOrderIdIndexRouteImport } from './routes/_authenticated/_tenant/orders/$orderId/index'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
@@ -62,24 +59,6 @@ const AuthenticatedTenantMembersRoute =
     path: '/members',
     getParentRoute: () => AuthenticatedTenantRouteRoute,
   } as any)
-const AuthenticatedTenantOrdersIndexRoute =
-  AuthenticatedTenantOrdersIndexRouteImport.update({
-    id: '/orders/',
-    path: '/orders/',
-    getParentRoute: () => AuthenticatedTenantRouteRoute,
-  } as any)
-const AuthenticatedTenantOrdersNewRoute =
-  AuthenticatedTenantOrdersNewRouteImport.update({
-    id: '/orders/new',
-    path: '/orders/new',
-    getParentRoute: () => AuthenticatedTenantRouteRoute,
-  } as any)
-const AuthenticatedTenantOrdersOrderIdIndexRoute =
-  AuthenticatedTenantOrdersOrderIdIndexRouteImport.update({
-    id: '/orders/$orderId/',
-    path: '/orders/$orderId/',
-    getParentRoute: () => AuthenticatedTenantRouteRoute,
-  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedTenantIndexRoute
@@ -88,9 +67,6 @@ export interface FileRoutesByFullPath {
   '/session-expired': typeof SessionExpiredRoute
   '/tenants': typeof AuthenticatedTenantsRoute
   '/members': typeof AuthenticatedTenantMembersRoute
-  '/orders/new': typeof AuthenticatedTenantOrdersNewRoute
-  '/orders/': typeof AuthenticatedTenantOrdersIndexRoute
-  '/orders/$orderId/': typeof AuthenticatedTenantOrdersOrderIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AuthenticatedTenantIndexRoute
@@ -99,9 +75,6 @@ export interface FileRoutesByTo {
   '/session-expired': typeof SessionExpiredRoute
   '/tenants': typeof AuthenticatedTenantsRoute
   '/members': typeof AuthenticatedTenantMembersRoute
-  '/orders/new': typeof AuthenticatedTenantOrdersNewRoute
-  '/orders': typeof AuthenticatedTenantOrdersIndexRoute
-  '/orders/$orderId': typeof AuthenticatedTenantOrdersOrderIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -113,9 +86,6 @@ export interface FileRoutesById {
   '/_authenticated/tenants': typeof AuthenticatedTenantsRoute
   '/_authenticated/_tenant/members': typeof AuthenticatedTenantMembersRoute
   '/_authenticated/_tenant/': typeof AuthenticatedTenantIndexRoute
-  '/_authenticated/_tenant/orders/new': typeof AuthenticatedTenantOrdersNewRoute
-  '/_authenticated/_tenant/orders/': typeof AuthenticatedTenantOrdersIndexRoute
-  '/_authenticated/_tenant/orders/$orderId/': typeof AuthenticatedTenantOrdersOrderIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -126,9 +96,6 @@ export interface FileRouteTypes {
     | '/session-expired'
     | '/tenants'
     | '/members'
-    | '/orders/new'
-    | '/orders/'
-    | '/orders/$orderId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -137,9 +104,6 @@ export interface FileRouteTypes {
     | '/session-expired'
     | '/tenants'
     | '/members'
-    | '/orders/new'
-    | '/orders'
-    | '/orders/$orderId'
   id:
     | '__root__'
     | '/_authenticated'
@@ -150,9 +114,6 @@ export interface FileRouteTypes {
     | '/_authenticated/tenants'
     | '/_authenticated/_tenant/members'
     | '/_authenticated/_tenant/'
-    | '/_authenticated/_tenant/orders/new'
-    | '/_authenticated/_tenant/orders/'
-    | '/_authenticated/_tenant/orders/$orderId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -220,46 +181,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTenantMembersRouteImport
       parentRoute: typeof AuthenticatedTenantRouteRoute
     }
-    '/_authenticated/_tenant/orders/': {
-      id: '/_authenticated/_tenant/orders/'
-      path: '/orders'
-      fullPath: '/orders/'
-      preLoaderRoute: typeof AuthenticatedTenantOrdersIndexRouteImport
-      parentRoute: typeof AuthenticatedTenantRouteRoute
-    }
-    '/_authenticated/_tenant/orders/new': {
-      id: '/_authenticated/_tenant/orders/new'
-      path: '/orders/new'
-      fullPath: '/orders/new'
-      preLoaderRoute: typeof AuthenticatedTenantOrdersNewRouteImport
-      parentRoute: typeof AuthenticatedTenantRouteRoute
-    }
-    '/_authenticated/_tenant/orders/$orderId/': {
-      id: '/_authenticated/_tenant/orders/$orderId/'
-      path: '/orders/$orderId'
-      fullPath: '/orders/$orderId/'
-      preLoaderRoute: typeof AuthenticatedTenantOrdersOrderIdIndexRouteImport
-      parentRoute: typeof AuthenticatedTenantRouteRoute
-    }
   }
 }
 
 interface AuthenticatedTenantRouteRouteChildren {
   AuthenticatedTenantMembersRoute: typeof AuthenticatedTenantMembersRoute
   AuthenticatedTenantIndexRoute: typeof AuthenticatedTenantIndexRoute
-  AuthenticatedTenantOrdersNewRoute: typeof AuthenticatedTenantOrdersNewRoute
-  AuthenticatedTenantOrdersIndexRoute: typeof AuthenticatedTenantOrdersIndexRoute
-  AuthenticatedTenantOrdersOrderIdIndexRoute: typeof AuthenticatedTenantOrdersOrderIdIndexRoute
 }
 
 const AuthenticatedTenantRouteRouteChildren: AuthenticatedTenantRouteRouteChildren =
   {
     AuthenticatedTenantMembersRoute: AuthenticatedTenantMembersRoute,
     AuthenticatedTenantIndexRoute: AuthenticatedTenantIndexRoute,
-    AuthenticatedTenantOrdersNewRoute: AuthenticatedTenantOrdersNewRoute,
-    AuthenticatedTenantOrdersIndexRoute: AuthenticatedTenantOrdersIndexRoute,
-    AuthenticatedTenantOrdersOrderIdIndexRoute:
-      AuthenticatedTenantOrdersOrderIdIndexRoute,
   }
 
 const AuthenticatedTenantRouteRouteWithChildren =

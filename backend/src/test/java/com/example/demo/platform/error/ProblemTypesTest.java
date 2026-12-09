@@ -36,13 +36,6 @@ class ProblemTypesTest {
             "/problems/lock-timeout",
             "/problems/unique-violation",
             "/problems/idempotency-key-in-progress",
-            "/problems/ordering/no-lines",
-            "/problems/ordering/not-draft",
-            "/problems/ordering/product-discontinued",
-            "/problems/ordering/product-not-found",
-            "/problems/product/blank-product-code",
-            "/problems/product/blank-product-name",
-            "/problems/product/unit-price-below-minimum",
             "/problems/tenancy/last-admin",
             "/problems/tenancy/not-tenant-member",
             "/problems/tenancy/tenant-already-selected");

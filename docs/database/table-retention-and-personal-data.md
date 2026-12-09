@@ -28,13 +28,6 @@ changeset が作る全テーブルについて、保持期限と個人データ�
 | `tenancy.t_idempotency_key`          | トラン         | `expires_at`（作成から 24 時間）まで（[ADR-126]）                                          | 含まない                                         |
 | `tenancy.h_membership`               | 履歴           | 未定（[#672]）                                                                             | 含まない                                         |
 | `tenancy.h_user_identity`            | 履歴           | 未定（[#672]）                                                                             | 含む（`issuer_url`、`subject_code`）             |
-| `product.m_product`                  | マスタ         | 無期限                                                                                     | 含まない                                         |
-| `product.t_idempotency_key`          | トラン         | `expires_at`（作成から 24 時間）まで（[ADR-126]）                                          | 含まない                                         |
-| `ordering.t_idempotency_key`         | トラン         | `expires_at`（作成から 24 時間）まで（[ADR-126]）                                          | 含まない                                         |
-| `ordering.t_order`                   | トラン         | 未定（[#671]）                                                                             | 含まない                                         |
-| `ordering.t_order_line`              | トラン         | 未定（[#671]）                                                                             | 含まない                                         |
-| `ordering.h_order_line`              | 履歴           | 未定（[#671]）                                                                             | 含まない                                         |
-| `payment.t_payment`                  | トラン         | 未定（[#671]）                                                                             | 含まない                                         |
 | `modulith.event_publication`         | フレームワーク | 完了するまで。完了すると archive へ移る                                                    | 含まない                                         |
 | `modulith.event_publication_archive` | フレームワーク | `COMPLETED` は完了から 7 日（[ADR-120]）。`ABANDONED` は運用者が戻すか消すまで             | 含まない                                         |
 | `modulith.shedlock`                  | フレームワーク | 無期限（ジョブごとの 1 行を更新し続ける）                                                  | 含まない                                         |
@@ -51,8 +44,6 @@ changeset が作る全テーブルについて、保持期限と個人データ�
 | テーブル                             | 改廃方法             | 自動化                                            | 実行のタイミング                                | 改廃の条件                                                                       | `ANALYZE` と `VACUUM`  |
 | ------------------------------------ | -------------------- | ------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------- | ---------------------- |
 | `tenancy.t_idempotency_key`          | DELETE               | あり（ShedLock の定期のジョブ。[ADR-126]）        | 定期（`IDEMPOTENCY_KEY_PURGE_INTERVAL` の間隔） | `expires_at` を過ぎた行。テナントごとに回さず、全テナントの行を消す（[ADR-126]） | 自動バキュームに任せる |
-| `product.t_idempotency_key`          | DELETE               | あり（ShedLock の定期のジョブ。[ADR-126]）        | 定期（`IDEMPOTENCY_KEY_PURGE_INTERVAL` の間隔） | `expires_at` を過ぎた行。`tenancy.m_tenant` のテナントごとに消す（[ADR-126]）    | 自動バキュームに任せる |
-| `ordering.t_idempotency_key`         | DELETE               | あり（ShedLock の定期のジョブ。[ADR-126]）        | 定期（`IDEMPOTENCY_KEY_PURGE_INTERVAL` の間隔） | `expires_at` を過ぎた行。`tenancy.m_tenant` のテナントごとに消す（[ADR-126]）    | 自動バキュームに任せる |
 | `modulith.event_publication_archive` | DELETE               | あり（ロックのない定期のジョブ。[ADR-120]）       | 各インスタンスで起動の 5 分後と 1 日ごと        | `COMPLETED` で完了から 7 日を過ぎた行。`ABANDONED` の行は消さない（[ADR-120]）   | 自動バキュームに任せる |
 | `modulith.spring_session`            | DELETE               | あり（Spring Session JDBC の定期削除。[ADR-111]） | 各インスタンスで毎分                            | `expiry_time` を過ぎた行                                                         | 自動バキュームに任せる |
 | `modulith.spring_session_attributes` | 外部キーのカスケード | あり                                              | `spring_session` の行の削除と同時               | 親の行の削除                                                                     | 自動バキュームに任せる |
@@ -65,7 +56,6 @@ changeset が作る全テーブルについて、保持期限と個人データ�
 
 archiveの表の定期のジョブは`EVENT_PUBLICATION_ARCHIVE_RETENTION_ENABLED`が`true`のときだけ動き、失敗した回は次の回に同じ行を消し直す（[イベント出版の再投入のログイベント](../observability/runbook-event-publication-resubmission.md#event-publication-archive-retention-failed)）。
 
-[#671]: https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/671
 [#672]: https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/672
 [ADR-111]: ../adr/ADR-111-store-sessions-in-postgresql-until-user-growth-needs-redis.md
 [ADR-120]: ../adr/ADR-120-keep-abandoned-event-publications-out-of-archive-retention.md

@@ -74,15 +74,15 @@ class CrossOriginRequestContractTest {
   void sameOriginUpdateWithValidTokenReachesAuthentication() throws Exception {
     mockMvc
         .perform(
-            post("/api/v1/orders")
+            post("/api/v1/ledgers")
                 .with(csrf())
                 .header(HttpHeaders.ORIGIN, "http://localhost")
                 .header("Sec-Fetch-Site", "same-origin"))
         .andExpect(status().isUnauthorized());
   }
 
-  /** ログインした利用者が {@code origin} から送る、注文の作成の要求。 */
+  /** ログインした利用者が {@code origin} から送る、更新の要求。 */
   private static MockHttpServletRequestBuilder update(final String origin) {
-    return post("/api/v1/orders").with(user("test-user")).header(HttpHeaders.ORIGIN, origin);
+    return post("/api/v1/ledgers").with(user("test-user")).header(HttpHeaders.ORIGIN, origin);
   }
 }

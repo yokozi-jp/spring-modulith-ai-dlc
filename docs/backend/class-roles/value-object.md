@@ -28,9 +28,9 @@ tags: [convention, backend, class-role]
 
 - `com.example.demo.<feature>.domain.model` に置く。
 - 名前は値を表すユビキタス言語の名詞にする。
-  識別子は対象の名前に `Id` を付け（`OrderId`、`CustomerId`、`PaymentId`）、そのほかは `Money`、`Quantity`、`ProductCode` のようにする。
+  識別子は対象の名前に `Id` を付け（`TenantId`、`UserId`、`MailMessageId`）、そのほかは `Money`、`Quantity`、`MailSubject` のようにする。
 - 単一の値を持つ record の component は、金額の `Money` だけを `amount` にし、それ以外はすべて `value` にする。
-  例は `OrderId(UUID value)`、`ProductCode(String value)`、`Quantity(int value)`、`Money(BigDecimal amount)` である。
+  例は `UserId(UUID value)`、`MailSubject(String value)`、`Quantity(int value)`、`Money(BigDecimal amount)` である。
 - 固定の値の集合は enum にする（`MembershipRank`）。
   集約の状態の種類は、状態の sealed interface の中の `Kind` にする（[集約](aggregate.md)）。
 
@@ -57,18 +57,22 @@ tags: [convention, backend, class-role]
 
 ## 最小の例と典型的な例
 
-最小の例は、注文の識別子の `OrderId` である。
+最小の例は、利用者の識別子の `UserId` である（`backend/src/main/java/com/example/demo/tenancy/domain/model/UserId.java`）。
 
 ```java
-package com.example.demo.ordering.domain.model;
+package com.example.demo.tenancy.domain.model;
 
 import java.util.UUID;
 
-/** 注文 ID。 */
-public record OrderId(UUID value) {}
+/**
+ * 利用者 ID（{@code public_id}）。共通カラムの作成者と更新者に登録する値でもある。
+ *
+ * @param value 利用者 ID の UUID
+ */
+public record UserId(UUID value) {}
 ```
 
-`UUID` の型が値の形を表すため、`OrderId` には検査する不変条件がない。
+`UUID` の型が値の形を表すため、`UserId` には検査する不変条件がない。
 
 典型的な例は、演算を持つ `Money` と、範囲を検査する `Quantity` と、enum の `MembershipRank` である。
 
@@ -128,8 +132,8 @@ public enum MembershipRank {
 }
 ```
 
-集約の状態（注文の受付や確定、商品の販売中や販売終了）は、この形の enum にしない。
-状態の sealed interface と record、状態の意味を返す `isConfirmed()` や `isOnSale()` の書き方は[集約](aggregate.md)に示す。
+集約の状態（下書き、確定のような業務の段階）は、この形の enum にしない。
+状態の sealed interface と record、状態の意味を返す `isConfirmed()` の書き方は[集約](aggregate.md)に示す。
 
 ## 対応するテスト
 

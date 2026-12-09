@@ -15,11 +15,11 @@
               "body": { "stringValue": "Unhandled API exception" },
               "attributes": [
                 { "key": "exception.type", "value": { "stringValue": "java.lang.IllegalStateException" } },
-                { "key": "exception.message", "value": { "stringValue": "order failed" } },
+                { "key": "exception.message", "value": { "stringValue": "ledger failed" } },
                 {
                   "key": "exception.stacktrace",
                   "value": {
-                    "stringValue": "java.lang.IllegalStateException: order failed\n\tat com.example.demo.OrderService.create(OrderService.java:84)"
+                    "stringValue": "java.lang.IllegalStateException: ledger failed\n\tat com.example.demo.LedgerService.open(LedgerService.java:84)"
                   }
                 },
                 { "key": "http.response.status_code", "value": { "intValue": "500" } },
@@ -56,10 +56,10 @@
               "body": { "stringValue": "Event publication resubmission exhausted" },
               "attributes": [
                 { "key": "event_publication.id", "value": { "stringValue": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b" } },
-                { "key": "event_publication.event_type", "value": { "stringValue": "com.example.demo.ordering.OrderConfirmed" } },
+                { "key": "event_publication.event_type", "value": { "stringValue": "com.example.demo.harness.LedgerOpened" } },
                 {
                   "key": "event_publication.listener_id",
-                  "value": { "stringValue": "com.example.demo.payment.application.OrderConfirmedListener.on(com.example.demo.ordering.OrderConfirmed)" }
+                  "value": { "stringValue": "com.example.demo.harness.LedgerOpenedListener.on(com.example.demo.harness.LedgerOpened)" }
                 },
                 { "key": "event_publication.completion_attempts", "value": { "intValue": "6" } },
                 { "key": "event_publication.serialized_event", "value": { "stringValue": "{\"orderId\":\"secret-value\"}" } }

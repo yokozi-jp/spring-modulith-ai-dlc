@@ -67,10 +67,10 @@ cd frontend/apps/web && vp test related --run <ソース>
 Kiro Web（8コア）で測った所要時間は次のとおりである（各3回）。
 
 - **backendの全体**（977ケース）：`task be-test`と同じGradleの呼び出しで109から122秒
-- **`@ApplicationModuleTest`の1クラス**：`./gradlew test --tests '*ConfirmOrderCommandHandlerTest'`で27から28秒
-- **1モジュールのパッケージ**（6クラス、54ケース）：`./gradlew test --tests 'com.example.demo.ordering.*'`で40から41秒
+- **`@ApplicationModuleTest`の1クラス**：`./gradlew test --tests '*CommonColumnsListenerTraceTest'`で42から46秒（WSL、8コアで各4回）
+- **1モジュールのパッケージ**（15クラス、101ケース）：`./gradlew test --tests 'com.example.demo.tenancy.*'`で83から92秒（WSL、8コアで各4回）
 - **frontendの全体**：`task fe-coverage`で約24.5秒
-- **`apps/web`の1ファイル**：`vp test run src/features/orders/form.test.ts`で1.3秒
+- **`apps/web`の1ファイル**：Node環境のunit testの1ファイルを`vp test run <ファイル>`で1.3秒
 
 `vp test related --run`は、測った例で18ファイル中10ファイルを5.9秒で流した。
 package全体の6.8秒と差が小さいので、ファイルが少ないときは`vp test run <ファイル>`で足りる。
@@ -143,7 +143,9 @@ slot 1: web http://localhost:21173、backend http://localhost:21080、Keycloak h
 - **ホスト側のポートが固定である。** Keycloakの8080とWireMockの8090は固定で、PostgreSQL、Grafana、Collectorのポートは`.env`の値（`DB_PORT`など）で決まる。別のprojectで同じポートを使うと、`port is already allocated`で起動に失敗する。
 - **Viteの開発サーバーは5173に固定である。** `strictPort: true`なので、別のworktreeが5173を使っていると起動に失敗する（[ADR-033](../adr/ADR-033-pin-vite-dev-origin-and-source-proxy-port.md)）。Keycloakのrealmのredirect URIも、5173、18080、4173とcompose-testのslot用のポートに固定している。ほかのポートで動かすと、ログインのコールバックが拒否される。
 - **initdbとrealmは、ボリュームを作った最初の起動でしか効かない。** `docker/initdb`と`docker/keycloak/realm.json`が変わったら、`task compose-reset CONFIRM_RESET=yes`でボリュームを消して作り直す（ほかのサービスのデータも消える）。realmにredirect URIを足しても、既存のボリュームでは「Import skipped」になり、Keycloakに届かない。
-- **マイグレーションの版が違うと、DBが壊れる。** ボリュームを共有したまま、版の違うworktreeで`task be-migrate`すると、古い版のmigrateが警告なしに成功し、アプリのロールが`permission denied for schema product`になることがある（新しい版のchangeset 012がGRANTを外したため）。古いinitdbで作ったボリュームに新しい版のmigrateをかけると、`role "product_module" does not exist`で失敗する。
+- **マイグレーションの版が違うと、DBが壊れる。**
+  ボリュームを共有したまま、版の違うworktreeで`task be-migrate`すると、古い版のmigrateが警告なしに成功し、DBが新しい版のchangesetと食い違うことがある。
+  古いinitdbで作ったボリュームに、モジュールを足した新しい版のmigrateをかけると、`role "<module>_module" does not exist`で失敗する。
 
 次のTaskは開発環境を使わないので、開発環境の起動中でも、worktreeごとに同時に実行できる。
 
@@ -209,7 +211,7 @@ task fe-install            # 初回はフロントエンドの依存をインス
 task fe-dev                # SPAを起動し、APIとOIDCを同一オリジンでproxyする
 ```
 
-`task dev`（`task be-run`）は、業務データ（product、ordering、payment）が空なら、バックエンドの起動の前に開発用の代表データを入れる。
+`task dev`（`task be-run`）は、バックエンドの起動の前に、開発用の代表データ（テナントと所属）の足りない行を入れる。
 `task be-migrate`の前に`task dev`を実行したときは表がないので入らず、マイグレーションの後の次の起動で入る。
 シーダーはテストのソースにあるので、テストのソースがコンパイルできないと`task be-run`と`task dev`は起動しない。
 その場合はテストを直すか、`backend`で`./gradlew bootRun`を直接実行する。
@@ -217,14 +219,13 @@ task fe-dev                # SPAを起動し、APIとOIDCを同一オリジン�
 `.env.example`に変数が増えたら、`.env`に同じ変数を足す。
 既存の`.env`と`.env.test`の値は上書きされない。
 Taskのテスト系タスクは、`.env.test`に足りない変数を`.env.test.example`の行のまま追記し、追記した変数名を出す。
-たとえば決済代行のClientを足した変更の後は、既存の`.env`へ`.env.example`の`PAYMENT_GATEWAY_BASE_URL`の行を足す。
 メールを送るClientを足した変更（[ADR-125](../adr/ADR-125-send-mail-with-ses-v2-api-and-fake-it-with-wiremock.md)）の後は、既存の`.env`へ`.env.example`の`MAIL_SENDER_`と`AWS_`で始まる8行を足す。
 SESの接続先（`AWS_ENDPOINT_URL_SESV2`）などは、Springが`.env`から読み、`SesV2ClientConfig`がClientに渡す。
 `task be-run`、`./gradlew bootRun`、IDEのどれで起動しても同じに効く。
 `.env`に`AWS_`の行がないと、Clientは本物のSESへ向かう設定になるので、8行とも足す。
 `task compose-up`などが`OTEL_SERVICE_NAMESPACE is required`のように変数不足で止まったときは、これが原因である。
 失敗したイベント出版の定期の再投入を足した変更の後は、既存の`.env`へ`.env.example`の`EVENT_PUBLICATION_RESUBMISSION_ENABLED`、`EVENT_PUBLICATION_RESUBMISSION_WAIT_AGE`、`EVENT_PUBLICATION_RESUBMISSION_IN_FLIGHT_STALENESS`、`EVENT_PUBLICATION_RESUBMISSION_INTERVAL`の4行を足す（[ADR-079](../adr/ADR-079-resubmit-failed-event-publications-periodically-with-shedlock.md)）。
-ローカルでは定期の再投入が短い間隔で有効なので、`FAILED`の出版は消した注文を指すものも回数の上限まで自動で再投入され、そのたびにリスナーのERRORが出る。
+ローカルでは定期の再投入が短い間隔で有効なので、`FAILED`の出版は回数の上限まで自動で再投入され、そのたびにリスナーのERRORが出る。
 
 期限を過ぎた冪等性キーの定期の掃除を足した変更の後は、既存の`.env`へ`.env.example`の`IDEMPOTENCY_KEY_PURGE_ENABLED`と`IDEMPOTENCY_KEY_PURGE_INTERVAL`の2行を足す（[ADR-126](../adr/ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md)）。
 この行がないと、`task dev`と`task compose-up`は変数の不足で止まる。
@@ -232,37 +233,18 @@ SESの接続先（`AWS_ENDPOINT_URL_SESV2`）などは、Springが`.env`から�
 完了したイベント出版のarchiveの行を保持期限で消す変更の後は、既存の`.env`へ`.env.example`の`EVENT_PUBLICATION_ARCHIVE_RETENTION_ENABLED`の行を足す（[ADR-120](../adr/ADR-120-keep-abandoned-event-publications-out-of-archive-retention.md)）。
 この行がないと、`task dev`と`task compose-up`は変数の不足で止まる。
 
-定期の再投入のロックの表（`010-create-shedlock-table`）を足した変更の後は、既存のローカルのDBに`task be-migrate`を実行する。
-表がないと、定期の再投入は毎回`Event publication resubmission failed`のWARNで失敗する。
-
 マイグレーションロールをsuperuserから分けた変更の後は、既存の`.env`へ`.env.example`の`POSTGRES_SUPERUSER_PASSWORD`の行を足す（[DB接続情報とロール分離](../database/connections.md)）。
 この行がないと、`task compose-up`と`task dev`はPostgreSQLのsecretを作れずに止まる。
-既存の`postgres_data`ボリュームでは`docker/initdb`が再実行されず、`demo_migration`はsuperuserのまま残るため、`task compose-reset CONFIRM_RESET=yes`でボリュームを消し（ほかのサービスのデータも消える）、`task compose-up`で起動してから`task be-migrate`を実行する。
 
-モジュールごとのDBロール（`docker/initdb/03-create-module-roles.sh`、012 changeset）を足した変更と、`tenancy`のロール（014 changeset）を足した変更の後も、既存の`postgres_data`ボリュームでは`docker/initdb`が再実行されず、モジュールのロールがないまま残る。
-`task be-migrate`は012と014のchangesetのGRANTがロールの不在で失敗するため、`task compose-reset CONFIRM_RESET=yes`でボリュームを消し、`task compose-up`で起動してから`task be-migrate`を実行する（[DB接続情報とロール分離](../database/connections.md)）。
+参照業務機能を消してLiquibaseの基準を作り直した変更（[ADR-151](../adr/ADR-151-remove-sample-features-and-reset-the-liquibase-baseline.md)）の後は、既存のローカルのDBと、changelogのchangesetのファイル名とidが合わない。
+Liquibaseは名前を変えたchangesetを別のchangesetとみなして適用し直し、すでにある表で失敗する。
+`task compose-reset CONFIRM_RESET=yes`でボリュームを消し（ほかのサービスのデータも消える）、`task compose-up`で起動してから`task be-migrate`を実行する。
+この手順は、作り直しより前のDBの変更（表、ロール、`docker/initdb`）の後の手順も兼ねる。
+Keycloakのデータも消えるので、`task compose-up`が`docker/keycloak`のrealmを読み直す。
+テナントと所属は`task dev`が起動の前に入れ（[代表データを入れるとき](#代表データを入れるとき)）、ブラウザではログインし直す。
 
-セッションの利用者を`AppUserPrincipal`にした変更（[ADR-096](../adr/ADR-096-require-app-user-principal-for-audit-columns.md)）の後は、ブラウザでログアウトしてログインし直す。
-ローカルのDBはセッションを残すため、変更の前のセッションのままでは書き込みが500になる（[APIの認証、セッション、権限](../web-api/authentication-and-session.md)）。
-
-テナントと所属の表（016 changeset）を足した変更（[ADR-101](../adr/ADR-101-keep-tenants-and-roles-in-app-database.md)）の後は、既存のローカルの環境で次の順に実行し、ブラウザでログアウトしてログインし直す。
-
-```bash
-task keycloak-reimport   # 利用者の ID を固定し、レルムの役割を消した realm.json を読み直す
-task be-migrate          # テナントと所属の表を作る
-task be-seed             # 2 つのテナントと、test-user と test-admin の所属を入れる
-```
-
-`task keycloak-reimport`はKeycloakのデータだけを消して読み直すため、Keycloakのログインのセッションも消える。
-読み直さないと、Keycloakのtest-userとtest-adminのIDがseedの所属の利用者と食い違い、ログインしても所属がなく、所属を待つ画面になる。
-`task be-seed`は、業務データがあっても、足りないテナントと所属だけを入れる。
-test-userは2つのテナント（サンプル商事、サンプル物産）に属するのでログインの後にテナントを選ぶ画面が出て、test-adminはサンプル商事だけに属するので選ばずに業務の画面に入る。
-
-セッションをPostgreSQLに移した変更（023 changeset、[ADR-111](../adr/ADR-111-store-sessions-in-postgresql-until-user-growth-needs-redis.md)）の後は、`task be-migrate`でセッションの表を作ってからバックエンドを起動し、ブラウザでログインし直す。
-表がないと、ログインの最初の要求がセッションを保存できずに失敗する。
-Redisのセッションは引き継がない。
-
-業務テーブルをテナントの列とRLSを持つ形に作り直した変更（018から020のchangeset、[ADR-107](../adr/ADR-107-isolate-tenants-with-rls-set-per-transaction.md)）の後は、`task be-migrate`を実行し、それが消したローカルの商品、注文、決済の代表データを`task be-seed`で入れ直す。
+`docker/keycloak/realm.json`を変えた変更の後は、`task keycloak-reimport`でKeycloakのデータだけを消してrealmを読み直し、ブラウザでログインし直す。
+Keycloakは、realmが無いときだけ`realm.json`を読むので、読み直さないと変更が効かない。
 
 公開先は次のとおり。
 
@@ -275,57 +257,30 @@ Redisのセッションは引き継がない。
 
 ツールの導入は[開発環境構築ガイド](../local-env-setup/setup.md)を参照する。
 
-## 代表データを入れ直すとき
+## 代表データを入れるとき
 
 ```bash
-task be-seed-reset CONFIRM_RESET=yes   # 業務データを消して代表データを入れ直す
-task be-seed                           # 業務データが空のときだけ代表データを入れる
-task be-seed-tenancy                   # テナントと所属だけを入れる
+task be-seed-tenancy   # テナントと所属の足りない行だけを入れる
 ```
 
-`task be-seed`は業務データが空のときだけ代表データを入れ、`task be-seed-tenancy`は業務データを入れずにテナントと所属を毎回入れるので、テナントと所属だけが要るE2Eは`task be-seed-tenancy`を使う（[DB操作コマンドのリファレンス](../database/commands.md)）。
-
-代表データ（商品、注文、決済）は、`TenancySeeds`の2つのテナント（サンプル商事、サンプル物産）の両方に入る（[ADR-107](../adr/ADR-107-isolate-tenants-with-rls-set-per-transaction.md)）。
-業務データが空かの判定とresetの削除は、`tenancy.m_tenant`のテナントごとに、そのテナントを設定して行う。
-業務テーブルはRLSでテナントごとに分かれ、テナントを設定しないまま読むとエラーになるからである（[PostgreSQLのマルチテナント設計](../database/postgresql-multitenancy.md#全テナントの行を書き換える処理)）。
-
-reset は業務テーブルの6表（`product.m_product`、`product.t_idempotency_key`、`ordering.t_order`、`ordering.t_order_line`、`ordering.t_idempotency_key`、`payment.t_payment`）だけを消す（キーの表を消す理由と、`tenancy.t_idempotency_key`を残す理由は[ADR-126](../adr/ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md)の「保存期間と掃除」）。
-`tenancy`の表、`modulith`の出版の表、Liquibaseの管理表は残す。
-消した注文を指す出版が残ることがあり、手での1回の再投入（`EVENT_PUBLICATION_RESUBMIT_ONCE_TARGET`）で再投入しても注文がないか状態が違うので、決済代行は呼ばれない。
-出版も消したいときは`task compose-reset CONFIRM_RESET=yes`でDBを作り直す。
+代表データは、`TenancySeeds`の2つのテナント（サンプル商事、サンプル物産）と、test-userとtest-adminの所属である。
+`task dev`も起動の前に同じ行を入れるので、明示して入れるのは、バックエンドを起動しない`task e2e-up`などである（[DB操作コマンドのリファレンス](../database/commands.md)）。
 接続先がローカルかテストでないとき（`OTEL_DEPLOYMENT_ENVIRONMENT_NAME`が`local`か`test`でない、または`DB_HOST`がloopbackでない）は、DBに触れずに失敗する。
 
 ## 代表データを足すとき
 
-代表データのコードは`backend/src/test`にあり、`LocalDataSeeder`（`task be-seed`の入口）だけが呼ぶ。
-商品、注文、決済の行を足す手順は次のとおり。
+代表データのコードは`backend/src/test`にあり、`LocalDataSeeder`（`task be-seed-tenancy`と`task dev`の入口）だけが呼ぶ。
+業務のモジュールの代表データを足す手順は次のとおり。
 
-1. 行を足すモジュールの`<Module>Seeds`に書く。
-   商品と注文は、`ProductSeeds`と`OrderSeeds`の`SPECS`に1行足す。
-   決済は`BusinessSeeds`の`PAYMENTS`に、決済記録を付ける注文の客先注文番号を足す。
-   Seedsは、Repositoryがpackage-privateでSeedsがそれを使うモジュール（`ordering`の`OrderSeeds`、`payment`の`PaymentSeeds`）なら、Repositoryと同じ`infrastructure.persistence`に置く。
-   Repositoryを使わないSeeds（`product`の`ProductSeeds`は`TestProducts`で入れる）は、モジュールのルートのpackageに置く。
-2. 行の`public_id`と、名前や金額のFakerの値は、[SeedValues](../../backend/src/test/java/com/example/demo/testkit/SeedValues.java)に、その行の自然キー（商品コード、客先注文番号など）を渡して作る。
-   値はseedとテナントとキーだけで決まるので、行を足しても、ほかの行の値は変わらない。
-   乱数を行の順に引かず、行の位置や件数から値を決めない。
-   キーは、テナントの中で、表をまたいで一意にする。
-3. 新しいモジュールのSeedsは、[BusinessSeeds](../../backend/src/test/java/com/example/demo/testkit/BusinessSeeds.java)の`insert`に呼び出しを足す。
-   新しい表は`LocalDataSeeder.BUSINESS_TABLES`に、子から順に足す。
-   足し忘れは、`LocalDataSeederTest`の`businessTablesCoverAllBusinessTables`（resetの対象が全表と一致する）と`seedsRepresentativeDataOnlyWhenEmpty`（各表に行がある）が止める。
-   RLSでテナントを分ける表を足したときは、`TenantIsolationTest`が別のテナントの行を入れる処理にも、その表の行を足す。
+1. モジュールのルートのpackageに`<Module>Seeds`を置き、`LocalDataSeeder`の`seed`から呼ぶ。
+2. `<Module>Seeds`を、`TestConventionsArchTest`の`DEV_SEED_CLASSES`に足す。
+   足し忘れは、`seedsClassesAreListedAsDevSeedClasses`が止める。
+3. RLSでテナントを分ける表を足したときは、`TenantIsolationTest`が別のテナントの行を入れる処理にも、その表の行を足す。
    足さないと、`otherTenantRowsAreInvisible`が落ちる。
-4. 手元のDBは`task be-seed-reset CONFIRM_RESET=yes`で入れ直す。
-
-注文`SEED-C01`から`SEED-C06`の状態と決済の状態は、検証スキル（`/verify-demo`）が読む。
-変えると`LocalDataSeederTest`が落ちるので、`/verify-demo`も`/maintain-verification-skill`で直す。
-`SEED-C07`以降の注文と、商品は、`/verify-demo`の前提を変えずに足せる。
 
 テストは代表データの値と件数に頼らない。
-テストが要る行は、そのテストが`TestProducts`のような補助か、`AsModule`を通したjOOQのinsertで入れる。
-`TestConventionsArchTest`の`devSeedDataIsUsedOnlyByLocalDataSeeder`が、`LocalDataSeeder`のほかが`BusinessSeeds`、`SeedValues`、`ProductSeeds`、`OrderSeeds`、`PaymentSeeds`を使うことを止める。
-名前が`Seeds`で終わるクラスを足したら、この規則の`DEV_SEED_CLASSES`にも足す。
-足し忘れは、`seedsClassesAreListedAsDevSeedClasses`が止める。
-代表データではないクラス（`TenancySeeds`など）は、その規則の除外に名前を足す。
+テストが要る行は、そのテストが`TestTenancy`のような補助か、`AsModule`を通したjOOQのinsertで入れる。
+`TestConventionsArchTest`の`devSeedDataIsUsedOnlyByLocalDataSeeder`が、`LocalDataSeeder`のほかが`DEV_SEED_CLASSES`のクラスを使うことを止める。
 
 ## changesetを追加するとき
 
@@ -370,8 +325,8 @@ task e2e
 
 開発用のKeycloak（`127.0.0.1:8080`）が動いていれば、slot 0を飛ばしてslot 1以降を使う。
 `task e2e-up`がwebかbackendのポートを使用中と報告して止まったときは、そのポートを使うプロセスを止める。
-`task e2e-up`は`task be-seed-tenancy`でテナントと所属だけを入れる（[代表データを入れ直すとき](#代表データを入れ直すとき)）。
-商品は各テストが商品を登録するAPIで作る（[ADR-130](../adr/ADR-130-create-e2e-data-per-test-with-product-registration-api.md)）。
+`task e2e-up`は`task be-seed-tenancy`でテナントと所属だけを入れる（[代表データを入れるとき](#代表データを入れるとき)）。
+ほかのデータは各テストが作る（[E2Eテストの方針と書き方](../e2e/testing-strategy.md)）。
 
 失敗した環境を調べるときは`E2E_KEEP_ENV=1 task e2e`で残す。
 `task e2e-up`は起動だけで片付けないので、直接実行したときは、出力のComposeプロジェクトを`-p`に渡し、`docker compose -p spring-modulith-test-<n> -f docker/compose-test.yml --profile e2e down --volumes --remove-orphans`で自分で片付ける。

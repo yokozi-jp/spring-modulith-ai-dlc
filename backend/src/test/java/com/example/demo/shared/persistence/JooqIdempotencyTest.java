@@ -1,9 +1,10 @@
 package com.example.demo.shared.persistence;
 
-import static com.example.demo.jooq.ordering.Tables.T_IDEMPOTENCY_KEY;
+import static com.example.demo.jooq.harness.Harness.T_IDEMPOTENCY_KEY;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.demo.harness.HarnessModule;
 import com.example.demo.shared.failure.BusinessRuleViolationException;
 import com.example.demo.shared.idempotency.IdempotencyKey;
 import com.example.demo.shared.idempotency.IdempotencyKeyException;
@@ -30,7 +31,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /**
- * {@link JooqIdempotency} が、ordering のキーの表で、同じキーの再送に保存した Result を返すことを、時刻を固定して確かめる（ADR-126）。
+ * {@link JooqIdempotency} が、harness の RLS のキーの表で、同じキーの再送に保存した Result を返すことを、時刻を固定して確かめる（ADR-126）。
  *
  * <p>各テストはロールバックする。同じトランザクションの中で呼ぶので、自分の入れた行は待たずに見える。テナントの分け方は、RLS のない tenancy のキーの表でも確かめる。
  */
@@ -43,8 +44,8 @@ class JooqIdempotencyTest {
   /** 1 回目の要求で書いたキーの期限。 */
   private static final Instant EXPIRES_AT = NOW.plus(Duration.ofHours(24));
 
-  /** ordering のキーの表を使う操作の名前。 */
-  private static final String ORDERING_PGM_CD = "ordering.IdempotencyTest";
+  /** テスト専用の harness の、RLS のキーの表を使う操作の名前。 */
+  private static final String HARNESS_PGM_CD = "harness.IdempotencyTest";
 
   /** RLS のない tenancy のキーの表を使う操作の名前。 */
   private static final String TENANCY_PGM_CD = "tenancy.IdempotencyTest";
@@ -113,7 +114,7 @@ class JooqIdempotencyTest {
     final Record2<Instant, Instant> audit =
         AsModule.call(
             dsl,
-            "ordering",
+            HarnessModule.MODULE,
             tx ->
                 tx.select(T_IDEMPOTENCY_KEY.CREATED_AT, T_IDEMPOTENCY_KEY.EXPIRES_AT)
                     .from(T_IDEMPOTENCY_KEY)
@@ -130,14 +131,14 @@ class JooqIdempotencyTest {
   void usersAndTenantsDoNotShareKeys() {
     final IdempotencyKey key = IdempotencyKeys.next();
     execute(
-        ORDERING_PGM_CD, NOW, AsTenant.TENANT, AppUsers.USER_ID, new Order("A", key), "test user");
+        HARNESS_PGM_CD, NOW, AsTenant.TENANT, AppUsers.USER_ID, new Order("A", key), "test user");
 
     final Result otherUser =
         execute(
-            ORDERING_PGM_CD, NOW, AsTenant.TENANT, OTHER_USER, new Order("B", key), "other user");
+            HARNESS_PGM_CD, NOW, AsTenant.TENANT, OTHER_USER, new Order("B", key), "other user");
     final Result otherTenant =
         execute(
-            ORDERING_PGM_CD,
+            HARNESS_PGM_CD,
             NOW,
             OTHER_TENANT,
             AppUsers.USER_ID,
@@ -152,7 +153,7 @@ class JooqIdempotencyTest {
   @Test
   @DisplayName("RLS のない表でも、別のテナントの同じ利用者と同じキーの行に当たらず、それぞれの Result を返す")
   void tenantsAreSeparatedWithoutRowLevelSecurity() {
-    // ordering の表は RLS も別のテナントの行を隠すので、RLS も既定値もない tenancy の表で、文が書くテナントだけで分かれることを確かめる。
+    // harness の表は RLS も別のテナントの行を隠すので、RLS も既定値もない tenancy の表で、文が書くテナントだけで分かれることを確かめる。
     final IdempotencyKey key = IdempotencyKeys.next();
     final Result first = executeInTenancy(AsTenant.TENANT, new Order("A", key), "tenant");
     final Result other = executeInTenancy(OTHER_TENANT, new Order("A", key), "other tenant");
@@ -173,7 +174,7 @@ class JooqIdempotencyTest {
     final IdempotencyKey key = IdempotencyKeys.next();
     assertThatThrownBy(() ->
             execute(
-                ORDERING_PGM_CD,
+                HARNESS_PGM_CD,
                 NOW,
                 AsTenant.TENANT,
                 AppUsers.USER_ID,
@@ -195,7 +196,7 @@ class JooqIdempotencyTest {
   void storedResultWithUnknownPropertyIsReadable() {
     final IdempotencyKey key = IdempotencyKeys.next();
     execute(
-        ORDERING_PGM_CD,
+        HARNESS_PGM_CD,
         NOW,
         AsTenant.TENANT,
         AppUsers.USER_ID,
@@ -208,9 +209,9 @@ class JooqIdempotencyTest {
         .isEqualTo(new Result("first"));
   }
 
-  /** テストの利用者とテナントで、ordering のキーの表を使い、値を Result にする処理を呼ぶ。 */
+  /** テストの利用者とテナントで、harness のキーの表を使い、値を Result にする処理を呼ぶ。 */
   private Result execute(final Instant now, final Order command, final String value) {
-    return execute(ORDERING_PGM_CD, now, AsTenant.TENANT, AppUsers.USER_ID, command, value);
+    return execute(HARNESS_PGM_CD, now, AsTenant.TENANT, AppUsers.USER_ID, command, value);
   }
 
   /** テストの利用者で、RLS のない tenancy のキーの表を使い、値を Result にする処理を呼ぶ。 */
@@ -263,7 +264,8 @@ class JooqIdempotencyTest {
                                     new JooqIdempotency(
                                             tx,
                                             TestCommonColumns.at(now),
-                                            Clock.fixed(now, ZoneOffset.UTC))
+                                            Clock.fixed(now, ZoneOffset.UTC),
+                                            HarnessModule.MODULE_ROLES)
                                         .execute(command, resultType, operation)))));
   }
 
