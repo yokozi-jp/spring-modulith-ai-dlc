@@ -53,6 +53,9 @@ changeset のファイル名は `NNN-kebab-case.yaml` の連番で、[ADR-152](A
 [ADR-130](ADR-130-create-e2e-data-per-test-with-product-registration-api.md) は、E2E が各テストで自分のデータを作り、商品は本番の商品を登録する API で作ると決めた。
 商品のモジュールを消すと、その API も無くなる。
 
+基準の作り直しのための検査の例外は、作り直しが main に入った後に [#914](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/914) で消した。
+Decision の例外の記述は、消した後の形に直してある。
+
 ## Decision
 
 参照業務機能（`product`、`ordering`、`payment`）を、本番とテストのコード、jOOQ の生成物、changeset、設定、OpenAPI の契約、画面から消す。
@@ -81,7 +84,8 @@ DB とリスナーの検査は、テストのコードにだけあるモジュ�
   この日時は作成の日時ではなく、元の順序だけを表す。
   番号が 012 より前の changeset に、業務のスキーマの権限をアプリロールへ与えることを許していた `ChangesetPrivilegeRules` の例外は、番号が無くなり、その例外を要する changeset も消えるので除く。
   16 個のタグ changeset を消し、基準の最後の changeset の後に `schema-v1` のタグを 1 つだけ置く（`20261208003600-tag-schema-v1`）。
-  `task applied-changesets-check` は、作り直す前の main と同じ中身の changeset の削除と書き換えだけを、作り直しの間だけ通す（仕組みは [DB マイグレーション規約](../database/migrations.md#一度だけの基準の作り直し)）。
+  `task applied-changesets-check` は、作り直す前の main と同じ中身の changeset の削除と書き換えだけを、作り直しの Pull Request の間だけ通した。
+  この例外は、作り直しが main に入った後に消した。
   名前の順の検査（ADR-152）には例外を設けない。
 - E2E は、ADR-130 のとおり各テストが自分のデータを作り、共有するのはテナントと所属、Keycloak の利用者だけにする。
   テナントと所属は `task be-seed-tenancy` で入れる。
@@ -98,7 +102,7 @@ DB とリスナーの検査は、テストのコードにだけあるモジュ�
   手での 1 回の再投入で一時障害の出版が回復することも、harness のリスナーから本物の Client を呼んで確かめ続ける。
   参照業務機能を消した後の backend の全体のテストは 1,742 件がすべて通り、JaCoCo の下限は変えていない。
 - `ModuleRolesTest` と `ModulePrivilegeConventions` は、例外なしにモジュールの一覧とロールの一致を確かめ続ける。
-- 例外は作り直す前の main と同じ中身の changeset だけを外すので、作り直しが main に入った後は何も外さず、ほかの changeset の書き換えも通さない。
+- 作り直しの間だけ置いた例外は、作り直す前の main と同じ中身の changeset だけを外し、ほかの changeset の書き換えは通さなかった。
 
 ### Negative
 
@@ -116,12 +120,9 @@ DB とリスナーの検査は、テストのコードにだけあるモジュ�
 - 作り直しの前に作った DB は、すべての changeset のファイル名と id が変わり、Liquibase が別の changeset とみなして適用し直して失敗するので、作り直す。
 - 基準の中の途中の状態（旧 `schema-v1` から `schema-v15`）へは、タグで切り戻せない。
 - OpenAPI の契約から操作を消すので、この Pull Request には `api-breaking-approved` のラベルが要る（[ADR-052](ADR-052-commit-openapi-contract-and-check-generated-client.md)）。
-- `task applied-changesets-check` に、[#914](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/914) で消すまで、一度だけの例外の処理が残る。
 
 ### Neutral
 
-- 作り直しが main に入った後は、#914 で例外の処理とその自己検査のケースを消す。
-  何も外さない処理が残ると、効く例外があると読む人に思わせるためである。
 - 最初の業務のモジュールを足すときは、`MODULES`、initdb のロールの一覧、`database.gradle` のスキーマに名前を足す。
   形式検証のスキルのうち、集約の保存のモデルは、そのモジュールの Repository を写す対象に足す。
 

@@ -16,22 +16,6 @@ merge_base="$(git merge-base "$base" HEAD 2>/dev/null)" || {
 
 changed="$(git -c core.quotepath=off diff --name-status --no-renames --diff-filter=MD "$merge_base" HEAD -- "$dir")"
 added="$(git -c core.quotepath=off diff --name-only --no-renames --diff-filter=A "$merge_base" HEAD -- "$dir")"
-note=""
-
-# ADR-151, #914 で消す（ここから）
-# 一度だけの基準の作り直しは、reset_base（作り直す前の main）の changeset をすべて消すか書き換える。
-# merge base での中身が reset_base と同じ changeset の変更だけを changed から外す。
-# 作り直しが main に入ると merge base はその中身を持たないので、何も外さない。
-reset_base=883edd43e8b42c274adb1aff221fdb1412812852
-kept="$(while IFS=$'\t' read -r status path; do
-  [ -n "$path" ] || continue
-  [ "$(git rev-parse -q --verify "$merge_base:$path")" = "$(git rev-parse -q --verify "$reset_base:$path")" ] ||
-    printf '%s\t%s\n' "$status" "$path"
-done <<<"$changed")"
-reset=$(($(grep -c . <<<"$changed") - $(grep -c . <<<"$kept")))
-[ "$reset" -gt 0 ] && note="（ADR-151 の基準の作り直しの $reset 件を除く）"
-changed="$kept"
-# ADR-151, #914 で消す（ここまで）
 
 fail=0
 
@@ -61,5 +45,5 @@ if [ -n "$early" ]; then
   } >&2
 fi
 
-[ "$fail" -eq 0 ] && echo "OK   applied-changesets: 適用した changeset は変わっていない$note"
+[ "$fail" -eq 0 ] && echo "OK   applied-changesets: 適用した changeset は変わっていない"
 exit "$fail"

@@ -279,7 +279,7 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
   足したchangesetの名前が、merge baseの最後のchangesetより前に並ぶときも失敗する。
   pre-pushの`applied-changesets`（changesetを変えたとき）、`task be-lint`、Backend CIのLintが実行する。
   mainへのpushのBackend CIは、`CHANGESETS_DIFF_BASE=HEAD^`で1つ前のmainのcommitと比べる。
-  上書きする手段は持たず、例外は[一度だけの基準の作り直し](../database/migrations.md#一度だけの基準の作り直し)だけである。
+  上書きする手段も例外も持たない。
   自己検査は`task applied-changesets-test`である。
 
 Knipとjscpdの採用理由は[ADR-035](../adr/ADR-035-adopt-jscpd-and-knip-quality-gates.md)を、jscpdがimport文を比べず、閾値を2.0%にする理由は[ADR-106](../adr/ADR-106-ignore-import-statements-in-jscpd.md)を参照する。
