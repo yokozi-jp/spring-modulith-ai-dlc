@@ -37,9 +37,10 @@ IdPを移るときは、組と利用者の対応づけだけを書き換え、�
 ログインのコールバックでは前のセッションの認証がまだ残っているため、利用者を作る間だけ認証を外し、`*_by`には処理の名前を登録する。
 
 SPAは`GET /api/v1/current-user`で、ログインした利用者のIDと、表示する名前とメールアドレスを読む。
-名前はIdPの`name`のclaim、なければ`preferred_username`のclaimで、メールアドレスは`email`のclaimである。
+名前はIdPの空白でない`name`のclaim、なければ空白でない`preferred_username`のclaimで、メールアドレスは`email`のclaimである。
 値はセッションの`OidcUser`が持つログインの時点のclaimで、アプリのDBに保存しない（[メールアドレスの扱い](../mail/email-address.md)）。
 IdPが送る値なので、画面の表示だけに使い、認可、本人の確認、`*_by`には使わない。
+`email`のclaimは、IdPが確認していないアドレスでも入りうるため、メールの宛先や利用者の照合にも使わない。
 
 セッションはPostgreSQLの`modulith.spring_session`と`modulith.spring_session_attributes`に、`OidcUser`の実装のクラス名ごと直列化して保存する（[ADR-111](../adr/ADR-111-store-sessions-in-postgresql-until-user-growth-needs-redis.md)）。
 次の2つのときは、デプロイで既存のセッションを消す（`DELETE FROM modulith.spring_session`を実行する。`spring_session_attributes`の行は外部キーのカスケードで消える）。

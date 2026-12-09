@@ -39,6 +39,9 @@ Response は Domain の型を持たない。
 - 1行と詳細の Response は、参照の結果の `lockNo` を `long lockNo` に持つ。
   クライアントは、この値を更新の本文で送り返す（[更新の競合制御](../../web-api/optimistic-locking.md)）。
 - 1行と詳細の Response は、`public static <QueryResult>Response from(final <QueryResult> ...)` で作る。
+- 例外として、セッションの利用者から作る Response（`CurrentUserResponse`）は、参照の結果がないため `from` を持たず、Controller が `@AuthenticationPrincipal` の値から作る。
+  Response は Spring Security の型（`OidcUser`）に依存しない。
+  更新の対象でないため、`lockNo` も持たない。
 - 一覧の Response は `items` だけを持ち、Controller が 1行の Response の `from` で作ったリストを渡す。
 - `List` の component は、コンパクトコンストラクタで `List.copyOf` に置き換える。
 - record、ネストした record、`from` に Javadoc を書く。
