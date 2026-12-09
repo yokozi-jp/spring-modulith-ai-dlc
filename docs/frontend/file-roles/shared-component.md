@@ -8,7 +8,7 @@ tags: [convention, frontend, file-role]
 # ファイルの役割：アプリの共有component
 
 アプリの共有componentは、特定の feature の業務語彙に属さない画面の部品であり、`frontend/apps/web/src/components/` の直下に 1 ファイル 1 component で置く。
-今あるのは、アプリシェル、router の既定の pending、error、not found の表示、操作の結果の通知、アプリシェルの外の状態の画面である。
+今あるのは、アプリシェルとそのパンくず、router の既定の pending、error、not found の表示、操作の結果の通知、アプリシェルの外の状態の画面である。
 文言は catalog から出し、feature と route を import しない。
 置き場所の決定理由は [ADR-032](../../adr/ADR-032-organize-frontend-by-business-feature.md) に示す。
 
@@ -18,9 +18,10 @@ tags: [convention, frontend, file-role]
 **アプリの共有component**は、それらを描画する component であり、アプリの中の複数の route か feature から使う。
 今のファイルと役割は次のとおりである。
 
-- **`app-shell.tsx`**：サイドバー、header（開閉ボタン、タイトル、ログアウトの form）、`<Outlet />`、footer を持つアプリシェル。
+- **`app-shell.tsx`**：サイドバー、header（開閉ボタン、パンくず、ログアウトの form）、`<Outlet />`、footer を持つアプリシェル。
   サイドバーの上部、メニュー、下部は slot（`sidebarHeader`、`sidebarContent`、`sidebarFooter`）で受け取り、業務のcomponentを import しない。
   `routes/_authenticated/route.tsx` の component にする（[認証が要る画面とアプリシェル](../routing-and-state.md#認証が要る画面とアプリシェル)）。
+- **`app-breadcrumb.tsx`**：アプリシェルの header に、縦線と、route の `staticData` から作るパンくずを出す（[画面の名前とパンくず](../routing-and-state.md#画面の名前とパンくず)）。
 - **`route-pending.tsx`、`route-error.tsx`、`route-not-found.tsx`**：router の既定の Loading、Error、存在しない resource の表示。`router-defaults.ts` の `routerDefaults` に登録する（[状態表示の分担](../routing-and-state.md#状態表示の分担)）。
 - **`problem-notice.tsx`**：[lib](lib.md) の `notice.ts` が作った `Notice` を live region に出す通知。
 - **`status-screen.tsx`**：アプリシェルの外で、`@frontend/ui/empty` の `Empty` を使い、見出し（`level={1}`）、説明、もう一度ログインするリンクを出す画面。
@@ -189,6 +190,7 @@ jsdom の component test で、role と label から要素を探し、利用者�
 - router の既定の表示は、`frontend/apps/web/src/router-defaults.test.tsx` が `routerDefaults` で router を作って確かめる。
   not found の見出しとリンク、loader の失敗で詳細を出さないことと再試行、403 で再試行を出さずホームへのリンクを出すこと、読み込み中の `status` を見る。
 - アプリシェルは、`frontend/apps/web/src/components/app-shell.test.tsx` が `renderRoute("/")` で描画し、ログアウトの form の送信を確かめる。
+- パンくずは、`frontend/apps/web/src/components/app-breadcrumb.test.tsx` がテスト用の route の木で上位の項目のリンクと狭い画面で隠す項目を確かめ、`routes/_authenticated/-layout.test.tsx` が route ごとの名前を確かめる。
 - `StatusScreen` は自身のテストファイルを持たず、使う route のテスト（`routes/-logged-out.test.tsx`、`routes/-login-failed.test.tsx`、`routes/-session-expired.test.tsx`）が見出し、リンクの `href`、`<title>` を確かめる。
 - `ProblemNotice` は自身のテストファイルを持たず、使う画面のテスト（`features/tenancy/pages/tenant-members-page.test.tsx` など）が通知の文言を読む。
 

@@ -87,7 +87,7 @@ componentの内部state、Hookの呼出回数、CSS classだけを主要な期�
   `it`と`test`のtitleが「こと」で終わると、Oxlintの`vitest/valid-title`の`mustNotMatch`が報告する。
 - **Testing Libraryの規則**：`apps/*/src`の`*.test.ts(x)`と`src/testing/`は、`eslint-plugin-testing-library`の規則をerrorで適用する（理由は[Lintとテストのリファレンス](../tooling/lint-and-test.md#フロントエンド)）。
   `container`や`closest`によるNodeの探索、`render`の戻り値の`container`、`waitFor`の中の副作用や複数のassertionを禁止する。
-- **jsdomの補い（stub）**：jsdomに無いAPIを補うstubは、`scrollTo`の1種だけである（`src/testing/render-route.tsx`と`src/router-defaults.test.tsx`）。
+- **jsdomの補い（stub）**：jsdomに無いAPIを補うstubは、`scrollTo`の1種だけである（`src/testing/render-route.tsx`、`src/router-defaults.test.tsx`、`src/components/app-breadcrumb.test.tsx`）。
   `ResizeObserver`や`getBoundingClientRect`などを足して3種を超えたら、Vitest Browser ModeをADRで判断する。
   それまでは入れない。
 - **不安定なテスト**：Vitestの`retry`で隠さず、同じ変更で直すか削除し、`skip`で残さない。
