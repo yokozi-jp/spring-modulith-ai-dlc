@@ -6,7 +6,7 @@ async function sessionCookie(context) {
   return (await context.cookies()).find(({ name }) => name === "__Host-APP_SESSION")?.value;
 }
 
-export default async function ({ page, context, expect, step, login: signIn, request, record, webOrigin, idpOrigin }) {
+export default async function ({ page, context, expect, step, login: signIn, openSidebar, request, record, webOrigin, idpOrigin }) {
   await page.goto("/oauth2/authorization/web");
   await expect(page).toHaveURL((url) => url.origin === idpOrigin);
   await step("keycloak");
@@ -21,6 +21,7 @@ export default async function ({ page, context, expect, step, login: signIn, req
   await step("home");
 
   // サイドバーの下部の利用者の欄（test-user の名前）を押し、開いたメニューのログアウトを押す。
+  await openSidebar();
   await page.getByRole("button", { name: "Test User" }).click();
   await expect(page.getByRole("menuitem", { name: "ログアウト" })).toBeVisible();
   await step("user-menu");

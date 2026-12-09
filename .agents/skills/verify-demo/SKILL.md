@@ -77,11 +77,14 @@ journey は ESM の 1 ファイルで、既定の export の関数が次を受�
   画面のクラスを `e2e/page-objects/` に足したら、ここにも足す
 - **`sql(query, options?)`**：モジュールのロールで SQL を実行し、結果の文字列を返す（`sql.log` にも残す）
 - **`login(page?)`**：Keycloak の画面からログインし、テナント選択でサンプル商事を選んでトップページへ戻る。`export const login = false` の journey は自動のログインを省く
+- **`openSidebar(page?)`**：サイドバーが閉じていれば、メニューの開閉ボタンで開く。狭い幅のサイドバーはシートで、開くまで描画されないので、サイドバーを操作する前に呼ぶ
+- **`viewport`**：その run の viewport（`{ width, height }`）。journey が幅で分岐するときに読む
 - **`params`、`record(k, v)`**：コマンドラインの `key=value`、`result.json` の `records` に証拠の値を足す
 
+journey は `viewport=390x844` でも通るように書く。
 `viewport=<幅>x<高さ>`（例：`viewport=390x844`）を渡すと、journey をその幅で動かす（既定は 1280x900）。
 run のディレクトリは `<UTC時刻>-<journey>-390x844` になり、PC の幅の run と混ざらない。
-狭い幅では、サイドバーはメニューの開閉ボタンで開くシートになるので、サイドバーを操作する journey は、先に開閉ボタンを押す手順を持たせる。
+狭い幅では、サイドバーはメニューの開閉ボタンで開くシートになるので、サイドバーを操作する journey は、先に `openSidebar()` を呼ぶ。
 
 `sql` は次のように使う。
 
