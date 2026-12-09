@@ -139,14 +139,15 @@ grep -rn "TenantContext.call\|TenantContext\.<" backend/src/main/java --include=
 
 ## 同期の記録
 
-同期コミット：`883edd43e8b42c274adb1aff221fdb1412812852`（main。参照業務機能を消す #912 の土台）
+同期コミット：`7173924803cdbd881094f0f4c408718767969dcc`（main。ログインした利用者の API を足す Pull Request の土台）
 
-参照業務機能を消す変更（ADR-151）の `ModuleRoleTransactionManager` の差分を読んだ。
-テナントを要するかの規則を静的なメソッドから Bean の `ModuleRoles` に移しただけで、`prepareTransactionalConnection` が `findCurrent()` を一度読み、その値を `set_config` に渡す形は変わらない。
+ログインした利用者の API を足す変更の `TenantSelectionFilter` の差分を読んだ。
+テナントを選ぶ前にも通す API の一覧（`REQUIRES_TENANT`）に `GET` の `TenancyPaths.CURRENT_USER` を足しただけで、`doFilterInTenant` が `TenantContext.call` を呼ぶ形（例外の包みと戻し方）は変わらない。
+この一覧は、テナントを選んでいないリクエストに `TenantNotSelectedException` を投げるかだけを決め、束縛に関わらない。
 `TenantContext.call` の本番の呼び出し元は `TenantSelectionFilter`、`TenantListenerAspect`、`IdempotencyKeyPurge` のままである。
-本番のリスナーは無くなり、`TenantListenerAspect` を通るのはテスト専用の harness のリスナーだけになった。
-`check.sh` は通り、`mutants.py` の九つの変異はすべて捕まった。
+`check.sh` は通った。
+`TenantContext.java` は変わらないため、`mutants.py` は流していない。
 列挙の式と変異は変えていない。
 Pull Request の中のコミットを書かない理由と、進め方は `docs/agents/formal-verification.md` の「同期コミットを進める」にある。
 
-これより前の同期の記録は、#912 を merge する前の git の履歴にある。
+これより前の同期の記録は git の履歴にある。
