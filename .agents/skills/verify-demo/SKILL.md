@@ -120,6 +120,26 @@ journey がない機能を足すときは、`features/` に手順を書いてか
 - 失敗した journey を通すために手順を弱めない。
   前提が足りないときは失敗として報告し、理由を該当する `features/` の `Gotchas` に書く。
 
+## Pull Request への画像の添付
+
+UI を変える Pull Request では、変更した画面の screenshot を撮り、Pull Request の Evidence に貼る。
+journey が残した `NN-<label>.png` から、変更した画面を示すものだけを選ぶ。
+`trace.zip` と `*.log` は Cookie や内部の値を含むので貼らない。
+
+貼るには `gh pr edit --attach` を、リポジトリの中で実行する（外では `not a git repository` で失敗する）。
+本文に `![代替テキスト](./<画像>)` を書いておくと、アップロードした URL に書き換わる。
+`--body-file` は本文を置き換えるので、今の本文を取ってから参照を足す。
+
+```bash
+gh pr view <番号> --json body --jq .body > /tmp/body.md
+# /tmp/body.md の Evidence に ![ホーム](./01-home.png) などを書き、画像を /tmp/body.md と同じ場所へ写す
+gh pr edit <番号> --body-file /tmp/body.md --attach /tmp/01-home.png --attach /tmp/02-members.png
+```
+
+画像は GitHub へアップロードされ、Git には入らない。
+`build/verify/` を Git の管理に入れない。
+Pull Request を Draft で作ったあと、Ready for review にする前に貼る。
+
 ## Cleanup
 
 ```bash
