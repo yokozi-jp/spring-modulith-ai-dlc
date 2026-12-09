@@ -23,13 +23,13 @@ checksum = "sha256:b1f2abe0b3cccb462cf64fb4a5587c7d09df60cf8be7748b152cbd89d018b
 url = "https://download.eclipse.org/jdtls/milestones/1.63.0/jdt-language-server-1.63.0-202610191322.tar.gz"
 
 [[tools."http:kiro-cli"]]
-version = "3.9.0"
+version = "3.10.0"
 backend = "http:kiro-cli"
-specifiers = ["3.9.0"]
+specifiers = ["3.10.0"]
 
 [tools."http:kiro-cli"."platforms.linux-x64"]
-checksum = "sha256:acb691e5e7eef5ee34b8bdd1de115d88e1db66e3d5d0ecdb61dd8de63c7f91f6"
-url = "https://prod.download.cli.kiro.dev/stable/3.9.0/kirocli-x86_64-linux.zip"
+checksum = "sha256:7b61b4467ae578a2211cdedc3a780bb710867dcec6c456ce7fd46fe703c9d0fe"
+url = "https://prod.download.cli.kiro.dev/stable/3.10.0/kirocli-x86_64-linux.zip"
 
 [[tools."http:lombok"]]
 version = "1.18.48"
