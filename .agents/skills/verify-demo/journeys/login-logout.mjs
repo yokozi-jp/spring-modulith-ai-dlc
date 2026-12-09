@@ -13,7 +13,7 @@ export default async function ({ page, context, expect, step, login: signIn, req
   const before = await sessionCookie(context);
 
   await signIn();
-  await expect(page.getByRole("main").getByRole("heading", { level: 1, name: "はじめる" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("heading", { level: 1, name: "Spring Modulith AI DLC" })).toBeVisible();
   const session = await sessionCookie(context);
   expect(session, "ログインの後の __Host-APP_SESSION").toBeDefined();
   expect(session, "ログインで __Host-APP_SESSION が入れ替わる").not.toBe(before);

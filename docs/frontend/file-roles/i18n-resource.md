@@ -140,8 +140,8 @@ describe("resolveLocale", () => {
 - [ ] `aria-label` などの属性の文言も catalog から引く。［自分で点検］
 - [ ] `t` に渡す key が `ja.json` にある。［型検査で検査：i18next.d.ts の CustomTypeOptions］
 - [ ] `ja.json` の key が `en.json` にもある。［型検査で検査：index.ts の en satisfies typeof ja］
-- [ ] `ja.json` の key が、アプリのソースのどこかで使われている。［テスト で検査：frontend/lint/i18n-unused-keys.test.js］
-- [ ] `en.json` に、`ja.json` にない key を残さない。［自分で点検］
+- [ ] `ja.json` の key が、アプリのソースのどこかで使われている。［Vitest で検査：lint/i18n-unused-keys.test.js］
+- [ ] `en.json` に、`ja.json` にない key を残さない。［Vitest で検査：lint/i18n-unused-keys.test.js］
 - [ ] 業務機能の文言は feature の名前の object の下に、feature に属さない文言は top-level に置く。［自分で点検］
 - [ ] 数値と金額は i18next の formatting で書き、整形した文字列を渡さない。［自分で点検］
 - [ ] 複数形は plural の接尾辞で表し、component で分岐しない。［自分で点検］

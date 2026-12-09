@@ -1,6 +1,6 @@
 # ログインとログアウト
 
-利用者は Keycloak の画面で `test-user` としてログインし、トップページ（見出し「はじめる」）へ戻る。
+利用者は Keycloak の画面で `test-user` としてログインし、トップページ（見出し「Spring Modulith AI DLC」）へ戻る。
 ヘッダーの「ログアウト」を押すと、アプリのセッションと Keycloak のセッションが終わり、「ログアウトしました」の画面に着く。
 
 ## Sub-features
@@ -32,7 +32,7 @@ Preconditions:
 - **ログイン（`auth-login`、`auth-session`）。**
   `page.goto("/oauth2/authorization/web")` の後、`expect(page).toHaveURL((url) => url.origin === idpOrigin)` で Keycloak の画面を確かめて `step` する。
   `context.cookies()` の `__Host-APP_SESSION` を覚えてから `login()` を呼ぶ。
-  URL が `webOrigin` の `/` になり、`main` の `heading`（level 1、「はじめる」）が見え、Cookie の値が変わる。
+  URL が `webOrigin` の `/` になり、`main` の `heading`（level 1、「Spring Modulith AI DLC」）が見え、Cookie の値が変わる。
   `page.request.get("/api/missing")` が 404 を返す。
 - **ログアウト（`auth-logout`）。**
   `page.getByRole("button", { name: "ログアウト" }).click()` で押す。

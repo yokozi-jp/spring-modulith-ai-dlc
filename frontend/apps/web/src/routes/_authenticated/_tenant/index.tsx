@@ -1,9 +1,10 @@
 import { takeReturnTo } from "@frontend/api/login-return-to";
+import { buttonVariants } from "@frontend/ui/button";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
-const DOCS_URL = "https://github.com/yokozi-jp/spring-modulith-ai-dlc/blob/main/docs/index.md";
+const docsUrl = "https://github.com/yokozi-jp/spring-modulith-ai-dlc/blob/main/docs/index.md";
 
 const HomePage = (): ReactElement => {
   const { t } = useTranslation();
@@ -20,8 +21,8 @@ const HomePage = (): ReactElement => {
         </h1>
         <p className="text-lg/8 wrap-anywhere text-muted-foreground">{t("intro")}</p>
         <a
-          className="font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-          href={DOCS_URL}
+          className={buttonVariants({ variant: "link" })}
+          href={docsUrl}
           target="_blank"
           rel="noopener noreferrer"
         >
