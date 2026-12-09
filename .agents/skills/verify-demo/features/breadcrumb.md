@@ -26,7 +26,7 @@ Preconditions:
 
 次の 2 つを実行する。
 1 つ目は広い画面（既定の 1280x900）、2 つ目は狭い画面である。
-journey は viewport の幅を読み、広い画面ではアプリ名のリンクが見えること、狭い画面では隠れることを確かめる。
+journey は viewport の幅を読み、アプリ名のリンクと区切りが、広い画面では見え、狭い画面では隠れることを確かめる。
 
 ```bash
 node .kiro/skills/verify-demo/scripts/drive.mjs .kiro/skills/verify-demo/journeys/breadcrumb.mjs
@@ -34,21 +34,22 @@ node .kiro/skills/verify-demo/scripts/drive.mjs .kiro/skills/verify-demo/journey
 ```
 
 - **ホーム（`breadcrumb-current`）。**
-  `banner` の中に、名前が「現在位置」の `navigation` があり、「デモアプリケーション」が `aria-current="page"` を持つ。
-  `banner` の中に縦の `separator` が 1 本あり、パンくずの中に `link` はない。
-- **メンバー管理とテナントの選択（`breadcrumb-current`、`breadcrumb-app-link`）。**
-  `page.goto` で `/members` と `/tenants` を開くと、現在の画面が「メンバー管理」「テナントを選ぶ」になり、「デモアプリケーション」のリンク（`href` は `/`、`aria-current` なし）がある。
-  一般の所属では `/members` の本文が「権限がありません」の画面になるが、パンくずは残る。
-  広い画面ではリンクが見え、狭い画面では隠れる。
+  `banner` の中に縦の `separator` が 1 本あり、名前が「現在位置」の `navigation` で「デモアプリケーション」が `aria-current="page"` を持つ。
+  パンくずの中に、隠れたものを含めて、リンクも区切りもない。
+- **メンバー管理（`breadcrumb-current`、`breadcrumb-app-link`、`breadcrumb-narrow`）。**
+  `page.goto` で `/members` を開くと、現在の画面が「メンバー管理」になり、「デモアプリケーション」のリンク（`href` は `/`、`aria-current` なし）と区切りがそれぞれ 1 つある。
+  一般の所属では本文が「権限がありません」の画面になるが、パンくずは残る。
+  ヘッダーは横にあふれない（`scrollWidth` が `clientWidth` を超えない）。
 - **アプリ名のリンク（`breadcrumb-app-link`、広い画面だけ）。**
-  `/members` でアプリ名のリンクを押すと、`webOrigin` の `/` へ移り、アプリ名だけが現在の画面になる。
-- **狭い画面（`breadcrumb-narrow`）。**
-  ヘッダーの `scrollWidth` が `clientWidth` を超えない。
+  リンクを押すと、`webOrigin` の `/` へ移り、アプリ名だけが現在の画面になる。
+- **テナントの選択（`breadcrumb-current`）。**
+  `screensOf(page).tenants` の `goto()` で `/tenants` を開くと、現在の画面が「テナントを選ぶ」になり、メンバー管理と同じ形でアプリ名のリンクがある。
 
 ## Gotchas
 
 - 今の route では、アプリ名より下に上位の項目を持つ画面がない。
-  3 段以上の項目と、そのリンクは `frontend/apps/web/src/components/app-breadcrumb.test.tsx` がテスト用の route の木で確かめる。
+  3 段以上の項目は `frontend/apps/web/src/components/app-breadcrumb.test.tsx` がテスト用の route の木で確かめる。
 - 画面の名前とページの見出しは同じとは限らない（`/members` のパンくずは「メンバー管理」で、画面の見出しは「所属の管理」）。
 - 狭い画面では、サイドバーの「メンバー管理」のリンクは開閉ボタンの先のシートにある。journey は `page.goto` で移るので、開閉ボタンを使わない。
 - ヘッダーを描画した直後は、テナントの確認が済むまで `/` の本文が出ない。パンくずは `banner` の中で `navigation` が見えるまで待つ。
+- `/tenants` のアプリ名のリンクは、テナントを選ぶ前は `/` へ移れず、`/tenants` へ戻される。リンクは `href` と見え方だけを確かめ、押さない。
