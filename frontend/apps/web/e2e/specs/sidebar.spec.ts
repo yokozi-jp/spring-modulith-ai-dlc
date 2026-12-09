@@ -26,6 +26,8 @@ test("サイドバーを閉じると幅 48px のアイコンの帯になり、�
   await expect.poll(() => widthOf(sidebar)).toBe(48);
   await expect(membersLink).toBeVisible();
 
+  // 開閉ボタンから戻ると、利用者のメニューのボタン、メニューのリンクの順に届く。
+  await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Shift+Tab");
 
   await expect(membersLink).toBeFocused();
