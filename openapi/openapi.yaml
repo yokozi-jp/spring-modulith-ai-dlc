@@ -162,7 +162,7 @@ paths:
       - tenancy
   /api/v1/current-user:
     get:
-      description: テナントを選ぶ前にも呼べる。名前とメールアドレスはログインの時点の値で、表示だけに使う。
+      description: テナントを選ぶ前にも呼べる。名前とメールアドレスはログインの時点の値で、表示だけに使う。メールアドレスは確認済みとは限らない。宛先や照合に使わない。
       operationId: findCurrentUser
       responses:
         "200":
@@ -304,11 +304,12 @@ components:
       properties:
         email:
           type: string
-          description: メールアドレス。email の claim で、なければ省く
+          description: メールアドレス。email の claim で、なければ省く。確認済みとは限らない。宛先や照合に使わない
           example: taro.yamada@example.com
         name:
           type: string
-          description: 表示する名前。name の claim、なければ preferred_username の claim で、どちらもなければ省く
+          description: 表示する名前。空白でない name の claim、なければ空白でない preferred_username の claim
+            で、どちらもなければ省く
           example: 山田 太郎
         userId:
           type: string

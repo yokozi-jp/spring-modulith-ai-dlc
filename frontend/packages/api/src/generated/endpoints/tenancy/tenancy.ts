@@ -876,7 +876,7 @@ export const getFindCurrentUserUrl = () => {
 }
 
 /**
- * テナントを選ぶ前にも呼べる。名前とメールアドレスはログインの時点の値で、表示だけに使う。
+ * テナントを選ぶ前にも呼べる。名前とメールアドレスはログインの時点の値で、表示だけに使う。メールアドレスは確認済みとは限らない。宛先や照合に使わない。
  * @summary ログインした利用者の ID と、IdP の claim の名前とメールアドレスを返す。
  */
 export const findCurrentUser = async ( options?: Parameters<typeof apiFetch>[1]): Promise<findCurrentUserResponseSuccess> => {

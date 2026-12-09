@@ -41,7 +41,7 @@ class ArchitectureMetricsReportTest {
   private static final double MAX_NORMALIZED_CUMULATIVE_COMPONENT_DEPENDENCY = 1.0D;
 
   /**
-   * 現在の外部可視型数 97、全型数 204（package-info を含む）を基準とする global relative visibility の上限。
+   * 現在の外部可視型数 96、全型数 203（package-info を含む）を基準とする global relative visibility の上限。
    *
    * <p>shared の TableWriter、ColumnValues、AggregateTable、ChildTable、ChildRows は他のモジュールの Repository
    * が使う入口のため public にしている（ADR-054）。shared.concurrency の
@@ -51,10 +51,9 @@ class ArchitectureMetricsReportTest {
    * である（ADR-062）。tenancy と mail は、モジュールルートの公開契約、Domain の型、CommandHandler、Command、
    * Result、Request、Response を規約どおり public にしている（docs/backend/class-roles/index.md）。
    * mail.infrastructure.client の IgnoredSesClientErrorPredicate は、Resilience4j が application.yaml の
-   * ignore-exception-predicate から反射で作るため public である（ADR-072）。tenancy.presentation.security の
-   * IdpUserProfile は、presentation.web の Controller が使うため public である。
+   * ignore-exception-predicate から反射で作るため public である（ADR-072）。
    */
-  private static final double MAX_GLOBAL_RELATIVE_VISIBILITY = 97.0D / 204.0D;
+  private static final double MAX_GLOBAL_RELATIVE_VISIBILITY = 96.0D / 203.0D;
 
   /** Lakos、コンポーネント依存、可視性の各指標を計算してレポートへ保存する。 */
   @Test

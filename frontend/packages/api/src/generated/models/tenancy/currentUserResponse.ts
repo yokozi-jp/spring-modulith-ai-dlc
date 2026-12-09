@@ -7,9 +7,9 @@
  * ログインした利用者を返す API の本文。名前とメールアドレスは IdP の claim で、表示だけに使う。
  */
 export interface CurrentUserResponse {
-  /** メールアドレス。email の claim で、なければ省く */
+  /** メールアドレス。email の claim で、なければ省く。確認済みとは限らない。宛先や照合に使わない */
   email?: string;
-  /** 表示する名前。name の claim、なければ preferred_username の claim で、どちらもなければ省く */
+  /** 表示する名前。空白でない name の claim、なければ空白でない preferred_username の claim で、どちらもなければ省く */
   name?: string;
   /** アプリの利用者の ID */
   userId: string;
