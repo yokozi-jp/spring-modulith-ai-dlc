@@ -7,6 +7,7 @@ import {
   SidebarHeader,
   SidebarInset,
   SidebarProvider,
+  SidebarRail,
   SidebarTrigger,
 } from "@frontend/ui/sidebar";
 import { Outlet } from "@tanstack/react-router";
@@ -71,6 +72,7 @@ export const AppShell = ({
         <SidebarHeader>{sidebarHeader}</SidebarHeader>
         <SidebarContent>{sidebarContent}</SidebarContent>
         <SidebarFooter>{sidebarFooter}</SidebarFooter>
+        <SidebarRail aria-label={t("nav.rail")} />
       </Sidebar>
       <SidebarInset>
         <header className="flex items-center gap-2 border-b px-4 py-2">

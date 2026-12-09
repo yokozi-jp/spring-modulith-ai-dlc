@@ -17,6 +17,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarProvider,
+  SidebarRail,
   SidebarTrigger,
 } from "./sidebar";
 
@@ -30,8 +31,8 @@ const stubScreenWidth = (isMobile: boolean): void => {
   );
 };
 
-const Layout = (): ReactElement => (
-  <SidebarProvider>
+const Layout = ({ defaultOpen = true }: { defaultOpen?: boolean }): ReactElement => (
+  <SidebarProvider defaultOpen={defaultOpen}>
     <Sidebar label="Menu" mobileDescription="Choose where to go.">
       <SidebarHeader>Tenant</SidebarHeader>
       <SidebarContent>
@@ -39,8 +40,14 @@ const Layout = (): ReactElement => (
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton render={<a href="#members" aria-label="Members" />}>
-                  Members
+                <SidebarMenuButton
+                  render={({ children, ...props }) => (
+                    <a {...props} href="#members">
+                      {children}
+                    </a>
+                  )}
+                >
+                  <span>Members</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
@@ -48,6 +55,7 @@ const Layout = (): ReactElement => (
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>User</SidebarFooter>
+      <SidebarRail aria-label="Toggle the menu width" />
     </Sidebar>
     <SidebarInset>
       <SidebarTrigger aria-label="Toggle the menu" />
@@ -69,20 +77,63 @@ describe("Sidebar", () => {
     );
   });
 
-  it("広い画面では、開閉ボタンで開閉を切り替え、閉じたあいだは中へフォーカスを届けない", async () => {
+  it("広い画面では、開閉ボタンで開閉を切り替え、閉じてもメニューのリンクへフォーカスを届ける", async () => {
     stubScreenWidth(false);
     const user = userEvent.setup();
     render(<Layout />);
     const toggle = screen.getByRole("button", { name: "Toggle the menu" });
-    const sidebar = screen.getByRole("complementary", { name: "Menu" });
 
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    expect(sidebar.hasAttribute("inert")).toBeFalsy();
 
     await user.click(toggle);
 
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(sidebar.hasAttribute("inert")).toBe(true);
+    expect(screen.getByRole("complementary", { name: "Menu" }).hasAttribute("inert")).toBeFalsy();
+
+    await user.tab({ shift: true });
+
+    expect(screen.getByRole("link", { name: "Members" }).matches(":focus")).toBe(true);
+  });
+
+  it("広い画面では、閉じたアイコンの帯でも、最初の Tab でメニューのリンクへ届き、項目名で読める", async () => {
+    stubScreenWidth(false);
+    const user = userEvent.setup();
+    render(<Layout defaultOpen={false} />);
+
+    expect(
+      screen.getByRole("button", { name: "Toggle the menu" }).getAttribute("aria-expanded"),
+    ).toBe("false");
+
+    await user.tab();
+
+    expect(screen.getByRole("link", { name: "Members" }).matches(":focus")).toBe(true);
+  });
+
+  it("広い画面では、縁を押して開閉を切り替える", async () => {
+    stubScreenWidth(false);
+    const user = userEvent.setup();
+    render(<Layout />);
+    const toggle = screen.getByRole("button", { name: "Toggle the menu" });
+    const rail = screen.getByRole("button", { name: "Toggle the menu width" });
+
+    await user.click(rail);
+
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+
+    await user.click(rail);
+
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("広い画面では、縁を Tab の順に入れず、メニューのリンクの次に開閉ボタンへ進む", async () => {
+    stubScreenWidth(false);
+    const user = userEvent.setup();
+    render(<Layout />);
+
+    await user.tab();
+    await user.tab();
+
+    expect(screen.getByRole("button", { name: "Toggle the menu" }).matches(":focus")).toBe(true);
   });
 
   it("狭い画面では、開閉ボタンを押すまでメニューを出さず、押すとダイアログで出し、メニューを押すと閉じる", async () => {

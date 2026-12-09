@@ -48,12 +48,13 @@ const useSidebar = (): SidebarContextProps => {
 };
 
 const SidebarProvider = ({
+  defaultOpen = true,
   className,
   children,
   ...props
-}: ComponentProps<"div">): ReactElement => {
+}: ComponentProps<"div"> & { defaultOpen?: boolean }): ReactElement => {
   const isMobile = useIsMobile();
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(defaultOpen);
   const [isOpenMobile, setIsOpenMobile] = useState(false);
   const toggleSidebar = useCallback((): void => {
     if (isMobile) {
@@ -72,7 +73,7 @@ const SidebarProvider = ({
       <div
         data-slot="sidebar-wrapper"
         className={cn(
-          "group/sidebar-wrapper flex min-h-svh w-full [--sidebar-width:16rem]",
+          "group/sidebar-wrapper flex min-h-svh w-full [--sidebar-width-icon:3rem] [--sidebar-width:16rem]",
           className,
         )}
         {...props}
@@ -117,14 +118,12 @@ const Sidebar = ({
     >
       <div
         data-slot="sidebar-gap"
-        className="relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear group-data-[state=collapsed]:w-0"
+        className="relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear group-data-[state=collapsed]:w-(--sidebar-width-icon)"
       />
-      {/* 閉じたときは画面の外へずらすだけなので、inert で中のリンクへ Tab が届かないようにする。 */}
       <aside
         aria-label={label}
         data-slot="sidebar-container"
-        inert={!isOpen}
-        className="fixed inset-y-0 left-0 z-10 hidden h-svh w-(--sidebar-width) border-r transition-[left,width] duration-200 ease-linear group-data-[state=collapsed]:-left-(--sidebar-width) md:flex"
+        className="fixed inset-y-0 left-0 z-10 hidden h-svh w-(--sidebar-width) border-r transition-[width] duration-200 ease-linear group-data-[state=collapsed]:w-(--sidebar-width-icon) md:flex"
       >
         <div data-slot="sidebar-inner" className="flex size-full flex-col bg-sidebar">
           {children}
@@ -156,6 +155,22 @@ const SidebarTrigger = ({
     >
       <PanelLeftIcon />
     </Button>
+  );
+};
+
+// 縁を押して開閉する。開閉ボタンと同じ操作なので、Tab の順には入れない。
+const SidebarRail = ({ "aria-label": label }: { "aria-label": string }): ReactElement => {
+  const { toggleSidebar } = useSidebar();
+
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      data-slot="sidebar-rail"
+      tabIndex={-1}
+      onClick={toggleSidebar}
+      className="absolute inset-y-0 -right-4 z-20 hidden w-4 -translate-x-1/2 cursor-w-resize transition-all ease-linear group-data-[state=collapsed]:cursor-e-resize after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] hover:after:bg-sidebar-border md:flex"
+    />
   );
 };
 
@@ -213,7 +228,7 @@ const SidebarMenuItem = ({ className, ...props }: ComponentProps<"li">): ReactEl
 
 // 選択中の見た目は、リンクが付ける aria-current="page" で表す。
 const sidebarMenuButtonClassName =
-  "peer/menu-button group/menu-button flex h-8 w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm ring-sidebar-ring outline-hidden transition-[width,height,padding] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:truncate";
+  "peer/menu-button group/menu-button flex h-8 w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm group-data-[state=collapsed]:size-8 ring-sidebar-ring outline-hidden transition-[width,height,padding] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:truncate";
 
 const SidebarMenuButton = ({
   render,
@@ -250,5 +265,6 @@ export {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarProvider,
+  SidebarRail,
   SidebarTrigger,
 };

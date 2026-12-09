@@ -20,11 +20,11 @@ export const SidebarCurrentUser = (): ReactElement | undefined => {
   }
   const { name, email } = data.data;
   return (
-    <div className="flex items-center gap-2 p-2 text-sm">
+    <div className="flex items-center gap-2 p-2 text-sm group-data-[state=collapsed]:p-0">
       <Avatar aria-hidden>
         <AvatarFallback>{initialOf(name ?? email)}</AvatarFallback>
       </Avatar>
-      <div className="grid min-w-0 flex-1 leading-tight">
+      <div className="grid min-w-0 flex-1 leading-tight group-data-[state=collapsed]:sr-only">
         <span className="font-medium wrap-anywhere">{name}</span>
         <span className="text-xs wrap-anywhere text-muted-foreground">{email}</span>
       </div>

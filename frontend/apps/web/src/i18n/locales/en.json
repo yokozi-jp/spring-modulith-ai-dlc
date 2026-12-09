@@ -17,7 +17,8 @@
     "title": "Menu",
     "description": "Choose where to go.",
     "toggle": "Toggle the menu",
-    "main": "Main"
+    "main": "Main",
+    "rail": "Toggle the menu width"
   },
   "copyright": "Copyright© spring-modulith-ai-dlc-demo All Rights Reserved.",
   "loggedOutHeading": "You have been logged out",

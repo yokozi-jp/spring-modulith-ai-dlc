@@ -776,6 +776,7 @@ export default defineConfig({
           SidebarMenuButton: "button",
           SidebarMenuItem: "li",
           SidebarProvider: "div",
+          SidebarRail: "button",
           SidebarTrigger: "button",
           Table: "table",
           TableBody: "tbody",
