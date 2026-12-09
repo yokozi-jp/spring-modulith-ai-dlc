@@ -7,17 +7,9 @@ import {
   BreadcrumbSeparator,
 } from "@frontend/ui/breadcrumb";
 import { Link, useMatches } from "@tanstack/react-router";
-import type { ParseKeys } from "i18next";
 import { Fragment } from "react";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
-
-// 画面の名前を持つ route は、staticData の breadcrumb に名前の message key を書く（docs/frontend/routing-and-state.md）。
-declare module "@tanstack/react-router" {
-  interface StaticDataRouteOption {
-    breadcrumb?: ParseKeys;
-  }
-}
 
 // route の木の上から順に、名前を持つ match を 1 項目ずつ並べる。最後の項目が現在の画面である。
 export const AppBreadcrumb = (): ReactElement => {
