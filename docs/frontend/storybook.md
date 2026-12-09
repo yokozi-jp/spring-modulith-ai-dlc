@@ -38,7 +38,7 @@ story は `{ ...routeStory(path, handlers), name: "日本語の名前" }` で書
 - 本番と同じ `routeTree` と `routerDefaults` で描画する。
   `QueryClient` は、失敗の状態を待たずに見せるためテストと同じ `createTestQueryClient` にする。
 - backend は MSW の Service Worker（`storybook/public/mockServiceWorker.js`）が応える。
-  既定のテナントの API は `worker.ts` が応え、story は `routeStory` の第 2 引数に、その画面が呼ぶ API の handler を足す。
+  既定の API（選んだテナント、ログインした利用者、サイドバーのメニューから移るメンバーの管理）は `worker.ts` が応え、story は `routeStory` の第 2 引数に、その画面が呼ぶ API の handler を足す。
   handler にない API は `onUnhandledRequest: "error"` で失敗にする。
 - データは `src/testing/tenancy.ts` の固定の値を、テストと共有する。
   story 専用の固定の値を別に持たない。
@@ -48,7 +48,7 @@ story は `{ ...routeStory(path, handlers), name: "日本語の名前" }` で書
   Lint と整形の対象外である。
 - 画面の story は args が `path` だけで、callback も `play` もない。
   そのため `meta` の `parameters` で Controls と Actions を無効にし、操作の確かめは Vitest（`renderRoute`）に任せる。
-  story の画面で操作すると、handler のない API が失敗として見える。
+  サイドバーのメニューで移る画面の API は既定で応えるが、それ以外の操作（役割の変更など）は handler のない API が失敗として見える。
 
 ## 言語
 
