@@ -22,6 +22,11 @@ tags: [convention, frontend, file-role]
   サイドバーの上部、メニュー、下部は slot（`sidebarHeader`、`sidebarContent`、`sidebarFooter`）で受け取り、業務のcomponentを import しない。
   `routes/_authenticated/route.tsx` の component にする（[認証が要る画面とアプリシェル](../routing-and-state.md#認証が要る画面とアプリシェル)）。
 - **`app-breadcrumb.tsx`**：アプリシェルの header に、route の `staticData` から作るパンくずを出す（[画面の名前とパンくず](../routing-and-state.md#画面の名前とパンくず)）。
+  `useMatches` の match のうち `breadcrumb` を持つものを、route の木の上から順に 1 項目ずつ並べる。
+  最後の項目が現在の画面で、`aria-current="page"` を付け、リンクにしない。
+  上位の項目は、その match の `pathname` へのリンクにする。
+  項目は path ではなく route の木の親子でつながるので、`/members` の上位に `/` の「ホーム」は出ない。
+  狭い画面（`md` 未満）では、上位の項目と区切りを隠し、現在の画面だけを出す。
 - **`route-pending.tsx`、`route-error.tsx`、`route-not-found.tsx`**：router の既定の Loading、Error、存在しない resource の表示。`router-defaults.ts` の `routerDefaults` に登録する（[状態表示の分担](../routing-and-state.md#状態表示の分担)）。
 - **`problem-notice.tsx`**：[lib](lib.md) の `notice.ts` が作った `Notice` を live region に出す通知。
 - **`status-screen.tsx`**：アプリシェルの外で、`@frontend/ui/empty` の `Empty` を使い、見出し（`level={1}`）、説明、もう一度ログインするリンクを出す画面。
