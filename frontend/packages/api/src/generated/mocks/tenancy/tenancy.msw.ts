@@ -15,6 +15,7 @@ import type {
 } from 'msw';
 
 import type {
+  CurrentUserResponse,
   MembershipListResponse,
   MembershipResponse,
   TenantMembersDetailsResponse
@@ -24,6 +25,8 @@ import type {
 export const getFindCurrentTenantResponseMock = (overrideResponse: Partial<Extract<MembershipResponse, object>> = {}): MembershipResponse => ({tenantId: "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b", tenantName: "株式会社サンプル", ...overrideResponse})
 
 export const getListTenantMembersResponseMock = (overrideResponse: Partial<Extract<TenantMembersDetailsResponse, object>> = {}): TenantMembersDetailsResponse => ({items: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({role: "MEMBER", userId: "0b6f2c1e-4d3a-4e5f-8a7b-9c0d1e2f3a4b"})), lockNo: 1, ...overrideResponse})
+
+export const getFindCurrentUserResponseMock = (overrideResponse: Partial<Extract<CurrentUserResponse, object>> = {}): CurrentUserResponse => ({email: "taro.yamada@example.com", name: "山田 太郎", userId: "0b6f2c1e-4d3a-4e5f-8a7b-9c0d1e2f3a4b", ...overrideResponse})
 
 export const getListMembershipsResponseMock = (overrideResponse: Partial<Extract<MembershipListResponse, object>> = {}): MembershipListResponse => ({items: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({tenantId: "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b", tenantName: "株式会社サンプル"})), ...overrideResponse})
 
@@ -82,6 +85,18 @@ export const getChangeTenantMemberRoleMockHandler = (overrideResponse?: void | (
   }, options)
 }
 
+export const getFindCurrentUserMockHandler = (overrideResponse?: CurrentUserResponse | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<CurrentUserResponse> | CurrentUserResponse), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/current-user', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getFindCurrentUserResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
 export const getListMembershipsMockHandler = (overrideResponse?: MembershipListResponse | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<MembershipListResponse> | MembershipListResponse), options?: RequestHandlerOptions) => {
   return http.get('*/api/v1/memberships', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
 
@@ -99,5 +114,6 @@ export const getTenancyMock = () => [
   getListTenantMembersMockHandler(),
   getRemoveTenantMemberMockHandler(),
   getChangeTenantMemberRoleMockHandler(),
+  getFindCurrentUserMockHandler(),
   getListMembershipsMockHandler()
 ]

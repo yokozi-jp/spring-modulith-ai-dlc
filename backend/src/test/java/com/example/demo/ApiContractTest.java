@@ -69,6 +69,7 @@ class ApiContractTest {
   @ArgumentsSource(ContractCaseArguments.class)
   @DisplayName("未認証の各 operation は WWW-Authenticate 付きの 401 Problem Details を返す")
   @ContractCase(method = RequestMethod.GET, path = "/api/v1/memberships", status = 401)
+  @ContractCase(method = RequestMethod.GET, path = "/api/v1/current-user", status = 401)
   @ContractCase(method = RequestMethod.GET, path = "/api/v1/current-tenant", status = 401)
   @ContractCase(method = RequestMethod.PUT, path = "/api/v1/current-tenant", status = 401)
   @ContractCase(method = RequestMethod.GET, path = "/api/v1/current-tenant/members", status = 401)

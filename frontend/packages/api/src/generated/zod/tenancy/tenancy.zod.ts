@@ -87,6 +87,16 @@ export const ChangeTenantMemberRoleBody = zod.object({
 export const ChangeTenantMemberRoleResponse = zod.void()
 
 /**
+ * テナントを選ぶ前にも呼べる。名前とメールアドレスはログインの時点の値で、表示だけに使う。
+ * @summary ログインした利用者の ID と、IdP の claim の名前とメールアドレスを返す。
+ */
+export const FindCurrentUserResponse = zod.object({
+  "email": zod.string().optional().describe('メールアドレス。email の claim で、なければ省く'),
+  "name": zod.string().optional().describe('表示する名前。name の claim、なければ preferred_username の claim で、どちらもなければ省く'),
+  "userId": zod.uuid().describe('アプリの利用者の ID')
+}).describe('ログインした利用者を返す API の本文。名前とメールアドレスは IdP の claim で、表示だけに使う。')
+
+/**
  * 一覧はテナントの名前の順に items で包んで返す。テナントを選ぶ前にも呼べる。所属がなければ空の items を返す。
  * @summary ログインした利用者の所属の一覧を返す。
  */

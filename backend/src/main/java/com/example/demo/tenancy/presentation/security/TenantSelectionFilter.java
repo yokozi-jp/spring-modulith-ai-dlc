@@ -33,7 +33,7 @@ import org.springframework.web.filter.ServerHttpObservationFilter;
  * セッションで選んだテナントの所属をリクエストのたびに引き直し、業務の API をテナントを選んだ後だけ通す。
  *
  * <p>所属が消えていれば、テナントの選択を外す。所属の役割が変わっていれば、所属の権限を作り直す。テナントを選ぶ前の利用者が業務の API を呼ぶと、{@link
- * TenantNotSelectedException} を投げる。所属の一覧とテナントを選ぶ API だけは、テナントを選ぶ前にも通す。
+ * TenantNotSelectedException} を投げる。所属の一覧、ログインした利用者、テナントを選ぶ API だけは、テナントを選ぶ前にも通す。
  *
  * <p>テナントを選んだ後のリクエストは、残りの処理の間だけ、選んだテナントを {@link TenantContext} に束縛する。テナントはセッションの権限だけから取り、リクエストの
  * header、パス、本文から取らない。
@@ -54,6 +54,7 @@ final class TenantSelectionFilter extends OncePerRequestFilter {
             new NegatedRequestMatcher(
                 new OrRequestMatcher(
                     paths.matcher(HttpMethod.GET, TenancyPaths.MEMBERSHIPS),
+                    paths.matcher(HttpMethod.GET, TenancyPaths.CURRENT_USER),
                     paths.matcher(HttpMethod.PUT, TenancyPaths.CURRENT_TENANT))));
   }
 

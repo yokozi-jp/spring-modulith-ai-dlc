@@ -7,6 +7,7 @@ export * from './badRequestProblemResponse.ts';
 export * from './changeMemberRoleRequest.ts';
 export * from './changeTenantMemberRoleHeaders.ts';
 export * from './conflictProblemResponse.ts';
+export * from './currentUserResponse.ts';
 export * from './forbiddenProblemResponse.ts';
 export * from './idempotencyKeyParameter.ts';
 export * from './internalServerErrorProblemResponse.ts';
