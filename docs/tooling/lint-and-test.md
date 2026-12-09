@@ -245,7 +245,7 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
   CIの`formal-verify.yml`が`formal-verify-test`とともに実行する。
   対象のパスはworkflowが正である。
 - **`task formal-verify-sync`**：`.agents/skills/formal-verify-*`と`.agents/skills/exhaustive-verify-*`の全スキルについて、`sync-check.sh`で同期コミットが`HEAD`の祖先として解決できることと、`covered-files.txt`のハッシュが関わるファイルの今の内容と一致することを検査する。
-  CIの`ci.yml`の`check-gate`が、Pull Requestごとに実行する。
+  pre-pushの`formal-verify-sync`と、CIの`ci.yml`の`check-gate`（Pull Requestごと）が実行する。
   `sync-check.sh`が検出するのは`covered-files.txt`に書いたファイルの変化だけで、書いていないファイルがモデルの守る状態に触れる変化は検出しない。
   検証スキルの手順の正文は[形式検証スキルの使い方](../agents/formal-verification.md)である。
 - **`task lint-taskfile`**：Task本体でTaskfileのYAML構文とスキーマ構造を検証する。
@@ -313,7 +313,7 @@ betterleaksの誤検知の除外の書き方は[betterleaksの誤検知の除外
 - **pre-commit（`tooling/test-weakening/`の変更）**：`test-weakening-test`を実行する。
 - **pre-commit（`tooling/applied-changesets/`の変更）**：`applied-changesets-test`を実行する。
 - **pre-commit（`backend/src/main/java/`、`backend/src/main/resources/db/`、`tooling/session-sql-lint/`、`tooling/db-clock-lint/`の変更）**：`lint-session-sql`と`lint-db-clock`を実行する。
-- **pre-push（すべて）**：`adr-check`、`test-weakening`、`scan-secrets-all`を実行する。
+- **pre-push（すべて）**：`adr-check`、`formal-verify-sync`、`test-weakening`、`scan-secrets-all`を実行する。
 - **pre-push（バックエンドのJava、Gradle、`backend/config`のPMDとSpotBugsの設定の変更）**：`be-lint`相当を実行する。
   全体のテスト（`task test`）はpre-pushでは実行せず、Backend CIが流す（[ADR-128](../adr/ADR-128-run-backend-tests-in-ci-not-in-pre-push.md)）。
 - **pre-push（フロントエンドの変更）**：`fe-test-build`を、Vitestのdot reporterと、報告を出さない`none`のcoverage reporterで実行し、続けて`fe-knip`と`fe-storybook-build`を実行する。

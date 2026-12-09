@@ -339,6 +339,12 @@ pre-push:
     - name: adr-check
       run: task adr-check
 
+    # push 前に、検証スキルのモデルが写すコードを変えて、同期の記録（covered-files.txt のハッシュ）を進め忘れた push を止める（task formal-verify-sync）。
+    # 写すコードは backend の外にもあり得て、数秒で終わるので、glob を付けず毎回流す。CI の check-gate も同じ検査を流す。
+    - name: formal-verify-sync
+      run: task formal-verify-sync
+      fail_text: "検証スキルのモデルが写すコードを変えたのに、同期の記録が古いままです。docs/agents/formal-verification.md の「同期コミットを進める」に従い、モデルを読み直してから記録を進めてください。"
+
     # push 前に、適用した changeset の書き換え、削除、rename と、その前に並ぶ名前の追加を止める（task applied-changesets-check）。
     - name: applied-changesets
       glob:
