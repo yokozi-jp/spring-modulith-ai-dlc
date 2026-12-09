@@ -94,8 +94,8 @@ SPA は、`/api/` への同一 origin の要求に `X-Expected-Tenant-Id` を付
 - **読み取りは任意にする**：SPA は読み取りにも付けるので、古いタブの再取得が 403 になり、書き込みの前に気づける。
   header のない GET（DAST の ZAP、`curl`）は、これまでどおり通る。
 - **値の読み方**：2 行以上、空、UUID でない、別のテナント、のどれも同じ拒否にする。
-  `UUID.fromString` は 36 文字でない値も読むので、長さを先に確かめる。
-  大文字と小文字は、同じ値として比べる。
+  header を UUID として読まず、束縛するテナントの正規の文字列と、大文字と小文字を区別せずに比べる。
+  `UUID.fromString` は 36 文字でない値や符号の付いた値も読むためである。
 - **順序**：`recheckedTenant` が所属を引き直し、選択が残っていることを確かめた後、束縛の前に照合する。
   選択が外れていれば、先に `tenant-not-selected` の 403 になる。
   照合は `AuthorizationFilter` の前なので、権限不足の `about:blank` の 403 ではなく、不一致の 403 になる。
@@ -143,15 +143,18 @@ SPA は、`/api/` への同一 origin の要求に `X-Expected-Tenant-Id` を付
   自動の再試行も同じ文書で動くので、再試行には同じ値が付く。
   切り替えをまたいだ再試行は 403 の不一致になり、再試行されない。
 - `api-error.ts` に `isTenantMismatch` を足す。
-  `QueryCache` と `MutationCache` の `onError` が、`createUnauthorizedRedirect` と同じ形で、API を呼ばない `/tenant-changed` の画面へ移す。
+  `QueryCache` と `MutationCache` の `onError` が、`createUnauthorizedRedirect` と同じ形の `createTenantChangeRedirect`（`packages/api`）で、API を呼ばない `/tenant-changed` の画面へ移す。
+  状態は `active`、`switching`、`leaving` の 1 つで持ち、`leaving` から戻らない。
   画面は「別のタブでテナントが切り替わりました」と伝え、`<a href="/">` の全読み込みで文書を読み直す。
   `onSettled` の全無効化が、移った後にも 403 を返しうるので、移動は 1 回で打ち切る。
   この文書が選び直している間と、成功の後は、移動しない。
   この文書の要求は前のテナントの ID を添えたままなので、メニューが閉じた後のポインタの下のリンクの先読みが 403 になり、切り替えた画面自身が `/tenant-changed` へ移るためである。
   選び直しが失敗したら、選択は変わっていないので、移動を戻す。
+  成功した選び直しの読み直しは、画面の component ではなく cache が行い、メニューが外れても読み直す。
+  bfcache から戻った文書が `active` でなければ、読み直す。
   `RouteError` の 403 の分岐は、`isTenantMismatch` でも `isTenantNotSelected` でもない 403 だけを権限不足として扱う。
 - サイドバー上部のドロップダウン（`dropdown-menu`。
-  #930 と共有し、先に着手した側が足す）が、`useListMemberships` で一覧を取り、`useSelectTenant({ mutation: { retry: false } })` で選び直す。
+  #930 と共有し、先に着手した側が足す）が、`useListMemberships` で一覧を取り、`useSelectTenant({ mutation: { retry: false, meta: { switchesTenant: true } } })` で選び直す。
   成功したら文書を読み直す。
   失敗したら問題の title を出し、自動で再試行しない（ADR-126）。
 

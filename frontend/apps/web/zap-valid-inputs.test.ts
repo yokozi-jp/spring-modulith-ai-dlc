@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
+import { expectedTenantHeader } from "@frontend/api/expected-tenant";
 import { describe, expect, it } from "vite-plus/test";
 
 const readRepoFile = (path: string): string =>
@@ -120,7 +121,7 @@ const members = `${target}/api/v1/current-tenant/members`;
 const listed = (items: unknown[]): string => JSON.stringify({ items });
 
 describe("ZAP の valid-inputs.js のテナントの申告", () => {
-  it("選んだテナントの応答から保存した ID を、header のない /api/ への更新系の要求にだけ X-Expected-Tenant-Id で付ける", () => {
+  it("選んだテナントの応答から保存した ID を、header のない /api/ への更新系の要求にだけ、SPA と同じ header で付ける", () => {
     const { send, receive } = loadScript();
     receive({
       url: `${target}/api/v1/current-tenant`,
@@ -128,13 +129,13 @@ describe("ZAP の valid-inputs.js のテナントの申告", () => {
     });
 
     const header = (exchange: Exchange): string | undefined =>
-      send(exchange).sent.headers.get("X-Expected-Tenant-Id");
+      send(exchange).sent.headers.get(expectedTenantHeader);
 
     expect(header({ method: "POST", url: `${target}/api/missing` })).toBe(adminId);
     expect(header({ method: "DELETE", url: members })).toBe(adminId);
     expect(header({ method: "GET", url: members })).toBeUndefined();
     expect(
-      header({ method: "PUT", url: members, headers: { "X-Expected-Tenant-Id": memberId } }),
+      header({ method: "PUT", url: members, headers: { [expectedTenantHeader]: memberId } }),
     ).toBe(memberId);
   });
 });

@@ -1,11 +1,14 @@
 /* @vitest-environment jsdom */
 
 import { getListMembershipsQueryKey } from "@frontend/api/endpoints/tenancy/tenancy";
+import { expectedTenantHeader } from "@frontend/api/expected-tenant";
 import {
   getListMembershipsMockHandler,
   getSelectTenantMockHandler,
 } from "@frontend/api/mocks/tenancy/tenancy.msw";
+import { tenantChangedPath } from "@frontend/api/tenant-change-redirect";
 import { screen, within } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { Mock } from "vite-plus/test";
@@ -33,24 +36,41 @@ const tenantMismatch = (): Response =>
     type: "/problems/tenant-mismatch",
   });
 
-const openTenantMenu = async (
-  user: Awaited<ReturnType<typeof renderRoute>>["user"],
-): Promise<HTMLElement> => {
+const openTenantMenu = async (user: UserEvent): Promise<HTMLElement> => {
   const sidebar = await screen.findByRole("complementary", { name: "メニュー" });
   await user.click(await within(sidebar).findByRole("button", { name: "サンプル商事" }));
   return screen.findByRole("group", { name: "テナントを切り替える" });
 };
 
 // 上部のメニューでサンプル物産を選び、メニューが閉じた後のサイドバーのメンバー管理のリンクを返す。
-const selectGoodsTenant = async (
-  user: Awaited<ReturnType<typeof renderRoute>>["user"],
-): Promise<HTMLElement> => {
+const selectGoodsTenant = async (user: UserEvent): Promise<HTMLElement> => {
   await user.click(
     within(await openTenantMenu(user)).getByRole("menuitem", { name: "サンプル物産" }),
   );
   return within(screen.getByRole("complementary", { name: "メニュー" })).getByRole("link", {
     name: "メンバー管理",
   });
+};
+
+// 選んだテナントの ID を selected に溜める。切り替えた後の選んだテナントの読み取りは、この文書が添える前のテナントの ID と食い違う 403 にし、受けた回数を数える。
+const serveSwitch = (): { selected: unknown[]; readsAfterSwitch: () => number } => {
+  const selected: unknown[] = [];
+  let isSwitched = false;
+  let readsAfterSwitch = 0;
+  server.use(
+    getSelectTenantMockHandler(async ({ request }) => {
+      selected.push(await request.json());
+      isSwitched = true;
+    }),
+    http.get("*/api/v1/current-tenant", () => {
+      if (!isSwitched) {
+        return HttpResponse.json(tradingTenant);
+      }
+      readsAfterSwitch += 1;
+      return tenantMismatch();
+    }),
+  );
+  return { selected, readsAfterSwitch: () => readsAfterSwitch };
 };
 
 // 別のタブが切り替えるまでは tradingTenant、切り替えた後は goodsTenant を、選んだテナントとして返す。
@@ -66,7 +86,7 @@ const serveSwitchInAnotherTab = (): {
       HttpResponse.json(isSwitched ? goodsTenant : tradingTenant),
     ),
     http.get("*/api/v1/current-tenant/members", ({ request }) => {
-      sentTenantIds.push(request.headers.get("X-Expected-Tenant-Id"));
+      sentTenantIds.push(request.headers.get(expectedTenantHeader));
       return HttpResponse.json({ lockNo: 1, items: [] });
     }),
   );
@@ -97,22 +117,10 @@ const serveSlowSwitch = (): { release: () => void; membersRequests: () => number
   return { release: selection.release, membersRequests: () => membersRequests };
 };
 
-// このファイルのテストは、どれも最初に tradingTenant を読む。文書の最初のテナントは module に残るので、別のテナントから始めるテストを足さない。
 describe("サイドバーのテナントの切り替え", () => {
   it("上部のテナント名を押すとほかの所属のテナントを並べ、選ぶとそのテナントを送り、古い画面を取り直さずに文書を / で読み直す", async () => {
     const assign = stubDocumentNavigation();
-    const selected: unknown[] = [];
-    let isSwitched = false;
-    server.use(
-      getSelectTenantMockHandler(async ({ request }) => {
-        selected.push(await request.json());
-        isSwitched = true;
-      }),
-      // 切り替えた後は、この文書が添える前のテナントの ID と選択中のテナントが食い違う。
-      http.get("*/api/v1/current-tenant", () =>
-        isSwitched ? tenantMismatch() : HttpResponse.json(tradingTenant),
-      ),
-    );
+    const { selected, readsAfterSwitch } = serveSwitch();
     const { user } = await renderRoute("/");
 
     const group = await openTenantMenu(user);
@@ -127,6 +135,7 @@ describe("サイドバーのテナントの切り替え", () => {
 
     await expect.poll(() => assign.mock.calls).toStrictEqual([["/"]]);
     expect(selected).toStrictEqual([{ tenantId: goodsTenant.tenantId }]);
+    expect(readsAfterSwitch()).toBe(0);
   });
 
   it("切り替えられなかったときは、backend の title を出し、自動で再送しない", async () => {
@@ -180,6 +189,20 @@ describe("サイドバーのテナントの切り替え", () => {
     expect(assign.mock.calls).toStrictEqual([["/"]]);
   });
 
+  it("切り替えている間にメニューのある画面を離れても、切り替えが成功したら文書を / で読み直す", async () => {
+    const assign = stubDocumentNavigation();
+    const { release } = serveSlowSwitch();
+    const { router, user } = await renderRoute("/");
+    await selectGoodsTenant(user);
+
+    // アプリシェルの外の画面へ移り、テナントを切り替えるメニューを外す。
+    await router.navigate({ to: "/logged-out" });
+    expect(screen.queryByRole("complementary", { name: "メニュー" })).toBeNull();
+    release();
+
+    await expect.poll(() => assign.mock.calls).toStrictEqual([["/"]]);
+  });
+
   it("切り替え先のテナントがないときは、テナント名だけを出し、メニューを開くボタンを出さない", async () => {
     server.use(getListMembershipsMockHandler({ items: [tradingTenant] }));
     const { queryClient } = await renderRoute("/");
@@ -210,24 +233,31 @@ describe("別のタブでテナントが切り替わった後の古い画面", (
     await expect.poll(() => sentTenantIds).toStrictEqual([tradingTenant.tenantId]);
   });
 
-  it("業務の API が不一致の 403 を返したら、/tenant-changed へ移り、権限がないとは伝えない", async () => {
+  it("業務の API が不一致の 403 を返したら、テナントが切り替わった画面へ移り、権限がないとは伝えない", async () => {
     const assign = stubDocumentNavigation();
     server.use(http.get("*/api/v1/current-tenant/members", tenantMismatch));
     await renderRoute("/members");
 
-    await expect.poll(() => assign.mock.calls).toStrictEqual([["/tenant-changed"]]);
-    // 移るまでのあいだは、シェルの中に、切り替わったことと文書を読み直すリンクを出す。
+    await expect.poll(() => assign.mock.calls).toStrictEqual([[tenantChangedPath]]);
+    // 移るまでのあいだは、シェルの中に、移った先の画面と同じく、切り替わったことと文書を読み直すリンクを出す。
+    const main = await screen.findByRole("main");
     await expect(
-      screen.findByRole("heading", { level: 1, name: "別のタブでテナントが切り替わりました" }),
+      within(main).findByRole("heading", {
+        level: 1,
+        name: "別のタブでテナントが切り替わりました",
+      }),
     ).resolves.toBeTruthy();
-    expect(screen.getByRole("link", { name: "トップページを開き直す" }).getAttribute("href")).toBe(
-      "/",
-    );
+    expect(
+      within(main).getByText(/^この画面は前のテナントのままなので、操作を止めました。/u),
+    ).toBeTruthy();
+    expect(
+      within(main).getByRole("link", { name: "トップページを開き直す" }).getAttribute("href"),
+    ).toBe("/");
     expect(screen.queryByRole("heading", { name: "権限がありません" })).toBeNull();
     expect(screen.queryByRole("button", { name: "再試行" })).toBeNull();
   });
 
-  it("所属の管理の更新が不一致の 403 になったら、/tenant-changed へ 1 回だけ移る", async () => {
+  it("所属の管理の更新が不一致の 403 になったら、テナントが切り替わった画面へ 1 回だけ移る", async () => {
     const assign = stubDocumentNavigation();
     const memberId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
     let isSwitched = false;
@@ -246,6 +276,6 @@ describe("別のタブでテナントが切り替わった後の古い画面", (
     isSwitched = true;
     await user.click(remove);
 
-    await expect.poll(() => assign.mock.calls).toStrictEqual([["/tenant-changed"]]);
+    await expect.poll(() => assign.mock.calls).toStrictEqual([[tenantChangedPath]]);
   });
 });

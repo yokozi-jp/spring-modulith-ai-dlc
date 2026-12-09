@@ -29,6 +29,8 @@ tags: [convention, frontend, file-role]
   狭い画面（`md` 未満）では、上位の項目と区切りを隠し、現在の画面だけを出す。
 - **`route-pending.tsx`、`route-error.tsx`、`route-not-found.tsx`**：router の既定の Loading、Error、存在しない resource の表示。`router-defaults.ts` の `routerDefaults` に登録する（[状態表示の分担](../routing-and-state.md#状態表示の分担)）。
 - **`problem-notice.tsx`**：[lib](lib.md) の `notice.ts` が作った `Notice` を live region に出す通知。
+- **`tenant-changed-notice.tsx`**：別のタブでテナントが切り替わったことを伝え、文書を読み直すリンクを出す通知。
+  `/tenant-changed` の route（`placement="screen"`）と、`route-error.tsx` の不一致の分岐（`placement="shell"`）が使う。
 - **`status-screen.tsx`**：アプリシェルの外で、`@frontend/ui/empty` の `Empty` を使い、見出し（`level={1}`）、説明、もう一度ログインするリンクを出す画面。
   リンクはページ全体を遷移して `@frontend/api/unauthorized-redirect` の `loginPath` を開く。
   `/logged-out`、`/login-failed`、`/session-expired` の route の component が使う。

@@ -1,5 +1,6 @@
 /* @vitest-environment jsdom */
 
+import { tenantChangedPath } from "@frontend/api/tenant-change-redirect";
 import { screen } from "@testing-library/react";
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
 
@@ -34,7 +35,7 @@ describe("別のタブでテナントが切り替わった画面", () => {
         server.events.removeListener("request:start", record);
       });
 
-      await renderRoute("/tenant-changed", { locale });
+      await renderRoute(tenantChangedPath, { locale });
 
       await expect(screen.findByRole("heading", { level: 1, name: heading })).resolves.toBeTruthy();
       expect(screen.getByText(description)).toBeTruthy();

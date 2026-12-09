@@ -1,6 +1,6 @@
 import { ApiProblemError } from "./api-error";
 import { csrfToken } from "./csrf";
-import { expectedTenant } from "./expected-tenant";
+import { expectedTenant, expectedTenantHeader } from "./expected-tenant";
 import type { ProblemDetail } from "./generated/models";
 
 const readProblem = async (response: Response): Promise<ProblemDetail | undefined> => {
@@ -21,11 +21,11 @@ const csrfExemptMethods = new Set(["GET", "HEAD", "OPTIONS"]);
 /** CSRF token の検証に失敗した 403 の problem type。再送の対象はこの type の 403 だけにする（契約と合っているかは api-fetch.test.ts が確かめる）。 */
 const csrfTokenInvalidType = "/problems/csrf-token-invalid";
 
-/** 同一 origin の /api/ への要求に、文書が最初に見たテナントの ID を X-Expected-Tenant-Id で付ける（ADR-153）。 */
+/** 同一 origin の /api/ への要求に、文書が最初に見たテナントの ID を expectedTenantHeader で付ける（ADR-153）。 */
 const setExpectedTenant = (headers: Headers, target: URL): void => {
   const tenantId = expectedTenant();
   if (tenantId !== undefined && target.pathname.startsWith("/api/")) {
-    headers.set("X-Expected-Tenant-Id", tenantId);
+    headers.set(expectedTenantHeader, tenantId);
   }
 };
 

@@ -1,4 +1,3 @@
-// oxlint-disable max-lines -- createQueryClient の再試行、401 とテナントの不一致の遷移、mutation の後の無効化を 1 つの設定の test に集めるため、行数で分割しない。
 import { ApiProblemError } from "@frontend/api/api-error";
 import { apiFetch } from "@frontend/api/api-fetch";
 import { idempotencyKeyHeaders } from "@frontend/api/idempotency-key";
@@ -122,12 +121,21 @@ const send = (
   }).mutate();
 };
 
-const prepareBrowserGlobals = (): { assign: Mock<(url: string) => void> } => {
+const prepareBrowserGlobals = (): {
+  assign: Mock<(url: string) => void>;
+  reload: Mock<() => void>;
+} => {
   const assign = vi.fn<(url: string) => void>();
+  const reload = vi.fn<() => void>();
   // POST の apiFetch が CSRF の Cookie を読むため、Node に document を置く。
   vi.stubGlobal("document", { cookie: "" });
   // apiFetch が送信先の origin を location と比べるため、Node に location を置く。
-  vi.stubGlobal("location", { href: "http://localhost/", origin: "http://localhost", assign });
+  vi.stubGlobal("location", {
+    href: "http://localhost/",
+    origin: "http://localhost",
+    assign,
+    reload,
+  });
   // ログインへの遷移の 30 秒の抑止は sessionStorage に記録するので、テストごとに空の storage にする。
   const items = new Map<string, string>();
   vi.stubGlobal("sessionStorage", {
@@ -135,7 +143,7 @@ const prepareBrowserGlobals = (): { assign: Mock<(url: string) => void> } => {
     setItem: (key: string, value: string) => items.set(key, value),
     removeItem: (key: string) => items.delete(key),
   });
-  return { assign };
+  return { assign, reload };
 };
 
 describe("createQueryClient", () => {
@@ -264,104 +272,20 @@ describe("createQueryClient の query の再取得の失敗", () => {
   });
 });
 
-/** テナントの選択と同じく、switchesTenant の meta を付けて再試行しない mutation を、PUT で送る。 */
-const switchTenant = (queryClient: QueryClient): Promise<unknown> =>
-  new MutationObserver(queryClient, {
-    mutationFn: () => apiFetch(itemsUrl, { method: "PUT" }),
-    retry: false,
-    meta: { switchesTenant: true },
-  }).mutate();
-
-const tenantMismatch = problem(403, "/problems/tenant-mismatch");
-
-describe("createQueryClient のテナントの不一致", () => {
-  it.each(["query", "mutation"] as const)(
-    "%s の不一致の 403 では、API を呼ばない /tenant-changed へ移る",
-    async (failing) => {
-      const { assign } = prepareBrowserGlobals();
-      server.use(http.get(itemsUrl, tenantMismatch), http.post(itemsUrl, tenantMismatch));
-
-      await expect(send(createTestQueryClient(), failing, itemsUrl)).rejects.toMatchObject({
-        status: 403,
-      });
-
-      expect(assign).toHaveBeenCalledExactlyOnceWith("/tenant-changed");
-    },
-  );
-
-  it.each([
-    ["権限不足", "about:blank"],
-    ["テナントを選ぶ前", "/problems/tenant-not-selected"],
-  ])("%s の 403 では移らない", async (_name, type) => {
-    const { assign } = prepareBrowserGlobals();
-    server.use(http.get(itemsUrl, problem(403, type)));
-
-    await expect(send(createTestQueryClient(), "query", itemsUrl)).rejects.toMatchObject({
-      status: 403,
-    });
-
-    expect(assign).not.toHaveBeenCalled();
-  });
-});
-
+// 切り替えの状態の遷移は @frontend/api の tenant-change-redirect.test.ts が、画面からの切り替えは route の -tenant-switch.test.tsx が確かめる。
 describe("createQueryClient のテナントの選び直し", () => {
-  it.each([
-    ["成功の後は、描画中の query を取り直さない", 204, 1],
-    ["失敗の後は、描画中の query を取り直す", 409, 2],
-  ] as const)("switchesTenant の mutation の%s", async (_name, status, fetches) => {
-    prepareBrowserGlobals();
-    let fetchCount = 0;
-    server.use(
-      http.get(itemsUrl, () => {
-        fetchCount += 1;
-        return HttpResponse.json({ fetchCount });
-      }),
-      http.put(itemsUrl, () => respondToUpdate(status)),
-    );
-    const queryClient = createTestQueryClient();
-    const query = new QueryObserver(queryClient, {
-      queryKey: ["items"],
-      queryFn: () => apiFetch<{ data: unknown }>(itemsUrl, {}),
-    });
-    onTestFinished(query.subscribe(vi.fn<() => void>()));
-    await expect.poll(() => query.getCurrentResult().isSuccess).toBe(true);
+  it("選び直しが成功したら、observer がなくても文書を / で読み直し、bfcache から戻ると渡した page の pageshow で読み直す", async () => {
+    const { assign, reload } = prepareBrowserGlobals();
+    server.use(http.put(itemsUrl, () => respondToUpdate(204)));
+    const page = new EventTarget();
 
-    await switchTenant(queryClient).catch(() => {
-      // 409 の失敗は、取り直したかだけを確かめる。
-    });
+    await new MutationObserver(createTestQueryClient(page), {
+      mutationFn: () => apiFetch(itemsUrl, { method: "PUT" }),
+      meta: { switchesTenant: true },
+    }).mutate();
+    page.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
 
-    expect(fetchCount).toBe(fetches);
-  });
-
-  it("選び直している間と成功の後は、前のテナントの ID を添えた要求が不一致の 403 になっても、/tenant-changed へ移らない", async () => {
-    const { assign } = prepareBrowserGlobals();
-    const selection = createGate();
-    server.use(
-      http.get(itemsUrl, tenantMismatch),
-      http.put(itemsUrl, async () => {
-        await selection.promise;
-        return respondToUpdate(204);
-      }),
-    );
-    const queryClient = createTestQueryClient();
-    const switching = switchTenant(queryClient);
-
-    await expect(send(queryClient, "query", itemsUrl)).rejects.toMatchObject({ status: 403 });
-    selection.release();
-    await switching;
-    await expect(send(queryClient, "query", itemsUrl)).rejects.toMatchObject({ status: 403 });
-
-    expect(assign).not.toHaveBeenCalled();
-  });
-
-  it("選び直しが失敗した後は、不一致の 403 で /tenant-changed へ移る", async () => {
-    const { assign } = prepareBrowserGlobals();
-    server.use(http.get(itemsUrl, tenantMismatch), http.put(itemsUrl, problem(503, "about:blank")));
-    const queryClient = createTestQueryClient();
-
-    await expect(switchTenant(queryClient)).rejects.toMatchObject({ status: 503 });
-    await expect(send(queryClient, "query", itemsUrl)).rejects.toMatchObject({ status: 403 });
-
-    expect(assign).toHaveBeenCalledExactlyOnceWith("/tenant-changed");
+    expect(assign).toHaveBeenCalledExactlyOnceWith("/");
+    expect(reload).toHaveBeenCalledOnce();
   });
 });

@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { ApiProblemError } from "./api-error";
 import { apiFetch } from "./api-fetch";
+import { expectedTenantHeader, pinExpectedTenant } from "./expected-tenant";
 import { server } from "./testing/msw";
 
 // Node の fetch は相対 URL を解決しないため、絶対 URL にする。
@@ -338,16 +339,11 @@ describe("api-fetch", () => {
     const tradingTenantId = "44444444-4444-4444-8444-444444444444";
     const goodsTenantId = "55555555-5555-4555-8555-555555555555";
 
-    // 覚えた ID は module に残るので、テストごとに module を読み直し、まだ何も覚えていない文書から始める。
-    const prepareExpectedTenant = async (): Promise<{
+    // 覚えた ID は each-test.ts がテストごとに消すので、どのテストも、まだ何も覚えていない文書から始まる。
+    const prepareExpectedTenant = (): {
       pin: (tenantId: string) => void;
       send: (url?: string, init?: RequestInit) => Promise<string | null | undefined>;
-    }> => {
-      vi.resetModules();
-      const [fresh, { pinExpectedTenant }] = await Promise.all([
-        import("./api-fetch"),
-        import("./expected-tenant"),
-      ]);
+    } => {
       prepareApiFetch();
       const received: Headers[] = [];
       server.use(
@@ -360,14 +356,14 @@ describe("api-fetch", () => {
       return {
         pin: pinExpectedTenant,
         send: async (url = `${baseUrl}/api/echo`, init = {}) => {
-          await fresh.apiFetch(url, init);
-          return received.at(-1)?.get("X-Expected-Tenant-Id");
+          await apiFetch(url, init);
+          return received.at(-1)?.get(expectedTenantHeader);
         },
       };
     };
 
     it("テナントの ID を覚える前の要求には付けない", async () => {
-      const { send } = await prepareExpectedTenant();
+      const { send } = prepareExpectedTenant();
 
       await expect(send()).resolves.toBeNull();
     });
@@ -375,7 +371,7 @@ describe("api-fetch", () => {
     it.each(["GET", "POST", "DELETE"])(
       "覚えた後は、同一 origin の /api/ への %s に、覚えた ID を付ける",
       async (method) => {
-        const { pin, send } = await prepareExpectedTenant();
+        const { pin, send } = prepareExpectedTenant();
         pin(tradingTenantId);
 
         await expect(send(`${baseUrl}/api/echo`, { method })).resolves.toBe(tradingTenantId);
@@ -386,14 +382,14 @@ describe("api-fetch", () => {
       ["別の origin の /api/", "http://other.example/api/echo"],
       ["同一 origin の /api/ でない path", `${baseUrl}/echo`],
     ])("%s には付けない", async (_name, url) => {
-      const { pin, send } = await prepareExpectedTenant();
+      const { pin, send } = prepareExpectedTenant();
       pin(tradingTenantId);
 
       await expect(send(url, { method: "POST" })).resolves.toBeNull();
     });
 
     it("最初に覚えた ID を保ち、後から渡された別のテナントの ID で書き換えない", async () => {
-      const { pin, send } = await prepareExpectedTenant();
+      const { pin, send } = prepareExpectedTenant();
       pin(tradingTenantId);
       pin(goodsTenantId);
 
