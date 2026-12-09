@@ -88,7 +88,7 @@ export const TenantMembersPage = (): ReactElement => {
 ```
 
 典型的な例は、数値の formatting を持つ文言と、区分値の表示名である。
-トップページの `count` は、`count` を `number` の formatting で表示する（上が `ja.json`、下が `en.json`）。
+`count` は、`count` を `number` の formatting で表示する（上が `ja.json`、下が `en.json`）。
 
 ```json
 "count": "カウント：{{count, number}}",

@@ -16,13 +16,13 @@ describe("ホームの画面", () => {
     expect(screen.getByRole("main").contains(screen.getByRole("heading", { level: 1 }))).toBe(true);
   });
 
-  it("言語を title と lang に反映し、カウンターを押すと数を 1 増やす", async () => {
-    const { user } = await renderRoute("/", { locale: "en" });
+  it("言語を title と lang に反映し、ドキュメントへのリンクを出す", async () => {
+    await renderRoute("/", { locale: "en" });
 
-    const counter = await screen.findByRole("button", { name: "Count: 0" });
-    await user.click(counter);
-
-    expect(screen.getByRole("button", { name: "Count: 1" })).toBeTruthy();
+    const link = await screen.findByRole("link", { name: "Read the documentation" });
+    expect(link.getAttribute("href")).toBe(
+      "https://github.com/yokozi-jp/spring-modulith-ai-dlc/blob/main/docs/index.md",
+    );
     await waitFor(() => {
       expect(document.title).toBe("Demo application");
     });

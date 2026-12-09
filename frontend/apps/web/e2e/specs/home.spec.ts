@@ -1,7 +1,7 @@
 import { expect, test } from "../support/fixtures";
 import { homeHeading } from "../support/shared-screens";
 
-test("認証済みのトップページで見出しを確かめ、カウントを増やせる", async ({ page }) => {
+test("認証済みのトップページで見出しとドキュメントへのリンクを確かめる", async ({ page }) => {
   await page.goto("/");
 
   await expect(page).toHaveTitle("デモアプリケーション");
@@ -9,7 +9,8 @@ test("認証済みのトップページで見出しを確かめ、カウント�
   await expect(page.locator("html")).toHaveAttribute("lang", "ja");
   await expect(page.getByRole("banner")).toBeVisible();
   await expect(homeHeading(page)).toBeVisible();
-
-  await page.getByRole("button", { name: "カウント：0" }).click();
-  await expect(page.getByRole("button", { name: "カウント：1" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "ドキュメントはこちら" })).toHaveAttribute(
+    "href",
+    "https://github.com/yokozi-jp/spring-modulith-ai-dlc/blob/main/docs/index.md",
+  );
 });
