@@ -15,7 +15,7 @@ export const createQueryClient = (): QueryClient => {
       onError: (error, query) => {
         redirect.onError(error);
         // useSuspenseQuery の throwOnError は data が無いときだけ投げるので、403 の再取得では取得済みの data を消して投げさせる。
-        // suspense でない Hook の補足の欄も data を失い、その欄の error の表示になる（docs/frontend/routing-and-state.md#状態表示の分担）。
+        // suspense でない Hook の補足の欄も data を失い、欄ごとの扱いになる（docs/frontend/routing-and-state.md#状態表示の分担）。
         if (error instanceof ApiProblemError && error.status === 403) {
           query.setState({ data: undefined, dataUpdatedAt: 0 });
         }

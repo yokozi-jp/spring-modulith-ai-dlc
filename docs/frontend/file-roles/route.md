@@ -98,7 +98,8 @@ export const Route = createFileRoute("/_authenticated/_tenant/items/$itemId/")({
 ```
 
 典型的な例は、pathless layout で選んだテナントを確かめる `routes/_authenticated/_tenant/route.tsx` の `Route` である（抜粋）。
-同じファイルの `TenantLayout` が、選んだテナントの名前と `<Outlet />` を描画する。
+component を持たず、選んだテナントの確認と、確認できなかったときのテナントを選ぶ画面への移動だけを `beforeLoad` に置く。
+テナントの名前は、`routes/_authenticated/route.tsx` がアプリシェルのサイドバーへ渡す。
 
 ```tsx
 export const Route = createFileRoute("/_authenticated/_tenant")({
@@ -113,7 +114,6 @@ export const Route = createFileRoute("/_authenticated/_tenant")({
       throw error;
     }
   },
-  component: TenantLayout,
 });
 ```
 

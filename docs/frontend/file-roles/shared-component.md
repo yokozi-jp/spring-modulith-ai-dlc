@@ -18,7 +18,9 @@ tags: [convention, frontend, file-role]
 **アプリの共有component**は、それらを描画する component であり、アプリの中の複数の route か feature から使う。
 今のファイルと役割は次のとおりである。
 
-- **`app-shell.tsx`**：header、ログアウトの form、`<Outlet />` を持つアプリシェル。`routes/_authenticated/route.tsx` の component にする（[認証が要る画面とアプリシェル](../routing-and-state.md#認証が要る画面とアプリシェル)）。
+- **`app-shell.tsx`**：サイドバー、header（開閉ボタン、タイトル、ログアウトの form）、`<Outlet />`、footer を持つアプリシェル。
+  サイドバーの上部、メニュー、下部は slot（`sidebarHeader`、`sidebarContent`、`sidebarFooter`）で受け取り、業務のcomponentを import しない。
+  `routes/_authenticated/route.tsx` の component にする（[認証が要る画面とアプリシェル](../routing-and-state.md#認証が要る画面とアプリシェル)）。
 - **`route-pending.tsx`、`route-error.tsx`、`route-not-found.tsx`**：router の既定の Loading、Error、存在しない resource の表示。`router-defaults.ts` の `routerDefaults` に登録する（[状態表示の分担](../routing-and-state.md#状態表示の分担)）。
 - **`problem-notice.tsx`**：[lib](lib.md) の `notice.ts` が作った `Notice` を live region に出す通知。
 - **`status-screen.tsx`**：アプリシェルの外で、`@frontend/ui/empty` の `Empty` を使い、見出し（`level={1}`）、説明、もう一度ログインするリンクを出す画面。

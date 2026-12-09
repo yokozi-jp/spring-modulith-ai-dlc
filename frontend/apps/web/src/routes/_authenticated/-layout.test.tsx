@@ -1,0 +1,121 @@
+/* @vitest-environment jsdom */
+
+import {
+  getFindCurrentTenantQueryKey,
+  getFindCurrentUserQueryKey,
+} from "@frontend/api/endpoints/tenancy/tenancy";
+import {
+  getFindCurrentUserMockHandler,
+  getListMembershipsMockHandler,
+  getListTenantMembersMockHandler,
+} from "@frontend/api/mocks/tenancy/tenancy.msw";
+import { screen, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { describe, expect, it } from "vite-plus/test";
+
+import { server } from "@/testing/msw";
+import { problemResponse } from "@/testing/problem-response";
+import { renderRoute } from "@/testing/render-route";
+import { signedInUser, tenantNotSelected, tradingTenant } from "@/testing/tenancy";
+
+describe("ログイン後のアプリシェルのサイドバー", () => {
+  it("テナントの画面では、上部にテナント名、メニューにメンバー管理、下部にログインした利用者の名前とメールアドレスを出す", async () => {
+    await renderRoute("/");
+
+    const sidebar = await screen.findByRole("complementary", { name: "メニュー" });
+
+    await expect(within(sidebar).findByText("サンプル商事")).resolves.toBeTruthy();
+    expect(
+      within(within(sidebar).getByRole("navigation", { name: "主な移動先" }))
+        .getByRole("link", { name: "メンバー管理" })
+        .getAttribute("href"),
+    ).toBe("/members");
+    await expect(within(sidebar).findByText("山田 太郎")).resolves.toBeTruthy();
+    expect(within(sidebar).getByText("yamada@example.test")).toBeTruthy();
+    expect(within(sidebar).getByText("山")).toBeTruthy();
+  });
+
+  it("アイコンには、名前の先頭の 1 文字を出し、サロゲートペアの文字も 1 文字にする", async () => {
+    server.use(getFindCurrentUserMockHandler({ ...signedInUser, name: "𠮷野 太郎" }));
+    await renderRoute("/");
+
+    const sidebar = await screen.findByRole("complementary", { name: "メニュー" });
+
+    await expect(within(sidebar).findByText("𠮷")).resolves.toBeTruthy();
+  });
+
+  it("名前が無いときは、メールアドレスの先頭の 1 文字を出す", async () => {
+    server.use(
+      getFindCurrentUserMockHandler({ userId: signedInUser.userId, email: "taro@example.test" }),
+    );
+    await renderRoute("/");
+
+    const sidebar = await screen.findByRole("complementary", { name: "メニュー" });
+
+    await expect(within(sidebar).findByText("T")).resolves.toBeTruthy();
+  });
+
+  it("テナントを選ぶ画面では、テナントを読まず、メンバー管理も出さず、ログインした利用者だけを出す", async () => {
+    server.use(getListMembershipsMockHandler({ items: [] }));
+    const { queryClient } = await renderRoute("/tenants");
+
+    const sidebar = await screen.findByRole("complementary", { name: "メニュー" });
+
+    await expect(within(sidebar).findByText("山田 太郎")).resolves.toBeTruthy();
+    expect(within(sidebar).queryByRole("navigation")).toBeNull();
+    expect(queryClient.getQueryState(getFindCurrentTenantQueryKey())).toBeUndefined();
+  });
+
+  it("ログインした利用者を読めなくても、シェルと画面を使え、下部は空のままにする", async () => {
+    server.use(http.get("*/api/v1/current-user", () => problemResponse(500, "サーバー内部エラー")));
+    const { queryClient } = await renderRoute("/");
+
+    await expect(screen.findByRole("button", { name: "ログアウト" })).resolves.toBeTruthy();
+    await expect
+      .poll(() => queryClient.getQueryState(getFindCurrentUserQueryKey())?.status)
+      .toBe("error");
+
+    const sidebar = screen.getByRole("complementary", { name: "メニュー" });
+
+    expect(within(sidebar).queryByText("山田 太郎")).toBeNull();
+    expect(within(sidebar).getByRole("link", { name: "メンバー管理" })).toBeTruthy();
+  });
+
+  it("選んだテナントを読めないときは、メンバー管理を出さず、エラーはシェルの中の画面に出す", async () => {
+    server.use(
+      http.get("*/api/v1/current-tenant", () => problemResponse(500, "サーバー内部エラー")),
+    );
+    await renderRoute("/");
+
+    await expect(screen.findByRole("button", { name: "再試行" })).resolves.toBeTruthy();
+
+    const sidebar = screen.getByRole("complementary", { name: "メニュー" });
+
+    expect(within(sidebar).queryByRole("navigation")).toBeNull();
+    expect(screen.getByRole("button", { name: "ログアウト" })).toBeTruthy();
+  });
+
+  it("操作のあとの再取得が 403 になってテナント名が消えても、シェルとメニューは残す", async () => {
+    const memberId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+    let isRemoved = false;
+    server.use(
+      getListTenantMembersMockHandler({ lockNo: 3, items: [{ userId: memberId, role: "MEMBER" }] }),
+      http.delete(`*/api/v1/current-tenant/members/${memberId}`, () => {
+        isRemoved = true;
+        return new HttpResponse(undefined, { status: 204 });
+      }),
+      http.get("*/api/v1/current-tenant", () =>
+        isRemoved ? tenantNotSelected() : HttpResponse.json(tradingTenant),
+      ),
+    );
+    const { user } = await renderRoute("/members");
+    const sidebar = await screen.findByRole("complementary", { name: "メニュー" });
+    await expect(within(sidebar).findByText("サンプル商事")).resolves.toBeTruthy();
+
+    await user.click(await screen.findByRole("button", { name: `${memberId} の所属を外す` }));
+
+    await expect.poll(() => within(sidebar).queryByText("サンプル商事")).toBeNull();
+    expect(within(sidebar).getByRole("link", { name: "メンバー管理" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "ログアウト" })).toBeTruthy();
+  });
+});

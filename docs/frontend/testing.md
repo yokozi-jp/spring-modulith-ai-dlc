@@ -19,11 +19,14 @@ APIを使うcomponent testはMSWでHTTP境界を置き換え、`vi.mock`でmodul
 
 Vitestの`setupFiles`（`apps/web`は`src/testing/each-test.ts`）は、全テストでTesting Libraryの待つ上限の設定、`@testing-library/jest-dom/vitest`のmatcherの登録、MSWのserver（`src/testing/msw.ts`）の起動を行い、各テストの後に`cleanup`、handlerの初期化、mockとglobalと環境変数のstubの復元、fake timerの解除、テレメトリの差し替えの解除、`sessionStorage`の消去、localeの`ja`への初期化を行う。
 テストで`configure`を呼ばず、`each-test.ts`と同じ後片付けも書かない。
+jsdomは`matchMedia`を持たないので、`each-test.ts`が常に広い画面（`width < 48rem`でない）として答える。
+狭い画面を確かめるテストだけが、`vi.stubGlobal("matchMedia", ...)`で差し替える（`packages/ui/src/sidebar.test.tsx`）。
 HTTPはOrvalが生成したMSW handlerを使い、生成handlerがない境界（`apiFetch`のtransportの検査など）だけ、テストの中で`server.use()`に手書きのhandlerを渡す。
 routeの描画は`src/testing/render-route.tsx`の`renderRoute`を使い、`main.tsx`と同じproviderとrouterの既定値で、最初のloaderを終えてから描画する。
 
 純粋関数はNode環境で検証し、DOMを必要とするcomponent testだけにjsdomを使う。
-`packages/ui`のテストは、jsdomとTesting Libraryを使わず、server renderの出力とresolveだけを確かめる。操作が要る部品を足すときに、DOMの環境を足す。
+`packages/ui`のテストは、server renderの出力とresolveで足りる部品（`button.test.tsx`など）はNode環境で確かめ、操作が要る部品（`sidebar.test.tsx`）だけjsdomとTesting Libraryを使う。
+`packages/ui`の`setupFiles`は`src/testing/each-test.ts`で、各テストの後に`cleanup`、mockとglobalのstubの復元を行う。
 `packages/ui`のテストはReact Compilerなしで走り、`apps/web`のようにCompilerを有効にしたテストは行わない。
 
 ## 準備と後片付け

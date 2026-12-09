@@ -103,7 +103,7 @@ describe("業務の画面のテナント", () => {
   it("選んだテナントの名前を出す", async () => {
     await renderRoute("/", { locale: "en" });
 
-    await expect(screen.findByText("Tenant: サンプル商事")).resolves.toBeTruthy();
+    await expect(screen.findByText("サンプル商事")).resolves.toBeTruthy();
   });
 
   it("テナントを選ぶ前に業務の画面を開くと、テナントを選ぶ画面へ移る", async () => {

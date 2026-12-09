@@ -39,7 +39,7 @@ const memberships: MembershipListResponse = {
   })),
 };
 
-const currentTenant: MembershipResponse = {
+export const currentTenant: MembershipResponse = {
   tenantId: "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a40",
   tenantName: longTenantNames[1] ?? "",
 };
@@ -48,6 +48,13 @@ const fulfillJson =
   (json: object) =>
   (route: Route): Promise<void> =>
     route.fulfill({ json });
+
+// 現在のテナントの名前は、テナントの下のすべての画面のサイドバーの上部に出る。
+export const openHomeWithLongTenantName = async ({ page }: App): Promise<void> => {
+  await page.route("**/api/v1/current-tenant", fulfillJson(currentTenant));
+  await page.goto("/");
+  await expect(homeHeading(page)).toBeVisible();
+};
 
 // open は画面を開き、開き終えるまで待つ。検査はその後に流す（a11y.spec.ts、mobile.spec.ts）。
 export const screens: { name: string; open: (app: App) => Promise<void> }[] = [
@@ -92,13 +99,9 @@ export const screens: { name: string; open: (app: App) => Promise<void> }[] = [
     },
   },
   {
-    // 現在のテナントの名前は、テナントの下のすべての画面の上部に出る。
+    // 狭い画面ではサイドバーがシートで、開くまで描画されない。開いた状態は mobile.spec.ts が確かめる。
     name: "トップの長いテナント名",
-    open: async ({ page }) => {
-      await page.route("**/api/v1/current-tenant", fulfillJson(currentTenant));
-      await page.goto("/");
-      await expect(homeHeading(page)).toBeVisible();
-    },
+    open: openHomeWithLongTenantName,
   },
   {
     name: "404",

@@ -110,12 +110,14 @@ describe("resolveLocale", () => {
 ```
 
 画面の文言は、component test で role と name から確かめる（[フロントエンドのテストと検証](../testing.md#書き方)）。
-既定の言語は `ja` であり、英語の表示は `renderRoute` に `locale: "en"` を渡して確かめる（`features/tenancy/pages/tenants-page.test.tsx`）。
+既定の言語は `ja` であり、英語の表示は `renderRoute` に `locale: "en"` を渡して確かめる（`routes/_authenticated/_tenant/-index.test.tsx`）。
 
 ```tsx
     await renderRoute("/", { locale: "en" });
 
-    await expect(screen.findByText("Tenant: サンプル商事")).resolves.toBeTruthy();
+    const banner = await screen.findByRole("banner");
+
+    expect(banner.textContent).toContain("Demo application");
 ```
 
 `t` を引数で受け取る純粋関数は、Node の unit test で `@/testing/catalog-i18n` の `t` を渡して確かめる（`lib/notice.test.ts`）。

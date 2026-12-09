@@ -13,6 +13,13 @@
   "notFoundDescription": "Check that the URL is correct.",
   "backToHome": "Back to home",
   "logout": "Log out",
+  "nav": {
+    "title": "Menu",
+    "description": "Choose where to go.",
+    "toggle": "Toggle the menu",
+    "main": "Main"
+  },
+  "copyright": "Copyright© spring-modulith-ai-dlc-demo All Rights Reserved.",
   "loggedOutHeading": "You have been logged out",
   "loginAgain": "Log in again",
   "loginFailedHeading": "Login failed",
@@ -25,7 +32,6 @@
     "inProgress": "The previous request is still being processed. Wait a moment, reload the page, and check the result."
   },
   "tenancy": {
-    "currentTenant": "Tenant: {{tenantName}}",
     "chooseHeading": "Choose a tenant",
     "chooseDescription": "Choose one tenant to work in. To switch to another tenant, log out and log in again.",
     "waitingHeading": "Waiting to be added to a tenant",

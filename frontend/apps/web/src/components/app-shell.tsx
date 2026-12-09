@@ -1,8 +1,17 @@
 import { maskedCsrfToken } from "@frontend/api/csrf";
 import { Button } from "@frontend/ui/button";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarHeader,
+  SidebarInset,
+  SidebarProvider,
+  SidebarTrigger,
+} from "@frontend/ui/sidebar";
 import { Outlet } from "@tanstack/react-router";
 import { useRef } from "react";
-import type { SubmitEvent, ReactElement } from "react";
+import type { SubmitEvent, ReactElement, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { resetTelemetrySession } from "@/lib/telemetry";
@@ -21,7 +30,16 @@ const submitAfterSessionReset = async (form: HTMLFormElement): Promise<void> => 
   HTMLFormElement.prototype.submit.call(form);
 };
 
-export const AppShell = (): ReactElement => {
+// テナントやログインした利用者など、業務の層に属するサイドバーの中身は、route が組んで渡す（docs/frontend/architecture.md）。
+export const AppShell = ({
+  sidebarHeader,
+  sidebarContent,
+  sidebarFooter,
+}: {
+  sidebarHeader: ReactNode;
+  sidebarContent: ReactNode;
+  sidebarFooter: ReactNode;
+}): ReactElement => {
   const { t } = useTranslation();
   const logoutStarted = useRef(false);
   // ログアウトの後に bfcache から戻った画面は、DOM と QueryClient の業務データを残している。
@@ -48,20 +66,37 @@ export const AppShell = (): ReactElement => {
   };
 
   return (
-    <div className="min-h-svh bg-background text-foreground">
-      <header className="flex items-center justify-between border-b px-6 py-3 sm:px-10">
-        <p className="font-semibold">{t("title")}</p>
-        <form ref={watchPageShow} method="post" action="/logout" onSubmit={submitLogout}>
-          {/* 値は submitAfterSessionReset が送信の直前に入れる。 */}
-          <input type="hidden" name="_csrf" />
-          <Button type="submit" variant="outline" size="sm">
-            {t("logout")}
-          </Button>
-        </form>
-      </header>
-      <main>
-        <Outlet />
-      </main>
-    </div>
+    <SidebarProvider>
+      <Sidebar label={t("nav.title")} mobileDescription={t("nav.description")}>
+        <SidebarHeader>{sidebarHeader}</SidebarHeader>
+        <SidebarContent>{sidebarContent}</SidebarContent>
+        <SidebarFooter>{sidebarFooter}</SidebarFooter>
+      </Sidebar>
+      <SidebarInset>
+        <header className="flex items-center gap-2 border-b px-4 py-2">
+          <SidebarTrigger aria-label={t("nav.toggle")} />
+          <p className="font-semibold">{t("title")}</p>
+          <form
+            ref={watchPageShow}
+            className="ml-auto"
+            method="post"
+            action="/logout"
+            onSubmit={submitLogout}
+          >
+            {/* 値は submitAfterSessionReset が送信の直前に入れる。 */}
+            <input type="hidden" name="_csrf" />
+            <Button type="submit" variant="outline" size="sm">
+              {t("logout")}
+            </Button>
+          </form>
+        </header>
+        <main className="flex-1">
+          <Outlet />
+        </main>
+        <footer className="border-t px-4 py-3 text-center text-xs text-muted-foreground">
+          {t("copyright")}
+        </footer>
+      </SidebarInset>
+    </SidebarProvider>
   );
 };
