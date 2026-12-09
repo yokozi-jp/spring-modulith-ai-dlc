@@ -50,7 +50,8 @@ E2E テストは、複数画面にまたがる主要な利用者の流れだけ�
 - `environment.ts`：ログイン情報をルートの `.env.test` から読み、`storageState` のパス（`e2e/.auth/user.json`）を決める。
   web の origin（`webOrigin`）と IdP の origin（`idpOrigin`）は、slot が渡す `E2E_WEB_PORT` と `OIDC_ISSUER_URI` から決め、無ければ slot 0 の値を使う。
   Keycloak の画面でログインする手順（`signInOnKeycloak`）も持ち、setup、ログアウトの spec、未認証の spec が共有する。
-- `shared-screens.ts`：ログアウトのボタンと、2 つ以上の spec が待つ見出しの locator、ログアウト後の画面と認証済みのトップページの確認、未認証で開いたときのログインの入力画面の確認。
+- `shared-screens.ts`：サイドバーの利用者の欄とログアウトの項目の locator、利用者のメニューを開く操作とログアウトの操作、2 つ以上の spec が待つ見出しの locator、ログアウト後の画面と認証済みのトップページの確認、未認証で開いたときのログインの入力画面の確認。
+  利用者のメニューを開く操作は、狭い画面ではサイドバーの開閉ボタンでシートを開いてから、利用者の欄を押す。
 - `telemetry.ts`：`/collect` へ送られたテレメトリの本文を読み、待つ補助。
 - `screens.ts`：`a11y.spec.ts` と `mobile.spec.ts` が共有する画面の表 `screens` と、ログアウト後の画面の表 `loggedOutScreens`。
 - `fixtures.ts`：画面のクラスの fixture（`tenantsPage`）と、axe で画面を検査する `makeAxeBuilder` と `expectNoA11yViolations`（[アクセシビリティの検査](#アクセシビリティの検査)）。

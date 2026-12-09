@@ -242,3 +242,4 @@ baseline-reset	-
 reset_sha256	-
 reset_base	-
 TenantLayout	-
+logoutButton	-

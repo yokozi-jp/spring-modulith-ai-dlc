@@ -11,7 +11,7 @@ describe("not found の表示", () => {
 
     const heading = await screen.findByRole("heading", { name: "ページが見つかりません" });
     expect(screen.getByRole("main")).toContainElement(heading);
-    expect(screen.queryByRole("button", { name: "ログアウト" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "メニューを開閉する" })).toBeNull();
   });
 
   it.each(["/members/foo"])(
@@ -21,7 +21,7 @@ describe("not found の表示", () => {
 
       const heading = await screen.findByRole("heading", { name: "ページが見つかりません" });
       expect(screen.getByRole("main")).toContainElement(heading);
-      expect(screen.getByRole("button", { name: "ログアウト" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "メニューを開閉する" })).toBeTruthy();
     },
   );
 });

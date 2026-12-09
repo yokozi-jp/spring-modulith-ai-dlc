@@ -13,8 +13,10 @@ import {
   expectAuthenticatedHome,
   expectLoggedOutPage,
   homeHeading,
-  logoutButton,
+  logOut,
+  logoutMenuItem,
   openExpectingLogin,
+  userMenuButton,
 } from "../support/shared-screens";
 import {
   collectTelemetry,
@@ -60,7 +62,7 @@ const expectLogoutRejected = async (page: Page): Promise<string | null> => {
     (response) =>
       response.request().method() === "POST" && new URL(response.url()).pathname === "/logout",
   );
-  await logoutButton(page).click();
+  await logOut(page);
   const response = await logoutResponse;
   expect(response.status()).toBe(403);
   // /logout の CSRF 失敗も /api/** と同じ advice を通り、専用の type で返る（SecurityConfig、LogoutContractTest）。
@@ -84,7 +86,7 @@ const logOutToNewSession = async (
   payloads: string[],
   oldSession: string,
 ): Promise<string> => {
-  await logoutButton(page).click();
+  await logOut(page);
   await expectLoggedOutPage(page);
   await waitForTelemetry(payloads, '"toView":"/logged-out"');
   const newSession = sessionId(
@@ -107,7 +109,7 @@ test("ログイン直後に、ほかの操作をせずにログアウトする�
   await logIn(page);
 
   const endSession = page.waitForRequest((request) => request.url().startsWith(endSessionEndpoint));
-  await logoutButton(page).click();
+  await logOut(page);
   const request = await endSession;
 
   expect(new URL(request.url()).searchParams.get("post_logout_redirect_uri")).toBe(
@@ -149,7 +151,7 @@ test("ログアウト後はアプリと SSO のセッションが終わり、も
   const { value: oldSession } = await findCookie(context, sessionCookieName);
   // 再送の経路が Cookie を届けていることを、ログアウト前に同じ経路で示す。
   expect(await replayedApiStatus(request, oldSession)).toBe(404);
-  await logoutButton(page).click();
+  await logOut(page);
   await expectLoggedOutPage(page);
   await expectApplicationSessionEnded(context, request, oldSession);
 
@@ -165,7 +167,7 @@ test("ログアウト後に / を開くと資格情報の入力を求められ�
   page,
 }) => {
   await logIn(page);
-  await logoutButton(page).click();
+  await logOut(page);
   await expectLoggedOutPage(page);
 
   await openExpectingLogin(page, "/");
@@ -195,7 +197,7 @@ test("_csrf にマスクしない Cookie の値を入れて送るとログアウ
   // __Host- の条件（ADR-066）。sameSite は Playwright が属性のない Cookie も "Lax" で埋めるため、下の Set-Cookie の文字列で確かめる。
   expect(csrfCookie).toMatchObject({ secure: true, path: "/", httpOnly: false });
   const token = csrfCookie.value;
-  // AppShell は送信の直前に _csrf を入れ直すので、hidden の欄ではなく送る本文を書き換える。
+  // ログアウトのフォームは送信の直前に _csrf を入れ直すので、hidden の欄ではなく送る本文を書き換える。
   await page.route(
     (url) => url.pathname === "/logout",
     (route) => route.continue({ postData: new URLSearchParams({ _csrf: token }).toString() }),
@@ -232,20 +234,42 @@ test("/collect が 503 を返しても、ログインとログアウトのフォ
   });
   await collect;
 
-  await logoutButton(page).click();
+  await logOut(page);
   await expectLoggedOutPage(page);
 });
 
-// 広い画面では、サイドバーのメニューのリンク、開閉ボタンの次に「ログアウト」が focus を受け取ることに依存する。
-// header より前に focus を受け取る要素を足したときは、Tab の回数を見直す。
-test("keyboard だけでログアウトできる", async ({ page }) => {
+// ログインし、Tab だけで利用者の欄へ focus を移す。
+// 広い画面では、サイドバーのメニューのリンクの次に、下部の利用者の欄が focus を受け取ることに依存する。
+// サイドバーの利用者の欄より前に focus を受け取る要素を足したときは、Tab の回数を見直す。
+const prepareUserMenuFocus = async (page: Page): Promise<void> => {
   await logIn(page);
   await expect(homeHeading(page)).toBeVisible();
+  // 利用者の欄は、ログインした利用者を読んでから出る。
+  await expect(userMenuButton(page)).toBeVisible();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+};
 
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
-  await expect(logoutButton(page)).toBeFocused();
+test("keyboard だけで、利用者のメニューを開き、Escape で閉じて利用者の欄へ focus を戻せる", async ({
+  page,
+}) => {
+  await prepareUserMenuFocus(page);
+  await expect(userMenuButton(page)).toBeFocused();
+
+  await page.keyboard.press("ArrowDown");
+  await expect(logoutMenuItem(page)).toBeFocused();
+  await page.keyboard.press("Escape");
+
+  await expect(logoutMenuItem(page)).toBeHidden();
+  await expect(userMenuButton(page)).toBeFocused();
+});
+
+test("keyboard だけでログアウトできる", async ({ page }) => {
+  await prepareUserMenuFocus(page);
+  await expect(userMenuButton(page)).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await expect(logoutMenuItem(page)).toBeFocused();
   await page.keyboard.press("Enter");
 
   await expectLoggedOutPage(page);

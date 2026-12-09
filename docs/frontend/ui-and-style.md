@@ -61,8 +61,18 @@ feature固有styleは対象componentの近くへ置く。
   アイコンへ折りたたむ形、メニューのツールチップ、Cookie への開閉の保存、キーボードショートカットは持たない。
   文言は `packages/ui` に持てないので、`Sidebar` の `label` と `mobileDescription`、`SidebarTrigger` の `aria-label` を呼び出し側が渡す。
   選択中のメニューは、リンクの `aria-current="page"` で表す。
+  `SidebarMenuButton` の `size` は `default` と `lg` だけを持ち、`variant` は持たない。
+  狭い画面のシートの中の `SidebarMenuButton` は、押すとシートを閉じる。
+  ポップアップを開くボタン（`aria-haspopup` を持つもの）は、シートを閉じるとシートの中のポップアップも消えるので、閉じない。
   `--diff` で上流と比べるときは、これらの差を残す。
   必要になった部品は、そのときに上流から足す。
+- **ドロップダウンメニュー**：`DropdownMenu` は、Base UI の Menu の Root、Trigger、Content（portal、positioner、popup）、Group、Label、Item だけを残している。
+  メニューは閉じると消え、既定では `body` の直下へ描画される。
+  `body` の直下の内容は landmark の外になり、axe の `region` が報告するので、`DropdownMenuContent` の `container` に landmark の中の要素を渡す（上流にない prop である）。
+  サイドバーの利用者のメニューは、利用者の欄の `SidebarMenuItem` の中へ描画する。
+  メニューの項目からフォームを送るときは、フォームをメニューの外に置き、項目を `nativeButton` と `render` で、`type="submit"` と `form` 属性を持つ `button` にする（`features/tenancy/components/sidebar-current-user.tsx`）。
+  `render` には、要素ではなく、受け取った props を広げて要素を返す関数を渡す。
+  中身のない要素を渡すと、Oxlint の `jsx-a11y/control-has-associated-label` が、名前のない control として報告するためである。
 - **読み込み中の表示**：skeletonの装飾は `aria-hidden` にし、読み込み中の文言を一つだけ支援技術に伝える。
 - **live region**：状態の変化を読み上げる領域にはlintの推奨どおり `<output>` を使う（`components/route-pending.tsx`）。
 - **アプリの間隔、重なり、読み込み中の表示**：`apps/web` では、要素の間隔を親の `flex` か `grid` の `gap-*` で空け、重なりは `@frontend/ui` の部品に任せる。

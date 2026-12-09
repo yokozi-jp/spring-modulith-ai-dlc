@@ -65,7 +65,7 @@ describe("テナントを選ぶ画面", () => {
     ).resolves.toBeTruthy();
     expect(screen.getByText(/所属が登録されたあとにこの画面を開き直すと/u)).toBeTruthy();
     expect(screen.queryByRole("list")).toBeNull();
-    expect(screen.getByRole("button", { name: "ログアウト" })).toBeTruthy();
+    await expect(screen.findByRole("button", { name: /山田 太郎/u })).resolves.toBeTruthy();
   });
 
   it("選べなかったときは、backend の title を出して画面に残る", async () => {
