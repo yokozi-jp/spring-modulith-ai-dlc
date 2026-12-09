@@ -2,7 +2,7 @@
 
 import { maskedCsrfToken } from "@frontend/api/csrf";
 import { screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import type { UserEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { replaceTelemetryForTesting } from "@/lib/telemetry";
@@ -16,18 +16,23 @@ const noop = (): void => {
   // native submit の画面遷移を止める。
 };
 
-const renderLogoutForm = async (): Promise<HTMLFormElement> => {
-  await renderRoute("/", { locale: "en" });
-  const button = await screen.findByRole("button", { name: "Log out" });
-  if (!(button instanceof HTMLButtonElement) || !button.form) {
-    throw new Error("Log out button is not inside a form");
+// サイドバーの下部の利用者の欄を押してメニューを開き、ログアウトの項目と、それが送るフォームを返す。
+const prepareLogoutMenu = async (): Promise<{
+  user: UserEvent;
+  logout: HTMLButtonElement;
+  form: HTMLFormElement;
+}> => {
+  const { user } = await renderRoute("/", { locale: "en" });
+  await user.click(await screen.findByRole("button", { name: /山田 太郎/u }));
+  const logout = await screen.findByRole("menuitem", { name: "Log out" });
+  if (!(logout instanceof HTMLButtonElement) || !logout.form) {
+    throw new Error("Log out menu item does not submit a form");
   }
-  return button.form;
+  return { user, logout, form: logout.form };
 };
 
-describe("アプリシェルのログアウトのフォーム", () => {
-  it("ログアウトを押すと、テレメトリの session ID を切り替えてから、フォームを 1 回だけ送信する", async () => {
-    const user = userEvent.setup();
+describe("サイドバーの利用者のメニューからのログアウト", () => {
+  it("メニューのログアウトを押すと、テレメトリの session ID を切り替えてから、フォームを 1 回だけ送信する", async () => {
     const calls: string[] = [];
     const nativeSubmit = vi.spyOn(HTMLFormElement.prototype, "submit").mockImplementation(() => {
       calls.push("submit");
@@ -46,9 +51,9 @@ describe("アプリシェルのログアウトのフォーム", () => {
         calls.push("unpause");
       },
     });
-    const form = await renderLogoutForm();
+    const { user, logout, form } = await prepareLogoutMenu();
 
-    await user.click(screen.getByRole("button", { name: "Log out" }));
+    await user.click(logout);
     form.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true }));
 
     await expect.poll(() => calls).toStrictEqual(["pause", "set:Abc2345678", "unpause", "submit"]);
@@ -56,7 +61,6 @@ describe("アプリシェルのログアウトのフォーム", () => {
   });
 
   it("テレメトリの session ID の切り替えが失敗しても、フォームを送信する", async () => {
-    const user = userEvent.setup();
     const nativeSubmit = vi.spyOn(HTMLFormElement.prototype, "submit").mockImplementation(noop);
     const unpause = vi.fn<() => void>();
     replaceTelemetryForTesting({
@@ -68,9 +72,9 @@ describe("アプリシェルのログアウトのフォーム", () => {
       },
       unpause,
     });
-    await renderLogoutForm();
+    const { user, logout } = await prepareLogoutMenu();
 
-    await user.click(screen.getByRole("button", { name: "Log out" }));
+    await user.click(logout);
 
     await expect.poll(() => nativeSubmit).toHaveBeenCalledOnce();
     expect(unpause).not.toHaveBeenCalled();
@@ -82,12 +86,11 @@ describe("アプリシェルのログアウトのフォーム", () => {
   ])(
     "ログアウトを始めた画面で pageshow の persisted が $persisted なら、文書を $reloads 回読み直す",
     async ({ persisted, reloads }) => {
-      const user = userEvent.setup();
       const nativeSubmit = vi.spyOn(HTMLFormElement.prototype, "submit").mockImplementation(noop);
       replaceTelemetryForTesting({ api: { pushError: vi.fn<Sink["api"]["pushError"]>() } });
-      await renderLogoutForm();
+      const { user, logout } = await prepareLogoutMenu();
 
-      await user.click(screen.getByRole("button", { name: "Log out" }));
+      await user.click(logout);
       await expect.poll(() => nativeSubmit).toHaveBeenCalledOnce();
       const reload = vi.fn<() => void>();
       vi.stubGlobal("location", { reload });
@@ -99,7 +102,7 @@ describe("アプリシェルのログアウトのフォーム", () => {
 
   it("ログアウトを始めていない画面が bfcache から戻っても、文書を読み直さない", async () => {
     replaceTelemetryForTesting({ api: { pushError: vi.fn<Sink["api"]["pushError"]>() } });
-    await renderLogoutForm();
+    await prepareLogoutMenu();
     const reload = vi.fn<() => void>();
     vi.stubGlobal("location", { reload });
 
@@ -109,7 +112,6 @@ describe("アプリシェルのログアウトのフォーム", () => {
   });
 
   it("テレメトリの session ID を切り替える間に別のタブのログインで __Host-XSRF-TOKEN が入れ替わっても、入れ替わった後の token をマスクして hidden の欄で /logout へ POST する", async () => {
-    const user = userEvent.setup();
     let cookie = "__Host-XSRF-TOKEN=token-from-first-login";
     vi.spyOn(document, "cookie", "get").mockImplementation(() => `XSRF-TOKEN=old; ${cookie}`);
     // 乱数を 0 に固定し、マスクの形を知らずに maskedCsrfToken の出力と比べる（形は csrf.test.ts で確かめる）。
@@ -123,9 +125,9 @@ describe("アプリシェルのログアウトのフォーム", () => {
         },
       },
     });
-    const form = await renderLogoutForm();
+    const { user, logout, form } = await prepareLogoutMenu();
 
-    await user.click(screen.getByRole("button", { name: "Log out" }));
+    await user.click(logout);
 
     await expect.poll(() => nativeSubmit).toHaveBeenCalledOnce();
     expect({

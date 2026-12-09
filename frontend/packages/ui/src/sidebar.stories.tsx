@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { UsersIcon } from "lucide-react";
 
+import { Avatar, AvatarFallback } from "./avatar";
 import {
   Sidebar,
   SidebarContent,
@@ -38,7 +39,18 @@ const meta = {
             </SidebarGroupContent>
           </SidebarGroup>
         </SidebarContent>
-        <SidebarFooter>Footer</SidebarFooter>
+        <SidebarFooter>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton size="lg">
+                <Avatar>
+                  <AvatarFallback>U</AvatarFallback>
+                </Avatar>
+                <span>User</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarFooter>
       </Sidebar>
       <SidebarInset>
         <header className="flex items-center gap-2 border-b px-4 py-2">
