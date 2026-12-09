@@ -87,7 +87,7 @@ LiquibaseはPostgreSQLの`COMMENT ON TABLE`と`COMMENT ON COLUMN`を出します
 ```
 
 適用済みのDBでLiquibaseのchecksumの検査が失敗するため、適用したchangesetは書き換えません。
-`task applied-changesets-check`が書き換え、削除、renameを止め、例外は[一度だけの基準の作り直し](#一度だけの基準の作り直し)だけです。
+`task applied-changesets-check`が書き換え、削除、renameを止め、例外はありません。
 すでにある表と列には、`setTableRemarks`と`setColumnRemarks`のchangesetを足します。
 この2つには自動のrollbackがないため、`rollback`に空の`remarks`を書きます。
 PostgreSQLは空の文字列のコメントを、コメントの削除として扱います。
@@ -121,12 +121,9 @@ rollback:
 同じ変更で、changesetの名前を連番から日時の接頭辞に変え、16個のタグchangesetを消して、基準の最後に`schema-v1`のタグを1つだけ置きました。
 基準のchangesetの日時は、2026-12-08T00:00:00Zに元の番号の分を足した値で、作成の日時ではなく元の順序だけを表します（例：`014-create-tenancy-tables`は`20261208001400-create-tenancy-tables`）。
 作り直しは、作り直す前のmainのchangesetをすべて消すか、名前を変えるか、書き換えました。
-`task applied-changesets-check`は、merge baseでの中身が`check.sh`の`reset_base`（作り直す前のmainのcommit）での中身と同じchangesetの変更だけを、書き換えと削除の検査から外します。
-名前の順の検査は外しません。
-基準の日時の名前は`2`で始まり、作り直す前の連番の名前（`0`で始まる）より後に並ぶので、作り直しはこの検査を例外なしに通ります。
-作り直しがmainに入った後は、merge baseが作り直す前の中身を持たないので、例外は何も外しません。
-例外の処理は`check.sh`の「ADR-151, #914 で消す」の印の間にあり、`test.sh`の同じ印の間のケースと一緒に[#914](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/914)で消します。
-消すのは、何も外さない処理が残ると、効く例外があると読む人に思わせるためです。
+作り直しのPull Requestの間だけ検査に例外を置き、mainに入った後に消しました（ADR-151）。
+`task applied-changesets-check`に、この作り直しのための例外はありません。
+基準の日時の名前は`2`で始まり、作り直す前の連番の名前（`0`で始まる）より後に並ぶので、名前の順の検査とも合います。
 作り直しの前に作ったDB（開発環境のボリューム）は、changesetのファイル名とidが変わり、Liquibaseが別のchangesetとみなして適用し直して失敗するので、`task compose-reset CONFIRM_RESET=yes`で作り直します。
 
 ## CIでの検証

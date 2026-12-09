@@ -240,3 +240,4 @@ payment_module	-
 product_module	^(backend/src/test/java/com/example/demo/persistence/conventions/)
 baseline-reset	-
 reset_sha256	-
+reset_base	-
