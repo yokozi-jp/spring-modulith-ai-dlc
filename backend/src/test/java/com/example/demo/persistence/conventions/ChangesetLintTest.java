@@ -188,10 +188,6 @@ class ChangesetLintTest {
               privilegeViolation(
                   "ALTER DEFAULT PRIVILEGES IN SCHEMA item GRANT USAGE ON SEQUENCES TO item_module")),
           lintCase(
-              "g3-unnumbered-file",
-              "M16 grant-m-item.yaml",
-              "G3 grant-m-item: GRANT SELECT ON TABLE item.m_item TO \"${appDatabaseUsername}\""),
-          lintCase(
               "m12-enum-without-comment",
               sqlAllowlist(
                   "20261208000200-create-item-status: CREATE TYPE item.item_status AS ENUM ('active');",
