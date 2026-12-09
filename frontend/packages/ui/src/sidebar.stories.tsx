@@ -19,10 +19,11 @@ import {
   SidebarTrigger,
 } from "./sidebar";
 
-const renderLayout = (
-  { label, mobileDescription }: ComponentProps<typeof Sidebar>,
-  defaultOpen: boolean,
-): ReactElement => (
+const renderLayout = ({
+  label,
+  mobileDescription,
+  defaultOpen,
+}: ComponentProps<typeof Sidebar> & { defaultOpen: boolean }): ReactElement => (
   <SidebarProvider defaultOpen={defaultOpen}>
     <Sidebar label={label} mobileDescription={mobileDescription}>
       <SidebarHeader>
@@ -68,14 +69,14 @@ const meta = {
   component: Sidebar,
   parameters: { layout: "fullscreen" },
   args: { children: "", label: "Menu", mobileDescription: "Choose where to go." },
-  render: (args) => renderLayout(args, true),
+  render: (args) => renderLayout({ ...args, defaultOpen: true }),
 } satisfies Meta<typeof Sidebar>;
 export default meta;
 
 export const Default: StoryObj<typeof meta> = {};
 
 export const IconStrip: StoryObj<typeof meta> = {
-  render: (args) => renderLayout(args, false),
+  render: (args) => renderLayout({ ...args, defaultOpen: false }),
 };
 
 export const Mobile: StoryObj<typeof meta> = {

@@ -6,6 +6,7 @@ const meta = { component: Tooltip } satisfies Meta<typeof Tooltip>;
 export default meta;
 
 export const Default: StoryObj<typeof meta> = {
+  args: { defaultOpen: true },
   render: (args) => (
     <TooltipProvider>
       <Tooltip {...args}>
