@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { UsersIcon } from "lucide-react";
+import { BuildingIcon, UserIcon, UsersIcon } from "lucide-react";
 import type { ComponentProps, ReactElement } from "react";
 
 import {
@@ -9,6 +9,7 @@ import {
   SidebarGroup,
   SidebarGroupContent,
   SidebarHeader,
+  SidebarIdentity,
   SidebarInset,
   SidebarMenu,
   SidebarMenuButton,
@@ -25,7 +26,9 @@ const renderLayout = (
   <SidebarProvider defaultOpen={defaultOpen}>
     <Sidebar label={label} mobileDescription={mobileDescription}>
       <SidebarHeader>
-        <span className="group-data-[state=collapsed]:sr-only">Header</span>
+        <SidebarIdentity media={<BuildingIcon className="size-8 shrink-0 p-2" />}>
+          Header
+        </SidebarIdentity>
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
@@ -42,7 +45,9 @@ const renderLayout = (
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>
-        <span className="group-data-[state=collapsed]:sr-only">Footer</span>
+        <SidebarIdentity media={<UserIcon className="size-8 shrink-0 p-2" />}>
+          Footer
+        </SidebarIdentity>
       </SidebarFooter>
       <SidebarRail aria-label="Toggle the menu width" />
     </Sidebar>

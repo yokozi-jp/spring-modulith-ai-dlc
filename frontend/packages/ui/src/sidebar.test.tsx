@@ -12,6 +12,7 @@ import {
   SidebarGroup,
   SidebarGroupContent,
   SidebarHeader,
+  SidebarIdentity,
   SidebarInset,
   SidebarMenu,
   SidebarMenuButton,
@@ -34,7 +35,9 @@ const stubScreenWidth = (isMobile: boolean): void => {
 const Layout = ({ defaultOpen = true }: { defaultOpen?: boolean }): ReactElement => (
   <SidebarProvider defaultOpen={defaultOpen}>
     <Sidebar label="Menu" mobileDescription="Choose where to go.">
-      <SidebarHeader>Tenant</SidebarHeader>
+      <SidebarHeader>
+        <SidebarIdentity media={<span>Logo</span>}>Tenant</SidebarIdentity>
+      </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupContent>
@@ -55,7 +58,9 @@ const Layout = ({ defaultOpen = true }: { defaultOpen?: boolean }): ReactElement
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter>User</SidebarFooter>
+      <SidebarFooter>
+        <SidebarIdentity media={<span>Avatar</span>}>User</SidebarIdentity>
+      </SidebarFooter>
       <SidebarRail aria-label="Toggle the menu width" />
     </Sidebar>
     <SidebarInset>
@@ -69,12 +74,14 @@ const tooltipsOutside = (menu: HTMLElement): HTMLElement[] =>
   screen.queryAllByText("Members").filter((element) => !menu.contains(element));
 
 describe("Sidebar", () => {
-  it("広い画面では、上部、メニュー、下部を名前つきの補足の領域に出し、メニューのリンクをリンクとして描画する", () => {
+  it("広い画面では、上部と下部の行のアイコンと文字、メニューを名前つきの補足の領域に出し、メニューのリンクをリンクとして描画する", () => {
     stubScreenWidth(false);
     render(<Layout />);
     const sidebar = screen.getByRole("complementary", { name: "Menu" });
 
+    expect(within(sidebar).getByText("Logo")).toBeTruthy();
     expect(within(sidebar).getByText("Tenant")).toBeTruthy();
+    expect(within(sidebar).getByText("Avatar")).toBeTruthy();
     expect(within(sidebar).getByText("User")).toBeTruthy();
     expect(within(sidebar).getByRole("link", { name: "Members" }).getAttribute("href")).toBe(
       "#members",

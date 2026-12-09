@@ -61,7 +61,10 @@ feature固有styleは対象componentの近くへ置く。
   デスクトップで閉じた形は、幅 3rem のアイコンだけの帯（上流の `collapsible="icon"`）だけにし、`collapsible` の prop と、画面の外へずらす形は持たない。
   縁を押して開閉する `SidebarRail` と、帯のメニューで項目名を出すツールチップは持つ。
   帯では項目名が見えないので、`SidebarMenuButton` の `tooltip` を必須にしている。
-  帯に置く上部と下部の中身は、文字を `group-data-[state=collapsed]:sr-only` で隠し、読み上げには残す（`features/tenancy/components/sidebar-tenant.tsx`）。
+  上部と下部に置く操作できない行（テナント、ログインした利用者）は `SidebarIdentity` で書く。
+  `SidebarIdentity` は、帯では `media`（アイコンやアバター）だけを見せ、`children` の文字を `sr-only` にして読み上げに残す。
+  アプリは開閉の状態で変える class（`group-data-[state=collapsed]:` など）を書かない。
+  Oxlint の `better-tailwindcss/no-restricted-classes` が報告する（[フロントエンドのLint設定](lint-config.md#例外と調整)）。
   Cookie への開閉の保存と、キーボードショートカットは持たない。
   `Tooltip` は上流のままにし、`TooltipProvider` は `SidebarProvider` が置く。
   文言は `packages/ui` に持てないので、`Sidebar` の `label` と `mobileDescription`、`SidebarTrigger` と `SidebarRail` の `aria-label`、`SidebarMenuButton` の `tooltip` を呼び出し側が渡す。

@@ -198,6 +198,22 @@ const SidebarFooter = ({ className, ...props }: ComponentProps<"div">): ReactEle
   <div data-slot="sidebar-footer" className={cn("flex flex-col gap-2 p-2", className)} {...props} />
 );
 
+const SidebarIdentity = ({
+  media,
+  children,
+}: {
+  media: ReactNode;
+  children: ReactNode;
+}): ReactElement => (
+  <div
+    data-slot="sidebar-identity"
+    className="flex items-center gap-2 p-2 text-sm group-data-[state=collapsed]:p-0"
+  >
+    {media}
+    <div className="min-w-0 flex-1 group-data-[state=collapsed]:sr-only">{children}</div>
+  </div>
+);
+
 const SidebarGroup = ({ className, ...props }: ComponentProps<"div">): ReactElement => (
   <div
     data-slot="sidebar-group"
@@ -268,6 +284,7 @@ export {
   SidebarGroup,
   SidebarGroupContent,
   SidebarHeader,
+  SidebarIdentity,
   SidebarInset,
   SidebarMenu,
   SidebarMenuButton,

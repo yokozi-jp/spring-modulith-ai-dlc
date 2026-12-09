@@ -52,7 +52,7 @@ packageの`vite.config.ts`に`lint`か`fmt`があると、`vp lint`をpackageで
   `mustNotMatch`で、「こと」で終わる`it`と`test`のtitleを禁止する（[フロントエンドのテストと検証](testing.md#書き方)）。
 - **Tailwindのclass**：`better-tailwindcss/enforce-canonical-classes`を有効にし、classを正規形にそろえる（`--fix`で直せる）。
   `better-tailwindcss/enforce-shorthand-classes`は有効にしない。
-  `better-tailwindcss/no-restricted-classes`は、`apps/web/**`だけで、`space-x-*`、`space-y-*`、`z-*`、`animate-pulse`を、variant（`md:`）と負の値（`-z-10`）を付けた形も含めて禁止する（[フロントエンドのUIとスタイル](ui-and-style.md#uiの書き方)）。
+  `better-tailwindcss/no-restricted-classes`は、`apps/web/**`だけで、`space-x-*`、`space-y-*`、`z-*`、`animate-pulse`、サイドバーの開閉の状態のvariant（`group-data-[state=collapsed]:`など）を、variant（`md:`）と負の値（`-z-10`）を付けた形も含めて禁止する（[フロントエンドのUIとスタイル](ui-and-style.md#uiの書き方)）。
   jsPluginの`tailwind-classes/no-dynamic-class-name`は、`className`の中で値からclass名を組み立てるテンプレートリテラル（`` `pl-${depth}` ``、`` `${tone}${depth}` ``）を禁じる（[フロントエンドのUIとスタイル](ui-and-style.md#uiの書き方)）。
   objectや配列からclassを選ぶkey（`` tones[`${tone}-strong`] ``）は対象にしない。
   関数の引数に渡すkey（`` tones.get(`${tone}-strong`) ``）は報告するため、classはobjectか配列に並べて選ぶ。

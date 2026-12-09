@@ -230,6 +230,11 @@ const restrictedAppClasses = [
     message: "Do not set z-index in the app. Use a @frontend/ui component that owns the stacking.",
   },
   {
+    pattern: String.raw`^(?:\S+:)?group-data-\[state=`,
+    message:
+      "Do not style by the sidebar state in the app. Use a @frontend/ui component that owns the icon strip layout, such as SidebarIdentity.",
+  },
+  {
     pattern: String.raw`^(?:\S+:)?animate-pulse$`,
     message:
       "Show the loading state with text in an <output> (RoutePending) instead of animate-pulse.",
@@ -769,6 +774,7 @@ export default defineConfig({
           SidebarContent: "div",
           SidebarFooter: "div",
           SidebarHeader: "div",
+          SidebarIdentity: "div",
           SidebarGroup: "div",
           SidebarGroupContent: "div",
           SidebarInset: "div",
