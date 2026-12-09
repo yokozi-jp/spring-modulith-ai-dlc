@@ -56,6 +56,13 @@ feature固有styleは対象componentの近くへ置く。
   `EmptyTitle` は、`div` ではなく見出しの要素にし、`level`（1から3）で選ぶ。
   `level` が 1 のときは文字も大きくする（`shadcn/no-restyle` が呼び出し側の `className` を禁じるため）。
   `--diff` で上流と比べるときは、この差を残す。
+- **サイドバー、シート、アバター**：`Sidebar` は、アプリが使う部品だけを残して上流から削っている。
+  `Sheet` は左から開く形だけを残し、`Avatar` は `AvatarFallback` までにしている。
+  アイコンへ折りたたむ形、メニューのツールチップ、Cookie への開閉の保存、キーボードショートカットは持たない。
+  文言は `packages/ui` に持てないので、`Sidebar` の `mobileTitle` と `mobileDescription`、`SidebarTrigger` の `aria-label` を呼び出し側が渡す。
+  選択中のメニューは、リンクの `aria-current="page"` で表す。
+  `--diff` で上流と比べるときは、これらの差を残す。
+  必要になった部品は、そのときに上流から足す。
 - **読み込み中の表示**：skeletonの装飾は `aria-hidden` にし、読み込み中の文言を一つだけ支援技術に伝える。
 - **live region**：状態の変化を読み上げる領域にはlintの推奨どおり `<output>` を使う（`components/route-pending.tsx`）。
 - **アプリの間隔、重なり、読み込み中の表示**：`apps/web` では、要素の間隔を親の `flex` か `grid` の `gap-*` で空け、重なりは `@frontend/ui` の部品に任せる。
