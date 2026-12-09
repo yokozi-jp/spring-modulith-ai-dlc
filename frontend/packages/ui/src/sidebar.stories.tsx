@@ -24,7 +24,10 @@ const renderLayout = (
 ): ReactElement => (
   <SidebarProvider defaultOpen={defaultOpen}>
     <Sidebar label={label} mobileDescription={mobileDescription}>
-      <SidebarHeader>Header</SidebarHeader>
+      {/* 閉じたアイコンの帯では、文字を sr-only にして読み上げだけに残す。 */}
+      <SidebarHeader>
+        <span className="group-data-[state=collapsed]:sr-only">Header</span>
+      </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupContent>
@@ -39,7 +42,9 @@ const renderLayout = (
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter>Footer</SidebarFooter>
+      <SidebarFooter>
+        <span className="group-data-[state=collapsed]:sr-only">Footer</span>
+      </SidebarFooter>
       <SidebarRail aria-label="Toggle the menu width" />
     </Sidebar>
     <SidebarInset>
