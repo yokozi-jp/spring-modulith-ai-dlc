@@ -17,7 +17,9 @@
     "title": "メニュー",
     "description": "画面の移動先を選びます。",
     "toggle": "メニューを開閉する",
-    "main": "主な移動先"
+    "main": "主な移動先",
+    "home": "ホーム",
+    "breadcrumb": "現在位置"
   },
   "copyright": "Copyright© spring-modulith-ai-dlc-demo All Rights Reserved.",
   "loggedOutHeading": "ログアウトしました",

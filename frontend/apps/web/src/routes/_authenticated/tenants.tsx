@@ -5,6 +5,7 @@ import { preloadQuery } from "@/api/preload-query";
 import { TenantsPage } from "@/features/tenancy/pages/tenants-page";
 
 export const Route = createFileRoute("/_authenticated/tenants")({
+  staticData: { breadcrumb: "tenancy.chooseTenant" },
   loader: ({ context }) =>
     preloadQuery(context.queryClient, getListMembershipsSuspenseQueryOptions()),
   component: TenantsPage,

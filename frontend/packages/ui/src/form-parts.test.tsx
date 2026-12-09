@@ -7,6 +7,7 @@ import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "./field";
 import { Input } from "./input";
 import { Label } from "./label";
 import { NativeSelect, NativeSelectOption } from "./native-select";
+import { Separator } from "./separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./table";
 
 describe("入力欄の部品", () => {
@@ -95,5 +96,13 @@ describe("表示の部品", () => {
     );
 
     expect(markup).toContain(">状態</span>");
+  });
+
+  it("Separator は、区切りの role と、既定で横、指定すれば縦の向きを持つ", () => {
+    const horizontal = renderToStaticMarkup(<Separator />);
+    const vertical = renderToStaticMarkup(<Separator orientation="vertical" />);
+
+    expect(horizontal).toMatch(/role="separator"[^>]*aria-orientation="horizontal"/u);
+    expect(vertical).toMatch(/role="separator"[^>]*aria-orientation="vertical"/u);
   });
 });

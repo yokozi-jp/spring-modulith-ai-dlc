@@ -1,7 +1,7 @@
 ---
 type: Convention
 title: フロントエンドのルーティングと状態管理
-description: TanStack Router の route file の責務と形、認証が要る画面の layout、loader による server state の preload、生成 Hook による data の読み書き、状態表示の分担、mutation の後の cache の無効化と書き換えの範囲、状態の置き場所、custom Hook を作る条件と置き場所と名前と戻り値、Effect の禁止と代わりの書き方を定める。route、loader、mutation、state、Hook、Effect を追加または変更するときに読む。
+description: TanStack Router の route file の責務と形、認証が要る画面の layout、画面の名前とパンくず、loader による server state の preload、生成 Hook による data の読み書き、状態表示の分担、mutation の後の cache の無効化と書き換えの範囲、状態の置き場所、custom Hook を作る条件と置き場所と名前と戻り値、Effect の禁止と代わりの書き方を定める。route、loader、mutation、state、Hook、Effect を追加または変更するときに読む。
 tags: [convention, frontend, routing, state, react]
 ---
 
@@ -82,6 +82,15 @@ layout routeにcomponentを持たせるなら、そのcomponentで `<Outlet />` 
 テナントを選んだ後は、routerで遷移せず、文書を `/` で読み直す。
 選ぶ前に読んだ状態を持ち越さず、focusを文書の先頭に戻すためである。
 業務の画面のloaderが同じ403を受けたときは、`RouteError` がテナントを選ぶ画面へのリンクを出す（[APIの認証、セッション、権限](../web-api/authentication-and-session.md#テナントを選ぶ)）。
+
+## 画面の名前とパンくず
+
+`_authenticated` の下の画面のrouteは、`staticData` の `breadcrumb` に画面の名前のmessage keyを書く（`staticData: { breadcrumb: "tenancy.manageMembers" }`）。
+アプリシェルのheaderのパンくずは、この名前から作る（[アプリの共有component](file-roles/shared-component.md#定義)）。
+画面を持たないpathless layout（`_authenticated`、`_tenant`）には書かない。
+`src/router-defaults.ts` がTanStack Routerの `StaticDataRouteOption` に `breadcrumb?: ParseKeys`（i18next）を足しているので、`ja.json` にないkeyは型検査で失敗する。
+名前はloaderから返さない。
+loaderが失敗した画面のmatchには戻り値が無く、エラーを出す間のパンくずから画面の名前が消えるためである。
 
 ## 状態表示の分担
 

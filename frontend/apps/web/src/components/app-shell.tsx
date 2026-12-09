@@ -1,3 +1,4 @@
+import { Separator } from "@frontend/ui/separator";
 import {
   Sidebar,
   SidebarContent,
@@ -10,6 +11,8 @@ import {
 import { Outlet } from "@tanstack/react-router";
 import type { ReactElement, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+
+import { AppBreadcrumb } from "@/components/app-breadcrumb";
 
 // テナントやログインした利用者など、業務の層に属するサイドバーの中身は、route が組んで渡す（docs/frontend/architecture.md）。
 export const AppShell = ({
@@ -33,7 +36,8 @@ export const AppShell = ({
       <SidebarInset>
         <header className="flex items-center gap-2 border-b px-4 py-2">
           <SidebarTrigger aria-label={t("nav.toggle")} />
-          <p className="font-semibold">{t("title")}</p>
+          <Separator orientation="vertical" className="data-vertical:h-4 data-vertical:self-auto" />
+          <AppBreadcrumb />
         </header>
         <main className="flex-1">
           <Outlet />

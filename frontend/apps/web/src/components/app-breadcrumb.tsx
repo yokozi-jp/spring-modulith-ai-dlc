@@ -1,0 +1,47 @@
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@frontend/ui/breadcrumb";
+import { Link, useMatches } from "@tanstack/react-router";
+import { Fragment } from "react";
+import type { ReactElement } from "react";
+import { useTranslation } from "react-i18next";
+
+// route の木の上から順に、名前を持つ match を 1 項目ずつ並べる。最後の項目が現在の画面である。
+export const AppBreadcrumb = (): ReactElement => {
+  const { t } = useTranslation();
+  const crumbs = useMatches({
+    select: (matches) =>
+      matches.flatMap(({ pathname, staticData: { breadcrumb } }) =>
+        breadcrumb === undefined ? [] : [{ pathname, label: breadcrumb }],
+      ),
+  });
+
+  return (
+    <Breadcrumb aria-label={t("nav.breadcrumb")}>
+      <BreadcrumbList>
+        {/* 狭い画面では、上位の項目と区切りを隠し、現在の画面だけを出す。 */}
+        {crumbs.slice(0, -1).map(({ pathname, label }) => (
+          <Fragment key={pathname}>
+            <BreadcrumbItem className="hidden md:inline-flex">
+              {/* oxlint-disable-next-line jsx-a11y/anchor-is-valid -- href は render に渡した Link が付ける。 */}
+              <BreadcrumbLink render={<Link to={pathname} activeOptions={{ exact: true }} />}>
+                {t(label)}
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator className="hidden md:block" />
+          </Fragment>
+        ))}
+        {crumbs.slice(-1).map(({ pathname, label }) => (
+          <BreadcrumbItem key={pathname}>
+            <BreadcrumbPage>{t(label)}</BreadcrumbPage>
+          </BreadcrumbItem>
+        ))}
+      </BreadcrumbList>
+    </Breadcrumb>
+  );
+};

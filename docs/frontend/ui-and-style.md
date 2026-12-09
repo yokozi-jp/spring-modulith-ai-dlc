@@ -73,6 +73,15 @@ feature固有styleは対象componentの近くへ置く。
   メニューの項目からフォームを送るときは、フォームをメニューの外に置き、項目を `nativeButton` と `render` で、`type="submit"` と `form` 属性を持つ `button` にする（`features/tenancy/components/sidebar-current-user.tsx`）。
   `render` には、要素ではなく、受け取った props を広げて要素を返す関数を渡す。
   中身のない要素を渡すと、Oxlint の `jsx-a11y/control-has-associated-label` が、名前のない control として報告するためである。
+- **パンくず**：`Breadcrumb` は、上流から `BreadcrumbEllipsis` を削り、2点を変えている。
+  文言は `packages/ui` に持てないので、`Breadcrumb` の `aria-label` を呼び出し側が渡す（上流は英語の `breadcrumb` を持つ）。
+  `BreadcrumbPage` は、上流の `role="link"` と `aria-disabled` を外し、`aria-current="page"` だけを持つ。
+  現在の画面を、押せないリンクとして読み上げさせないためである。
+  遷移する項目は、`BreadcrumbLink` の `render` にTanStack Routerの `Link` を渡す。
+  `Link` は既定でpathの前方一致で `aria-current="page"` を付けるので、上位の項目の `Link` には `activeOptions={{ exact: true }}` を渡す。
+  `BreadcrumbLink` は `jsx-a11y.components` で `a` に対応づくので、`href` を持たない `BreadcrumbLink` を `jsx-a11y/anchor-is-valid` が報告する。
+  `render` に `Link` を渡す行だけ、理由を書いて止める（`components/app-breadcrumb.tsx`）。
+  `--diff` で上流と比べるときは、これらの差を残す。
 - **読み込み中の表示**：skeletonの装飾は `aria-hidden` にし、読み込み中の文言を一つだけ支援技術に伝える。
 - **live region**：状態の変化を読み上げる領域にはlintの推奨どおり `<output>` を使う（`components/route-pending.tsx`）。
 - **アプリの間隔、重なり、読み込み中の表示**：`apps/web` では、要素の間隔を親の `flex` か `grid` の `gap-*` で空け、重なりは `@frontend/ui` の部品に任せる。

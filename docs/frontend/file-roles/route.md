@@ -50,6 +50,7 @@ URL の path を増やさずに、配下の route に `beforeLoad` と layout �
 - route に入る前の判定（テナントを選んでいないときの移動）は、`beforeLoad` で `redirect()` を投げる。
 - `redirect()` と `notFound()` は TanStack Router が throw で受け取るため、`typescript/only-throw-error` を行単位で抑制し、理由を書く。
 - layout の component は `<Outlet />` を描画する。
+- `_authenticated/` の下の画面の route は、`staticData` の `breadcrumb` に画面の名前の message key を書く（[画面の名前とパンくず](../routing-and-state.md#画面の名前とパンくず)）。
 - Loading と Error の表示は route file に書かず、`src/router-defaults.ts` の既定の component に任せる。
 
 ## 依存してよいもの、してはいけないもの
@@ -70,6 +71,7 @@ import { preloadQuery } from "@/api/preload-query";
 import { TenantMembersPage } from "@/features/tenancy/pages/tenant-members-page";
 
 export const Route = createFileRoute("/_authenticated/_tenant/members")({
+  staticData: { breadcrumb: "tenancy.manageMembers" },
   loader: ({ context }) =>
     preloadQuery(context.queryClient, getListTenantMembersSuspenseQueryOptions()),
   component: TenantMembersPage,
@@ -180,6 +182,7 @@ describe("ログアウト後の画面", () => {
 - [ ] 存在しない resource は、loader で `notFound()` を投げる。［自分で点検］
 - [ ] `redirect()` と `notFound()` を投げる行の抑制に、同じ行の `--` の後に、TanStack Router が throw で受け取る理由を書く。［理由の有無は Oxlint で検査：disable-reason/require-disable-reason。内容は自分で点検］
 - [ ] layout の component は `<Outlet />` を描画する。［自分で点検］
+- [ ] `_authenticated/` の下の画面の route は、`staticData` の `breadcrumb` に画面の名前の message key を書く。［key の誤りは型検査で、書き忘れは Vitest で検査：src/routes/_authenticated/-layout.test.tsx］
 - [ ] 文言を JSX に直接書かず、catalog の key を `t` で引く。［JSX の子は Oxlint で検査：react/jsx-no-literals。属性の文言は自分で点検］
 - [ ] TanStack Query の取得と mutation の Hook、`apiFetch`、Base UI、テスト用の部品、テレメトリの SDK を import しない。［Oxlint で検査：no-restricted-imports］
 - [ ] `fetch` と `XMLHttpRequest` を直接使わない。［Oxlint で検査：no-restricted-globals、no-restricted-properties］

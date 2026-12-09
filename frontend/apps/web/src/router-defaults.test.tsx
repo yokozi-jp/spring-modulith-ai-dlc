@@ -1,58 +1,28 @@
 /* @vitest-environment jsdom */
 
 import { ApiProblemError } from "@frontend/api/api-error";
-import { QueryClient } from "@tanstack/react-query";
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from "@tanstack/react-router";
+import { createRootRoute, createRoute } from "@tanstack/react-router";
 import type { AnyRoute } from "@tanstack/react-router";
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { screen } from "@testing-library/react";
 import type { ReactElement } from "react";
-import { I18nextProvider } from "react-i18next";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { i18n } from "@/i18n";
 import { replaceTelemetryForTesting } from "@/lib/telemetry";
-import { routerDefaults } from "@/router-defaults";
 import { routeTree } from "@/routeTree.gen";
 import { createGate } from "@/testing/gate";
+import { renderRouter } from "@/testing/render-route";
 
 type Sink = NonNullable<Parameters<typeof replaceTelemetryForTesting>[0]>;
 
 const LoadedPage = (): ReactElement => <p>loaded</p>;
 
+/** / の route に loader を持たせた木。/start は loader を持たず、/ へ移る前に開く画面にする。 */
 const treeWithLoader = (loader: () => Promise<unknown>): AnyRoute => {
   const rootRoute = createRootRoute();
   return rootRoute.addChildren([
     createRoute({ getParentRoute: () => rootRoute, path: "/", loader, component: LoadedPage }),
+    createRoute({ getParentRoute: () => rootRoute, path: "/start" }),
   ]);
-};
-
-const renderRouter = async (
-  tree: AnyRoute,
-  path: string,
-  defaultPendingMs?: number,
-): Promise<void> => {
-  await i18n.changeLanguage("en");
-  // jsdom は scrollTo を実装していない（scrollRestoration が呼ぶ）。
-  vi.spyOn(globalThis, "scrollTo").mockReturnValue();
-  const router = createRouter({
-    history: createMemoryHistory({ initialEntries: [path] }),
-    routeTree: tree,
-    context: { queryClient: new QueryClient() },
-    ...routerDefaults,
-    ...(defaultPendingMs === undefined ? {} : { defaultPendingMs }),
-  });
-  render(
-    <I18nextProvider i18n={i18n}>
-      <RouterProvider router={router} />
-    </I18nextProvider>,
-  );
 };
 
 // router と React は、想定した loader のエラーを console へ出す。
@@ -63,7 +33,7 @@ const prepareLoaderFailure = (): void => {
 
 describe("router の既定値", () => {
   it("存在しない path では、言語に合わせた not found の表示と、ホームへ戻るリンクを出す", async () => {
-    await renderRouter(routeTree, "/no-such-page");
+    await renderRouter(routeTree, "/no-such-page", { locale: "en" });
 
     await expect(screen.findByRole("heading", { name: "Page not found" })).resolves.toBeTruthy();
     expect(screen.getByRole("link", { name: "Back to home" }).getAttribute("href")).toBe("/");
@@ -75,7 +45,7 @@ describe("router の既定値", () => {
       .fn<() => Promise<void>>()
       .mockRejectedValueOnce(new Error("internal detail"))
       .mockResolvedValue();
-    await renderRouter(treeWithLoader(loader), "/");
+    const { user } = await renderRouter(treeWithLoader(loader), "/", { locale: "en" });
 
     await expect(
       screen.findByRole("heading", { name: "Something went wrong" }),
@@ -83,7 +53,7 @@ describe("router の既定値", () => {
     expect(screen.getByText("The page could not be displayed. Try again.")).toBeTruthy();
     expect(screen.queryByText("internal detail")).toBeNull();
 
-    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await user.click(screen.getByRole("button", { name: "Try again" }));
 
     await expect(screen.findByText("loaded")).resolves.toBeTruthy();
     expect(loader).toHaveBeenCalledTimes(2);
@@ -103,6 +73,7 @@ describe("router の既定値", () => {
       await renderRouter(
         treeWithLoader(() => Promise.reject(new ApiProblemError(403, problem))),
         "/",
+        { locale: "en" },
       );
 
       await expect(screen.findByRole("heading", { name: "Access denied" })).resolves.toBeTruthy();
@@ -121,6 +92,7 @@ describe("router の既定値", () => {
         ),
       ),
       "/",
+      { locale: "en" },
     );
 
     await expect(screen.findByRole("button", { name: "Try again" })).resolves.toBeTruthy();
@@ -135,6 +107,7 @@ describe("router の既定値", () => {
     await renderRouter(
       treeWithLoader(() => Promise.reject(error)),
       "/",
+      { locale: "en" },
     );
 
     await expect.poll(() => pushError).toHaveBeenCalledWith(error);
@@ -142,15 +115,21 @@ describe("router の既定値", () => {
 
   it("loader の実行中は、言語に合わせた読み込み中の表示を出す", async () => {
     const loader = createGate();
-    await renderRouter(
+    // renderRouter は最初の loader を終えてから描画するので、描画した後の遷移で loader を止める。
+    const { router } = await renderRouter(
       treeWithLoader(() => loader.promise),
-      "/",
-      0,
+      "/start",
+      {
+        locale: "en",
+        defaultPendingMs: 0,
+      },
     );
+    const navigation = router.navigate({ to: "/" });
 
     await expect(screen.findByRole("status")).resolves.toHaveProperty("textContent", "Loading…");
 
     loader.release();
+    await navigation;
     await expect(screen.findByText("loaded")).resolves.toBeTruthy();
   });
 });
