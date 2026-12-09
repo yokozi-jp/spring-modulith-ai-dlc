@@ -41,6 +41,7 @@ const Layout = ({ defaultOpen = true }: { defaultOpen?: boolean }): ReactElement
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton
+                  tooltip="Members"
                   render={({ children, ...props }) => (
                     <a {...props} href="#members">
                       {children}
@@ -63,6 +64,10 @@ const Layout = ({ defaultOpen = true }: { defaultOpen?: boolean }): ReactElement
     </SidebarInset>
   </SidebarProvider>
 );
+
+// ツールチップは portal で body の直下に出るので、メニューの外にある項目名を探す。
+const tooltipsOutside = (menu: HTMLElement): HTMLElement[] =>
+  screen.queryAllByText("Members").filter((element) => !menu.contains(element));
 
 describe("Sidebar", () => {
   it("広い画面では、上部、メニュー、下部を名前つきの補足の領域に出し、メニューのリンクをリンクとして描画する", () => {
@@ -95,7 +100,7 @@ describe("Sidebar", () => {
     expect(screen.getByRole("link", { name: "Members" }).matches(":focus")).toBe(true);
   });
 
-  it("広い画面では、閉じたアイコンの帯でも、最初の Tab でメニューのリンクへ届き、項目名で読める", async () => {
+  it("広い画面では、閉じたアイコンの帯でも、最初の Tab でメニューのリンクへ届き、項目名で読め、項目名のツールチップを出す", async () => {
     stubScreenWidth(false);
     const user = userEvent.setup();
     render(<Layout defaultOpen={false} />);
@@ -107,6 +112,30 @@ describe("Sidebar", () => {
     await user.tab();
 
     expect(screen.getByRole("link", { name: "Members" }).matches(":focus")).toBe(true);
+    await expect
+      .poll(() => tooltipsOutside(screen.getByRole("complementary", { name: "Menu" })))
+      .toHaveLength(1);
+  });
+
+  it("広い画面では、閉じたアイコンの帯で、メニューのリンクにポインタを置くと項目名のツールチップを出す", async () => {
+    stubScreenWidth(false);
+    const user = userEvent.setup();
+    render(<Layout defaultOpen={false} />);
+    const sidebar = screen.getByRole("complementary", { name: "Menu" });
+
+    await user.hover(screen.getByRole("link", { name: "Members" }));
+
+    await expect.poll(() => tooltipsOutside(sidebar)).toHaveLength(1);
+  });
+
+  it("広い画面では、開いているあいだは、メニューのリンクにポインタを置いてもツールチップを出さない", async () => {
+    stubScreenWidth(false);
+    const user = userEvent.setup();
+    render(<Layout />);
+
+    await user.hover(screen.getByRole("link", { name: "Members" }));
+
+    expect(tooltipsOutside(screen.getByRole("complementary", { name: "Menu" }))).toStrictEqual([]);
   });
 
   it("広い画面では、縁を押して開閉を切り替える", async () => {
@@ -151,6 +180,18 @@ describe("Sidebar", () => {
     await user.click(within(dialog).getByRole("link", { name: "Members" }));
 
     await expect.poll(() => screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("狭い画面では、広い画面で閉じた状態のままでも、シートのメニューにツールチップを出さない", async () => {
+    stubScreenWidth(true);
+    const user = userEvent.setup();
+    render(<Layout defaultOpen={false} />);
+
+    await user.click(screen.getByRole("button", { name: "Toggle the menu" }));
+    const dialog = await screen.findByRole("dialog", { name: "Menu" });
+    await user.hover(within(dialog).getByRole("link", { name: "Members" }));
+
+    expect(tooltipsOutside(dialog)).toStrictEqual([]);
   });
 
   it("SidebarProvider の外で開閉ボタンを使うと、使い方を示すエラーを投げる", () => {

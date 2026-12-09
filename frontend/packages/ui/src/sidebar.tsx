@@ -1,8 +1,9 @@
 import { mergeProps } from "@base-ui/react/merge-props";
-import { useRender } from "@base-ui/react/use-render";
+import type { useRender } from "@base-ui/react/use-render";
 import { Button } from "@frontend/ui/button";
 import { cn } from "@frontend/ui/lib/utils";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@frontend/ui/sheet";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@frontend/ui/tooltip";
 import { PanelLeftIcon } from "lucide-react";
 import {
   createContext,
@@ -78,7 +79,7 @@ const SidebarProvider = ({
         )}
         {...props}
       >
-        {children}
+        <TooltipProvider>{children}</TooltipProvider>
       </div>
     </SidebarContext.Provider>
   );
@@ -230,27 +231,36 @@ const SidebarMenuItem = ({ className, ...props }: ComponentProps<"li">): ReactEl
 const sidebarMenuButtonClassName =
   "peer/menu-button group/menu-button flex h-8 w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm group-data-[state=collapsed]:size-8 ring-sidebar-ring outline-hidden transition-[width,height,padding] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:truncate";
 
+// アイコンの帯では項目名が見えないので、tooltip に項目名を必ず渡す。
 const SidebarMenuButton = ({
   render,
+  tooltip,
   className,
+  children,
   ...props
-}: useRender.ComponentProps<"button">): ReactElement => {
-  const { isMobile, setIsOpenMobile } = useSidebar();
+}: useRender.ComponentProps<"button"> & { tooltip: string }): ReactElement => {
+  const { isMobile, isOpen, setIsOpenMobile } = useSidebar();
   const closeMobileSheet = (): void => {
     // 遷移しても AppShell は残るので、押したらシートを閉じる。
     if (isMobile) {
       setIsOpenMobile(false);
     }
   };
-  return useRender({
-    defaultTagName: "button",
-    props: mergeProps<"button">(
-      { className: cn(sidebarMenuButtonClassName, className), onClick: closeMobileSheet },
-      props,
-    ),
-    render,
-    state: { slot: "sidebar-menu-button" },
-  });
+  return (
+    <Tooltip disabled={isMobile || isOpen}>
+      <TooltipTrigger
+        {...mergeProps<"button">(
+          { className: cn(sidebarMenuButtonClassName, className), onClick: closeMobileSheet },
+          props,
+        )}
+        data-slot="sidebar-menu-button"
+        render={render}
+      >
+        {children}
+      </TooltipTrigger>
+      <TooltipContent side="right">{tooltip}</TooltipContent>
+    </Tooltip>
+  );
 };
 
 export {

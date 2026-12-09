@@ -19,7 +19,10 @@ export const SidebarMembersMenu = (): ReactElement => {
         <nav aria-label={t("nav.main")}>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton render={<Link to="/members" />}>
+              <SidebarMenuButton
+                tooltip={t("tenancy.manageMembers")}
+                render={<Link to="/members" />}
+              >
                 <UsersIcon />
                 <span>{t("tenancy.manageMembers")}</span>
               </SidebarMenuButton>

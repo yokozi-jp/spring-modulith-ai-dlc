@@ -30,7 +30,7 @@ const renderLayout = (
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton aria-current="page">
+                <SidebarMenuButton aria-current="page" tooltip="Members">
                   <UsersIcon />
                   <span>Members</span>
                 </SidebarMenuButton>
