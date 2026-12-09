@@ -1,4 +1,4 @@
-import type { MembershipResponse } from "@frontend/api/models";
+import type { CurrentUserResponse, MembershipResponse } from "@frontend/api/models";
 import { HttpResponse } from "msw";
 import type { JsonBodyType } from "msw";
 
@@ -10,6 +10,13 @@ export const tradingTenant: MembershipResponse = {
 export const goodsTenant: MembershipResponse = {
   tenantId: "55555555-5555-4555-8555-555555555555",
   tenantName: "サンプル物産",
+};
+
+// ログインした利用者。テストと story の既定で、画面の下部に出す。
+export const signedInUser: CurrentUserResponse = {
+  userId: "66666666-6666-4666-8666-666666666666",
+  name: "山田 太郎",
+  email: "yamada@example.test",
 };
 
 /** テナントを選ぶ前に業務の API を呼んだときの、backend と同じ 403 の応答。 */

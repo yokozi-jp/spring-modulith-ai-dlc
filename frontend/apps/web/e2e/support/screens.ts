@@ -92,7 +92,7 @@ export const screens: { name: string; open: (app: App) => Promise<void> }[] = [
     },
   },
   {
-    // 現在のテナントの名前は、テナントの下のすべての画面の上部に出る。
+    // 現在のテナントの名前は、テナントの下のすべての画面のサイドバーの上部に出る。狭い画面ではシートを開いたときだけ見える。
     name: "トップの長いテナント名",
     open: async ({ page }) => {
       await page.route("**/api/v1/current-tenant", fulfillJson(currentTenant));

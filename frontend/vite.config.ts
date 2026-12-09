@@ -409,7 +409,12 @@ export default defineConfig({
         },
       },
       {
-        files: ["apps/*/src/**/*.test.{ts,tsx}", "apps/*/src/testing/**"],
+        files: [
+          "apps/*/src/**/*.test.{ts,tsx}",
+          "apps/*/src/testing/**",
+          "packages/*/src/**/*.test.{ts,tsx}",
+          "packages/*/src/testing/**",
+        ],
         rules: {
           "testing-library/await-async-queries": "error",
           "testing-library/await-async-utils": "error",
@@ -426,7 +431,7 @@ export default defineConfig({
       },
       // Vitest は globals を渡さないので、Testing Library の自動 cleanup が効かない。each-test.ts の cleanup() が唯一の後片付けである。
       {
-        files: ["apps/*/src/testing/each-test.ts"],
+        files: ["apps/*/src/testing/each-test.ts", "packages/*/src/testing/each-test.ts"],
         rules: { "testing-library/no-manual-cleanup": "off" },
       },
       // default export を読む道具のファイル。Vite、Playwright、Orval は設定の default export を、Oxlint は jsPlugin の module の default export を読む。

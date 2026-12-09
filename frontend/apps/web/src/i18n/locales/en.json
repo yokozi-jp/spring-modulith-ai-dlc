@@ -14,10 +14,10 @@
   "backToHome": "Back to home",
   "logout": "Log out",
   "nav": {
-    "members": "Manage members",
     "title": "Menu",
     "description": "Choose where to go.",
-    "toggle": "Toggle the menu"
+    "toggle": "Toggle the menu",
+    "main": "Main"
   },
   "copyright": "Copyright© spring-modulith-ai-dlc-demo All Rights Reserved.",
   "loggedOutHeading": "You have been logged out",
@@ -58,6 +58,7 @@
         "conflict": "Another operation updated the members. The latest list is shown. Try again.",
         "lastAdmin": "A tenant needs at least one administrator. Make another user an administrator first."
       }
-    }
+    },
+    "manageMembers": "Manage members"
   }
 }

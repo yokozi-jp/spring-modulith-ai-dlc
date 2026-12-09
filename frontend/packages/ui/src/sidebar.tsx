@@ -3,8 +3,6 @@ import { useRender } from "@base-ui/react/use-render";
 import { Button } from "@frontend/ui/button";
 import { cn } from "@frontend/ui/lib/utils";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@frontend/ui/sheet";
-import type { VariantProps } from "class-variance-authority";
-import { cva } from "class-variance-authority";
 import { PanelLeftIcon } from "lucide-react";
 import {
   createContext,
@@ -16,8 +14,8 @@ import {
 } from "react";
 import type { ComponentProps, ReactElement } from "react";
 
-// Tailwind の md（48rem）の 1px 下。
-const mobileQuery = "(max-width: 47.99rem)";
+// Tailwind の md（width >= 48rem）と、すき間なく補い合う。
+const mobileQuery = "(width < 48rem)";
 
 const subscribeToMobile = (notify: () => void): (() => void) => {
   const list = globalThis.matchMedia(mobileQuery);
@@ -50,13 +48,12 @@ const useSidebar = (): SidebarContextProps => {
 };
 
 const SidebarProvider = ({
-  defaultOpen = true,
   className,
   children,
   ...props
-}: ComponentProps<"div"> & { defaultOpen?: boolean }): ReactElement => {
+}: ComponentProps<"div">): ReactElement => {
   const isMobile = useIsMobile();
-  const [isOpen, setIsOpen] = useState(defaultOpen);
+  const [isOpen, setIsOpen] = useState(true);
   const [isOpenMobile, setIsOpenMobile] = useState(false);
   const toggleSidebar = useCallback((): void => {
     if (isMobile) {
@@ -75,7 +72,7 @@ const SidebarProvider = ({
       <div
         data-slot="sidebar-wrapper"
         className={cn(
-          "group/sidebar-wrapper flex min-h-svh w-full [--sidebar-width:16rem] has-data-[variant=inset]:bg-sidebar",
+          "group/sidebar-wrapper flex min-h-svh w-full [--sidebar-width:16rem]",
           className,
         )}
         {...props}
@@ -87,15 +84,13 @@ const SidebarProvider = ({
 };
 
 const Sidebar = ({
-  variant = "sidebar",
   className,
   children,
-  mobileTitle,
+  label,
   mobileDescription,
   ...props
-}: ComponentProps<"div"> & {
-  variant?: "sidebar" | "inset";
-  mobileTitle: string;
+}: ComponentProps<"aside"> & {
+  label: string;
   mobileDescription: string;
 }): ReactElement => {
   const { isMobile, isOpen, isOpenMobile, setIsOpenMobile } = useSidebar();
@@ -105,10 +100,9 @@ const Sidebar = ({
       <Sheet open={isOpenMobile} onOpenChange={setIsOpenMobile}>
         <SheetContent
           data-slot="sidebar"
-          data-mobile="true"
           className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [--sidebar-width:18rem]"
         >
-          <SheetTitle className="sr-only">{mobileTitle}</SheetTitle>
+          <SheetTitle className="sr-only">{label}</SheetTitle>
           <SheetDescription className="sr-only">{mobileDescription}</SheetDescription>
           <div className="flex size-full flex-col">{children}</div>
         </SheetContent>
@@ -120,18 +114,19 @@ const Sidebar = ({
     <div
       className="group peer hidden text-sidebar-foreground md:block"
       data-state={isOpen ? "expanded" : "collapsed"}
-      data-variant={variant}
       data-slot="sidebar"
     >
       <div
         data-slot="sidebar-gap"
         className="relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear group-data-[state=collapsed]:w-0"
       />
-      <div
+      {/* 閉じたときは画面の外へずらすだけなので、inert で中のリンクへ Tab が届かないようにする。 */}
+      <aside
+        aria-label={label}
         data-slot="sidebar-container"
+        inert={!isOpen}
         className={cn(
-          "fixed inset-y-0 left-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,width] duration-200 ease-linear group-data-[state=collapsed]:-left-(--sidebar-width) md:flex",
-          variant === "inset" ? "p-2" : "border-r",
+          "fixed inset-y-0 left-0 z-10 hidden h-svh w-(--sidebar-width) border-r transition-[left,width] duration-200 ease-linear group-data-[state=collapsed]:-left-(--sidebar-width) md:flex",
           className,
         )}
         {...props}
@@ -139,7 +134,7 @@ const Sidebar = ({
         <div data-slot="sidebar-inner" className="flex size-full flex-col bg-sidebar">
           {children}
         </div>
-      </div>
+      </aside>
     </div>
   );
 };
@@ -149,10 +144,11 @@ const SidebarTrigger = ({
   onClick,
   ...props
 }: Omit<ComponentProps<typeof Button>, "children"> & { "aria-label": string }): ReactElement => {
-  const { toggleSidebar } = useSidebar();
+  const { isMobile, isOpen, isOpenMobile, toggleSidebar } = useSidebar();
 
   return (
     <Button
+      aria-expanded={isMobile ? isOpenMobile : isOpen}
       data-slot="sidebar-trigger"
       variant="ghost"
       size="icon-sm"
@@ -171,10 +167,7 @@ const SidebarTrigger = ({
 const SidebarInset = ({ className, ...props }: ComponentProps<"div">): ReactElement => (
   <div
     data-slot="sidebar-inset"
-    className={cn(
-      "relative flex w-full min-w-0 flex-1 flex-col bg-background md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2",
-      className,
-    )}
+    className={cn("relative flex w-full min-w-0 flex-1 flex-col bg-background", className)}
     {...props}
   />
 );
@@ -223,34 +216,30 @@ const SidebarMenuItem = ({ className, ...props }: ComponentProps<"li">): ReactEl
   />
 );
 
-const sidebarMenuButtonVariants = cva(
-  "peer/menu-button group/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm ring-sidebar-ring outline-hidden transition-[width,height,padding] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:truncate",
-  {
-    variants: {
-      size: {
-        default: "h-8 text-sm",
-        sm: "h-7 text-xs",
-        lg: "h-12 text-sm",
-      },
-    },
-    defaultVariants: { size: "default" },
-  },
-);
-
 // 選択中の見た目は、リンクが付ける aria-current="page" で表す。
+const sidebarMenuButtonClassName =
+  "peer/menu-button group/menu-button flex h-8 w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm ring-sidebar-ring outline-hidden transition-[width,height,padding] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:truncate";
+
 const SidebarMenuButton = ({
   render,
-  size = "default",
   className,
   ...props
-}: useRender.ComponentProps<"button"> &
-  VariantProps<typeof sidebarMenuButtonVariants>): ReactElement => {
-  const classes = cn(sidebarMenuButtonVariants({ size }), className);
+}: useRender.ComponentProps<"button">): ReactElement => {
+  const { isMobile, setIsOpenMobile } = useSidebar();
+  const closeMobileSheet = (): void => {
+    // 遷移しても AppShell は残るので、押したらシートを閉じる。
+    if (isMobile) {
+      setIsOpenMobile(false);
+    }
+  };
   return useRender({
     defaultTagName: "button",
-    props: mergeProps<"button">({ className: classes }, props),
+    props: mergeProps<"button">(
+      { className: cn(sidebarMenuButtonClassName, className), onClick: closeMobileSheet },
+      props,
+    ),
     render,
-    state: { slot: "sidebar-menu-button", size },
+    state: { slot: "sidebar-menu-button" },
   });
 };
 

@@ -2,14 +2,26 @@ import { createFileRoute, useMatch } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
 import { AppShell } from "@/components/app-shell";
+import { SidebarCurrentUser } from "@/features/tenancy/components/sidebar-current-user";
+import { SidebarMembersMenu } from "@/features/tenancy/components/sidebar-menu";
 import { SidebarTenant } from "@/features/tenancy/components/sidebar-tenant";
 
 const AuthenticatedLayout = (): ReactElement => {
-  // テナントを選ぶ画面（/tenants）にはテナントが無い。
+  // テナントを選ぶ画面（/tenants）にはテナントが無いので、テナントの中でだけ意味を持つ項目を出さない。
   const isInTenant =
-    useMatch({ from: "/_authenticated/_tenant", shouldThrow: false }) !== undefined;
+    useMatch({
+      from: "/_authenticated/_tenant",
+      shouldThrow: false,
+      select: (match) => match.status === "success",
+    }) === true;
 
-  return <AppShell sidebarHeader={isInTenant ? <SidebarTenant /> : undefined} />;
+  return (
+    <AppShell
+      sidebarHeader={isInTenant ? <SidebarTenant /> : undefined}
+      sidebarContent={isInTenant ? <SidebarMembersMenu /> : undefined}
+      sidebarFooter={<SidebarCurrentUser />}
+    />
+  );
 };
 
 // テナントを選ぶ画面もログインが要るため、テナントの確認は配下の _tenant の beforeLoad に置く。

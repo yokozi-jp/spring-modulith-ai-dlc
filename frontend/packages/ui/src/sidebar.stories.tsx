@@ -19,7 +19,7 @@ import {
 const meta = {
   component: Sidebar,
   parameters: { layout: "fullscreen" },
-  args: { mobileTitle: "Menu", mobileDescription: "Choose where to go." },
+  args: { label: "Menu", mobileDescription: "Choose where to go." },
   render: (args) => (
     <SidebarProvider>
       <Sidebar {...args}>
@@ -56,4 +56,3 @@ const meta = {
 export default meta;
 
 export const Default: StoryObj<typeof meta> = {};
-export const Inset: StoryObj<typeof meta> = { args: { variant: "inset" } };

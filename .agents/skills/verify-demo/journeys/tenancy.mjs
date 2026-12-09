@@ -8,13 +8,13 @@ async function currentTenantName(page) {
 
 export default async function ({ page, expect, step, screensOf, record, webOrigin }) {
   // drive.mjs の login() が、テナントを選ぶ画面でサンプル商事を選んでトップページへ戻した状態から始める。
-  await expect(page.getByText("テナント：サンプル商事")).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "メニュー" }).getByText("サンプル商事")).toBeVisible();
   const current = await currentTenantName(page);
   record("currentTenant", current);
   expect(current).toBe("サンプル商事");
   await step("home-trading");
 
-  await page.getByRole("link", { name: "所属を管理する" }).click();
+  await page.getByRole("link", { name: "メンバー管理" }).click();
   await expect(page).toHaveURL(`${webOrigin}/members`);
   await expect(page.getByRole("heading", { level: 1, name: "権限がありません" })).toBeVisible();
   await step("members-forbidden");

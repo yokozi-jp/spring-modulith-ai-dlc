@@ -14,10 +14,10 @@
   "backToHome": "ホームへ戻る",
   "logout": "ログアウト",
   "nav": {
-    "members": "メンバー管理",
     "title": "メニュー",
     "description": "画面の移動先を選びます。",
-    "toggle": "メニューを開閉する"
+    "toggle": "メニューを開閉する",
+    "main": "主な移動先"
   },
   "copyright": "Copyright© spring-modulith-ai-dlc-demo All Rights Reserved.",
   "loggedOutHeading": "ログアウトしました",
@@ -58,6 +58,7 @@
         "conflict": "ほかの操作で所属が更新されました。最新の一覧を表示しています。もう一度操作してください。",
         "lastAdmin": "テナントには管理者を 1 人以上残す必要があります。ほかの利用者を管理者にしてから操作してください。"
       }
-    }
+    },
+    "manageMembers": "メンバー管理"
   }
 }

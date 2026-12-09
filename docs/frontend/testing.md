@@ -23,7 +23,8 @@ HTTPはOrvalが生成したMSW handlerを使い、生成handlerがない境界�
 routeの描画は`src/testing/render-route.tsx`の`renderRoute`を使い、`main.tsx`と同じproviderとrouterの既定値で、最初のloaderを終えてから描画する。
 
 純粋関数はNode環境で検証し、DOMを必要とするcomponent testだけにjsdomを使う。
-`packages/ui`のテストは、jsdomとTesting Libraryを使わず、server renderの出力とresolveだけを確かめる。操作が要る部品を足すときに、DOMの環境を足す。
+`packages/ui`のテストは、server renderの出力とresolveで足りる部品（`button.test.tsx`など）はNode環境で確かめ、操作が要る部品（`sidebar.test.tsx`）だけjsdomとTesting Libraryを使う。
+`packages/ui`の`setupFiles`は`src/testing/each-test.ts`で、各テストの後に`cleanup`、mockとglobalのstubの復元を行う。
 `packages/ui`のテストはReact Compilerなしで走り、`apps/web`のようにCompilerを有効にしたテストは行わない。
 
 ## 準備と後片付け

@@ -107,8 +107,8 @@ export { Button, buttonVariants };
 ## 対応するテスト
 
 テストは部品と同じディレクトリに置く。
-jsdom と Testing Library を使わず、server render の出力と resolve だけを確かめる（[配置と実行環境](../testing.md#配置と実行環境)）。
-操作が要る部品を足すときに、DOM の環境を足す。
+server render の出力と resolve で足りる部品は Node 環境で確かめ、操作が要る部品だけ jsdom と Testing Library を使う（[配置と実行環境](../testing.md#配置と実行環境)）。
+後片付けは `src/testing/each-test.ts` が行う。
 
 - `button.test.tsx` は、`renderToStaticMarkup` の出力で、ネイティブの `button` 要素と `data-slot` を確かめる。
 - `exports.test.ts` は、`import.meta.resolve` で、部品を公開し、テストファイルを公開しないことを確かめる。
@@ -159,5 +159,5 @@ describe("Button", () => {
 - [ ] 部品を関数 component で書く。［Oxlint で検査：func-style、function-style/arrow-only、react/prefer-function-component］
 - [ ] native semantics と Base UI の ARIA 属性を保つ。［自分で点検］
 - [ ] 値から Tailwind の class 名を組み立てない。［Oxlint で検査：tailwind-classes/no-dynamic-class-name（`className` の template literal だけ。`cn` の使い方は自分で点検）］
-- [ ] テストを部品と同じディレクトリに置き、server render の出力と resolve で確かめる。［自分で点検］
+- [ ] テストを部品と同じディレクトリに置き、server render の出力と resolve（操作が要る部品は jsdom）で確かめる。［自分で点検］
 - [ ] テストファイルで Base UI を直接 import しない。［Oxlint で検査：no-restricted-imports］

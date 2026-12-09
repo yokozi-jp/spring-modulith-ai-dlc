@@ -1,20 +1,20 @@
 # テナントの選択と所属の管理
 
 利用者はログインの後に、所属するテナントから 1 つを選び、選んだテナントで操作する。
-画面の上部には選んだテナントの名前と「所属を管理する」のリンクが出る。
+サイドバーの上部には選んだテナントの名前、メニューには「メンバー管理」のリンクが出る（狭い画面ではメニューの開閉ボタンでサイドバーを開く）。
 所属の管理（`/members`）は、選んだテナントの管理者だけが開け、一般の所属では「権限がありません」の画面になる。
 
 ## Sub-features
 
-- `tenancy-current`：テナントを選ぶと `/` へ戻り、画面の上部に「テナント：<名前>」が出る。`GET /api/v1/current-tenant` も同じ名前を返す。
-- `tenancy-members-forbidden`：一般の所属（`test-user`）で「所属を管理する」を押すと、`/members` に「権限がありません」の見出しが出る。
+- `tenancy-current`：テナントを選ぶと `/` へ戻り、サイドバーの上部にテナントの名前が出る。`GET /api/v1/current-tenant` も同じ名前を返す。
+- `tenancy-members-forbidden`：一般の所属（`test-user`）で「メンバー管理」を押すと、`/members` に「権限がありません」の見出しが出る。
 - `tenancy-reselect-rejected`：選んだ後に `/tenants` で別のテナントを押すと、backend の title「テナントはすでに選ばれています」が出て `/tenants` に残り、`GET /api/v1/current-tenant` は前のテナントのままである。
   切り替えるには、ログアウトしてからログインし直す。
 
 ## How to get to it (user POV)
 
 - ログインの後に出る `/tenants` の画面で、テナントのボタンを押す。
-- 認証済みの画面の上部の「所属を管理する」リンクを押す。
+- 認証済みの画面のサイドバーの「メンバー管理」リンクを押す。
 - ブラウザで `/tenants` を開き直す。
 
 ## Driving it with drive.mjs
@@ -28,9 +28,9 @@ Preconditions:
 `node .kiro/skills/verify-demo/scripts/drive.mjs .kiro/skills/verify-demo/journeys/tenancy.mjs` が、次を順に実行する。
 
 - **今のテナント（`tenancy-current`）。**
-  自動のログインがサンプル商事を選んだ後、「テナント：サンプル商事」が見え、`GET /api/v1/current-tenant` の `tenantName` がサンプル商事になる。
+  自動のログインがサンプル商事を選んだ後、サイドバーの上部に「サンプル商事」が見え、`GET /api/v1/current-tenant` の `tenantName` がサンプル商事になる。
 - **所属の管理の拒否（`tenancy-members-forbidden`）。**
-  「所属を管理する」を押すと、URL が `webOrigin` の `/members` になり、`heading`（level 1、「権限がありません」）が見える。
+  「メンバー管理」を押すと、URL が `webOrigin` の `/members` になり、`heading`（level 1、「権限がありません」）が見える。
   `network.log` に `GET /api/v1/current-tenant/members 403` が残る。
 - **選び直しの拒否（`tenancy-reselect-rejected`）。**
   `screensOf(page).tenants` の `goto()` で `/tenants` を開き、「サンプル物産」を押す。

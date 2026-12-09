@@ -3,18 +3,13 @@ import { Button } from "@frontend/ui/button";
 import {
   Sidebar,
   SidebarContent,
-  SidebarGroup,
-  SidebarGroupContent,
+  SidebarFooter,
   SidebarHeader,
   SidebarInset,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
   SidebarProvider,
   SidebarTrigger,
 } from "@frontend/ui/sidebar";
-import { Link, Outlet } from "@tanstack/react-router";
-import { UsersIcon } from "lucide-react";
+import { Outlet } from "@tanstack/react-router";
 import { useRef } from "react";
 import type { SubmitEvent, ReactElement, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -35,8 +30,16 @@ const submitAfterSessionReset = async (form: HTMLFormElement): Promise<void> => 
   HTMLFormElement.prototype.submit.call(form);
 };
 
-// テナントなど、業務の層に属するサイドバーの上部は、route が組んで渡す（docs/frontend/architecture.md）。
-export const AppShell = ({ sidebarHeader }: { sidebarHeader?: ReactNode }): ReactElement => {
+// テナントやログインした利用者など、業務の層に属するサイドバーの中身は、route が組んで渡す（docs/frontend/architecture.md）。
+export const AppShell = ({
+  sidebarHeader,
+  sidebarContent,
+  sidebarFooter,
+}: {
+  sidebarHeader?: ReactNode;
+  sidebarContent?: ReactNode;
+  sidebarFooter?: ReactNode;
+}): ReactElement => {
   const { t } = useTranslation();
   const logoutStarted = useRef(false);
   // ログアウトの後に bfcache から戻った画面は、DOM と QueryClient の業務データを残している。
@@ -64,22 +67,10 @@ export const AppShell = ({ sidebarHeader }: { sidebarHeader?: ReactNode }): Reac
 
   return (
     <SidebarProvider>
-      <Sidebar mobileTitle={t("nav.title")} mobileDescription={t("nav.description")}>
+      <Sidebar label={t("nav.title")} mobileDescription={t("nav.description")}>
         <SidebarHeader>{sidebarHeader}</SidebarHeader>
-        <SidebarContent>
-          <SidebarGroup>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                <SidebarMenuItem>
-                  <SidebarMenuButton render={<Link to="/members" />}>
-                    <UsersIcon />
-                    <span>{t("nav.members")}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        </SidebarContent>
+        <SidebarContent>{sidebarContent}</SidebarContent>
+        <SidebarFooter>{sidebarFooter}</SidebarFooter>
       </Sidebar>
       <SidebarInset>
         <header className="flex items-center gap-2 border-b px-4 py-2">

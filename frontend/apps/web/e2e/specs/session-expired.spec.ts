@@ -12,7 +12,7 @@ test("API が成功した後に操作が 401 になると /session-expired で�
   await expect(homeHeading(page)).toBeVisible();
 
   await page.context().clearCookies({ name: sessionCookieName });
-  await page.getByRole("link", { name: "所属を管理する" }).click();
+  await page.getByRole("link", { name: "メンバー管理" }).click();
 
   await expect(page).toHaveURL(`${webOrigin}/session-expired`);
   await expect(sessionExpiredHeading(page)).toBeVisible();

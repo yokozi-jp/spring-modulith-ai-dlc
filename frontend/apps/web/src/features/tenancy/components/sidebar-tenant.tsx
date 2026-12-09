@@ -1,11 +1,14 @@
-import { useFindCurrentTenantSuspense } from "@frontend/api/endpoints/tenancy/tenancy";
+import { useFindCurrentTenant } from "@frontend/api/endpoints/tenancy/tenancy";
 import { BuildingIcon } from "lucide-react";
 import type { ReactElement } from "react";
 
-// 業務の画面の route（_tenant）が先読みしたテナントを読むので、この component は業務の画面の中でだけ描く。
-export const SidebarTenant = (): ReactElement => {
-  const { data } = useFindCurrentTenantSuspense();
+// サイドバーは画面の主な内容ではないので、読めないあいだは何も出さず、画面の残りを使える状態に保つ（docs/frontend/routing-and-state.md）。
+export const SidebarTenant = (): ReactElement | undefined => {
+  const { data } = useFindCurrentTenant();
 
+  if (data === undefined) {
+    return undefined;
+  }
   return (
     <div className="flex items-center gap-2 p-2">
       <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
