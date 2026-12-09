@@ -1,6 +1,6 @@
 /* @vitest-environment jsdom */
 
-import { render, screen, within } from "@testing-library/react";
+import { isInaccessible, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -107,7 +107,7 @@ describe("Sidebar", () => {
     expect(screen.getByRole("link", { name: "Members" }).matches(":focus")).toBe(true);
   });
 
-  it("広い画面では、閉じたアイコンの帯でも、最初の Tab でメニューのリンクへ届き、項目名で読め、項目名のツールチップを出す", async () => {
+  it("広い画面では、閉じたアイコンの帯でも、最初の Tab でメニューのリンクへ届き、項目名で読め、読み上げに重ねずに項目名のツールチップを出す", async () => {
     stubScreenWidth(false);
     const user = userEvent.setup();
     render(<Layout defaultOpen={false} />);
@@ -119,7 +119,7 @@ describe("Sidebar", () => {
     await user.tab();
 
     expect(screen.getByRole("link", { name: "Members" }).matches(":focus")).toBe(true);
-    await expect(screen.findByText("Members tooltip")).resolves.toBeTruthy();
+    expect(isInaccessible(await screen.findByText("Members tooltip"))).toBe(true);
   });
 
   it("広い画面では、閉じたアイコンの帯で、メニューのリンクにポインタを置くと項目名のツールチップを出す", async () => {

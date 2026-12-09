@@ -61,6 +61,8 @@ feature固有styleは対象componentの近くへ置く。
   デスクトップで閉じた形は、幅 3rem のアイコンだけの帯（上流の `collapsible="icon"`）だけにし、`collapsible` の prop と、画面の外へずらす形は持たない。
   縁を押して開閉する `SidebarRail` と、帯のメニューで項目名を出すツールチップは持つ。
   帯では項目名が見えないので、`SidebarMenuButton` の `tooltip` を必須にしている。
+  ツールチップはリンクの名前と同じ文字を見せるだけなので、`aria-hidden` にして読み上げから外す。
+  外さないと、ポータルで `body` に出るツールチップの文字がランドマークの外の内容になり、axe の `region` が報告する。
   上部と下部に置く操作できない行（テナント、ログインした利用者）は `SidebarIdentity` で書く。
   `SidebarIdentity` は、帯では `media`（アイコンやアバター）だけを見せ、`children` の文字を `sr-only` にして読み上げに残す。
   アプリは開閉の状態で変える class（`group-data-[state=collapsed]:` など）を書かない。

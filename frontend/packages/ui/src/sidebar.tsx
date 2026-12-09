@@ -275,7 +275,9 @@ const SidebarMenuButton = ({
       >
         {children}
       </TooltipTrigger>
-      <TooltipContent side="right">{tooltip}</TooltipContent>
+      <TooltipContent side="right" aria-hidden>
+        {tooltip}
+      </TooltipContent>
     </Tooltip>
   );
 };
