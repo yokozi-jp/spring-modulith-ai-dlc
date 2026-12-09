@@ -7,7 +7,7 @@ export const logoutButton = (page: Page): Locator =>
   page.getByRole("button", { name: "ログアウト" });
 
 export const homeHeading = (page: Page): Locator =>
-  page.getByRole("main").getByRole("heading", { level: 1, name: "はじめる" });
+  page.getByRole("main").getByRole("heading", { level: 1, name: "Spring Modulith AI DLC" });
 
 export const notFoundHeading = (page: Page): Locator =>
   page.getByRole("heading", { level: 1, name: "ページが見つかりません" });
