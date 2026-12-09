@@ -36,6 +36,11 @@ IdPを移るときは、組と利用者の対応づけだけを書き換え、�
 `tenancy`の`SignInOidcUserService`が`OAuth2UserService<OidcUserRequest, OidcUser>`を実装し、Spring SecurityがこのBeanをOIDCログインに使う。
 ログインのコールバックでは前のセッションの認証がまだ残っているため、利用者を作る間だけ認証を外し、`*_by`には処理の名前を登録する。
 
+SPAは`GET /api/v1/current-user`で、ログインした利用者のIDと、表示する名前とメールアドレスを読む。
+名前はIdPの`name`のclaim、なければ`preferred_username`のclaimで、メールアドレスは`email`のclaimである。
+値はセッションの`OidcUser`が持つログインの時点のclaimで、アプリのDBに保存しない（[メールアドレスの扱い](../mail/email-address.md)）。
+IdPが送る値なので、画面の表示だけに使い、認可、本人の確認、`*_by`には使わない。
+
 セッションはPostgreSQLの`modulith.spring_session`と`modulith.spring_session_attributes`に、`OidcUser`の実装のクラス名ごと直列化して保存する（[ADR-111](../adr/ADR-111-store-sessions-in-postgresql-until-user-growth-needs-redis.md)）。
 次の2つのときは、デプロイで既存のセッションを消す（`DELETE FROM modulith.spring_session`を実行する。`spring_session_attributes`の行は外部キーのカスケードで消える）。
 すべてのインスタンスが同じ表を使うため、消すのは前の版のインスタンスがすべて止まった後にする。
@@ -76,7 +81,8 @@ Spring Securityの`SimpleUrlAuthenticationFailureHandler`は使わない。
 - テナントを選ぶと、セッションのIDを作り直してから、テナントの`public_id`と所属の役割を持つ権限（`TenantMembershipAuthority`）を足した認証をセッションに保存する。権限の名前は、役割から`ROLE_ADMIN`か`ROLE_MEMBER`にする。
 - テナントを選んだかどうかは、認証がこの権限を持つかどうかだけで表し、セッションの属性に別の値を持たない。書き換えは`TenantSession`だけが行う。
 - リクエストのたびに、`TenantSelectionFilter`が認証の利用者と権限のテナントの組で所属を引き直す。所属が消えていれば権限を外し、役割が変わっていれば新しい役割で権限を作り直す。作り直すときはセッションのIDを変えない。変えると、同時に送られたほかのリクエストが前のIDのCookieで401になるためである。
-- テナントを選ぶ前の業務のAPIは、typeが`/problems/tenant-not-selected`の403になる。所属の一覧とテナントを選ぶAPIだけは、選ぶ前にも呼べる。
+- テナントを選ぶ前の業務のAPIは、typeが`/problems/tenant-not-selected`の403になる。
+  所属の一覧、ログインした利用者、テナントを選ぶAPIだけは、選ぶ前にも呼べる。
 - テナントのIDは、テナントを選ぶAPIの本文からだけ受け取る。ほかのAPIは、テナントをリクエストの値から取らない。
 - テナントを選んだ後のリクエストは、`TenantSelectionFilter`が所属を引き直した後、リクエストの残りの処理の間だけ、選んだテナントを`shared.tenancy`の`TenantContext`に束縛する。CommandHandlerが発行するイベントは、このテナントを運ぶ（[ADR-105](../adr/ADR-105-bind-tenant-to-request-and-event-context.md)）。
   `OncePerRequestFilter`は非同期ディスパッチでは動かないため、`Callable`や`DeferredResult`を返すControllerでは、非同期の処理の中でテナントが束縛されない。そのようなControllerを足すときは、束縛の方法を先に決める。
