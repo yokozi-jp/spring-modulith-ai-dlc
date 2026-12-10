@@ -172,14 +172,15 @@ jobは、`run`で呼ぶタスクと、そのタスクが呼ぶタスクを定義
 ## 文書の同期
 
 公開タスクの追加、削除、改名、挙動変更では、次の文書を同じ変更で更新する。
+READMEの「開発コマンド」は入口タスクだけを載せるので、入口タスクを変えたときに直す。
 
-- [README.md](../../README.md)の「開発コマンド」と「Lint・テスト」
+- [README.md](../../README.md)の「開発コマンド」
 - `docs/tooling/dev-workflow.md`
 - `docs/tooling/lint-and-test.md`
 - DB操作を変えた場合は`docs/database/migrations.md`
 - 導入バージョンを変えた場合は`mise.toml`（手順は同ファイルの冒頭）
 
-`task okf-check`は`Taskfile.yml`か`taskfile/*.yml`の変更を検出すると、README、`docs/tooling/dev-workflow.md`、`docs/tooling/lint-and-test.md`が同じ差分に含まれるかを警告する。
+`task okf-check`は`Taskfile.yml`か`taskfile/*.yml`の変更を検出すると、`docs/tooling/dev-workflow.md`と`docs/tooling/lint-and-test.md`が同じ差分に含まれるかを警告する。
 内部タスクや実装だけの変更では文書更新を要求しないため、警告を確認して対応不要と判断してよい。
 公開タスク（`task --list-all`）が`task <名前>`の形でREADMEにもdocsの文書（`docs/adr/`を除く）にも書かれていなければ、`task okf-check`の`task-docs-check`が失敗する。
 引数のない`task`が実行する`default`は除く。
@@ -197,7 +198,9 @@ jobは、`run`で呼ぶタスクと、そのタスクが呼ぶタスクを定義
 2. **自己検査**：止める入力と通す入力を`tooling/<名前>/test.sh`のfixtureに置く。失敗にする状態は`test.sh`を正とする。`test.sh`が`git`を呼ぶなら`scratch-git.sh`を先にsourceする（`task lint-scratch-git`が止める）。
 3. **CI**：新しいworkflowは`ci.yml`から呼び、`CI gate`の`needs`に足す（[ブランチ保護](../repository/branch-protection.md)）。足し忘れと、道具の版のファイルの`paths`漏れは`task ci-gate-check`が止める。既存のworkflowへ足すときは、そのworkflowの`paths`と`changed.sh`に`tooling/<名前>/**`を入れる。これは機械が止めないので、手で確かめる。
 4. **Lefthook**：jobを足し、`glob`に検査の対象と`tooling/<名前>/`を入れ、`tooling/lefthook-glob/test.sh`に`expect`を足す。`task <名前>`の誤りは`task lint-taskfile`が止める。入れないときは、理由を[Lintとテストのリファレンス](lint-and-test.md)に書く。
-5. **docs**：[文書の同期](#文書の同期)に従う。加えて、`lint-and-test.md`のtaskの項、「Gitフック対応」、「CI対応」を直す。規則を列挙する文書（`lint-and-test.md`のtaskの項、READMEの該当の節）がある検査は、列挙も直す。
+5. **docs**：[文書の同期](#文書の同期)に従う。
+   加えて、`lint-and-test.md`のtaskの項、「Gitフック対応」、「CI対応」を直す。
+   規則を列挙する文書（`lint-and-test.md`のtaskの項）がある検査は、列挙も直す。
 6. **ADR**：判断を伴うときは起こす。`task adr-check`の警告は、`frontend/`、`db/changelog/`、`docker/`、`.github/workflows/`などの変更に限られ、`tooling/`の変更では出ない。
 7. **既存の違反**：同じ変更でリポジトリから探して直す（[継続的な補強](../principles/continuous-reinforcement.md)）。
 

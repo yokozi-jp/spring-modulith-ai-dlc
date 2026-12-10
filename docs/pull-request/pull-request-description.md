@@ -14,7 +14,7 @@ Pull Requestの本文は[Pull Requestテンプレート](../../.github/PULL_REQU
 
 ## タイトル
 
-タイトルの形式と使えるtypeは[コントリビューションガイド](../../CONTRIBUTING.md)のコミット規約に従い、CIの`Validate PR title`が検査する。
+タイトルの形式と使えるtypeは[コミットメッセージの規約](../repository/commit-messages.md)に従い、CIの`Validate PR title`が検査する。
 typeは[版の決まり方](../repository/release-management.md)に影響するため、複数のtypeに当てはまる場合は、`feat`、`fix`、その他の順で先にあるものを選ぶ。
 Pull Requestにラベルを付ける場合も、typeはタイトルに書く。
 

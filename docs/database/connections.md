@@ -81,8 +81,7 @@ superuserのパスワードは、ローカルでは`.env`の`POSTGRES_SUPERUSER_
 `20261208000100-create-event-publication-tables`は`modulith`スキーマを作成し、そのUSAGEとイベント出版テーブルだけのDML権限を`DB_USERNAME`へ付与します。
 業務のスキーマの権限は、スキーマを作るchangesetが、作成のときからモジュールのロールだけに与えます（`tenancy`は`20261208001400-create-tenancy-tables`、次の「モジュールのロール」）。
 Liquibase管理スキーマと管理テーブルへのアプリ権限は付与しません。
-`20261208000100-create-event-publication-tables`を初期状態から書き換えたことと、既存のボリュームでは`docker/initdb`が再実行されずマイグレーション用ロールがsuperuserのまま残ることから、既存DBは移行せず`task compose-reset CONFIRM_RESET=yes`で作り直します。
-ステージングと本番も既存DBを再利用せず、`liquibase`スキーマだけをマイグレーション用ロールの所有で作ってから初回マイグレーションを実行します。
+ステージングと本番では、`liquibase`スキーマだけをマイグレーション用ロールの所有で作ってから初回マイグレーションを実行します。
 `20261208000100-create-event-publication-tables`がアプリケーションロール（`DB_USERNAME`）へGRANTし、`20261208001400-create-tenancy-tables`などのchangesetがモジュールのロールへGRANTするため、ステージングと本番では、アプリケーションロールとモジュールのロールを初回マイグレーションより前にRDS側で作成しておきます。
 `docker/initdb`のような自動作成経路がないため、未作成のままマイグレーションを実行するとGRANTで失敗します。
 `be-release-migrate`とDB切り戻し用Taskfileのタスクはローカルの`.env`を読み込まず、共通の接続先（`DB_URL`、または`DB_HOST`/`DB_PORT`/`DB_NAME`）と権限付与先の`DB_USERNAME`、`MIGRATION_DB_USERNAME`、`MIGRATION_DB_PASSWORD`が注入されていなければGradle実行前に失敗します。
@@ -122,14 +121,12 @@ Liquibase用アカウントには、DDL、Liquibase管理テーブルの更新�
 `WITH INHERIT FALSE, SET TRUE`はPostgreSQL 16で入った構文なので、PostgreSQL 16以上が要る。
 `<app>`は`DB_USERNAME`である。
 モジュールを足すときは、`docker/initdb/03-create-module-roles.sh`の`modules`と`ModuleRoles.MODULES`にも同じ名前を足す。
+`docker/initdb`はボリュームを作る初回起動時にしか実行されないので、変えたら[開発ワークフロー](../tooling/dev-workflow.md)に従ってローカルのボリュームを作り直す。
 
 ```sql
 CREATE ROLE <module>_module NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 GRANT <module>_module TO <app> WITH INHERIT FALSE, SET TRUE;
 ```
-
-`task compose-reset CONFIRM_RESET=yes`で作り直すまで、既存のローカルのDBにはモジュールのロールがない。
-`docker/initdb`は初回起動時にだけ実行されるためである。
 
 ## 参照資料
 

@@ -1,7 +1,7 @@
 ---
 type: Runbook
 title: ローカルでトレースを見る
-description: ローカルの Grafana（grafana/otel-lgtm）で、API の応答の traceId やバックエンドのログの trace ID からログとトレースを開く手順と、ブラウザを使わずに Grafana の proxy 経由で Tempo を検索する手順。API のトレースをローカルで確かめるときに使う。
+description: ローカルの Grafana（grafana/otel-lgtm）で、API の応答の traceId やバックエンドのログの trace ID からログとトレースを開く手順、ブラウザを使わずに Grafana の proxy 経由で Tempo を検索する手順、ブラウザの例外と API から SQL までの trace を確かめる手順。API のトレースをローカルで確かめるときに使う。
 tags: [runbook, observability, tracing, grafana, tempo, local]
 ---
 
@@ -9,7 +9,7 @@ tags: [runbook, observability, tracing, grafana, tempo, local]
 
 ローカルのトレースは、Compose の `otel-lgtm`（Grafana、Tempo、Loki、Prometheus が入った `grafana/otel-lgtm`）に溜まる。
 バックエンドは OTLP で Collector へ送り、Collector が `otel-lgtm` へ転送する（[可観測性データの規約](conventions.md)）。
-この文書は、ローカルでトレースを開く手順を定める。
+この文書は、ローカルでトレースを開く手順と、ブラウザの例外と API から SQL までの trace をローカルで確かめる手順を定める。
 本番の送り先は対象にしない（[ADR-043](../adr/ADR-043-send-production-telemetry-to-cloudwatch-via-otel-collector.md)）。
 
 ## Grafana を開く
@@ -73,3 +73,21 @@ tempo api/traces/<traceID>
 
 `demo-api` は `.env.example` の `OTEL_SERVICE_NAME` の値である。
 値を変えているときは、その値に合わせる。
+
+## ブラウザの例外を送る
+
+ブラウザの例外をローカルで送るには、`.env` に `FRONTEND_OTEL_ENABLED=true` を書いて `task compose-up` を実行し、`task fe-dev` を再起動する。
+Grafana で `{service_name="demo-web"}` を検索する（[ADR-068](../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md)）。
+
+CSP 違反の報告も `FRONTEND_OTEL_ENABLED=true` のときだけブラウザが送り、Collector の `webhook_event` receiver が受ける。
+Grafana で `{service_name="demo-web"} | telemetry_signal="csp-violation"` を検索する。
+Chromium は HTTP の `localhost` では報告を送らないので、`vp dev` と `vp preview` で開いた画面からは届かない。
+
+## API の受信から SQL までの trace を確かめる
+
+ブラウザの trace は送らないので、trace はバックエンドの受信から始まる（[ADR-068](../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md)）。
+
+1. `task dev` を起動する。
+2. ログインして画面を開き、開発者ツールの console で `fetch("/api/v1/memberships")` を実行する。
+3. [trace ID からトレースを開く](#trace-id-からトレースを開く)手順で、その呼び出しの trace を開く。
+4. 同じ trace に、受信の span と、SQL の `jooq.query` の span（名前は `READ` など）が入る（[ADR-070](../adr/ADR-070-record-sql-spans-with-jooq-execute-listener.md)）。

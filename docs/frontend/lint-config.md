@@ -162,6 +162,7 @@ Storybookの画面のstoryがMSWとテスト用のmockを使うためである�
   通知は`src/lib/notice.ts`の`noticeCallbacks`で出す（[ADR-154](../adr/ADR-154-show-operation-notices-as-toasts.md)）。
   許すのは、`src/lib/notice.ts`と、`Toaster`を置く`src/routes/__root.tsx`だけである。
 - **HTML sink**：globalの`DOMParser`、`innerHTML`などのHTML系property、`document.write`、`document.writeln`。
+- **ReactのHTML描画**：`dangerouslySetInnerHTML`（`react/no-danger`）と、iframeの`srcdoc`（`local-security/no-jsx-srcdoc`）。
 - **network**：globalの`fetch`と`XMLHttpRequest`、`window.fetch`、`globalThis.fetch`。
   `@frontend/api`の生成clientを使う。`packages/api/**`だけが許可される。
 - **cacheの書き換え**：query clientの`setQueryData`、`setQueriesData`、`invalidateQueries`、`removeQueries`、`resetQueries`、`refetchQueries`、`cancelQueries`と、`queryClient.clear`。
