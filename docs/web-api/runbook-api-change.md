@@ -82,6 +82,7 @@ Orvalの設定（`frontend/packages/api/orval.config.ts`）だけを変えたと
 - **API Contract**（`api-contract.yml`）：`task api-lint`、`task api-lint-rules-test`、`task api-breaking`を実行し、`task api-docs`の設計書をartifactにする。
   mainへのmergeでは、設計書をGitHub Pagesに公開する。
 - **DAST**（`dast.yml`）：`task dast-valid-inputs-check`が、契約のpath変数ごとに`docker/zap/scripts/httpsender/valid-inputs.js`の`ID_SOURCES`のキーがあるかを検査する。
+  `task scan-dast`は、ZAPが取り込んだoperationの数が契約のoperationの数と違うと失敗する。
 
 ## 検査が失敗したとき
 
@@ -103,6 +104,9 @@ drift（生成し直した内容とコミット済みの内容の差）の検査
   足さないと、ZAPがIDを保存できない。
   この検査は`requestor`を見ない。
   一覧のAPIがない変数（作成した直後のIDなど）は、`tooling/dast-valid-inputs-check/excluded.tsv`に理由つきで足す。
+- **`task scan-dast`が`[取り込んだ数 != 契約の数]`で失敗した**：契約のoperationのうち、ZAPが送れなかったものがある。
+  `[5 != 7]`は、ZAPが5つ取り込み、契約が7つ持つことを示す。
+  原因の手がかりは、タスクの出力にあるZAPの`openapi` jobのログ（`Job openapi target: ... error:`の行）に出る。
 - **`task api-lint`が失敗した**：契約がSpectralのルールに違反している。
   ルール名から[OpenAPIのアノテーションとJavadoc](openapi-annotations.md)の該当箇所を探し、ControllerかDTOを直して`task api-gen`を実行する。
 - **`ApiContractCoverageTest`が失敗した**：失敗のメッセージが、宣言のない組、契約にない宣言、当たらなくなった除外のどれかを示す。

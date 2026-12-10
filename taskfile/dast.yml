@@ -24,6 +24,14 @@ tasks:
       - bash tooling/dast-valid-inputs-check/test.sh
       - python3 tooling/dast-valid-inputs-check/check.py
 
+  # plan の openapi job が、取り込んだ数を契約の operation の数と比べることを検査する。dast-run が数を plan に渡す（ADR-056）。
+  dast-openapi-count:
+    desc: plan の openapi job が、取り込んだ数を契約の operation の数と比べるか検証
+    silent: true
+    cmds:
+      - bash tooling/dast-openapi-count/test.sh
+      - python3 tooling/dast-openapi-count/check.py plans
+
   # DAST の本体（ADR-056）。依存、backend、vp preview、ZAP を起動し、失敗したときも片付ける。
   # 検出では失敗させず、起動、ログイン、CSRF の前提確認、OpenAPI の取り込みの失敗だけで失敗させる。
   # vp は PATH 上にある前提（CI は frontend/node_modules/.bin を PATH に足す）。
@@ -71,6 +79,9 @@ tasks:
           # plan が Keycloak の origin を直に書くため、slot の Keycloak のポートへ置き換えた写しを ZAP に渡す。
           cp -r docker/zap "$report_dir/plans"
           sed -i "s/:8081/:$TEST_KEYCLOAK_PORT/g" "$report_dir"/plans/*.yaml
+          # openapi job の統計の test が比べる数を、契約の operation の数にする。plan に数を手で書かない。
+          operations="$(python3 tooling/dast-openapi-count/check.py count openapi/openapi.yaml)"
+          sed -i "s/OPENAPI_OPERATIONS/$operations/" "$report_dir"/plans/*.yaml
           # plan の openapi job が取り込む契約を、読み取り専用で mount する plans に置く。sed の置き換えの対象にしない。
           cp openapi/openapi.yaml "$report_dir/plans/openapi.yaml"
           {{.DOCKER}} build --tag spring-modulith-backend:dast backend

@@ -165,6 +165,9 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
 - **`task dast-valid-inputs-check`**：契約のpath変数の名前が、ZAPの`valid-inputs.js`の`ID_SOURCES`にも、`tooling/dast-valid-inputs-check/excluded.tsv`にもないと失敗する。
   足りない変数名と直し方は、失敗のメッセージと[APIを変更する](../web-api/runbook-api-change.md)に書いてある。
   自己検査は`tooling/dast-valid-inputs-check/test.sh`で、本検査の前に流れる。
+- **`task dast-openapi-count`**：ZAPのplan（`docker/zap/passive.yaml`と`active.yaml`）の`openapi` jobが、`openapi.urls.added`を`OPENAPI_OPERATIONS`と`==`で比べていないと失敗する。
+  `task scan-dast`は`OPENAPI_OPERATIONS`を契約の`openapi/openapi.yaml`のoperationの数に置き換え、取り込んだ数が違えば`[取り込んだ数 != 契約の数]`で失敗する（[ADR-056](../adr/ADR-056-run-authenticated-dast-with-zap-in-ci.md)）。
+  自己検査は`tooling/dast-openapi-count/test.sh`で、本検査の前に流れる。
 - **`task lint-actions`**：GitHub Actionsワークフローをactionlintで検査する。
 - **`task lint-actions-security`**：GitHub Actionsのワークフローとcomposite action（`.github/actions/`）をzizmorで検査する。zizmorは`mise.toml`の版で動き、Dockerを使わない。設定は`.github/zizmor.yml`である。
 - **`task docker-available`**：`docker info`が成功すれば0を、失敗すればスキップの理由を出して0以外を返す。Gitフックの中でDockerを使うジョブが、スキップするかを決めるために呼ぶ。
