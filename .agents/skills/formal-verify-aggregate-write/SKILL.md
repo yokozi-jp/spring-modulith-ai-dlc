@@ -146,7 +146,11 @@ git diff --name-only --diff-filter=A "$(sed -n 's/^同期コミット：`\([0-9a
 足したのは `TenantMismatchException` を `/problems/tenant-mismatch` の 403 にする分岐だけで、更新の競合の 409 と 422 の対応は変わらない。
 モデルと設定は変えていない。
 
-同期コミット：`5edd263f4e66728606e34bc9ee8db3fde5e7b077`（main。#932 の土台）
+同期コミット：`6b4a862f044de4a6d1bb023621f471524ddf81e2`（main。#942 を merge した後）
+
+#942 の merge 後に、同期コミット以降の main の差分を読み直した。
+関わるファイルで変わったのは #942 が読んだ `ApiExceptionHandler` だけで、`TableWriter.update` の呼び出し元と `m_tenant`、`m_membership`、`h_membership` を変える changeset は増えていない。
+モデルと設定は変えていない。
 
 参照業務機能を消し（ADR-151）、その集約の Repository、ドメインモデル、ハンドラ、changeset を関わるファイルから外した。
 `TableWriter.update` の本番の呼び出し元は `JooqTenantRepository` だけになり、モデルの注記、変数の説明、対応表、範囲と前提をテナントの保存に合わせた。

@@ -139,7 +139,7 @@ grep -rn "TenantContext.call\|TenantContext\.<" backend/src/main/java --include=
 
 ## 同期の記録
 
-同期コミット：`5edd263f4e66728606e34bc9ee8db3fde5e7b077`（main。テナントの選び直しと、画面が見ているテナントの照合を足す Pull Request の土台）
+同期コミット：`6b4a862f044de4a6d1bb023621f471524ddf81e2`（main。#942 を merge した後）
 
 テナントの選び直しと、画面が見ているテナントの照合を足す変更（ADR-153）の `TenantSelectionFilter` の差分を読んだ。
 足したのは、`recheckedTenant` の戻り値を `X-Expected-Tenant-Id` の header と照合し、食い違えば `TenantMismatchException` を投げる `verifyExpectedTenant` だけである。
