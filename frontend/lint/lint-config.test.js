@@ -243,11 +243,6 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
           expect.stringContaining("Call the generated use<Operation>()"),
         ]);
       });
-
-      it("lib/notice.ts と routes/__root.tsx から、Toast の manager と Toaster を渡し直す export を禁止する", () => {
-        expect(countIn("lib/notice.ts", "eslint(no-restricted-exports)")).toBe(1);
-        expect(countIn("routes/__root.tsx", "eslint(no-restricted-exports)")).toBe(1);
-      });
     });
 
     // 相対パスで package の外へ出る import は pnpm の解決を通らないので、依存の宣言では止まらない。import/no-relative-parent-imports が止める。

@@ -40,7 +40,7 @@
     "chooseDescription": "Choose one tenant to work in. After that, you can switch to another tenant from the top of the sidebar.",
     "waitingHeading": "Waiting to be added to a tenant",
     "waitingDescription": "You do not belong to any tenant yet. After you are added, reload this page to choose a tenant.",
-    "selectAgain": "Choose another tenant, or wait a moment and choose again.",
+    "chooseAnother": "Choose another tenant.",
     "notSelectedDescription": "No tenant is selected, or you no longer belong to the tenant. Choose a tenant again.",
     "chooseTenant": "Choose a tenant",
     "switchTenant": "Switch tenant",
@@ -63,8 +63,8 @@
         "roleChanged": "The role was changed.",
         "removed": "The user was removed.",
         "notFound": "The user no longer belongs to the tenant. The latest list is shown.",
-        "conflict": "Another operation updated the members. The latest list is shown. Try again.",
-        "lastAdmin": "A tenant needs at least one administrator. Make another user an administrator first."
+        "conflict": "The latest list is shown. Try again.",
+        "lastAdmin": "Make another user an administrator first."
       }
     },
     "manageMembers": "Manage members"

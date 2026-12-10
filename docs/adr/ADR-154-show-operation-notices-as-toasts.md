@@ -42,8 +42,8 @@ base-nova の shadcn は、Sonner ではなく Base UI Toast の上に作った 
   global の callback では出さない。
 - 失敗の通知は、なぜ失敗したかを見出しに、次にすることを説明に持つ。
   見出しは backend の `title`、説明は操作ごとの catalog の文にし、`detail` と `error.message` は出さない。
-  5xx とネットワークの失敗は、見出しを一般の文にする。
-  説明も一般の文にするが、次にすることが操作で決まるとき（テナントの選択）は操作ごとの文にする。
+  5xx とネットワークの失敗は、見出しと説明を一般の文にする。
+  通知に `detail` を出さないことは、`title` と業務固有の `detail` をそのまま出すとした [ADR-016](ADR-016-localize-api-and-spa-messages.md) を、通知について狭める。
 - 失敗の通知は自動で閉じず（`timeout: 0`）、`priority: "high"` で読み上げる。
   成功の通知は Base UI の既定の時間（5 秒）で閉じる。
   次の操作を送るときも、前の通知を閉じない（Base UI の既定）。

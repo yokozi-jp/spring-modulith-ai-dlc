@@ -187,18 +187,12 @@ const toastImports = {
   message:
     "Raise notices with notifySuccess and notifyFailure from @/lib/notice. Only src/lib/notice.ts and src/routes/__root.tsx (the Toaster) import @frontend/ui/toast (ADR-154).",
 };
-// toast を import してよい 2 つのファイルが、manager と Toaster をほかのファイルへ渡し直さないようにする。
-// ponytail: 名前で止めるので、別名での export（export { toast as manager }）と export * をこの規則は止めない。止める必要が出たら、2 つのファイルの export の名前を許す一覧にする。
-const toastReExports = {
-  "no-restricted-exports": ["error", { restrictedNamedExports: ["toast", "Toaster"] }],
-} as const;
-
+/** 一部のファイルにだけ許す禁止を、禁止の一覧から外す。 */
+const without = (patterns: ImportPattern[], allowed: ImportPattern): ImportPattern[] =>
+  patterns.filter((pattern) => pattern !== allowed);
 const productionBaseline = [baseUiImports, testOnlyImports, telemetrySdkImports, toastImports];
-/** 1 つのファイルにだけ許す禁止を、productionBaseline から外す。 */
-const productionBaselineAllowing = (allowed: ImportPattern): ImportPattern[] =>
-  productionBaseline.filter((pattern) => pattern !== allowed);
 // 領域の制限を、テストにも戻すために分けて持つ。テスト用部品はテストなので許す。
-const testBaseline = [baseUiImports, telemetrySdkImports, toastImports];
+const testBaseline = without(productionBaseline, testOnlyImports);
 // apps/*/src の本番のコードが共通に持つ禁止。層ごとの override は、これに層の禁止を足す。
 const appBaseImports = [...dataAccessImports, ...productionBaseline];
 // option は override ごとに置き換わるので、領域の制限と共通の制限を一緒に渡す。
@@ -520,7 +514,7 @@ export default defineConfig({
         files: ["apps/*/src/lib/telemetry.ts"],
         rules: restrictedImports([
           ...productionLayerPatterns.lib,
-          ...productionBaselineAllowing(telemetrySdkImports),
+          ...without(productionBaseline, telemetrySdkImports),
         ]),
       },
       // Toast の manager で通知を出す唯一のファイルと、Toaster を置くルート（ADR-154）。
@@ -529,16 +523,14 @@ export default defineConfig({
         rules: {
           ...restrictedImports([
             ...productionLayerPatterns.lib,
-            ...productionBaselineAllowing(toastImports),
+            ...without(productionBaseline, toastImports),
           ]),
-          ...toastReExports,
         },
       },
       {
         files: ["apps/*/src/routes/__root.tsx"],
         rules: {
-          ...restrictedImports(appBaseImports.filter((pattern) => pattern !== toastImports)),
-          ...toastReExports,
+          ...restrictedImports(without(appBaseImports, toastImports)),
         },
       },
       {

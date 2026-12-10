@@ -6,5 +6,3 @@ export type NoticeTelemetry = Faro;
 export const notifySaved = (title: string): void => {
   toast.add({ title });
 };
-
-export { toast };

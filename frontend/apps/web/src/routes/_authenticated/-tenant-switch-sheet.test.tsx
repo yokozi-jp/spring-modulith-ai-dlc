@@ -55,8 +55,8 @@ describe("狭い画面のサイドバーのテナントの切り替え", () => {
 
     await selectGoodsTenantInSheet(user);
 
-    // modal のシートは、開いた時点にあった読み上げの写しを、閉じるまで aria-hidden にする。
     await findFailureNotice("操作を完了できませんでした");
+    // modal のシートは、開いた時点にあった読み上げの写しを、閉じるまで aria-hidden にする。
     expect(screen.getAllByRole("alert")).toHaveLength(2);
     expect(screen.queryByRole("dialog", { name: "メニュー" })).toBeNull();
   });

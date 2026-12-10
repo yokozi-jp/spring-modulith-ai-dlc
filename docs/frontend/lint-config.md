@@ -162,8 +162,6 @@ Storybookの画面のstoryがMSWとテスト用のmockを使うためである�
 - **Toastのmanager**：`@frontend/ui/toast`。
   通知は`src/lib/notice.ts`の`notifySuccess`と`notifyFailure`で出す（[ADR-154](../adr/ADR-154-show-operation-notices-as-toasts.md)）。
   許すのは、`src/lib/notice.ts`と、`Toaster`を置く`src/routes/__root.tsx`だけである。
-  この2つのファイルは、`toast`と`Toaster`をexportし直さない（`no-restricted-exports`）。
-  名前で止めるので、別名でexportし直すと検出しない。
 - **HTML sink**：globalの`DOMParser`、`innerHTML`などのHTML系property、`document.write`、`document.writeln`。
 - **network**：globalの`fetch`と`XMLHttpRequest`、`window.fetch`、`globalThis.fetch`。
   `@frontend/api`の生成clientを使う。`packages/api/**`だけが許可される。

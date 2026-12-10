@@ -2,7 +2,7 @@
 
 import { getListTenantMembersMockHandler } from "@frontend/api/mocks/tenancy/tenancy.msw";
 import type { TenantMembersDetailsResponse } from "@frontend/api/models";
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -106,12 +106,34 @@ describe("所属の管理の画面の失敗", () => {
       "ADMIN",
     );
 
-    await expect(findFailureNotice("ほかの操作が先に更新しました")).resolves.toStrictEqual({
-      description:
-        "ほかの操作で所属が更新されました。最新の一覧を表示しています。もう一度操作してください。",
-      closeLabel: "通知を閉じる",
-    });
+    await expect(findFailureNotice("ほかの操作が先に更新しました")).resolves.toBe(
+      "最新の一覧を表示しました。もう一度操作してください。",
+    );
     expect(requests).toBe(1);
+  });
+
+  it("401 で有効期限切れの画面へ遷移する間は、失敗の通知を出さない", async () => {
+    const assign = vi.fn<(url: string) => void>();
+    vi.stubGlobal("location", {
+      href: globalThis.location.href,
+      origin: globalThis.location.origin,
+      assign,
+    });
+    server.use(
+      getListTenantMembersMockHandler(members),
+      http.delete(memberPath, () => problemResponse(401, "Unauthorized")),
+    );
+    const { user } = await renderRoute("/members");
+    const remove = await screen.findByRole("button", { name: `${memberId} の所属を外す` });
+
+    await user.click(remove);
+
+    await expect.poll(() => assign.mock.calls).toStrictEqual([["/session-expired"]]);
+    // mutation が終わってから、通知が出ていないことを確かめる。
+    await waitFor(() => {
+      expect(remove).toHaveProperty("disabled", false);
+    });
+    expect(screen.queryByText("操作を完了できませんでした")).toBeNull();
   });
 
   it("すでに所属していない利用者への操作の 404 は、最新の一覧を表示していることを伝える", async () => {
@@ -123,10 +145,9 @@ describe("所属の管理の画面の失敗", () => {
 
     await user.click(await screen.findByRole("button", { name: `${memberId} の所属を外す` }));
 
-    await expect(findFailureNotice("見つかりません")).resolves.toStrictEqual({
-      description: "この利用者はすでにテナントに所属していません。最新の一覧を表示しています。",
-      closeLabel: "通知を閉じる",
-    });
+    await expect(findFailureNotice("見つかりません")).resolves.toBe(
+      "この利用者はすでにテナントに所属していません。最新の一覧を表示しています。",
+    );
   });
 
   it("最後の管理者を下げる操作の 422 は、管理者を残す必要があることを伝え、backend の detail を出さない", async () => {
@@ -149,11 +170,9 @@ describe("所属の管理の画面の失敗", () => {
       "MEMBER",
     );
 
-    await expect(findFailureNotice("テナントには管理者が必要です")).resolves.toStrictEqual({
-      description:
-        "テナントには管理者を 1 人以上残す必要があります。ほかの利用者を管理者にしてから操作してください。",
-      closeLabel: "通知を閉じる",
-    });
+    await expect(findFailureNotice("テナントには管理者が必要です")).resolves.toBe(
+      "ほかの利用者を管理者にしてから操作してください。",
+    );
     expect(screen.queryByText(/has no other admin/u)).toBeNull();
   });
 
@@ -166,10 +185,9 @@ describe("所属の管理の画面の失敗", () => {
 
     await user.click(await screen.findByRole("button", { name: `${memberId} の所属を外す` }));
 
-    await expect(findFailureNotice("操作を完了できませんでした")).resolves.toStrictEqual({
-      description: "時間をおいてもう一度お試しください。",
-      closeLabel: "通知を閉じる",
-    });
+    await expect(findFailureNotice("操作を完了できませんでした")).resolves.toBe(
+      "時間をおいてもう一度お試しください。",
+    );
   });
 
   it("成功の通知は時間がたつと閉じ、失敗の通知は時間がたっても残り、次の操作を始めても消えない", async () => {
@@ -191,8 +209,8 @@ describe("所属の管理の画面の失敗", () => {
       screen.findByRole("dialog", { name: "役割を変更しました。" }),
     ).resolves.toBeTruthy();
 
-    // Base UI の既定の 5000 ms を過ぎるまで進める。
-    await vi.advanceTimersByTimeAsync(5001);
+    // Base UI の既定（5000 ms）より十分に長く進め、失敗の通知に時間の上限がないことを確かめる。
+    await vi.advanceTimersByTimeAsync(60_000);
 
     await expect
       .poll(() => screen.queryByRole("dialog", { name: "役割を変更しました。" }))

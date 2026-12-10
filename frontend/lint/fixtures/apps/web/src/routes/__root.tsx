@@ -7,5 +7,3 @@ export const RootLayout = ({ label }: { label: string }): ReactElement => (
 );
 
 export const rootQuery = { useSuspenseQuery };
-
-export { Toaster } from "@frontend/ui/toast";

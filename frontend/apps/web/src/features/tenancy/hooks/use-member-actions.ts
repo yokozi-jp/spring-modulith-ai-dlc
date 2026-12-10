@@ -3,6 +3,7 @@ import {
   useRemoveTenantMember,
 } from "@frontend/api/endpoints/tenancy/tenancy";
 import { idempotencyKeyHeaders } from "@frontend/api/idempotency-key";
+import { isLeavingOnUnauthorized } from "@frontend/api/unauthorized-redirect";
 import { useTranslation } from "react-i18next";
 
 import { failureNotice, notifyFailure, notifySuccess } from "@/lib/notice";
@@ -30,6 +31,10 @@ export const useMemberActions = (
       notifySuccess(success);
     },
     onError: (error: unknown) => {
+      // 401 の遷移は新しい文書が届くまでこの画面を描画し続ける。失敗の通知を出さずに遷移を待つ。
+      if (isLeavingOnUnauthorized(error)) {
+        return;
+      }
       notifyFailure(
         failureNotice(t, error, {
           notFound: t("tenancy.members.notice.notFound"),

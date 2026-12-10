@@ -139,7 +139,7 @@ describe("サイドバーのテナントの切り替え", () => {
     expect(readsAfterSwitch()).toBe(0);
   });
 
-  it("切り替えられなかったときは、サーバーの内部の見出しを出さずに一般の見出しとテナントを選び直す説明を通知し、自動で再送しない", async () => {
+  it("切り替えられなかったときは、サーバーの内部の見出しを出さずに一般の見出しと説明を通知し、自動で再送しない", async () => {
     const assign = stubDocumentNavigation();
     let requests = 0;
     server.use(
@@ -154,10 +154,9 @@ describe("サイドバーのテナントの切り替え", () => {
       within(await openTenantMenu(user)).getByRole("menuitem", { name: "サンプル物産" }),
     );
 
-    await expect(findFailureNotice("操作を完了できませんでした")).resolves.toStrictEqual({
-      description: "別のテナントを選ぶか、時間をおいてもう一度選んでください。",
-      closeLabel: "通知を閉じる",
-    });
+    await expect(findFailureNotice("操作を完了できませんでした")).resolves.toBe(
+      "時間をおいてもう一度お試しください。",
+    );
     expect(screen.queryByText("サービスを一時的に利用できません")).toBeNull();
     expect(requests).toBe(1);
     expect(assign).not.toHaveBeenCalled();

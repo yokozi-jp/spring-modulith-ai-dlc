@@ -4,7 +4,7 @@ import {
   getListMembershipsMockHandler,
   getSelectTenantMockHandler,
 } from "@frontend/api/mocks/tenancy/tenancy.msw";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -70,7 +70,7 @@ describe("テナントを選ぶ画面", () => {
     await expect(screen.findByRole("menuitem", { name: "ログアウト" })).resolves.toBeTruthy();
   });
 
-  it("所属のないテナントを選んだ 422 は、backend の title とテナントを選び直す説明を通知し、detail を出さずに画面に残る", async () => {
+  it("所属のないテナントを選んだ 422 は、backend の title と別のテナントを選ぶ説明を通知し、detail を出さずに画面に残る", async () => {
     server.use(
       getListMembershipsMockHandler({ items: [tradingTenant] }),
       http.put("*/api/v1/current-tenant", () =>
@@ -84,21 +84,48 @@ describe("テナントを選ぶ画面", () => {
 
     await user.click(await screen.findByRole("button", { name: "サンプル商事" }));
 
-    await expect(findFailureNotice("テナントに所属していません")).resolves.toStrictEqual({
-      description: "別のテナントを選ぶか、時間をおいてもう一度選んでください。",
-      closeLabel: "通知を閉じる",
-    });
+    await expect(findFailureNotice("テナントに所属していません")).resolves.toBe(
+      "別のテナントを選んでください。",
+    );
     expect(screen.queryByText(/tenant 42/u)).toBeNull();
     expect(router.state.location.pathname).toBe("/tenants");
   });
 
-  it("problem でない失敗では、一般の見出しと、テナントを選び直す説明を通知する", async () => {
+  it("401 で有効期限切れの画面へ遷移する間は、失敗の文言を出さない", async () => {
+    const assign = vi.fn<(url: string) => void>();
+    vi.stubGlobal("location", {
+      href: globalThis.location.href,
+      origin: globalThis.location.origin,
+      assign,
+    });
+    server.use(
+      getListMembershipsMockHandler({ items: [tradingTenant] }),
+      http.put("*/api/v1/current-tenant", () => problemResponse(401, "Unauthorized")),
+    );
+    const { user } = await renderRoute("/tenants");
+    const select = await screen.findByRole("button", { name: "サンプル商事" });
+
+    await user.click(select);
+
+    await expect.poll(() => assign.mock.calls).toStrictEqual([["/session-expired"]]);
+    // mutation が終わってから、通知が出ていないことを確かめる。
+    await waitFor(() => {
+      expect(select).toHaveProperty("disabled", false);
+    });
+    expect(screen.queryByText("Unauthorized")).toBeNull();
+    expect(
+      within(screen.getByRole("region", { name: "通知" })).queryAllByRole("alertdialog", {
+        hidden: true,
+      }),
+    ).toHaveLength(0);
+  });
+
+  it("problem でない失敗では、一般の見出しと説明を通知する", async () => {
     await selectTenantFailingWith502();
 
-    await expect(findFailureNotice("操作を完了できませんでした")).resolves.toStrictEqual({
-      description: "別のテナントを選ぶか、時間をおいてもう一度選んでください。",
-      closeLabel: "通知を閉じる",
-    });
+    await expect(findFailureNotice("操作を完了できませんでした")).resolves.toBe(
+      "時間をおいてもう一度お試しください。",
+    );
   });
 
   it("Idempotency-Key のない選択は、502 でも自動で再送しない", async () => {
