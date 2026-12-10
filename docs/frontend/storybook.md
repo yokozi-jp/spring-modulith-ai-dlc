@@ -24,7 +24,7 @@ task fe-storybook-build                          # build が通ることを確�
 - **アプリの共有 component**：`apps/web/src/components/<component>.stories.tsx` に、component と並べて置く。
 - **画面**：`apps/web/storybook/screens.stories.tsx` に、route の画面ごとに足す（書き方は「画面の story」）。
 - **設定と補助**：`apps/web/storybook/` に置く。
-  `main.ts` と `preview.tsx` が設定、`route-screen.tsx` と `route-story.ts` が画面の story の補助、`fixtures.ts` が API ごとの handler の組、`worker.ts` が MSW の Service Worker である。
+  `main.ts` と `preview.tsx` が設定、`route-screen.tsx` と `route-story.ts` が画面の story の補助、`fixtures.ts` が story ごとに足す handler の組、`worker.ts` が MSW の Service Worker である。
 
 story は coverage と `@frontend/ui` の export（`./*.stories` は `null`）から外れる。
 
@@ -38,7 +38,9 @@ story は `{ ...routeStory(path, handlers), name: "日本語の名前" }` で書
 - 本番と同じ `routeTree` と `routerDefaults` で描画する。
   `QueryClient` は、失敗の状態を待たずに見せるためテストと同じ `createTestQueryClient` にする。
 - backend は MSW の Service Worker（`storybook/public/mockServiceWorker.js`）が応える。
-  既定の API（選んだテナント、所属の一覧、ログインした利用者、サイドバーのメニューから移るメンバーの管理）は `worker.ts` が応え、story は `routeStory` の第 2 引数に、その画面が呼ぶ API の handler を足す。
+  既定の API（選んだテナント、所属の一覧、ログインした利用者、サイドバーのメニューから移るメンバーの管理）は、`src/testing/default-handlers.ts` の組を `worker.ts` が渡して応える。
+  Vitest の server（`src/testing/msw.ts`）も同じ組を使う。
+  story は `routeStory` の第 2 引数に、既定にない API の handler だけを足す（既定で足りる画面は `[]` を渡す）。
   handler にない API は `onUnhandledRequest: "error"` で失敗にする。
 - データは `src/testing/tenancy.ts` の固定の値を、テストと共有する。
   story 専用の固定の値を別に持たない。
