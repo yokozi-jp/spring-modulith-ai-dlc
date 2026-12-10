@@ -7,6 +7,7 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { server } from "@/testing/msw";
+import { findFailureNotice } from "@/testing/notice";
 import { problemResponse } from "@/testing/problem-response";
 import { renderRoute } from "@/testing/render-route";
 import { tenantNotSelected } from "@/testing/tenancy";
@@ -105,9 +106,11 @@ describe("所属の管理の画面の失敗", () => {
       "ADMIN",
     );
 
-    const notice = await screen.findByRole("alert");
-    expect(notice).toHaveTextContent("ほかの操作が先に更新しました");
-    expect(notice).toHaveTextContent(/ほかの操作で所属が更新されました/u);
+    await expect(findFailureNotice("ほかの操作が先に更新しました")).resolves.toStrictEqual({
+      description:
+        "ほかの操作で所属が更新されました。最新の一覧を表示しています。もう一度操作してください。",
+      closeLabel: "通知を閉じる",
+    });
     expect(requests).toBe(1);
   });
 
@@ -120,9 +123,10 @@ describe("所属の管理の画面の失敗", () => {
 
     await user.click(await screen.findByRole("button", { name: `${memberId} の所属を外す` }));
 
-    const notice = await screen.findByRole("alert");
-    expect(notice).toHaveTextContent("見つかりません");
-    expect(notice).toHaveTextContent(/すでにテナントに所属していません/u);
+    await expect(findFailureNotice("見つかりません")).resolves.toStrictEqual({
+      description: "この利用者はすでにテナントに所属していません。最新の一覧を表示しています。",
+      closeLabel: "通知を閉じる",
+    });
   });
 
   it("最後の管理者を下げる操作の 422 は、管理者を残す必要があることを伝え、backend の detail を出さない", async () => {
@@ -145,9 +149,11 @@ describe("所属の管理の画面の失敗", () => {
       "MEMBER",
     );
 
-    const notice = await screen.findByRole("alert");
-    expect(notice).toHaveTextContent("テナントには管理者が必要です");
-    expect(notice).toHaveTextContent(/管理者を 1 人以上残す必要があります/u);
+    await expect(findFailureNotice("テナントには管理者が必要です")).resolves.toStrictEqual({
+      description:
+        "テナントには管理者を 1 人以上残す必要があります。ほかの利用者を管理者にしてから操作してください。",
+      closeLabel: "通知を閉じる",
+    });
     expect(screen.queryByText(/has no other admin/u)).toBeNull();
   });
 
@@ -160,9 +166,10 @@ describe("所属の管理の画面の失敗", () => {
 
     await user.click(await screen.findByRole("button", { name: `${memberId} の所属を外す` }));
 
-    const notice = await screen.findByRole("alert");
-    expect(notice).toHaveTextContent("操作を完了できませんでした");
-    expect(notice).toHaveTextContent("時間をおいてもう一度お試しください。");
+    await expect(findFailureNotice("操作を完了できませんでした")).resolves.toStrictEqual({
+      description: "時間をおいてもう一度お試しください。",
+      closeLabel: "通知を閉じる",
+    });
   });
 
   it("成功の通知は時間がたつと閉じ、失敗の通知は時間がたっても残り、次の操作を始めても消えない", async () => {
@@ -175,7 +182,7 @@ describe("所属の管理の画面の失敗", () => {
     const { user } = await renderRoute("/members");
 
     await user.click(await screen.findByRole("button", { name: `${memberId} の所属を外す` }));
-    await screen.findByRole("alert");
+    await findFailureNotice("見つかりません");
     await user.selectOptions(
       screen.getByRole("combobox", { name: `利用者 ${memberId} の役割` }),
       "ADMIN",
@@ -184,12 +191,13 @@ describe("所属の管理の画面の失敗", () => {
       screen.findByRole("dialog", { name: "役割を変更しました。" }),
     ).resolves.toBeTruthy();
 
-    await vi.advanceTimersByTimeAsync(60_000);
+    // Base UI の既定の 5000 ms を過ぎるまで進める。
+    await vi.advanceTimersByTimeAsync(5001);
 
     await expect
       .poll(() => screen.queryByRole("dialog", { name: "役割を変更しました。" }))
       .toBeNull();
-    expect(screen.getByRole("alert")).toHaveTextContent("見つかりません");
+    await expect(findFailureNotice("見つかりません")).resolves.toBeTruthy();
   });
 
   it("管理者でない利用者の 403 は、権限がない画面を出す", async () => {

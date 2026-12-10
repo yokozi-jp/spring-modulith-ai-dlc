@@ -9,6 +9,7 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { server } from "@/testing/msw";
+import { findFailureNotice } from "@/testing/notice";
 import { problemResponse } from "@/testing/problem-response";
 import { renderRoute } from "@/testing/render-route";
 import { goodsTenant, tenantNotSelected, tradingTenant } from "@/testing/tenancy";
@@ -83,9 +84,10 @@ describe("テナントを選ぶ画面", () => {
 
     await user.click(await screen.findByRole("button", { name: "サンプル商事" }));
 
-    const notice = await screen.findByRole("alert");
-    expect(notice).toHaveTextContent("テナントに所属していません");
-    expect(notice).toHaveTextContent("テナントを選べませんでした。");
+    await expect(findFailureNotice("テナントに所属していません")).resolves.toStrictEqual({
+      description: "テナントを選べませんでした。",
+      closeLabel: "通知を閉じる",
+    });
     expect(screen.queryByText(/tenant 42/u)).toBeNull();
     expect(router.state.location.pathname).toBe("/tenants");
   });
@@ -93,15 +95,16 @@ describe("テナントを選ぶ画面", () => {
   it("problem でない失敗では、一般の見出しと説明を通知する", async () => {
     await selectTenantFailingWith502();
 
-    const notice = await screen.findByRole("alert");
-    expect(notice).toHaveTextContent("操作を完了できませんでした");
-    expect(notice).toHaveTextContent("時間をおいてもう一度お試しください。");
+    await expect(findFailureNotice("操作を完了できませんでした")).resolves.toStrictEqual({
+      description: "時間をおいてもう一度お試しください。",
+      closeLabel: "通知を閉じる",
+    });
   });
 
   it("Idempotency-Key のない選択は、502 でも自動で再送しない", async () => {
     const requests = await selectTenantFailingWith502();
 
-    await expect(screen.findByRole("alert")).resolves.toBeTruthy();
+    await expect(findFailureNotice("操作を完了できませんでした")).resolves.toBeTruthy();
     expect(requests()).toBe(1);
   });
 });

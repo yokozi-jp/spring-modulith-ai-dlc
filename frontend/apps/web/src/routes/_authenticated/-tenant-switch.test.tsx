@@ -15,6 +15,7 @@ import type { Mock } from "vite-plus/test";
 
 import { createGate } from "@/testing/gate";
 import { server } from "@/testing/msw";
+import { findFailureNotice } from "@/testing/notice";
 import { problemResponse } from "@/testing/problem-response";
 import { renderRoute } from "@/testing/render-route";
 import { goodsTenant, tradingTenant } from "@/testing/tenancy";
@@ -153,10 +154,11 @@ describe("サイドバーのテナントの切り替え", () => {
       within(await openTenantMenu(user)).getByRole("menuitem", { name: "サンプル物産" }),
     );
 
-    const notice = await screen.findByRole("alert");
-    expect(notice).toHaveTextContent(
-      /^操作を完了できませんでした時間をおいてもう一度お試しください。$/u,
-    );
+    await expect(findFailureNotice("操作を完了できませんでした")).resolves.toStrictEqual({
+      description: "時間をおいてもう一度お試しください。",
+      closeLabel: "通知を閉じる",
+    });
+    expect(screen.queryByText("サービスを一時的に利用できません")).toBeNull();
     expect(requests).toBe(1);
     expect(assign).not.toHaveBeenCalled();
   });
