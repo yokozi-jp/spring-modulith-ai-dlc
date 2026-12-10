@@ -19,14 +19,12 @@ export const useTenantSelection = (): {
   const { mutate, isPending, isError, error } = useSelectTenant({
     mutation: { retry: false, meta: { switchesTenant: true } },
   });
+  const failed = isError && !isLeavingOnUnauthorized(error);
   const problemTitle = error instanceof ApiProblemError ? error.problem?.title : undefined;
 
   return {
     isPending,
-    failure:
-      isError && !isLeavingOnUnauthorized(error)
-        ? (problemTitle ?? t("tenancy.selectFailed"))
-        : undefined,
+    failure: failed ? (problemTitle ?? t("tenancy.selectFailed")) : undefined,
     handleSelect: (tenantId: string) => {
       mutate({ data: { tenantId } });
     },

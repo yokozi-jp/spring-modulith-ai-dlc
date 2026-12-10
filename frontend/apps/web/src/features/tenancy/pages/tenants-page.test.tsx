@@ -86,7 +86,7 @@ describe("テナントを選ぶ画面", () => {
     expect(router.state.location.pathname).toBe("/tenants");
   });
 
-  it("401 でログインへ遷移する間は、失敗の文言を出さない", async () => {
+  it("401 で有効期限切れの画面へ遷移する間は、失敗の文言を出さない", async () => {
     const assign = vi.fn<(url: string) => void>();
     vi.stubGlobal("location", {
       href: globalThis.location.href,
@@ -103,6 +103,7 @@ describe("テナントを選ぶ画面", () => {
     await user.click(select);
 
     await expect.poll(() => assign.mock.calls).toStrictEqual([["/session-expired"]]);
+    // mutation が終わってから、通知が出ていないことを確かめる。
     await waitFor(() => {
       expect(select).toHaveProperty("disabled", false);
     });
