@@ -51,6 +51,28 @@ SPA は業務 API を JavaScript から呼ぶので、HTML のリンクをたど
 ローカルの active scan では、backend が記録した例外の 739 件のうち 554 件が入力の検証の 400 で、業務の規則の違反（422）まで届いたのは 24 件だけだった（[#854](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/854)）。
 そこで、実在の ID と要求ごとの `Idempotency-Key` を script で付ける形に Decision を書き直した。
 
+ZAP チームは 2026-07-06 に、モダンな Web アプリの探索には AJAX spider ではなく Client Spider（`spiderClient` job）を使うよう勧めた。
+同じ記事は、従来の spider も見つかる endpoint が違うので併用するよう勧めている。
+Client Spider は、OWASP PTK（ブラウザ拡張の SAST、IAST、DAST の規則）を動かせる探索でもある。
+そこで、`docker/zap/passive.yaml` の spider の後に `spiderClient`（`user: test-admin`）を足し、`task scan-dast` を 3 回流して測った（[#938](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/938)）。
+`zaproxy/zap-stable:2.17.0` に同梱の Client add-on は alpha 版（0.30.0）である。
+
+- 所要時間は、既定の待ち時間で 22 秒と 24 秒、待ち時間を延ばして（`pageLoadTime: 5`、`actionWaitTime: 2`、`shutdownTime: 30`）50 秒だった。
+  CI の passive ジョブの timeout は 30 分である。
+- Sites Tree のノードは、3 回とも `spiderClient` の前後で同じだった（37、39、42）。
+- `spiderClient` が実際に開いたのは `/` だけだった。
+  Client Map の 19 ノードのうち 14 は未訪問で、SPA の route `/members` も未訪問だった。
+  待ち時間を延ばしても変わらず、たどらない原因は調べていない。
+- 2 回目と 3 回目は、`/logout` を context の `excludePaths` から外して流した。
+  `/logout` への要求は出ず、`spiderClient` の後も `GET /api/v1/current-tenant` は 200 で、ログイン状態は保たれた。
+  ログイン状態を保った要因が、ブラウザの Cookie か `app-session.js` かは分けていない。
+
+SPA が業務 API を呼ぶ経路は、コミット済みの契約から Orval が生成した client だけである（[ADR-024](ADR-024-adopt-orval-for-frontend-api-client.md)）。
+`packages/api` の外で `fetch` と `XMLHttpRequest` を使うことは、lint が禁じている（[ADR-092](ADR-092-split-frontend-into-vite-plus-workspace.md)）。
+そのため、`openapi` job が送る operation が、SPA の呼ぶ業務 API のすべてである。
+画面の path は、最後の segment に `.` を含まなければ、配信点がどれも同じ `index.html` で答える（[ADR-148](ADR-148-deliver-frontend-with-s3-and-cloudfront.md)）。
+そのため、Client Spider が route を開いても、サーバーの応答は変わらない。
+
 開発者は dev 環境（5173、8080、18080）を動かしたまま検査したい。
 CI の既存ジョブ（`hadolint.yml` の backend イメージの検査）は、`docker/compose-test.yml` と `.env.test` で依存と backend を起動しており、この手順は流用できる。
 
@@ -112,6 +134,11 @@ active scan は時間がかかり、攻撃の通信を送るので、PR ごと�
 週 1 回の実行は、コードが変わらなくても、依存やイメージの更新による退行を捕まえる。
 ジョブの失敗は GitHub の通常の失敗通知で気づく。
 
+ZAP の Client Spider（`spiderClient` job）は、いまの plan に足さない。
+passive と active のどちらの plan でも、探索は従来の spider、`requestor` job、`openapi` job だけにする。
+業務 API は `openapi` job がすべて送り、画面の route はどれも同じ `index.html` を返すので、足しても探索の結果は変わらず、時間だけが増えるためである。
+AJAX spider は、ZAP が Client Spider へ置き換えたので、検討の対象にしない。
+
 ローカルと CI は同じタスク（`task scan-dast` と `task scan-dast-active`）を呼ぶ。
 タスクは依存、backend、preview、ZAP を起動し、失敗したときも後片付けをする。
 専用のポート（4173、18081、18082、5433、6380、8081）を使い、開始前に空いていることを確かめる。
@@ -134,13 +161,19 @@ active scan は時間がかかり、攻撃の通信を送るので、PR ごと�
 - CI の実行時間が増える（PR ごとの passive scan と、週 1 回の active scan）。
 - ZAP のイメージの digest を更新し続ける必要がある。
 - HTTP で動かすために出る指摘を除外するので、HTTP のときだけ現れる問題は見えない。
+- ブラウザで SPA の route をたどらないので、client 側だけで起きる問題（DOM の注入、route ごとの CSP の違反）は DAST で見えない。
 
 ### Neutral
 
 - dev の Keycloak は volume に realm を保持しているので、realm.json の変更を反映するには `task keycloak-reimport` が要る。
   DAST は使い捨ての Keycloak を使うので不要である。
 - ログインがアプリの DB に利用者を作るため、DAST の環境でも backend の起動の前にマイグレーションを実行する。CI の DAST のジョブは JDK と Gradle を準備する。
-- AJAX spider は、画面が増えてから検討する。業務 API の入口は OpenAPI の契約から渡す。
+- 業務 API の入口は OpenAPI の契約から渡す。
+- Client Spider は、次のどれかが起きたら、足すかを改めて決める。
+  - 生成した client を通さずに業務 API を呼ぶ（ADR-092 の `fetch` の禁止を緩める）。
+  - 画面の path ごとに、`index.html` 以外の応答を返す。
+  - OWASP PTK の規則を使う。
+  - Client add-on が alpha でなくなる。
 - push の trigger は置かない。
   PR の SARIF は PR に表示され、既定ブランチの Security タブは週 1 回の active scan（passive の検査も含む）で更新される。
 
@@ -188,11 +221,31 @@ active scan は時間がかかり、攻撃の通信を送るので、PR ごと�
 - **Pros**：script とその前提確認を保守しなくて済む。
 - **Cons**：unsafe メソッドのリクエストがすべて 403 になり、active scan がその先を検査できない。
 
+### 選択肢8: Client Spider（`spiderClient` job）を従来の spider と併用する
+
+- **Description**：`spiderClient` job を passive と active の plan に足し、ブラウザで SPA の画面をたどらせる。
+- **Pros**：SPA の client 側の route を Client Map に載せられる。
+  PTK の規則を使えるようになる。
+- **Cons**：画面の route は同じ `index.html` を返すので、サーバーが受ける要求の応答は変わらない。
+  測った 3 回で、Sites Tree のノードは増えなかった。
+  Client add-on は alpha 版で、PR ごとの passive scan に 22 から 50 秒を足す。
+  待ち時間とログアウトを避ける設定を、plan ごとに保守する。
+
+### 選択肢9: Client Spider を週 1 回の active scan だけに足す
+
+- **Description**：PR の passive scan には足さず、週 1 回の active scan の plan にだけ足す。
+- **Pros**：PR の所要時間が増えない。
+- **Cons**：測った範囲では増える URL がなく、active scan の攻撃の対象も変わらない。
+  passive の plan と探索の内容が分かれる。
+
 ## References
 
 - [ADR-007: セッションベース認証と OIDC Authorization Code + PKCE](ADR-007-session-based-auth-with-oidc-pkce.md)
 - [ADR-014: SPA とバックエンドを同一オリジンで公開する](ADR-014-use-same-origin-spa-security-boundary.md)
 - [ADR-017: トランクベース開発とリポジトリ保護を採用する](ADR-017-adopt-trunk-based-repository-governance.md)
+- [ADR-024: Frontend API client生成にOrvalを採用する](ADR-024-adopt-orval-for-frontend-api-client.md)
+- [ADR-092: frontend を Vite+ の workspace に分け、共有を packages/ui と packages/api に置く](ADR-092-split-frontend-into-vite-plus-workspace.md)
+- [ADR-148: フロントエンドを S3 と CloudFront で配信し、配信の約束を一つのパッケージから Vite と CDK へ渡す](ADR-148-deliver-frontend-with-s3-and-cloudfront.md)
 - [ZAP Browser Based Authentication](https://www.zaproxy.org/docs/desktop/addons/authentication-helper/browser-auth/)
 - [ZAP Automation Framework Environment](https://www.zaproxy.org/docs/desktop/addons/automation-framework/environment/)
 - [ZAP Verification Strategies](https://www.zaproxy.org/docs/desktop/start/features/authstrategies/)
@@ -202,3 +255,6 @@ active scan は時間がかかり、攻撃の通信を送るので、PR ごと�
 - [ZAP Automation Framework exitStatus Job](https://www.zaproxy.org/docs/desktop/addons/automation-framework/job-exitstatus/)
 - [ZAP OpenAPI Automation Framework Support](https://www.zaproxy.org/docs/desktop/addons/openapi-support/automation/)
 - [ZAP Automation Framework Statistics Job Test](https://www.zaproxy.org/docs/desktop/addons/automation-framework/test-stats/)
+- [ZAP: Use the Client Spider for Modern Web Apps](https://www.zaproxy.org/blog/2026-07-06-client-spider-now-recommended/)
+- [ZAP Client Side Integration - Automation Framework Support](https://www.zaproxy.org/docs/desktop/addons/client-side-integration/automation/)
+- [ZAP Import/Export Automation Framework Support](https://www.zaproxy.org/docs/desktop/addons/import-export/automation/)

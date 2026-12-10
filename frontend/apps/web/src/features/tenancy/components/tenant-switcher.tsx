@@ -18,9 +18,11 @@ import { useTenantSelection } from "@/features/tenancy/hooks/use-tenant-selectio
 /** サイドバーの上部で、今のテナント（children）を押すと、切り替え先のテナント（others）を並べるメニューを開く。 */
 export const TenantSwitcher = ({
   others,
+  currentName,
   children,
 }: {
   others: MembershipResponse[];
+  currentName: string;
   children: ReactNode;
 }): ReactElement => {
   const { t } = useTranslation();
@@ -36,7 +38,7 @@ export const TenantSwitcher = ({
           <DropdownMenuTrigger
             className="h-auto"
             disabled={isPending}
-            render={(props) => <SidebarMenuButton size="lg" {...props} />}
+            render={(props) => <SidebarMenuButton size="lg" tooltip={currentName} {...props} />}
           >
             {children}
             <ChevronsUpDownIcon className="ml-auto" />

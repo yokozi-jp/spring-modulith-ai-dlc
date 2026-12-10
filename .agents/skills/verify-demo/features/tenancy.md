@@ -38,7 +38,7 @@ Preconditions:
 - **テナントの切り替え（`tenancy-switch`）。**
   `screensOf(page).tenants` の `goto()` で `/tenants` を開き、見出し「テナントを選んでください」と「サンプル商事」のボタンが見えることを確かめて `step` する。
   `webOrigin` を開き、サイドバー上部の「サンプル商事」のボタンを押して、メニューに「サンプル物産」が出ることを見る。
-  「サンプル物産」を選ぶと、URL は `webOrigin` の `/` になり、サイドバーに「サンプル物産」が出て、`GET /api/v1/current-tenant` の `tenantName` はサンプル物産になる。
+  「サンプル物産」を選ぶと、URL は `webOrigin` の `/` になり、読み直した後のサイドバーの今のテナントのボタンが「サンプル物産」になって、`GET /api/v1/current-tenant` の `tenantName` はサンプル物産になる。
   `network.log` に `PUT /api/v1/current-tenant 204` が残る。
 
 ## Gotchas

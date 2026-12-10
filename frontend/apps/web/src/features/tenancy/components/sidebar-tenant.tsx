@@ -1,4 +1,5 @@
 import { useFindCurrentTenant, useListMemberships } from "@frontend/api/endpoints/tenancy/tenancy";
+import { SidebarIdentity } from "@frontend/ui/sidebar";
 import { BuildingIcon } from "lucide-react";
 import type { ReactElement } from "react";
 
@@ -16,17 +17,23 @@ export const SidebarTenant = (): ReactElement | undefined => {
   }
   const { tenantId, tenantName } = data.data;
   const others = (memberships?.data.items ?? []).filter((item) => item.tenantId !== tenantId);
-  const current = (
-    <>
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-        <BuildingIcon className="size-4" />
-      </span>
-      <span className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">{tenantName}</span>
-    </>
+  const media = (
+    <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+      <BuildingIcon className="size-4" />
+    </div>
   );
 
   if (others.length === 0) {
-    return <div className="flex items-center gap-2 p-2">{current}</div>;
+    return (
+      <SidebarIdentity media={media}>
+        <p className="font-medium wrap-anywhere">{tenantName}</p>
+      </SidebarIdentity>
+    );
   }
-  return <TenantSwitcher others={others}>{current}</TenantSwitcher>;
+  return (
+    <TenantSwitcher others={others} currentName={tenantName}>
+      {media}
+      <span className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">{tenantName}</span>
+    </TenantSwitcher>
+  );
 };

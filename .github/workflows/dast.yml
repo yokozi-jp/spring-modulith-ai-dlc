@@ -50,10 +50,31 @@ jobs:
             'taskfile/backend.yml' \
             'taskfile/dast.yml' \
             'tooling/test-slot/**' \
+            'tooling/dast-valid-inputs-check/**' \
             'mise.toml' \
             'mise.lock' \
             '.github/actions/setup-mise/**' \
             '.github/workflows/dast.yml'
+
+  valid-inputs:
+    name: Run task dast-valid-inputs-check 🕷
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.run == 'true' && !startsWith(github.head_ref, 'renovate/kiro-cli-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up mise tools
+        uses: ./.github/actions/setup-mise
+        with:
+          tools: task
+
+      - name: Run task dast-valid-inputs-check
+        run: task dast-valid-inputs-check
 
   passive:
     name: Run ZAP passive scan 🕷️

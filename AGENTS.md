@@ -23,13 +23,14 @@
 - 適用した Liquibase の changeset を書き換える（コメントだけでも）：`task applied-changesets-check`（pre-push と Backend CI）
 - docs の 「PMD で検査：<規則>」 が ruleset に無い規則を指す：`DocsReferenceTest`
 - 同じ PMD の規則を、ruleset を直さずに何か所も `@SuppressWarnings` で抑止する：［テスト で検査：PmdSuppressionLimitTest］
-- 検査が、確かめる対象に届く前に通る（書き出しなし、受け口の起動前、非 ASCII で切れるパス、検査の単位より粗い和集合で照合する、読む対象がなくても通る）：検査ごとに `tooling/<検査>/test.sh` が壊した入力で落ちることを確かめる（`tooling/openapi-drift/test.sh`、`tooling/otel-collector-check/test.sh`、`tooling/steering-check/test.sh`、`tooling/ci-gate-check/test.sh`）。ArchUnit の規則が対象のクラスなしで通る：［テスト で検査：EmptyArchRulesTest］（`ALLOWED_EMPTY` に理由の行がなければ落ちる）
+- 検査が、確かめる対象に届く前に通る（書き出しなし、受け口の起動前、非 ASCII で切れるパス、検査の単位より粗い和集合で照合する、読む対象がなくても通る）：検査ごとに `tooling/<検査>/test.sh` が壊した入力で落ちることを確かめる（`tooling/openapi-drift/test.sh`、`tooling/otel-collector-check/test.sh`、`tooling/steering-check/test.sh`、`tooling/ci-gate-check/test.sh`、`tooling/dast-valid-inputs-check/test.sh`）。ArchUnit の規則が対象のクラスなしで通る：［テスト で検査：EmptyArchRulesTest］（`ALLOWED_EMPTY` に理由の行がなければ落ちる）
 - workflow の `paths:` と `changed.sh` の引数が、job が呼ぶタスクの定義ファイル（`taskfile/*.yml`、ルートの `Taskfile.yml`）、job が直接実行するかタスクが実行する `tooling/` の下の道具、道具の版のファイルを入れ忘れ、そのファイルだけを変えた PR で検査が動かない：`task ci-gate-check`（job ごとに照合する）
 - docs のリンクが `docs/` の外の存在しないファイルを指す（宛先を改名、削除した Pull Request を含む）：`task okf-check` の `docs-links-check`（`static-analysis.yml` でも毎回動く）
 - 集約を保存する Repository を足したのに、`formal-verify-aggregate-write` の `covered-files.txt` へ足さない：`AggregateWriteSkillTest`
 - 検証スキルのモデルが写すコードを変えたのに、モデルを読み直さず同期の記録を古いまま残す（#842、#883）：`tooling/formal-verify/sync-check.sh`（各スキルの `covered-files.txt`、`task formal-verify-sync`。pre-push と CI の `check-gate` が流す）
 - pass を期待する TLC の設定が、何も検査しないか、どの変異にも使われない：`tooling/formal-verify/check.sh` と `mutants.py` の `UNTESTED`（`task formal-verify`）
 - Web 専用の設定（`HttpSecurity` を要求する `SecurityConfig` など）が、Web のない起動（手での 1 回の再投入）で組み上がらない：［テスト で検査：ResubmitOnceStartupTest］
+- `apps/web` で、`packages/ui` の部品が持つ状態の class（`group-data-[state=collapsed]:*` など）を手書きして写す：`restrictedAppClasses`（`task fe-check`。行の部品は `SidebarIdentity`）
 - `apps/web` で、shadcn の部品がある素の要素（`input`、`select`、`label`、`fieldset`、表の要素）を書く：`ui-composition/no-raw-element`（`task fe-check`）
 - main の worktree で、ブランチを切る前にファイルを編集し、あとから `git switch -c` が拒否される：PreToolUse フック `block-main-worktree-writes`（`.kiro/hooks/block-main-worktree-writes.test.sh`）
 - フロントエンドの設定を変えたのに、`fe-knip` と `fe-storybook-build` が CI の `fe-verify` だけで落ちる：pre-push の `frontend-test-build`（`lefthook.yml`）が `task fe-knip` と `task fe-storybook-build` も流す
@@ -64,7 +65,7 @@ Issue、PR、コメント、web のページ、依存のファイルを読む前
 ### 検証スキル
 
 画面、API、ログイン、テナントに関わる変更を確かめるとき、不具合を再現するとき、Pull Request の Evidence を作るときは `/verify-demo` を使う。
-UI を変えた Pull Request では、`/verify-demo` で変更した画面の screenshot を撮り、`gh pr edit --attach` で Evidence に貼る（手順は `/verify-demo` の「Pull Request への画像の添付」）。
+UI を変えた Pull Request では、`/verify-demo` で変更した画面の screenshot を、PC の幅とスマホの幅の両方で撮り、`gh pr edit --attach` で Evidence に貼る（手順は `/verify-demo` の「Pull Request への画像の添付」）。
 
 ローカルの Grafana で指標（RED、JVM、Hikari、jOOQ）が届くか、同梱ダッシュボードが出るかを確かめるときは `/verify-grafana` を使う。
 

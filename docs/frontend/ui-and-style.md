@@ -56,10 +56,21 @@ feature固有styleは対象componentの近くへ置く。
   `EmptyTitle` は、`div` ではなく見出しの要素にし、`level`（1から3）で選ぶ。
   `level` が 1 のときは文字も大きくする（`shadcn/no-restyle` が呼び出し側の `className` を禁じるため）。
   `--diff` で上流と比べるときは、この差を残す。
-- **サイドバー、シート、アバター**：`Sidebar` は、アプリが使う部品だけを残して上流から削っている。
+- **サイドバー、シート、アバター、ツールチップ**：`Sidebar` は、アプリが使う部品だけを残して上流から削っている。
   `Sheet` は左から開く形だけを残し、`Avatar` は `AvatarFallback` までにしている。
-  アイコンへ折りたたむ形、メニューのツールチップ、Cookie への開閉の保存、キーボードショートカットは持たない。
-  文言は `packages/ui` に持てないので、`Sidebar` の `label` と `mobileDescription`、`SidebarTrigger` の `aria-label` を呼び出し側が渡す。
+  デスクトップで閉じた形は、幅 3rem のアイコンだけの帯（上流の `collapsible="icon"`）だけにし、`collapsible` の prop と、画面の外へずらす形は持たない。
+  縁を押して開閉する `SidebarRail` と、帯のメニューで項目名を出すツールチップは持つ。
+  帯では項目名が見えないので、`SidebarMenuButton` の `tooltip` を必須にしている。
+  ツールチップはリンクの名前と同じ文字を見せるだけなので、`aria-hidden` にして読み上げから外す。
+  外さないと、ポータルで `body` に出るツールチップの文字がランドマークの外の内容になり、axe の `region` が報告する。
+  上部に置く操作できない行（テナント）は `SidebarIdentity` で書く。
+  `SidebarIdentity` は、帯では `media`（アイコンやアバター）だけを見せ、`children` の文字を `sr-only` にして読み上げに残す。
+  下部のログインした利用者のメニューを開くボタンは `size="lg"` の `SidebarMenuButton` で、帯ではアバターだけにして `tooltip` に名前を渡す。
+  アプリは開閉の状態で変える class（`group-data-[state=collapsed]:` など）を書かない。
+  Oxlint の `better-tailwindcss/no-restricted-classes` が報告する（[フロントエンドのLint設定](lint-config.md#例外と調整)）。
+  Cookie への開閉の保存と、キーボードショートカットは持たない。
+  `Tooltip` は上流のままにし、`TooltipProvider` は `SidebarProvider` が置く。
+  文言は `packages/ui` に持てないので、`Sidebar` の `label` と `mobileDescription`、`SidebarTrigger` と `SidebarRail` の `aria-label`、`SidebarMenuButton` の `tooltip` を呼び出し側が渡す。
   選択中のメニューは、リンクの `aria-current="page"` で表す。
   `SidebarMenuButton` の `size` は `default` と `lg` だけを持ち、`variant` は持たない。
   狭い画面のシートの中の `SidebarMenuButton` は、押すとシートを閉じる。
