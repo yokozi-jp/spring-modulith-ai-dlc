@@ -1,3 +1,4 @@
+// oxlint-disable import/max-dependencies -- 起動の入口は、最初の描画より前の初期化（配色、テレメトリ）と provider をここですべて組む。
 import "./style.css";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
@@ -8,8 +9,11 @@ import { I18nextProvider } from "react-i18next";
 import { createQueryClient } from "./api/query-client";
 import { i18n } from "./i18n";
 import { bindRouterTelemetry, initTelemetry } from "./lib/telemetry";
+import { initTheme } from "./lib/theme";
 import { routerDefaults } from "./router-defaults";
 import { routeTree } from "./routeTree.gen";
+
+initTheme();
 
 // SDK は動的 import で読み、描画を待たせない。
 initTelemetry();

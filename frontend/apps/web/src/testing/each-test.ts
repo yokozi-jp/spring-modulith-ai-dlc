@@ -35,6 +35,7 @@ configure({ asyncUtilTimeout: inject("asyncWaitTimeoutMs") });
 const resetJsdom = async (): Promise<void> => {
   if (typeof document !== "undefined") {
     globalThis.sessionStorage.clear();
+    globalThis.localStorage.clear();
     const { i18n } = await import("@/i18n");
     await i18n.changeLanguage("ja");
   }

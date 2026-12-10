@@ -1,7 +1,7 @@
 ---
 type: Convention
 title: ファイルの役割：lib
-description: frontend/apps/web/src/lib に置く、component を持たない feature 非依存の関数と型（操作の結果の通知、テレメトリ）の定義、置き場所と命名、必須の記述、依存、例、テスト、アンチパターン、作成時のチェックリストを定める。複数の feature が使う関数を lib に置くか決めるとき、通知やテレメトリの関数を変えるときに読む。
+description: frontend/apps/web/src/lib に置く、component を持たない feature 非依存の関数と型（操作の結果の通知、テレメトリ、配色）の定義、置き場所と命名、必須の記述、依存、例、テスト、アンチパターン、作成時のチェックリストを定める。複数の feature が使う関数を lib に置くか決めるとき、通知やテレメトリの関数を変えるときに読む。
 tags: [convention, frontend, file-role]
 ---
 
@@ -9,7 +9,7 @@ tags: [convention, frontend, file-role]
 
 lib は、アプリの依存の最下層に置く、component を持たない feature 非依存の関数と型であり、`frontend/apps/web/src/lib/` に置く。
 lib は components、feature、route を import せず、テレメトリの SDK は `lib/telemetry.ts` だけが呼ぶ。
-今あるのは、操作の結果の通知を作る `notice.ts` と、テレメトリの `telemetry.ts` と `telemetry-sanitize.ts` である。
+今あるのは、操作の結果の通知を作る `notice.ts`、テレメトリの `telemetry.ts` と `telemetry-sanitize.ts`、配色の `theme.ts` である。
 置き場所の決定理由は [ADR-032](../../adr/ADR-032-organize-frontend-by-business-feature.md) に、テレメトリの決定は [ADR-068](../../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md) に示す。
 
 ## 定義
@@ -24,6 +24,9 @@ feature によらず使う処理には、描画を持たないものがある。
   初期化の `initTelemetry`、画面遷移の `bindRouterTelemetry`、例外の `reportCaughtError`、ログアウトの前の `resetTelemetrySession` を持つ。
 - **`telemetry-sanitize.ts`**：SDK に依存しない `beforeSend` の縮約。
   `telemetry.ts` だけが呼ぶ。
+- **`theme.ts`**：配色の選択を localStorage の `theme` に読み書きし、`<html>` に `light` か `dark` の class を付ける（[ダークモード](../dark-mode.md)）。
+  起動時の `initTheme`、選択の `chooseTheme`、`useSyncExternalStore` に渡す `subscribeTheme` と `getTheme` を持つ。
+  `main.tsx` と Storybook の `preview.tsx` が `initTheme` を、[アプリの共有component](shared-component.md)の `ThemeToggle` がほかの関数を呼ぶ。
 
 lib はアプリの共有componentではない。
 描画は components に置き、lib は components を参照しない。
@@ -131,6 +134,7 @@ Node 環境の unit test を対象と同じディレクトリに置く。
   `@/i18n` は `document` を使うため、Node のテストでは catalog だけを読んだ instance を使う。
 - `notice.test.ts` は、status ごとに通知の見出しと説明を確かめ、500 の `detail` を出さないことと、`conflict` の渡し忘れが型エラーになること（`@ts-expect-error`）も確かめる。
 - テレメトリのテストは、`replaceTelemetryForTesting` で SDK の送り先を差し替え、`vi.mock` を使わない。
+- `theme.test.ts` は `document` と `localStorage` を使うので jsdom で流し、`matchMedia` を `vi.stubGlobal` で差し替えて OS の設定の変化を起こす。
 
 次は `frontend/apps/web/src/lib/notice.test.ts` の 500 のテストである。
 

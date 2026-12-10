@@ -15,6 +15,7 @@ export interface App {
 const axeTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
 
 export const test = base.extend<{
+  storedTheme: "light" | "dark" | undefined;
   app: App;
   homePage: HomePage;
   tenantChangedPage: TenantChangedPage;
@@ -25,6 +26,15 @@ export const test = base.extend<{
   // ページ全体が横にあふれないことを確かめる（WCAG 2.2 SC 1.4.10）。
   expectNoHorizontalScroll: (name: string) => Promise<void>;
 }>({
+  storedTheme: [undefined, { option: true }],
+  context: async ({ context, storedTheme }, provide) => {
+    if (storedTheme !== undefined) {
+      await context.addInitScript((value) => {
+        localStorage.setItem("theme", value);
+      }, storedTheme);
+    }
+    await provide(context);
+  },
   homePage: async ({ page }, provide) => {
     await provide(new HomePage(page));
   },

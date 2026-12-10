@@ -3,10 +3,13 @@ import { I18nextProvider } from "react-i18next";
 
 import { i18n } from "@/i18n";
 import { defaultLocale, supportedLocales } from "@/i18n/resolve-locale";
+import { initTheme } from "@/lib/theme";
 
 import "@/style.css";
 
 import { worker } from "./worker";
+
+initTheme();
 
 const localeTitles: Record<(typeof supportedLocales)[number], string> = {
   ja: "日本語",

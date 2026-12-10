@@ -51,18 +51,19 @@ E2E テストは、複数画面にまたがる主要な利用者の流れだけ�
 - `environment.ts`：ログイン情報をルートの `.env.test` から読み、`storageState` のパス（`e2e/.auth/user.json`）を決める。
   web の origin（`webOrigin`）と IdP の origin（`idpOrigin`）は、slot が渡す `E2E_WEB_PORT` と `OIDC_ISSUER_URI` から決め、無ければ slot 0 の値を使う。
   Keycloak の画面でログインする手順（`signInOnKeycloak`）も持ち、setup、ログアウトの spec、未認証の spec が共有する。
-- `shared-screens.ts`：サイドバーの利用者の欄とログアウトの項目の locator、利用者のメニューを開く操作とログアウトの操作、2 つ以上の spec が待つ見出しの locator、ログアウト後の画面と認証済みのトップページの確認、未認証で開いたときのログインの入力画面の確認。
+- `shared-screens.ts`：文書の配色と背景色を読む `appearanceOf`、サイドバーの利用者の欄とログアウトの項目の locator、利用者のメニューを開く操作とログアウトの操作、2 つ以上の spec が待つ見出しの locator、ログアウト後の画面と認証済みのトップページの確認、未認証で開いたときのログインの入力画面の確認。
   利用者のメニューを開く操作は、狭い画面ではサイドバーの開閉ボタンでシートを開いてから、利用者の欄を押す。
 - `telemetry.ts`：`/collect` へ送られたテレメトリの本文を読み、待つ補助。
 - `screens.ts`：`a11y.spec.ts` と `mobile.spec.ts` が共有する画面の表 `screens` と、ログアウト後の画面の表 `loggedOutScreens`。
 - `fixtures.ts`：画面のクラスの fixture（`tenantsPage`、`homePage`、`tenantChangedPage`）と、axe で画面を検査する `makeAxeBuilder` と `expectNoA11yViolations`（[アクセシビリティの検査](#アクセシビリティの検査)）。
+  option の `storedTheme` を `test.use` で渡すと、各文書の読み込みの前に localStorage の `theme` へ保存する。
   テストが自分のデータを作る fixture も、ここに足す（[テストデータ](#テストデータ)）。
 - `each-test.ts`：全テストの前後の処理（[準備と後片付け](#準備と後片付け)）。
 
 画面の操作と文言は、[ページオブジェクト](#ページオブジェクト)に従い、画面ごとのクラスに置く。
 
 業務の流れの spec はまだない。
-今の spec は、ログイン、ログアウト、セッション切れ、未認証の移動、CSRF の再送（`csrf-retry.spec.ts`）、別のタブがテナントを切り替えた後の古い画面（`tenant-switch.spec.ts`）、配信点の振る舞い、画面ごとの検査、サイドバーのアイコンの帯（`sidebar.spec.ts`）を確かめる。
+今の spec は、ログイン、ログアウト、セッション切れ、未認証の移動、CSRF の再送（`csrf-retry.spec.ts`）、別のタブがテナントを切り替えた後の古い画面（`tenant-switch.spec.ts`）、配信点の振る舞い、画面ごとの検査、サイドバーのアイコンの帯（`sidebar.spec.ts`）、明暗の切替の保存（`theme.spec.ts`）を確かめる。
 業務機能を足すときは、その機能の利用者の流れを、自分で作ったデータで確かめる spec を足す。
 
 画面ごとのアクセシビリティは `a11y.spec.ts` が、画面の幅ごとの横スクロールとアクセシビリティは `mobile.spec.ts` が確かめる（[アクセシビリティの検査](#アクセシビリティの検査)、[画面の幅の検査](#画面の幅の検査)）。
@@ -172,7 +173,9 @@ Playwright では次のとおりである。
 `a11y.spec.ts` は、`support/screens.ts` の画面の表 `screens` を使い、画面ごとに axe（`@axe-core/playwright`）を流し、違反が 1 件でもあれば失敗にする（[ADR-142](../adr/ADR-142-check-accessibility-with-axe-in-playwright-e2e.md)）。
 
 - 規則は、タグ `wcag2a`、`wcag2aa`、`wcag21a`、`wcag21aa`、`wcag22aa`、`best-practice` で選ぶ。`fixtures.ts` の `makeAxeBuilder` がこのタグの `AxeBuilder` を返す。
-- テストは、`support/screens.ts` の画面の表 `screens` と `a11y.spec.ts` の配色の表 `variants`（Playwright の `colorScheme`）の組ごとにできる。
+- テストは、`support/screens.ts` の画面の表 `screens` と `a11y.spec.ts` の配色の表 `variants` の組ごとにできる。
+  `variants` は、OS の設定（Playwright の `colorScheme`）と、利用者が選んで保存した配色（`fixtures.ts` の option の `storedTheme`）の組を持つ。
+  各テストは、axe の前に、画面の配色（`<html>` の `color-scheme`）が組のとおりであることを確かめる。
   画面を足すときは、`screens` に、`app` の fixture を受けて画面を開き見出しを待つ `open` を 1 行足す。`mobile.spec.ts` も同じ表を使うので、足した画面は幅の検査にも入る。ログアウト後の画面は `loggedOutScreens` に足し、空の `storageState` の describe の中で使う（使わないと `prepareLoggedOut` が失敗にする）。配色の組を足すときは、`variants` に 1 行足す。
 - Keycloak のログインの画面は、この repo の画面ではないので含めない。
 - 流れの中でしか届かない状態は、その流れの spec が `expectNoA11yViolations` を呼ぶ。[#647](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/647) が既存の spec の中での検査を求めたので、axe の違反はその流れのテストを失敗にする。

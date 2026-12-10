@@ -66,5 +66,9 @@
       }
     },
     "manageMembers": "Manage members"
+  },
+  "theme": {
+    "toDark": "Switch to dark mode",
+    "toLight": "Switch to light mode"
   }
 }
