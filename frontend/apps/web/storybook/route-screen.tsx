@@ -1,4 +1,4 @@
-import { resetExpectedTenant } from "@frontend/api/expected-tenant";
+import { resetExpectedTenantForTesting } from "@frontend/api/expected-tenant";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { useMemo } from "react";
@@ -13,8 +13,8 @@ import { createTestQueryClient } from "@/testing/query-client";
 export const RouteScreen = ({ path }: { path: string }): ReactElement => {
   const queryClient = useMemo(() => createTestQueryClient(), []);
   const router = useMemo(() => {
-    // 新しい router は、新しい文書と同じく、まだテナントを見ていない状態から始める。
-    resetExpectedTenant();
+    // 新しい router は、新しい文書と同じく、まだテナントを見ていない状態から始める。loader は言語の切り替えでも再実行されるので、router を作るここで消す。
+    resetExpectedTenantForTesting();
     return createRouter({
       history: createMemoryHistory({ initialEntries: [path] }),
       routeTree,
