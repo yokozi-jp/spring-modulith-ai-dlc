@@ -133,7 +133,7 @@ oasdiff が落ちないので、`api-breaking-approved` ラベルは要らない
 
 ### Positive
 
-- 最初、前、次、最後のページへのボタンと、「2 / 5 ページ」のような位置の表示が、TanStack Table の `manualPagination` と `rowCount` だけで作れる。
+- 最初、前、次、最後のページへのボタンと、「2 / 5 ページ」のような位置の表示を、`page` と、TanStack Table が `manualPagination` と `rowCount` から数える総ページ数だけで作れる。
 - 前のページへ戻るための cursor の履歴を、画面ごとに持たなくてよい。
 - ページングの方式が、画面の形（テーブルか無限スクロールか）から決まる。
 - 二つ目からの一覧 API とテーブル画面は、`Paging` と `DataTable` を変えずに使い、`limit` の既定値と上限と `pageIndex` の変換を書き直さない。

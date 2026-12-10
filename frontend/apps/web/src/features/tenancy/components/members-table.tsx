@@ -6,6 +6,8 @@ import { NativeSelect, NativeSelectOption } from "@frontend/ui/native-select";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
+import { paginationLabels } from "@/lib/pagination-labels";
+
 const roles = ["ADMIN", "MEMBER"] as const;
 
 const roleLabels = {
@@ -88,14 +90,7 @@ export const MembersTable = ({
       limit={limit}
       totalItems={totalItems}
       onPageChange={onPageChange}
-      labels={{
-        pagination: t("pagination.label"),
-        firstPage: t("pagination.first"),
-        previousPage: t("pagination.previous"),
-        nextPage: t("pagination.next"),
-        lastPage: t("pagination.last"),
-        pageStatus: (current, pageCount) => t("pagination.status", { page: current, pageCount }),
-      }}
+      labels={paginationLabels(t)}
     />
   );
 };

@@ -137,14 +137,7 @@ export const MembersTable = ({
       limit={limit}
       totalItems={totalItems}
       onPageChange={onPageChange}
-      labels={{
-        pagination: t("pagination.label"),
-        firstPage: t("pagination.first"),
-        previousPage: t("pagination.previous"),
-        nextPage: t("pagination.next"),
-        lastPage: t("pagination.last"),
-        pageStatus: (current, pageCount) => t("pagination.status", { page: current, pageCount }),
-      }}
+      labels={paginationLabels(t)}
     />
   );
 };

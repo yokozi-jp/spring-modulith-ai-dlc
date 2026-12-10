@@ -1,12 +1,7 @@
 import { Button } from "@frontend/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@frontend/ui/table";
-import type { PaginationState, RowData, Updater } from "@tanstack/react-table";
-import {
-  functionalUpdate,
-  rowPaginationFeature,
-  tableFeatures,
-  useTable,
-} from "@tanstack/react-table";
+import type { PaginationState, RowData } from "@tanstack/react-table";
+import { rowPaginationFeature, tableFeatures, useTable } from "@tanstack/react-table";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -76,12 +71,32 @@ const DataTable = <TData extends RowData>({
     manualPagination: true,
     rowCount: totalItems,
     state: { pagination },
-    onPaginationChange: (updater: Updater<PaginationState>) => {
-      onPageChange(functionalUpdate(updater, pagination).pageIndex + 1);
-    },
   });
   // 0 件でも「1 / 1 ページ」と出す。
   const pageCount = Math.max(table.getPageCount(), 1);
+  // 移る先は page から決める。TanStack Table の lastPage は 0 件で何もせず、previousPage は最後のページより後ろで
+  // 最後のページへ戻らないためである。最後のページより後ろ（最後の行を外した後など）からは、前と最後で最後のページへ戻る。
+  const pageButtons = [
+    { label: labels.firstPage, target: 1, disabled: page <= 1, Icon: ChevronsLeftIcon },
+    {
+      label: labels.previousPage,
+      target: Math.min(page - 1, pageCount),
+      disabled: page <= 1,
+      Icon: ChevronLeftIcon,
+    },
+    {
+      label: labels.nextPage,
+      target: page + 1,
+      disabled: page >= pageCount,
+      Icon: ChevronRightIcon,
+    },
+    {
+      label: labels.lastPage,
+      target: pageCount,
+      disabled: page === pageCount,
+      Icon: ChevronsRightIcon,
+    },
+  ];
 
   return (
     <div data-slot="data-table" className="flex flex-col gap-4">
@@ -106,60 +121,33 @@ const DataTable = <TData extends RowData>({
         </TableBody>
       </Table>
       <nav aria-label={labels.pagination} className="flex items-center justify-end gap-2">
-        <span className="text-sm text-muted-foreground">{labels.pageStatus(page, pageCount)}</span>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-sm"
-          aria-label={labels.firstPage}
-          disabled={!table.getCanPreviousPage()}
-          onClick={() => {
-            table.firstPage();
-          }}
-        >
-          <ChevronsLeftIcon aria-hidden="true" />
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-sm"
-          aria-label={labels.previousPage}
-          disabled={!table.getCanPreviousPage()}
-          onClick={() => {
-            table.previousPage();
-          }}
-        >
-          <ChevronLeftIcon aria-hidden="true" />
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-sm"
-          aria-label={labels.nextPage}
-          disabled={!table.getCanNextPage()}
-          onClick={() => {
-            table.nextPage();
-          }}
-        >
-          <ChevronRightIcon aria-hidden="true" />
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-sm"
-          aria-label={labels.lastPage}
-          // 最後のページより後ろ（最後の行を外した後など）からも、最後のページへ戻れるようにする。
-          disabled={page === pageCount}
-          onClick={() => {
-            table.lastPage();
-          }}
-        >
-          <ChevronsRightIcon aria-hidden="true" />
-        </Button>
+        {/* output は role="status" を持ち、移った後のページの位置を読み上げる。 */}
+        <output className="text-sm text-muted-foreground">
+          {labels.pageStatus(page, pageCount)}
+        </output>
+        {pageButtons.map(({ label, target, disabled, Icon }) => (
+          <Button
+            key={label}
+            type="button"
+            variant="outline"
+            size="icon-sm"
+            aria-label={label}
+            // 押したボタンが押せなくなっても focus を body へ落とさないよう、disabled ではなく aria-disabled にする。
+            // 押せない間の click は Base UI が止める。
+            disabled={disabled}
+            focusableWhenDisabled
+            className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+            onClick={() => {
+              onPageChange(target);
+            }}
+          >
+            <Icon aria-hidden="true" />
+          </Button>
+        ))}
       </nav>
     </div>
   );
 };
 
 export { DataTable };
-export type { DataTableColumn };
+export type { DataTableColumn, DataTableLabels };

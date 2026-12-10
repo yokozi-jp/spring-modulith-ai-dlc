@@ -1,11 +1,12 @@
 import { useListTenantMembersSuspense } from "@frontend/api/endpoints/tenancy/tenancy";
+import { listTenantMembersQueryLimitDefault } from "@frontend/api/zod/tenancy/tenancy.zod";
 import { getRouteApi } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 import { MembersTable } from "@/features/tenancy/components/members-table";
 import { useMemberActions } from "@/features/tenancy/hooks/use-member-actions";
-import { listTenantMembersParams, memberListLimit } from "@/features/tenancy/member-list";
+import { listTenantMembersParams } from "@/features/tenancy/member-list";
 
 const routeApi = getRouteApi("/_authenticated/_tenant/members");
 
@@ -28,7 +29,7 @@ export const TenantMembersPage = (): ReactElement => {
       <MembersTable
         items={data.data.items}
         page={page}
-        limit={memberListLimit}
+        limit={listTenantMembersQueryLimitDefault}
         totalItems={data.data.totalItems}
         onPageChange={(next) => {
           void navigate({ search: { page: next } });

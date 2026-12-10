@@ -74,7 +74,10 @@ const bodyCells = (): string[] =>
 
 const button = (name: string): HTMLElement => screen.getByRole("button", { name });
 
-describe("DataTable", () => {
+// 押せないボタンも focus を保てるよう、disabled ではなく aria-disabled で示す。
+const isDisabled = (name: string): boolean => button(name).getAttribute("aria-disabled") === "true";
+
+describe("DataTable の行", () => {
   it("受け取ったページの行と、総件数から数えたページの位置を出す", () => {
     render(<ServerPagedTable totalItems={5} />);
 
@@ -84,12 +87,37 @@ describe("DataTable", () => {
     expect(within(pagination).getByText("Page 1 of 3")).toBeTruthy();
   });
 
+  it("列を作り直して描画し直しても、cell の中の入力の focus と値を保つ", async () => {
+    const user = userEvent.setup();
+    const props = {
+      data: rowsOf(1),
+      getRowId: (row: Row) => row.id,
+      page: 1,
+      limit,
+      totalItems: 1,
+      onPageChange: (): void => {
+        // ページは移らない。
+      },
+      labels,
+    };
+    const { rerender } = render(<DataTable columns={inputColumns("before")} {...props} />);
+    await user.click(screen.getByRole("textbox", { name: "Row 1" }));
+    await user.keyboard("ab");
+
+    rerender(<DataTable columns={inputColumns("after")} {...props} />);
+    await user.keyboard("c");
+
+    expect(screen.getByRole("textbox", { name: "Row 1" })).toHaveProperty("value", "abc");
+  });
+});
+
+describe("DataTable のページ送り", () => {
   it("最初のページでは、最初と前のページへのボタンを押せない", () => {
     render(<ServerPagedTable totalItems={5} />);
 
-    expect(button("First page")).toHaveProperty("disabled", true);
-    expect(button("Previous page")).toHaveProperty("disabled", true);
-    expect(button("Next page")).toHaveProperty("disabled", false);
+    expect(isDisabled("First page")).toBe(true);
+    expect(isDisabled("Previous page")).toBe(true);
+    expect(isDisabled("Next page")).toBeFalsy();
   });
 
   it("次と最後のボタンで page を進め、最後のページでは次と最後のページへのボタンを押せない", async () => {
@@ -102,8 +130,30 @@ describe("DataTable", () => {
 
     expect(bodyCells()).toStrictEqual(["Row 5"]);
     expect(screen.getByText("Page 3 of 3")).toBeTruthy();
-    expect(button("Next page")).toHaveProperty("disabled", true);
-    expect(button("Last page")).toHaveProperty("disabled", true);
+    expect(isDisabled("Next page")).toBe(true);
+    expect(isDisabled("Last page")).toBe(true);
+  });
+
+  it("押したボタンが押せなくなっても focus を保ち、キーボードで続けて前のページへ移れる", async () => {
+    const user = userEvent.setup();
+    render(<ServerPagedTable totalItems={5} />);
+
+    await user.click(button("Last page"));
+    // focus が最後のページへのボタンに残っていれば、2 つ前は前のページへのボタンである。
+    await user.tab({ shift: true });
+    await user.tab({ shift: true });
+    await user.keyboard("{Enter}");
+
+    expect(screen.getByRole("status").textContent).toBe("Page 2 of 3");
+  });
+
+  it("押せないボタンを押しても page を変えない", async () => {
+    const user = userEvent.setup();
+    render(<ServerPagedTable totalItems={5} initialPage={3} />);
+
+    await user.click(button("Next page"));
+
+    expect(screen.getByRole("status").textContent).toBe("Page 3 of 3");
   });
 
   it("前と最初のボタンで page を戻す", async () => {
@@ -129,37 +179,39 @@ describe("DataTable", () => {
     expect(bodyCells()).toStrictEqual(["Row 5"]);
   });
 
+  it("最後のページより後ろの page から、前のボタンで最後のページへ戻る", async () => {
+    const user = userEvent.setup();
+    render(<ServerPagedTable totalItems={5} initialPage={9} />);
+
+    await user.click(button("Previous page"));
+
+    expect(bodyCells()).toStrictEqual(["Row 5"]);
+    expect(screen.getByText("Page 3 of 3")).toBeTruthy();
+  });
+
+  it("0 件で 2 ページ目より後ろの page から、最後と前のボタンで 1 ページ目へ戻る", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<ServerPagedTable totalItems={0} initialPage={3} />);
+    expect(screen.getByText("Page 3 of 1")).toBeTruthy();
+    expect(
+      ["First page", "Previous page", "Next page", "Last page"].map((name) => isDisabled(name)),
+    ).toStrictEqual([false, false, true, false]);
+
+    await user.click(button("Last page"));
+    expect(screen.getByText("Page 1 of 1")).toBeTruthy();
+    unmount();
+
+    render(<ServerPagedTable totalItems={0} initialPage={3} />);
+    await user.click(button("Previous page"));
+    expect(screen.getByText("Page 1 of 1")).toBeTruthy();
+  });
+
   it("0 件のときは 1 ページとして数え、どのボタンも押せない", () => {
     render(<ServerPagedTable totalItems={0} />);
 
     expect(screen.getByText("Page 1 of 1")).toBeTruthy();
     expect(
-      ["First page", "Previous page", "Next page", "Last page"].map(
-        (name) => button(name).getAttribute("disabled") !== null,
-      ),
+      ["First page", "Previous page", "Next page", "Last page"].map((name) => isDisabled(name)),
     ).toStrictEqual([true, true, true, true]);
-  });
-
-  it("列を作り直して描画し直しても、cell の中の入力の focus と値を保つ", async () => {
-    const user = userEvent.setup();
-    const props = {
-      data: rowsOf(1),
-      getRowId: (row: Row) => row.id,
-      page: 1,
-      limit,
-      totalItems: 1,
-      onPageChange: (): void => {
-        // ページは移らない。
-      },
-      labels,
-    };
-    const { rerender } = render(<DataTable columns={inputColumns("before")} {...props} />);
-    await user.click(screen.getByRole("textbox", { name: "Row 1" }));
-    await user.keyboard("ab");
-
-    rerender(<DataTable columns={inputColumns("after")} {...props} />);
-    await user.keyboard("c");
-
-    expect(screen.getByRole("textbox", { name: "Row 1" })).toHaveProperty("value", "abc");
   });
 });

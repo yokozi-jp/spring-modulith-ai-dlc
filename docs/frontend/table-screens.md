@@ -26,14 +26,18 @@ TanStack Table を `manualPagination: true` にし、`rowPaginationFeature` を�
 - **`page`、`limit`、`totalItems`**：search parameter の `page`、画面の 1 ページの件数、応答の `totalItems`。
 - **`onPageChange`**：移る先の `page` を受け、search parameter へ書く関数（`routeApi.useNavigate()` の `navigate({ search: { page } })`）。
 - **`labels`**：ページ送りの領域の名前、4 つのボタンの名前、位置の文言を作る関数。
-  catalog の `pagination.*` から渡す。
+  `@/lib/pagination-labels` の `paginationLabels(t)` を渡し、catalog の `pagination.*` を画面ごとに並べない。
 
 `renderCell` は component として描画されず、描画のたびに関数として呼ばれる。
 画面の component の中で、操作の callback や `isPending` を閉じ込めた `renderCell` を書いてよい。
 cell の中の入力は、列を作り直しても作り直されず、focus と値を保つ（`data-table.test.tsx` が確かめる）。
 
 最後のページより後ろの `page`（最後の行を外した後など）では、行を出さず、最初、前、最後のページへのボタンを押せる。
-`limit` は画面の定数にし、search parameter にしない。
+前と最後のボタンは、最後のページ（0 件なら 1 ページ目）へ移る。
+押せないボタンは `disabled` ではなく `aria-disabled` にし、押した後に押せなくなったボタンも focus を保つ。
+位置の文言は `role="status"` で、移った後のページを読み上げる。
+`limit` は search parameter にしない。
+既定の件数で足りる画面は、生成の `<operationId>QueryLimitDefault`（`listTenantMembersQueryLimitDefault`）を渡し、件数を手で書かない。
 `limit` か検索条件を search parameter にするときは、変えたときに `page` を 1 に戻す。
 
 ## page の search parameter
