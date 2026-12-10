@@ -18,7 +18,6 @@
     "description": "Choose where to go.",
     "toggle": "Toggle the menu",
     "main": "Main",
-    "home": "Home",
     "breadcrumb": "Breadcrumb",
     "rail": "Toggle the menu width"
   },

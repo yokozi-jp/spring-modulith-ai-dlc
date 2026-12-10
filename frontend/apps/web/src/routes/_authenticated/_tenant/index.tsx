@@ -46,7 +46,6 @@ const beforeLoad = ({ preload }: { preload: boolean }): void => {
 };
 
 export const Route = createFileRoute("/_authenticated/_tenant/")({
-  staticData: { breadcrumb: "nav.home" },
   beforeLoad,
   component: HomePage,
 });

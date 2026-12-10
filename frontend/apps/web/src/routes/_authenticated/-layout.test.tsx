@@ -134,7 +134,7 @@ describe("ログイン後のアプリシェルのサイドバー", () => {
 });
 
 describe("ログイン後のアプリシェルのヘッダーのパンくず", () => {
-  it("ログインが要る画面の route は、どれも staticData の breadcrumb に画面の名前を持つ", () => {
+  it("ログインが要る画面の route は、ホームを除いて、staticData の breadcrumb に画面の名前を持つ", () => {
     const { routesById } = createRouter({
       routeTree,
       context: { queryClient: createTestQueryClient() },
@@ -150,29 +150,46 @@ describe("ログイン後のアプリシェルのヘッダーのパンくず", (
     expect(screens).toContain("/_authenticated/_tenant/members");
     expect(
       screens.filter((id) => routesById[id].options.staticData?.breadcrumb === undefined),
-    ).toStrictEqual([]);
+    ).toStrictEqual(["/_authenticated/_tenant/"]);
   });
 
   it.each([
-    { path: "/", locale: "ja", label: "現在位置", page: "ホーム" },
-    { path: "/members", locale: "ja", label: "現在位置", page: "メンバー管理" },
-    { path: "/tenants", locale: "ja", label: "現在位置", page: "テナントを選ぶ" },
-    { path: "/", locale: "en", label: "Breadcrumb", page: "Home" },
+    { locale: "ja", label: "現在位置", app: "デモアプリケーション" },
+    { locale: "en", label: "Breadcrumb", app: "Demo application" },
   ] as const)(
-    "$path を $locale で開くと、ヘッダーの「$label」に「$page」を現在の画面として出し、リンクにしない",
-    async ({ path, locale, label, page }) => {
-      server.use(
-        getListTenantMembersMockHandler({ lockNo: 1, items: [] }),
-        getListMembershipsMockHandler({ items: [] }),
-      );
-      await renderRoute(path, { locale });
+    "ホームを $locale で開くと、ヘッダーの「$label」に「$app」だけを現在の画面として出す",
+    async ({ locale, label, app }) => {
+      await renderRoute("/", { locale });
 
       const banner = await screen.findByRole("banner");
       const breadcrumb = within(banner).getByRole("navigation", { name: label });
 
       expect(within(banner).getByRole("separator")).toHaveAttribute("aria-orientation", "vertical");
-      expect(within(breadcrumb).getByText(page)).toHaveAttribute("aria-current", "page");
+      expect(within(breadcrumb).getByText(app)).toHaveAttribute("aria-current", "page");
       expect(within(breadcrumb).queryByRole("link")).toBeNull();
+    },
+  );
+
+  it.each([
+    { path: "/members", page: "メンバー管理" },
+    { path: "/tenants", page: "テナントを選ぶ" },
+  ] as const)(
+    "$path を開くと、ヘッダーのパンくずに「デモアプリケーション」のリンクと、現在の画面「$page」を出す",
+    async ({ path, page }) => {
+      server.use(
+        getListTenantMembersMockHandler({ lockNo: 1, items: [] }),
+        getListMembershipsMockHandler({ items: [] }),
+      );
+      await renderRoute(path);
+
+      const breadcrumb = within(await screen.findByRole("banner")).getByRole("navigation", {
+        name: "現在位置",
+      });
+      const app = within(breadcrumb).getByRole("link", { name: "デモアプリケーション" });
+
+      expect(app).toHaveAttribute("href", "/");
+      expect(app).not.toHaveAttribute("aria-current");
+      expect(within(breadcrumb).getByText(page)).toHaveAttribute("aria-current", "page");
     },
   );
 
