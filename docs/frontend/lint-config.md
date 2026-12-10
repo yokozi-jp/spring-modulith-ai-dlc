@@ -165,6 +165,12 @@ Storybookの画面のstoryがMSWとテスト用のmockを使うためである�
   許すのは、`src/lib/notice.ts`と、`Toaster`を置く`src/routes/__root.tsx`だけである。
 - **HTML sink**：globalの`DOMParser`、`innerHTML`などのHTML系property、`document.write`、`document.writeln`。
 - **ReactのHTML描画**：`dangerouslySetInnerHTML`（`react/no-danger`）と、iframeの`srcdoc`（`local-security/no-jsx-srcdoc`）。
+- **DataTransferのHTML**：`getData`に`text/html`を渡す呼び出しと、`DataTransferItem`の`getAsString`の呼び出し（`local-security/no-data-transfer-html`）。
+  dropと貼り付けで受け取るファイルは`dataTransfer.files`から読む（[ファイルのdropzone](file-dropzone.md#dropで読む値)）。
+  `getAsString`はformatを引数に取らないので、itemの種類によらず報告する。
+  formatは大文字と小文字を区別せずに比べ、文字列のliteralと埋め込み式のないtemplateだけを見る。
+  `getData("text/plain")`と、変数に入れたformatを渡す`getData`は報告しない。
+  関数は名前だけで見分けるので、`DataTransfer`以外のobjectの`getData`と`getAsString`も報告し、分割代入で取り出した`getData`は検出しない。
 - **network**：globalの`fetch`と`XMLHttpRequest`、`window.fetch`、`globalThis.fetch`。
   `@frontend/api`の生成clientを使う。`packages/api/**`だけが許可される。
 - **cacheの書き換え**：query clientの`setQueryData`、`setQueriesData`、`invalidateQueries`、`removeQueries`、`resetQueries`、`refetchQueries`、`cancelQueries`と、`queryClient.clear`。
