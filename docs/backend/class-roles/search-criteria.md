@@ -28,6 +28,9 @@ tags: [convention, backend, class-role]
 - component の名前は、絞り込む業務の項目の名前にする（`userId`）。
 - ページングする一覧では、component にクエリパラメータのページングの項目を加える。
   どの項目を使うかと `limit` の既定値と上限は、[クエリパラメータ](../../web-api/query-parameters.md)に従う。
+  `page` と `limit` は `int` にし、`shared.paging` の `Paging` を component に持たない。
+  `Paging` は標準型ではなく、モジュールルートの型に持たせると `moduleApiDoesNotExposeInternalTypes` が止める。
+  `<Feature>QueryService` が `new Paging(criteria.page(), criteria.limit())` に直す（[QueryService](query-service.md#ページの切り出し)）。
 - 並べ替えできる一覧では、component に `sort`（`List<String>`）を加え、クエリパラメータの要素（`confirmedAt:desc`）をそのまま入れる。
   要素を Domain の並び順に直すのは [QueryService](query-service.md#並び順の変換) である。
 
@@ -49,6 +52,8 @@ tags: [convention, backend, class-role]
 
 今の本番のコードには、検索条件で絞る一覧がない。
 `tenancy` の一覧（`TenancyQueries.memberships`）は、利用者の ID だけを引数に取る。
+ページングする所属の一覧（`TenancyQueries.findMembers`）は、テナントの ID、`page`、`limit` を標準型の引数で取り、検索条件の record を使わない。
+1 つの集約（`Tenant`）の子を読む `find` のメソッドで、検索条件で絞る `search` ではないためである。
 次の形は、利用者で絞る一覧を足すときの最小の例である。
 
 ```java

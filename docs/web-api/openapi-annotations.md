@@ -108,15 +108,19 @@ FQNやcustom resolverで衝突を回避せず、Javaの型名自体を一意に�
 class CurrentTenantMemberController {
 
   /**
-   * 選んだテナントに所属している利用者の一覧を返す。
+   * 選んだテナントに所属している利用者の一覧を、ページに分けて返す。
    *
-   * <p>一覧は所属した順に items で包んで返す。lockNo は変更の操作で送り返す。管理者以外には 403 を返す。
+   * <p>所属した順に items で包み、全件の数を totalItems で返す。lockNo は変更の操作で送り返す。管理者以外には 403 を返す。
    *
-   * @return 所属の一覧
+   * @param page 読むページの番号。1 から数える。最後のページより後ろは、空の items を返す
+   * @param limit 1 ページの件数
+   * @return 所属の一覧の 1 ページ
    */
   @Operation(operationId = "listTenantMembers")
   @GetMapping
-  /* package */ TenantMembersDetailsResponse search() {
+  /* package */ TenantMembersDetailsResponse search(
+      @RequestParam(defaultValue = Paging.DEFAULT_PAGE) @Min(1) final int page,
+      @RequestParam(defaultValue = Paging.DEFAULT_LIMIT) @Min(1) @Max(Paging.MAX_LIMIT) final int limit) {
     // TenancyQueries を呼び、TenantMembersDetailsResponse.from(...) を返す。
   }
 
@@ -161,14 +165,16 @@ public record ChangeMemberRoleRequest(
     @NotNull @Min(1) @Schema(example = "1") long lockNo) {}
 
 /**
- * テナントの所属の一覧を items で包んで返す API の本文。
+ * テナントの所属の一覧の 1 ページを items で包んで返す API の本文。
  *
  * @param lockNo 所属を変える操作の本文で送り返す、テナントのロック番号
- * @param items 所属している利用者。所属した順に並ぶ
+ * @param items 読んだページの、所属している利用者。所属した順に並ぶ
+ * @param totalItems テナントに所属している利用者の全件の数
  */
 public record TenantMembersDetailsResponse(
     @NotNull @Schema(example = "1") long lockNo,
-    @NotNull List<TenantMembersDetailsResponse.TenantMemberResponse> items) {}
+    @NotNull List<TenantMembersDetailsResponse.TenantMemberResponse> items,
+    @NotNull @Schema(example = "42") long totalItems) {}
 ```
 
 ## 旧リポジトリの方式を採らない理由

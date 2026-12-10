@@ -38,7 +38,8 @@ Domain の型を Application の外へ出さず、HTTP API の形と Domain を�
 
 選んだテナントの所属の Controller（`CurrentTenantMemberController`）は、次の HTTP の形にする。
 
-- **`GET /api/v1/current-tenant/members`**：`TenancyQueries.findMembers` の結果を、ロック番号を含む `TenantMembersDetailsResponse` にして 200 で返す。
+- **`GET /api/v1/current-tenant/members?page=…&limit=…`**：`page` と `limit` を `@RequestParam` で受けて `TenancyQueries.findMembers` に渡し、結果をロック番号と全件の数を含む `TenantMembersDetailsResponse` にして 200 で返す。
+  既定値と上限は `shared.paging` の `Paging` の定数（`DEFAULT_PAGE`、`DEFAULT_LIMIT`、`MAX_LIMIT`）で書く（[クエリパラメータ](../../web-api/query-parameters.md#controllerでの受け方)）。
 - **`PUT /api/v1/current-tenant/members/{userId}`**：新しい役割とロック番号を持つ `ChangeMemberRoleRequest` を受け、パス変数とキーと合わせて `ChangeMemberRoleCommand` を作って役割を変え、204 を返す。
   所属していない利用者なら `shared.failure` の `NotFoundException` を投げ、`ApiExceptionHandler` が 404 にする。
 - **`DELETE /api/v1/current-tenant/members/{userId}?lockNo=…`**：ロック番号を `RemoveMemberRequest` に渡し、`RemoveMemberCommand` を作って所属を外し、204 を返す。
@@ -73,7 +74,7 @@ Domain の型を Application の外へ出さず、HTTP API の形と Domain を�
 
 ## 依存してよい型、してはいけない型
 
-- **依存してよい型**：`java..` の標準型、`org.jspecify..`、同じ `presentation.web` の Request と Response、同じモジュールの `application` の Command、Result、CommandHandler、自モジュールのルートの `<Feature>Queries`、参照の結果、検索条件、Spring MVC の型、Jakarta Bean Validation の `@Valid`、`io.swagger.v3.oas.annotations` の `@Operation`、`shared.idempotency` の `IdempotencyKey`、`@Tag`、`@ApiResponse`、`@Header`、`@Content`、`@Schema`。
+- **依存してよい型**：`java..` の標準型、`org.jspecify..`、同じ `presentation.web` の Request と Response、同じモジュールの `application` の Command、Result、CommandHandler、自モジュールのルートの `<Feature>Queries`、参照の結果、検索条件、Spring MVC の型、Jakarta Bean Validation の `@Valid`、`io.swagger.v3.oas.annotations` の `@Operation`、`shared.idempotency` の `IdempotencyKey`、`shared.paging` の `Paging` の定数、`@Tag`、`@ApiResponse`、`@Header`、`@Content`、`@Schema`。
 - **依存してはいけない型**：Domain の型（集約、値オブジェクト、Repository）、`<Feature>QueryService`、Infrastructure の型、jOOQ の API と生成型、他モジュールの型、`@Transactional`。
 
 ## 最小の例と典型的な例

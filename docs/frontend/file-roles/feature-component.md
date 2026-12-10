@@ -66,7 +66,9 @@ feature の component は、次の三つの形のどれかである。
 ## 最小の例と典型的な例
 
 最小の例は、所属の一覧を描画する `features/tenancy/components/members-table.tsx` である（抜粋）。
-data と操作の callback を props で受け、役割の表示名は catalog の key の対応で引き、操作の後の処理は Hook が持つ。
+data、ページ、操作の callback を props で受け、`@frontend/ui/data-table` の `DataTable` に列を渡す。
+役割の表示名は catalog の key の対応で引き、操作の後の処理は Hook が持つ。
+列の `renderCell` は描画のたびに呼ぶ関数なので、props の `isPending` と callback を閉じ込めてよい（[テーブル画面のページング](../table-screens.md#datatable)）。
 
 ```tsx
 const roles = ["ADMIN", "MEMBER"] as const;
@@ -78,47 +80,72 @@ const roleLabels = {
 
 export const MembersTable = ({
   items,
+  page,
+  limit,
+  totalItems,
+  onPageChange,
   isPending,
   onChangeRole,
   onRemove,
 }: {
   items: readonly TenantMemberResponse[];
+  page: number;
+  limit: number;
+  totalItems: number;
+  onPageChange: (page: number) => void;
   isPending: boolean;
   onChangeRole: (userId: string, role: string) => void;
   onRemove: (userId: string) => void;
 }): ReactElement => {
   const { t } = useTranslation();
 
+  const columns: DataTableColumn<TenantMemberResponse>[] = [
+    {
+      id: "userId",
+      header: t("tenancy.members.userId"),
+      renderCell: (member) => <code>{member.userId}</code>,
+    },
+    {
+      id: "role",
+      header: t("tenancy.members.roleColumn"),
+      renderCell: (member) => (
+        <NativeSelect
+          aria-label={t("tenancy.members.roleOf", { userId: member.userId })}
+          value={member.role}
+          disabled={isPending}
+          onChange={(event) => {
+            onChangeRole(member.userId, event.currentTarget.value);
+          }}
+        >
+          {roles.map((value) => (
+            <NativeSelectOption key={value} value={value}>
+              {t(roleLabels[value])}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+      ),
+    },
+    // 所属を外す button の列は省略
+  ];
+
   return (
-    <Table>
-      {/* 見出しの行は省略 */}
-      <TableBody>
-        {items.map(({ userId, role }) => (
-          <TableRow key={userId}>
-            <TableCell>
-              <code>{userId}</code>
-            </TableCell>
-            <TableCell>
-              <NativeSelect
-                aria-label={t("tenancy.members.roleOf", { userId })}
-                value={role}
-                disabled={isPending}
-                onChange={(event) => {
-                  onChangeRole(userId, event.currentTarget.value);
-                }}
-              >
-                {roles.map((value) => (
-                  <NativeSelectOption key={value} value={value}>
-                    {t(roleLabels[value])}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            </TableCell>
-            {/* 所属を外す button は省略 */}
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <DataTable
+      columns={columns}
+      data={items}
+      getRowId={(member) => member.userId}
+      page={page}
+      limit={limit}
+      totalItems={totalItems}
+      onPageChange={onPageChange}
+      labels={{
+        pagination: t("pagination.label"),
+        firstPage: t("pagination.first"),
+        previousPage: t("pagination.previous"),
+        nextPage: t("pagination.next"),
+        lastPage: t("pagination.last"),
+        pageStatus: (current, pageCount) => t("pagination.status", { page: current, pageCount }),
+      }}
+    />
   );
 };
 ```

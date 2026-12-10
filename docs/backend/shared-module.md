@@ -42,6 +42,10 @@ tags: [architecture, backend, spring-modulith, shared-module]
   `JobPeriodRule` 以外のクラスは package-private にする。
   Runner と Aspect の振る舞いは [バッチ](../batch/index.md) に従う。
 - メールアドレスの形式の制約 `MailAddress` を `shared.validation` に置き、このパッケージも `@NamedInterface("validation")` で公開する（[メールアドレスの扱い](../mail/email-address.md#形式の検査)）。
+- テーブル画面の一覧のページングの語彙を `shared.paging` に置き、このパッケージも `@NamedInterface("paging")` で公開する（[ADR-155](../adr/ADR-155-use-page-and-limit-for-table-screen-lists.md)）。
+  置く型は、読むページの `Paging`（`page`、`limit`、`long` の `offset()`、Controller の既定値と上限の定数）と、そのページの行と全件の数の `Page`（全件から切り出す `slice` と、行を写す `map`）である。
+  Controller が定数を、QueryService が `Paging` と `Page` を使う。
+  モジュールルートの型は標準型だけを持つので、`Paging` と `Page` を参照のインタフェース、参照の結果、検索条件に持たせない（[QueryService](class-roles/query-service.md#ページの切り出し)）。
 - `Idempotency-Key` の値 `IdempotencyKey`、それを持つ Command の印 `IdempotentCommand`、CommandHandler が呼ぶ入口 `Idempotency`、クライアントの誤りの例外 `IdempotencyKeyException` を `shared.idempotency` に置き、このパッケージも `@NamedInterface("idempotency")` で公開する（[ADR-126](../adr/ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md)）。
   同じキーの処理中は、`shared.concurrency` の `ConflictException` の種類 `IDEMPOTENCY_IN_PROGRESS` で表す。
   `Idempotency` の実装 `JooqIdempotency` は、キーの表を jOOQ で読むため `shared.persistence` に置き、キーの行の書き込みは同じパッケージの `IdempotencyKeyWriter` が行う。
@@ -60,7 +64,7 @@ tags: [architecture, backend, spring-modulith, shared-module]
   - `shared.eventresubmission`：`shared.persistence` と同じ層として扱う。`shared` に `infrastructure` のパッケージは置かない。
   - `shared.locking`：`shared.persistence` と同じ層として扱う。
   - `shared.batch`：機能モジュールの `batch` だけが使ってよい。
-- ほかの `shared` のパッケージ（`concurrency`、`failure`、`events`、`idempotency`、`security`、`tenancy`、`validation`）は、どの層からも使える。
+- ほかの `shared` のパッケージ（`concurrency`、`failure`、`events`、`idempotency`、`paging`、`security`、`tenancy`、`validation`）は、どの層からも使える。
   使う場所を限る必要が出たときだけ、パッケージを ArchUnit の規則へ足す。
   ただし `domain.model` と `domain.service` が使える `shared` の型は許可リストに限る（[ArchUnit の規則](architecture-tests.md)）。
 

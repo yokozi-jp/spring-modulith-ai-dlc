@@ -50,19 +50,26 @@ Loading、Error、存在しない resource の表示は、画面ではなく rou
 ## 最小の例と典型的な例
 
 最小の例は、所属の管理の `features/tenancy/pages/tenant-members-page.tsx` である。
-loader と同じ引数（引数なし）で一覧を読み、操作は `useMemberActions` に、表は `MembersTable` に分けている。
+`routeApi.useLoaderDeps()` で読んだ `page` から、loader と同じ引数を `listTenantMembersParams` で組んで一覧を読む。
+操作は `useMemberActions` に、表は `MembersTable` に分け、ページの移動は search parameter の `page` へ書く。
 
 ```tsx
 import { useListTenantMembersSuspense } from "@frontend/api/endpoints/tenancy/tenancy";
+import { getRouteApi } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 import { MembersTable } from "@/features/tenancy/components/members-table";
 import { useMemberActions } from "@/features/tenancy/hooks/use-member-actions";
+import { listTenantMembersParams, memberListLimit } from "@/features/tenancy/member-list";
+
+const routeApi = getRouteApi("/_authenticated/_tenant/members");
 
 export const TenantMembersPage = (): ReactElement => {
   const { t } = useTranslation();
-  const { data } = useListTenantMembersSuspense();
+  const { page } = routeApi.useLoaderDeps();
+  const navigate = routeApi.useNavigate();
+  const { data } = useListTenantMembersSuspense(listTenantMembersParams(page));
   const { isPending, handleChangeRole, handleRemove } = useMemberActions(data.data.lockNo);
 
   return (
@@ -76,6 +83,12 @@ export const TenantMembersPage = (): ReactElement => {
       </div>
       <MembersTable
         items={data.data.items}
+        page={page}
+        limit={memberListLimit}
+        totalItems={data.data.totalItems}
+        onPageChange={(next) => {
+          void navigate({ search: { page: next } });
+        }}
         isPending={isPending}
         onChangeRole={handleChangeRole}
         onRemove={handleRemove}

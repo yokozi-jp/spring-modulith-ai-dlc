@@ -48,6 +48,17 @@ URLに載せられない値を検索条件にする場合は、[HTTPメソッド
 Controllerはクエリパラメータを`@RequestParam`で項目ごとに受け、検索条件のrecordを作る（[クラスの役割：検索条件](../backend/class-roles/search-criteria.md)）。
 項目ごとに受けると、必須かどうかと既定値が引数ごとにOpenAPIへ出る。
 
+`page`と`limit`の既定値と上限は、`shared.paging`の`Paging`の定数で書き、範囲はBean Validationで検査する。
+
+```java
+/* package */ TenantMembersDetailsResponse search(
+    @RequestParam(defaultValue = Paging.DEFAULT_PAGE) @Min(1) final int page,
+    @RequestParam(defaultValue = Paging.DEFAULT_LIMIT) @Min(1) @Max(Paging.MAX_LIMIT) final int limit) {
+```
+
+OpenAPIには、`page`と`limit`の`default`、`minimum`、`maximum`と、入力検証の400が出る。
+Orvalは、この値から`ListTenantMembersQueryParams`のようなZodのschemaと、既定値と上限の定数を生成する。
+
 ## 検索キーワード
 
 複数の語を含むキーワード（`新宿駅　南口`など）は、フロントエンドで区切り文字を変換せず、そのままURLエンコードして送る。

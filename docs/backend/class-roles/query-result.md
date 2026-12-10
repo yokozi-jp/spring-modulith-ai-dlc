@@ -40,6 +40,8 @@ API の応答の形は Presentation の `<QueryResult>Response` が決めるた�
 - 一覧の1行と1件の詳細は、集約の `lockNo()` を `long lockNo` に持つ。
   クライアントは、この値を更新の本文で送り返す（[更新の競合制御](../../web-api/optimistic-locking.md)）。
   利用者が判断に使った表示の版を送り返すためであり、更新の直前に版を取り直して差し替えると、ほかの人の更新に気づかず上書きし、楽観的ロックの意味がなくなる。
+- テーブル画面のページを返す結果は、そのページの行の `List` と、条件に合う全件の数の `long totalItems` を持つ。
+  `shared.paging` の `Page` は標準型ではないので、component に持たない（`moduleApiDoesNotExposeInternalTypes`）。
 - `List` の component は、コンパクトコンストラクタで `List.copyOf` に置き換える。
   置き換えないと、`task be-lint` の SpotBugs が `EI_EXPOSE_REP` と `EI_EXPOSE_REP2` を報告する。
 - record とネストした record に Javadoc を書く。
@@ -67,7 +69,7 @@ package com.example.demo.tenancy;
 public record MembershipSummary(String tenantId, String tenantName, String role) {}
 ```
 
-典型的な例は、所属をネストした record で持ち、ロック番号を持つ `TenantMembersDetails` である（`backend/src/main/java/com/example/demo/tenancy/TenantMembersDetails.java`）。
+典型的な例は、所属の 1 ページをネストした record で持ち、ロック番号と全件の数を持つ `TenantMembersDetails` である（`backend/src/main/java/com/example/demo/tenancy/TenantMembersDetails.java`）。
 
 ```java
 package com.example.demo.tenancy;
@@ -78,9 +80,10 @@ import java.util.List;
  * テナントの所属の一覧の参照の結果。
  *
  * @param lockNo テナントのロック番号。所属を変える操作の本文で送り返す
- * @param members 所属している利用者。所属した順に並ぶ
+ * @param members 読んだページの、所属している利用者。所属した順に並ぶ
+ * @param totalItems テナントに所属している利用者の全件の数
  */
-public record TenantMembersDetails(long lockNo, List<Member> members) {
+public record TenantMembersDetails(long lockNo, List<Member> members, long totalItems) {
 
   /** 一覧を変更できないリストとして持つ。 */
   public TenantMembersDetails {

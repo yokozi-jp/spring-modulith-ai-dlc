@@ -95,6 +95,12 @@ feature固有styleは対象componentの近くへ置く。
   `BreadcrumbLink` は `jsx-a11y.components` で `a` に対応づくので、`href` を持たない `BreadcrumbLink` を `jsx-a11y/anchor-is-valid` が報告する。
   `render` に `Link` を渡す行だけ、理由を書いて止める（`components/app-breadcrumb.tsx`）。
   `--diff` で上流と比べるときは、これらの差を残す。
+- **データテーブル**：`DataTable`（`data-table.tsx`）は shadcn の registry の部品ではなく、shadcn の Data Table の手順（`Table` と TanStack Table の組み合わせ）に沿って `packages/ui` に書いた部品である。
+  `shadcn add` では足せず、`--diff` で上流と比べる対象もない。
+  上流の手順と違い、列の cell を TanStack Table の `flexRender` で描かず、列の `renderCell` を関数として呼ぶ。
+  `flexRender` は cell の関数を component として描くので、描画のたびに作り直した関数では cell の中身が作り直され、入力の focus が外れる。
+  文言は `packages/ui` に持てないので、ページ送りの領域とボタンの名前、位置の文言を、呼び出し側が `labels` で渡す。
+  使い方は[テーブル画面のページング](table-screens.md)に従う。
 - **Toast**：`Toast` は、上流から `ToastAction` を削り、`Toaster` と `toast` だけを export する。
   アプリは操作のボタンを持つ通知を出さないためである。
   文言は `packages/ui` に持てないので、`Toaster` の `label`（通知の領域の名前）と `closeLabel`（閉じるボタンの名前）を呼び出し側が渡す。
