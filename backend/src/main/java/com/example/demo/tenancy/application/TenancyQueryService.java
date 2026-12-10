@@ -1,6 +1,5 @@
 package com.example.demo.tenancy.application;
 
-import com.example.demo.shared.paging.Page;
 import com.example.demo.shared.paging.Paging;
 import com.example.demo.shared.tenancy.TenantId;
 import com.example.demo.tenancy.MembershipSummary;
@@ -9,6 +8,7 @@ import com.example.demo.tenancy.TenantMembersDetails;
 import com.example.demo.tenancy.domain.model.Membership;
 import com.example.demo.tenancy.domain.model.MembershipRepository;
 import com.example.demo.tenancy.domain.model.Tenant;
+import com.example.demo.tenancy.domain.model.TenantMember;
 import com.example.demo.tenancy.domain.model.TenantRepository;
 import com.example.demo.tenancy.domain.model.UserId;
 import java.util.List;
@@ -66,12 +66,15 @@ class TenancyQueryService implements TenancyQueries {
    * <p>ponytail: 1 回の要求でテナントの全所属を読む。所属が多くて遅くなったら、Repository にページを読むメソッドを足す。
    */
   private static TenantMembersDetails toMembersDetails(final Tenant tenant, final Paging paging) {
-    final Page<TenantMembersDetails.Member> members =
-        Page.slice(tenant.members(), paging)
+    final List<TenantMember> all = tenant.members();
+    return new TenantMembersDetails(
+        tenant.lockNo(),
+        paging.slice(all).stream()
             .map(member ->
                 new TenantMembersDetails.Member(
-                    member.userId().value().toString(), member.role().name()));
-    return new TenantMembersDetails(tenant.lockNo(), members.items(), members.totalItems());
+                    member.userId().value().toString(), member.role().name()))
+            .toList(),
+        all.size());
   }
 
   private static MembershipSummary toSummary(final Membership membership) {

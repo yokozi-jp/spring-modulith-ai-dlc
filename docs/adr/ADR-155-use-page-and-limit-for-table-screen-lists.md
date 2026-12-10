@@ -71,11 +71,13 @@ Link ヘッダー（RFC 8288）で次のページの位置を返すかは、こ�
 ページングの共通の部品を、最初の一覧 API と一緒に作る。
 二つ目からの一覧 API とテーブル画面は、部品を変えずに使う。
 
-- **backend**：`shared.paging` に `Paging` と `Page` を置く。
+- **backend**：`shared.paging` に `Paging` を置く。
   `Paging` は `page` と `limit` を持ち、`long` の `offset()` と、`@RequestParam` の `defaultValue` に書く既定値と上限の定数を持つ。
   Controller は `page` と `limit` を `@RequestParam` で受け、範囲を Bean Validation で検査する。
   `Paging` は値を検査しない（[クラスの役割：検索条件](../backend/class-roles/search-criteria.md)の、検索条件に検査を持たせない規則と同じ）。
-  `Page` は `items` と `totalItems` を持ち、読み込んだ全件から切り出す `slice` と、行を写す `map` を持つ。
+  `Paging` は、読み込んだ全件からページの行を切り出す `slice` も持つ。
+  ページの行と全件の数を包む型は置かない。
+  モジュールルートの型に持たせられず、QueryService の中ですぐ `List` と `long` に分けるだけになるためである。
 - **frontend**：`@frontend/ui` に `DataTable` を置く。
   TanStack Table を `manualPagination: true` にし、`rowPaginationFeature` を登録し、`totalItems` を `rowCount` に渡す。
   `pageIndex = page - 1` の変換、最初、前、次、最後のページへのボタン、呼び出し側が渡す文言（`labels.pageStatus`）でのページの位置の表示を持つ。
@@ -87,14 +89,14 @@ API と画面ごとに持つものは次のとおりにする。
 - **応答の record**：`items` と `totalItems` を API ごとの Response に持たせ（`TenantMembersDetailsResponse`）、総称型の共通の Response を作らない。
   OpenAPI のスキーマの名前と説明を API ごとに出すためである。
 - **モジュールルートの型**：参照のインタフェースの引数は `int page` と `int limit`、参照の結果は `List` の行と `long totalItems` にする。
-  モジュールルートの型は標準型だけを持つ規則（`moduleApiDoesNotExposeInternalTypes`）を変えず、QueryService が `Paging` と `Page` に直す。
+  モジュールルートの型は標準型だけを持つ規則（`moduleApiDoesNotExposeInternalTypes`）を変えず、QueryService が `Paging` に直す。
 - **画面**：1 ページの件数、列、`DataTable` に渡す catalog の文言（`pagination.*`）。
 
 ### 集約の子のページ
 
 メンバー一覧は、Tenant 集約の子（所属）の一覧である。
 QueryService は SQL を書かず、Repository は集約ルートだけを返す（[クラスの役割：QueryService](../backend/class-roles/query-service.md)）。
-このため、QueryService は Tenant 集約を 1 回読み、所属を `Page.slice` で切り出す。
+このため、QueryService は Tenant 集約を 1 回読み、所属を `Paging.slice` で切り出す。
 `lockNo`、`items`、`totalItems` が同じ 1 回の読み取りから決まるので、一覧の SQL と件数の SQL が READ COMMITTED で別の時点を読む食い違いが起きない。
 `lockNo` は応答に残す。
 集約ルートの一覧のページを読む Repository のメソッドは、最初にそのような一覧を作るときに決める。
@@ -134,7 +136,7 @@ oasdiff が落ちないので、`api-breaking-approved` ラベルは要らない
 - 最初、前、次、最後のページへのボタンと、「2 / 5 ページ」のような位置の表示が、TanStack Table の `manualPagination` と `rowCount` だけで作れる。
 - 前のページへ戻るための cursor の履歴を、画面ごとに持たなくてよい。
 - ページングの方式が、画面の形（テーブルか無限スクロールか）から決まる。
-- 二つ目からの一覧 API とテーブル画面は、`Paging`、`Page`、`DataTable` を変えずに使い、`limit` の既定値と上限と `pageIndex` の変換を書き直さない。
+- 二つ目からの一覧 API とテーブル画面は、`Paging` と `DataTable` を変えずに使い、`limit` の既定値と上限と `pageIndex` の変換を書き直さない。
 
 ### Negative
 

@@ -1,5 +1,7 @@
 package com.example.demo.shared.paging;
 
+import java.util.List;
+
 /**
  * テーブル画面の一覧で読むページ（ADR-155）。
  *
@@ -23,5 +25,17 @@ public record Paging(int page, int limit) {
   /** 読み飛ばす行の数。{@code int} で掛けると大きな {@code page} であふれるので、{@code long} で計算する。 */
   public long offset() {
     return (long) (page - 1) * limit;
+  }
+
+  /**
+   * 読み込んだ全件から、このページの行を切り出す。最後のページより後ろは、空のリストにする。
+   *
+   * @param all 並び順の決まった全件
+   * @param <T> 行の型
+   * @return このページの行。{@code all} の部分のビューである
+   */
+  public <T> List<T> slice(final List<T> all) {
+    final int from = (int) Math.min(offset(), all.size());
+    return all.subList(from, (int) Math.min((long) from + limit, all.size()));
   }
 }

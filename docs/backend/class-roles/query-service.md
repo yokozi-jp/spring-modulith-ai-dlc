@@ -100,20 +100,19 @@ private static String itemNameOf(final <Aggregate>SortKey key) {
 ## ページの切り出し
 
 テーブル画面の一覧（[ADR-155](../../adr/ADR-155-use-page-and-limit-for-table-screen-lists.md)）では、QueryService が引数の `page` と `limit` から `shared.paging` の `Paging` を作り、ページを決める。
-参照の結果は標準型だけを持つので、`Page` の `items()` と `totalItems()` を結果の `List` と `long totalItems` に写す（[参照の結果](query-result.md)）。
+参照の結果は標準型だけを持つので、ページの行を `List` に、全件の数を `long totalItems` に入れる（[参照の結果](query-result.md)）。
 
-集約の子（`Tenant` の所属）のページは、Repository で集約を 1 回読み、子の一覧を `Page.slice` で切り出す。
+集約の子（`Tenant` の所属）のページは、Repository で集約を 1 回読み、子の一覧を `Paging.slice` で切り出し、子の全件の数を `totalItems` にする。
 QueryService は SQL を書かず、Repository は集約ルートだけを返すので、子のページを読む SQL をどちらにも置かない。
 この読み方を選んだ理由と、要求のたびに集約の子をすべて読む欠点は、[ADR-155](../../adr/ADR-155-use-page-and-limit-for-table-screen-lists.md#集約の子のページ) に示す。
 上限と次の手は、`TenancyQueryService` の `ponytail:` のコメントに書いてある。
 
 集約ルートの一覧のページを読む Repository のメソッド（`OFFSET`、`LIMIT`、件数の SQL）は、まだない。
 最初にそのような一覧を作るときに、Repository のメソッドの形を決める。
-そのときも、QueryService は読んだ行と件数から `new Page<>(items, totalItems)` を作り、参照の結果に写す。
 
 ## 依存してよい型、してはいけない型
 
-- **依存してよい型**：`java..` の標準型、`org.jspecify..`、自モジュールのルートの `<Feature>Queries`、参照の結果、検索条件、同じモジュールの `domain.model` の集約、値オブジェクト、Repository、`shared.paging` の `Paging` と `Page`、`@Service`、`@Transactional`。
+- **依存してよい型**：`java..` の標準型、`org.jspecify..`、自モジュールのルートの `<Feature>Queries`、参照の結果、検索条件、同じモジュールの `domain.model` の集約、値オブジェクト、Repository、`shared.paging` の `Paging`、`@Service`、`@Transactional`。
 - **依存してはいけない型**：jOOQ の API と生成型（`DSLContext`）、`infrastructure.persistence` の型、Command、Result、CommandHandler、Presentation の型、`ApplicationEventPublisher`、外部システムのインタフェース、他モジュールの型。
 
 ## 最小の例と典型的な例
@@ -185,12 +184,15 @@ class TenancyQueryService implements TenancyQueries {
    * <p>ponytail: 1 回の要求でテナントの全所属を読む。所属が多くて遅くなったら、Repository にページを読むメソッドを足す。
    */
   private static TenantMembersDetails toMembersDetails(final Tenant tenant, final Paging paging) {
-    final Page<TenantMembersDetails.Member> members =
-        Page.slice(tenant.members(), paging)
+    final List<TenantMember> all = tenant.members();
+    return new TenantMembersDetails(
+        tenant.lockNo(),
+        paging.slice(all).stream()
             .map(member ->
                 new TenantMembersDetails.Member(
-                    member.userId().value().toString(), member.role().name()));
-    return new TenantMembersDetails(tenant.lockNo(), members.items(), members.totalItems());
+                    member.userId().value().toString(), member.role().name()))
+            .toList(),
+        all.size());
   }
 
   private static MembershipSummary toSummary(final Membership membership) {

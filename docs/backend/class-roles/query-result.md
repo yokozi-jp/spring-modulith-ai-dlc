@@ -41,7 +41,6 @@ API の応答の形は Presentation の `<QueryResult>Response` が決めるた�
   クライアントは、この値を更新の本文で送り返す（[更新の競合制御](../../web-api/optimistic-locking.md)）。
   利用者が判断に使った表示の版を送り返すためであり、更新の直前に版を取り直して差し替えると、ほかの人の更新に気づかず上書きし、楽観的ロックの意味がなくなる。
 - テーブル画面のページを返す結果は、そのページの行の `List` と、条件に合う全件の数の `long totalItems` を持つ。
-  `shared.paging` の `Page` は標準型ではないので、component に持たない（`moduleApiDoesNotExposeInternalTypes`）。
 - `List` の component は、コンパクトコンストラクタで `List.copyOf` に置き換える。
   置き換えないと、`task be-lint` の SpotBugs が `EI_EXPOSE_REP` と `EI_EXPOSE_REP2` を報告する。
 - record とネストした record に Javadoc を書く。
