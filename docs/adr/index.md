@@ -156,3 +156,4 @@
 - [ADR-154: 操作の結果の通知を、画面の中の live region から Toast に移す](ADR-154-show-operation-notices-as-toasts.md)（Proposed, 2026-12-10）
 - [ADR-155: テーブル画面の一覧は page と limit でページングし、無限スクロールの一覧は cursor を使う](ADR-155-use-page-and-limit-for-table-screen-lists.md)（Accepted, 2026-12-10）
 - [ADR-156: フロントエンドで手書きのメモ化を禁止し、Oxlint で止める](ADR-156-ban-hand-written-memoization-in-frontend.md)（Proposed, 2026-12-10）
+- [ADR-157: ページングする一覧は、ほかのページの位置を相対参照の Link ヘッダーで返す](ADR-157-return-page-links-in-link-header.md)（Proposed, 2026-12-10）

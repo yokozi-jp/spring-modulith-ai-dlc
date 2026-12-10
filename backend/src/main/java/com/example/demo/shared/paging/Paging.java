@@ -27,6 +27,11 @@ public record Paging(int page, int limit) {
     return (long) (page - 1) * limit;
   }
 
+  /** 全件が収まる最後のページの番号。空の一覧も 1 とする。 */
+  public long lastPage(final long totalItems) {
+    return Math.max(1, (totalItems + limit - 1) / limit);
+  }
+
   /**
    * 読み込んだ全件から、このページの行を切り出す。最後のページより後ろは、空のリストにする。
    *

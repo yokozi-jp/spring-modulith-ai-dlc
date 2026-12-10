@@ -131,14 +131,17 @@ class CurrentTenantMemberApiTest {
   void linkHeaderPointsAtOtherPages() throws Exception {
     final RequestPostProcessor asAdmin = inTenant(tenant, "ADMIN");
     mockMvc
-        .perform(get(MEMBERS).param("page", "1").param("limit", "1").with(asAdmin))
+        .perform(get(MEMBERS + "?page=1&limit=1&x=y").with(asAdmin))
         .andExpect(status().isOk())
         .andExpect(
             header()
                 .string(
                     "Link",
-                    "<" + MEMBERS + "?page=2&limit=1>; rel=\"next\", <" + MEMBERS
-                        + "?page=2&limit=1>; rel=\"last\""));
+                    "<"
+                        + MEMBERS
+                        + "?page=2&limit=1&x=y>; rel=\"next\", <"
+                        + MEMBERS
+                        + "?page=2&limit=1&x=y>; rel=\"last\""));
     mockMvc
         .perform(get(MEMBERS).with(asAdmin))
         .andExpect(status().isOk())

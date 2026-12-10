@@ -113,14 +113,17 @@ class CurrentTenantMemberController {
    *
    * <p>所属した順に items で包み、全件の数を totalItems で返す。lockNo は変更の操作で送り返す。管理者以外には 403 を返す。
    *
+   * @param request {@code Link} の URL を作る元の要求
    * @param page 読むページの番号。1 から数える。最後のページより後ろは、空の items を返す
    * @param limit 1 ページの件数
    * @return 所属の一覧の 1 ページ
    */
   @Operation(operationId = "listTenantMembers")
+  @ApiResponse(responseCode = "200", headers = @Header(name = HttpHeaders.LINK, schema = @Schema(type = "string")))
   @GetMapping
-  /* package */ TenantMembersDetailsResponse search(final int page, final int limit) {
-    // TenancyQueries を呼び、TenantMembersDetailsResponse.from(...) を返す。
+  /* package */ ResponseEntity<TenantMembersDetailsResponse> search(
+      final HttpServletRequest request, final int page, final int limit) {
+    // TenancyQueries を呼び、PageLinks.header(...) の値を Link ヘッダーに付けて返す。
   }
 
   /**

@@ -64,7 +64,8 @@ class CurrentTenantMemberController {
   /**
    * 選んだテナントに所属している利用者の一覧を、ページに分けて返す。
    *
-   * <p>所属した順に items で包み、全件の数を totalItems で返す。lockNo は変更の操作で送り返す。管理者以外には 403 を返す。前後のページがあるときは、Link ヘッダーで first、prev、next、last の URL も返す。
+   * <p>所属した順に items で包み、全件の数を totalItems で返す。lockNo は変更の操作で送り返す。管理者以外には 403 を返す。前後のページがあるときは、Link
+   * ヘッダーで first、prev、next、last の URL も返す。
    *
    * @param request {@code Link} の URL を作る元の要求
    * @param page 読むページの番号。1 から数える。最後のページより後ろは、空の items を返す
@@ -77,7 +78,8 @@ class CurrentTenantMemberController {
       headers =
           @Header(
               name = HttpHeaders.LINK,
-              description = "ほかのページの URL（RFC 8288）。rel は first、prev、next、last。該当するものだけ付き、1 ページに収まる一覧では付かない",
+              description =
+                  "ほかのページの URL（RFC 8288）。rel は first、prev、next、last。該当するものだけ付き、page が 1 で 1 ページに収まる一覧では付かない",
               schema = @Schema(type = "string")))
   @GetMapping
   /* package */ ResponseEntity<TenantMembersDetailsResponse> search(
@@ -94,7 +96,10 @@ class CurrentTenantMemberController {
                 () -> new IllegalStateException("selected tenant not found: tenantId=" + tenantId));
     final ResponseEntity.BodyBuilder response = ResponseEntity.ok();
     PageLinks.header(
-            request.getRequestURI(), request.getQueryString(), new Paging(page, limit), body.totalItems())
+            request.getRequestURI(),
+            request.getQueryString(),
+            new Paging(page, limit),
+            body.totalItems())
         .ifPresent(link -> response.header(HttpHeaders.LINK, link));
     return response.body(body);
   }

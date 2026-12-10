@@ -68,12 +68,13 @@ SPA以外のクライアントが、URLを組み立てずに`rel`をたどって
 - **page と limit の一覧**：該当する`first`、`prev`、`next`、`last`だけを付ける。
   最初のページは`first`と`prev`を、最後のページは`next`と`last`を持たない。
   最後のページより後ろの`page`は、`prev`が最後のページを指し、`next`を持たない。
-  1ページに収まる一覧と空の一覧は、`Link`ヘッダーを付けない。
+  `page`が1で、1ページに収まる一覧と空の一覧は、`Link`ヘッダーを付けない。
 - **cursor の一覧**：`nextCursor`があるときだけ`rel="next"`を付ける。
 
 URLは、要求のpathとqueryを元に`page`または`cursor`だけを置き換え、`q`、`sort`、`limit`を保つ。
 相対参照にする。
-RFC 8288は要求のURLを基準に解決し、`server.forward-headers-strategy`を設定していないため、要求から組み立てる絶対URLは内部のホスト名になるからである。
+RFC 8288は要求のURLを基準に解決するので、プロキシの配下でも公開側のURLで解決され、`X-Forwarded-Prefix`を無視する構成でも壊れない。
+決定は[ADR-157](../adr/ADR-157-return-page-links-in-link-header.md)に従う。
 
 ```text
 Link: </api/v1/current-tenant/members?page=1&limit=20>; rel="first", </api/v1/current-tenant/members?page=2&limit=20>; rel="prev", </api/v1/current-tenant/members?page=4&limit=20>; rel="next", </api/v1/current-tenant/members?page=5&limit=20>; rel="last"

@@ -64,7 +64,8 @@ ADR-013 の次の記述を改める。
   ページ応答は、API ごとの応答の schema に持たせる（[共通の部品](#共通の部品)の応答の record）。
 
 ADR-013 の `limit` の既定値と上限、並び順の tie-breaker、カーソルを並び順と検索条件へ結び付けること、クライアントがカーソルの内容を解釈しないことは、そのまま残す。
-Link ヘッダー（RFC 8288）で次のページの位置を返すかは、この ADR では決めず、[#964](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/964) で扱う。
+Link ヘッダー（RFC 8288）でほかのページの位置を返す。
+[ADR-157](ADR-157-return-page-links-in-link-header.md)で決めた。
 
 ### 共通の部品
 
@@ -156,7 +157,7 @@ oasdiff が落ちないので、`api-breaking-approved` ラベルは要らない
 - 集約ルートの一覧のページを読む Repository のメソッドの形は、最初の利用者で決める。
 - 無限スクロールの一覧は、今のところ予定がない。
   必要になったとき、ADR-013 の `cursor` の規則を使う。
-- Link ヘッダーの扱いは #964 の決定に従う。
+- Link ヘッダーの扱いは[ADR-157](ADR-157-return-page-links-in-link-header.md)に従う。
 
 ## Alternatives Considered
 

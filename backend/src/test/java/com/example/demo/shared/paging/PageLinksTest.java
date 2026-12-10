@@ -55,6 +55,13 @@ class PageLinksTest {
   }
 
   @Test
+  @DisplayName("パーセントエンコードした page の名前も置き換える")
+  void dropsEncodedPageName() {
+    assertThat(PageLinks.header(PATH, "%70age=9&limit=5", new Paging(1, 20), 40))
+        .hasValue(link("", 2, "next") + ", " + link("", 2, "last"));
+  }
+
+  @Test
   @DisplayName("q と sort を保ち、page と limit だけを置き換える")
   void keepsOtherConditions() {
     assertThat(PageLinks.header(PATH, "q=a%20b&page=1&sort=-name&limit=20", new Paging(1, 20), 40))
