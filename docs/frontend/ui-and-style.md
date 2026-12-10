@@ -102,8 +102,12 @@ feature固有styleは対象componentの近くへ置く。
   アプリは操作のボタンを持つ通知を出さないためである。
   文言は `packages/ui` に持てないので、`Toaster` の `label`（通知の領域の名前）と `closeLabel`（閉じるボタンの名前）を呼び出し側が渡す。
   上流の閉じるボタンは英語の `aria-label="Close toast"` を持ち、Base UI の領域は英語の `aria-label="Notifications"` を持つ。
-  生成された `render` の既定値の要素は、Lint を通すため、props を広げて `Button` を返す関数にしている。
-  `ToastIcon` は、同じく Lint を通すため、`if` の並びと `null` を、種類からアイコンを引く表と `undefined` に書き換えている。
+  `Toast` の `[transform:…]` の class は、`transform-[…]` に書き換えている。
+  Oxlint の `better-tailwindcss/enforce-canonical-classes` が、短く書ける class として報告するためである。
+  `ToastClose` の `render` の既定値は、要素ではなく、受け取った props を広げて `Button` を返す関数にしている。
+  要素を既定値にすると、Oxlint の `react/no-object-type-as-default-prop` と `jsx-a11y/control-has-associated-label` が報告するためである。
+  `ToastIcon` は、`if` の並びと `null` を、種類からアイコンを引く表と `undefined` に書き換えている。
+  `if` の並びは Oxlint の `max-statements` の上限（10）を超え、`null` は `unicorn/no-null` が報告するためである。
   `--diff` で上流と比べるときは、これらの差を残す。
 - **読み込み中の表示**：skeletonの装飾は `aria-hidden` にし、読み込み中の文言を一つだけ支援技術に伝える。
 - **live region**：状態の変化を読み上げる領域にはlintの推奨どおり `<output>` を使う（`components/route-pending.tsx`）。

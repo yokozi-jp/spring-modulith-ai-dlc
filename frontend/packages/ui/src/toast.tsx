@@ -150,7 +150,7 @@ const ToastList = ({ closeLabel }: { closeLabel: string }): ReactElement[] => {
 
 /**
  * 通知を出す領域。アプリのルートに 1 つ置き、通知は toast.add で出す。
- * 文言は packages/ui に持てないので、領域の名前（label）と閉じるボタンの名前（closeLabel）を呼び出し側が渡す（上流と Base UI は英語を持つ）。
+ * label は通知の領域の名前、closeLabel は閉じるボタンの名前である。
  */
 const Toaster = ({
   children,
