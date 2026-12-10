@@ -7,20 +7,34 @@ import { expectStandaloneFrame } from "@/testing/expect-standalone-frame";
 import { renderRoute } from "@/testing/render-route";
 
 describe("ログアウト後の画面", () => {
-  it("サイドバーなしのヘッダーとフッターと共に、ログアウトしたことと、ページ全体の遷移でログインし直すリンクを出す", async () => {
-    await renderRoute("/logged-out", { locale: "en" });
+  it.each([
+    {
+      locale: "ja" as const,
+      heading: "ログアウトしました",
+      link: "ログイン画面へ",
+      title: "デモアプリケーション",
+    },
+    {
+      locale: "en" as const,
+      heading: "You have been logged out",
+      link: "Go to the login page",
+      title: "Demo application",
+    },
+  ])(
+    "$locale：サイドバーなしのヘッダーとフッターと共に、ログアウトしたことと、ページ全体の遷移でログインへ移るリンクを出す",
+    async ({ locale, heading, link, title }) => {
+      await renderRoute("/logged-out", { locale });
 
-    await expect(
-      screen.findByRole("heading", { level: 1, name: "You have been logged out" }),
-    ).resolves.toBeTruthy();
-    expect(screen.getByRole("link", { name: "Go to the login page" }).getAttribute("href")).toBe(
-      "/oauth2/authorization/web",
-    );
-    expectStandaloneFrame("en");
-    await waitFor(() => {
-      expect(document.title).toBe("Demo application");
-    });
-  });
+      await expect(screen.findByRole("heading", { level: 1, name: heading })).resolves.toBeTruthy();
+      expect(screen.getByRole("link", { name: link }).getAttribute("href")).toBe(
+        "/oauth2/authorization/web",
+      );
+      expectStandaloneFrame(locale);
+      await waitFor(() => {
+        expect(document.title).toBe(title);
+      });
+    },
+  );
 
   it("保存した戻り先を、利用者をまたいで残さないよう消す", async () => {
     globalThis.sessionStorage.setItem("auth.returnTo", "/orders/new");

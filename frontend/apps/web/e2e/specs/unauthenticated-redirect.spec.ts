@@ -1,6 +1,6 @@
 import { sessionCookieName, signInOnKeycloak, webOrigin } from "../support/environment";
 import { expect, test } from "../support/fixtures";
-import { openExpectingLogin, tenantsHeading } from "../support/shared-screens";
+import { loginAgainLink, openExpectingLogin, tenantsHeading } from "../support/shared-screens";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -28,7 +28,7 @@ test("テナントを選ぶ操作がアプリのセッション切れで 401 に
   await page.getByRole("button", { name: "サンプル商事" }).click();
   await expect(page).toHaveURL(`${webOrigin}/session-expired`);
 
-  await page.getByRole("link", { name: "ログインし直す" }).click();
+  await loginAgainLink(page).click();
 
   await expect(page).toHaveURL(`${webOrigin}/tenants`);
   await expect(heading).toBeVisible();

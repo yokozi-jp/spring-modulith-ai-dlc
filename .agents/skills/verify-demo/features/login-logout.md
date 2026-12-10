@@ -8,15 +8,15 @@
 - `auth-login`：`/oauth2/authorization/web` から Keycloak の画面へ移り、資格情報を送り、テナント選択でサンプル商事を選ぶと `webOrigin`（slot 0 は `http://localhost:5173`）の `/` へ戻る。
 - `auth-session`：ログインの前後で `__Host-APP_SESSION` の Cookie の値が変わり、`/api/missing` が 401 でなく 404 を返す。
 - `auth-logout`：利用者のメニューの「ログアウト」で「ログアウトしました」の画面に着き、古い `__Host-APP_SESSION` で `/api/**` を呼ぶと 401 になる。
-- `auth-login-again`：ログアウト後の「もう一度ログイン」から、再び Keycloak の画面へ移る。
-- `auth-login-failed`：ログインのコールバックが失敗すると、`/login-failed` の「ログインできませんでした」の画面に着く。URL に失敗の種類が載らず、英語の「Please sign in」が出ない。「もう一度ログイン」から Keycloak の画面へ移る。backend のログに `OAuth2 login failed` と `error.type` が残り、IdP が書いた説明が残らない。
-- `auth-session-expired`：同じ文書で API が成功した後にセッションが切れ、次の API が 401 を返すと、Keycloak の画面ではなく `/session-expired` の「ログインの有効期限が切れました」の画面に着く。「もう一度ログイン」から Keycloak の画面へ移る。この sub-feature は `/verify-demo` の journey を持たず、`frontend/apps/web/e2e/specs/session-expired.spec.ts`（Cookie を外して「メンバー管理」を押し、`/members` へ戻る）と `unauthenticated-redirect.spec.ts`（テナント選択の 401 から `/tenants` へ戻る）が確かめる。
+- `auth-login-again`：ログアウト後の「ログイン画面へ」から、再び Keycloak の画面へ移る。
+- `auth-login-failed`：ログインのコールバックが失敗すると、`/login-failed` の「ログインできませんでした」の画面に着く。URL に失敗の種類が載らず、英語の「Please sign in」が出ない。「ログインし直す」から Keycloak の画面へ移る。backend のログに `OAuth2 login failed` と `error.type` が残り、IdP が書いた説明が残らない。
+- `auth-session-expired`：同じ文書で API が成功した後にセッションが切れ、次の API が 401 を返すと、Keycloak の画面ではなく `/session-expired` の「ログインの有効期限が切れました」の画面に着く。「ログインし直す」から Keycloak の画面へ移る。この sub-feature は `/verify-demo` の journey を持たず、`frontend/apps/web/e2e/specs/session-expired.spec.ts`（Cookie を外して「メンバー管理」を押し、`/members` へ戻る）と `unauthenticated-redirect.spec.ts`（テナント選択の 401 から `/tenants` へ戻る）が確かめる。
 
 ## How to get to it (user POV)
 
 - ブラウザで `/oauth2/authorization/web` を開く（ログインの入口）。
 - 認証済みの画面のサイドバーの下部の利用者の欄を押し、開いたメニューの「ログアウト」を押す（狭い画面では、先にメニューの開閉ボタンでサイドバーを開く）。
-- 「ログアウトしました」の画面の「もう一度ログイン」を押す。
+- 「ログアウトしました」の画面の「ログイン画面へ」を押す。
 - IdP が拒否して戻ってくる `/login/oauth2/code/web?error=...` を開く（ログインの失敗）。
 
 ## Driving it with drive.mjs
@@ -42,7 +42,7 @@ Preconditions:
   ログアウトの前の `__Host-APP_SESSION` を `headers: { Cookie: \`__Host-APP_SESSION=${session}\` }` に付けて `fresh.get("/api/missing")` を呼ぶと、401 を返す。
   最後に `fresh.dispose()` を呼ぶ。
 - **もう一度ログイン（`auth-login-again`）。**
-  「もう一度ログイン」を押す。
+  「ログイン画面へ」を押す。
   URL の origin が `idpOrigin` になり、Keycloak の `Username or email` の欄が見える。
 
 `node .kiro/skills/verify-demo/scripts/drive.mjs .kiro/skills/verify-demo/journeys/login-failed.mjs` が、次を順に実行する（`auth-login-failed`）。
@@ -51,11 +51,11 @@ Preconditions:
 - **IdP が拒否した場合。**
   `/oauth2/authorization/web` から Keycloak の画面へ移り、URL の `state` を取る。
   Keycloak が拒否したときと同じ `error=access_denied` と、`error_description` に `VERIFY-` で始まる一意な目印を付けた query で、`webOrigin` の `/login/oauth2/code/web` を開く。
-  URL が `webOrigin` の `/login-failed`（query なし）になり、`heading`「ログインできませんでした」と説明「もう一度お試しください。」が見え、「Please sign in」が見えない。
+  URL が `webOrigin` の `/login-failed`（query なし）になり、`heading`「ログインできませんでした」と説明「時間をおいてもう一度お試しください。解決しない場合は管理者へお問い合わせください。」が見え、「Please sign in」が見えない。
 - **認可リクエストがない場合。**
   同じ page で `/login/oauth2/code/web?code=x&state=y` を開くと、同じ画面に着く。
 - **もう一度ログイン。**
-  「もう一度ログイン」を押すと、URL の origin が `idpOrigin` になる。
+  「ログインし直す」を押すと、URL の origin が `idpOrigin` になる。
 - **ログ。**
   journey は目印を `record`（`errorDescriptionMarker`）するだけで、ログは確かめない。
   journey の後に、`stack.sh down` が書く `build/verify/logs/` の backend のログを手で確かめる。

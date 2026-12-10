@@ -45,6 +45,14 @@ export const loginFailedHeading = (page: Page): Locator =>
 export const sessionExpiredHeading = (page: Page): Locator =>
   page.getByRole("heading", { level: 1, name: "ログインの有効期限が切れました" });
 
+// ログアウトの画面の、Keycloak の入力へ進むリンク。
+export const goToLoginLink = (page: Page): Locator =>
+  page.getByRole("link", { name: "ログイン画面へ" });
+
+// ログイン失敗とセッション切れの画面の、ログインし直すリンク。
+export const loginAgainLink = (page: Page): Locator =>
+  page.getByRole("link", { name: "ログインし直す" });
+
 export const appearanceOf = (page: Page): Promise<{ scheme: string; background: string }> =>
   page.evaluate(() => ({
     scheme: getComputedStyle(document.documentElement).colorScheme,

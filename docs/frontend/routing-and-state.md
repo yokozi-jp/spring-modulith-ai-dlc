@@ -144,8 +144,8 @@ errorの表示はcatalogの文言を使い、`error.message` を画面に出さ�
 サーバーは有効期限切れと未認証を区別せず（業務の `type` を持つのは422と409だけである。[ADR-062](../adr/ADR-062-map-business-exceptions-to-404-409-422.md)）、区別できても次の訪問は同じ判定を受けるので、遷移先はその文書で成功を見たかを知るSPAが決める。
 成功は `QueryCache` と `MutationCache` の `onSuccess` が `QueryClient` ごとのclosureに記録し、記録は文書が続く間だけ残る。
 ログインへの遷移で文書を捨てるので、ログインの後の文書は成功の記録なしで始まる。
-`/session-expired` は `_authenticated` の外の画面でAPIを呼ばず、「もう一度ログイン」のリンクでログインへ移る。
-このため、成功の後の401は、バックグラウンドの再取得で受けたものも含めて、KeycloakのSSOセッションが残っていても、この画面で「もう一度ログイン」を1回押すまでログインし直さない。
+`/session-expired` は `_authenticated` の外の画面でAPIを呼ばず、「ログインし直す」のリンクでログインへ移る。
+このため、成功の後の401は、バックグラウンドの再取得で受けたものも含めて、KeycloakのSSOセッションが残っていても、この画面で「ログインし直す」を1回押すまでログインし直さない。
 入力中だった値は残らない。
 どちらへ移るときも、遷移の前に、いまのpath、query、hashを戻り先としてsessionStorageに1つだけ保存する（`@frontend/api/login-return-to`）。
 `/session-expired` は戻り先を消さない。

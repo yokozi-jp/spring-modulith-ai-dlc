@@ -24,7 +24,7 @@
   "copyright": "Copyright© spring-modulith-ai-dlc-demo All Rights Reserved.",
   "loggedOutHeading": "You have been logged out",
   "loginAgain": "Log in again",
-  "toLoginScreen": "Go to the login page",
+  "goToLogin": "Go to the login page",
   "loginFailedHeading": "Login failed",
   "loginFailedDescription": "Please try again later. If the problem persists, contact your administrator.",
   "sessionExpiredHeading": "Your login has expired",

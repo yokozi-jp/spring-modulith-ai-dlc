@@ -12,7 +12,7 @@ const LoggedOutPage = (): ReactElement => {
   return (
     <StatusScreen
       heading={t("loggedOutHeading")}
-      link={{ href: loginPath, label: t("toLoginScreen") }}
+      link={{ href: loginPath, label: t("goToLogin") }}
     />
   );
 };

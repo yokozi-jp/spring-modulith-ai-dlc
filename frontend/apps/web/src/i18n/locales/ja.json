@@ -24,11 +24,11 @@
   "copyright": "Copyright© spring-modulith-ai-dlc-demo All Rights Reserved.",
   "loggedOutHeading": "ログアウトしました",
   "loginAgain": "ログインし直す",
-  "toLoginScreen": "ログイン画面へ",
+  "goToLogin": "ログイン画面へ",
   "loginFailedHeading": "ログインできませんでした",
   "loginFailedDescription": "時間をおいてもう一度お試しください。解決しない場合は管理者へお問い合わせください。",
   "sessionExpiredHeading": "ログインの有効期限が切れました",
-  "sessionExpiredDescription": "もう一度ログインしてください。直前の操作は完了していない可能性があります。",
+  "sessionExpiredDescription": "ログインし直してください。直前の操作は完了していない可能性があります。",
   "notice": {
     "region": "通知",
     "close": "通知を閉じる",
