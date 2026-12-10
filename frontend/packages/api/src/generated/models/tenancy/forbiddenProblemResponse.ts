@@ -5,6 +5,6 @@
 import type { ProblemDetail } from './problemDetail.ts';
 
 /**
- * 操作の権限がない。CSRF トークンの検証に失敗したときの type は /problems/csrf-token-invalid、別のオリジンからの更新を拒否したときの type は /problems/cross-origin-request-rejected、テナントを選ぶ前に業務の API を呼んだときの type は /problems/tenant-not-selected
+ * 操作の権限がない。CSRF トークンの検証に失敗したときの type は /problems/csrf-token-invalid、別のオリジンからの更新を拒否したときの type は /problems/cross-origin-request-rejected、テナントを選ぶ前に業務の API を呼んだときの type は /problems/tenant-not-selected、画面が見ているテナントとして申告したテナントが、選んでいるテナントと違うときの type は /problems/tenant-mismatch
  */
 export type ForbiddenProblemResponse = ProblemDetail;

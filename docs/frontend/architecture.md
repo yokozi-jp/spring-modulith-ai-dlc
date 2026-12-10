@@ -300,7 +300,7 @@ shadcnのprimitiveと `cn` は、アプリの外の `packages/ui`（`@frontend/u
 許可する主要な依存方向は次のとおりである。
 
 ``` text
-main.tsx -> api/query-client.ts -> @frontend/api/api-error、@frontend/api/unauthorized-redirect
+main.tsx -> api/query-client.ts -> @frontend/api/api-error、@frontend/api/unauthorized-redirect、@frontend/api/tenant-change-redirect
          -> router-defaults.ts -> components
          -> lib/telemetry.ts -> @grafana/faro-web-sdk（動的import）
                              -> lib/telemetry-sanitize.ts

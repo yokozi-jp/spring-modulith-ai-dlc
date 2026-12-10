@@ -35,12 +35,16 @@
   },
   "tenancy": {
     "chooseHeading": "Choose a tenant",
-    "chooseDescription": "Choose one tenant to work in. To switch to another tenant, log out and log in again.",
+    "chooseDescription": "Choose one tenant to work in. After that, you can switch to another tenant from the top of the sidebar.",
     "waitingHeading": "Waiting to be added to a tenant",
     "waitingDescription": "You do not belong to any tenant yet. After you are added, reload this page to choose a tenant.",
     "selectFailed": "The tenant could not be selected.",
     "notSelectedDescription": "No tenant is selected, or you no longer belong to the tenant. Choose a tenant again.",
     "chooseTenant": "Choose a tenant",
+    "switchTenant": "Switch tenant",
+    "changedHeading": "The tenant was switched in another tab",
+    "changedDescription": "This page still showed the previous tenant, so the action was stopped. Reopen the top page to continue in the tenant you switched to.",
+    "reopenTop": "Reopen the top page",
     "members": {
       "title": "Manage members",
       "description": "Change the role of a user in this tenant, or remove the user from it. A change takes effect on the user's next action.",

@@ -18,6 +18,11 @@ API応答はキャッシュさせない。
 - **User-Agent**：クライアントが対向システムの場合は、利用実績を把握するため`User-Agent: SystemABC/1.0`の形式で送るよう求めてよい。
 - **Accept-Language**：応答の言語の選択は[ADR-016](../adr/ADR-016-localize-api-and-spa-messages.md)と[フロントエンドの国際化](../frontend/i18n.md)に従う。
 - **Idempotency-Key**：GETとHEAD以外の業務の操作で必須にする。対象、形式、保存期間、再送の応答は[HTTPメソッドの使い分け](http-methods.md#再試行への備え)に従う。
+- **X-Expected-Tenant-Id**：SPAが、画面を読み込んだ文書が最初に見たテナントの`public_id`を、`/api/`への同一originの要求に付ける。
+  選んでいるテナントとの照合にだけ使う。
+  GET、HEAD、OPTIONS以外で必須にする。
+  対象、照合の規則、拒否の応答は[画面が見ているテナントの照合](authentication-and-session.md#画面が見ているテナントの照合)に従う。
+  API契約のoperationには載せない。
 
 独自ヘッダーの名前は[Web APIの方式とURLの設計](api-style.md)に従う。
 

@@ -32,13 +32,13 @@ class ProblemTypesTest {
             "/problems/csrf-token-invalid",
             "/problems/cross-origin-request-rejected",
             "/problems/tenant-not-selected",
+            "/problems/tenant-mismatch",
             "/problems/version-conflict",
             "/problems/lock-timeout",
             "/problems/unique-violation",
             "/problems/idempotency-key-in-progress",
             "/problems/tenancy/last-admin",
-            "/problems/tenancy/not-tenant-member",
-            "/problems/tenancy/tenant-already-selected");
+            "/problems/tenancy/not-tenant-member");
   }
 
   @ParameterizedTest

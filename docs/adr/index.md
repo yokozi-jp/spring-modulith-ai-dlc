@@ -125,7 +125,7 @@
 - [ADR-123: メールアドレスの形式の検査で、サーバーの式をクライアントの Zod の式に揃える](ADR-123-align-server-email-validation-with-zod.md)（Proposed, 2026-11-24）
 - [ADR-124: mise の版の更新だけを Renovate に任せ、Dependabot と併存させる](ADR-124-update-mise-pinned-versions-with-renovate.md)（Proposed, 2026-11-24）
 - [ADR-125: メールを SES v2 の API で送り、ローカルとテストは接続先を WireMock に向ける](ADR-125-send-mail-with-ses-v2-api-and-fake-it-with-wiremock.md)（Proposed, 2026-11-24）
-- [ADR-126: GET と HEAD 以外のすべての業務の API に Idempotency-Key を必須にし、モジュールごとの表に Result を保存する](ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md)（Accepted, 2026-11-25）
+- [ADR-126: GET と HEAD 以外のすべての業務の API に Idempotency-Key を必須にし、モジュールごとの表に Result を保存する](ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md)（Accepted, Amended by ADR-153, 2026-11-25）
 - [ADR-127: 失敗の理由の enum から problem type と title のキーを作る](ADR-127-derive-problem-types-from-failure-reasons.md)（Proposed, 2026-11-24）
 - [ADR-128: バックエンドの全体のテストを pre-push で流さず、CI に任せる](ADR-128-run-backend-tests-in-ci-not-in-pre-push.md)（Proposed, 2026-11-25）
 - [ADR-129: 処理済みのメッセージの表を一律に置かず、すべてのリスナーの冪等性を全件の結合テストで確かめる](ADR-129-check-all-listeners-for-idempotency-without-a-uniform-processed-message-table.md)（Proposed, 2026-11-25）
@@ -152,3 +152,4 @@
 - [ADR-150: Taskfile を領域ごとに分け、CI の起動条件を各検査が読む入力に絞る](ADR-150-narrow-ci-triggers-to-the-inputs-each-check-reads.md)（Proposed, 2026-12-07）
 - [ADR-151: 参照業務機能を消し、DB とリスナーの検査をテスト専用の harness モジュールで続け、Liquibase の基準を一度だけ作り直す](ADR-151-remove-sample-features-and-reset-the-liquibase-baseline.md)（Proposed, 2026-12-08）
 - [ADR-152: Liquibase の changeset の名前を UTC の日時の接頭辞にし、main の最後の changeset より後に並べる](ADR-152-name-liquibase-changesets-with-utc-timestamps.md)（Proposed, 2026-12-09）
+- [ADR-153: テナントの選び直しを許し、画面が見ているテナントの ID を要求に添えさせて、サーバーが選択中のテナントと照合する](ADR-153-allow-tenant-reselection-and-verify-expected-tenant-header.md)（Proposed, 2026-12-10）

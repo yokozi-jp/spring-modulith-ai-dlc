@@ -5,6 +5,8 @@ import type {
 } from "@frontend/api/models";
 import type { Page, Route } from "@playwright/test";
 
+import { HomePage } from "../page-objects/home-page.ts";
+import { TenantChangedPage } from "../page-objects/tenant-changed-page.ts";
 import { logIn } from "./environment.ts";
 import type { App } from "./fixtures.ts";
 import { expect } from "./fixtures.ts";
@@ -134,6 +136,25 @@ export const screens: { name: string; open: (app: App) => Promise<void> }[] = [
     open: async ({ page }) => {
       await page.goto("/session-expired");
       await expect(sessionExpiredHeading(page)).toBeVisible();
+    },
+  },
+  {
+    // メニューは押すまで描画されないので、開いた状態を画面の 1 つとして検査する。開くだけで、テナントは切り替えない。
+    name: "テナントの切り替えのメニューを開いた状態",
+    open: async ({ page }) => {
+      const home = new HomePage(page);
+      await home.goto();
+      await expect(homeHeading(page)).toBeVisible();
+      await home.openTenantMenu("サンプル商事");
+      await expect(home.tenantMenuItem("サンプル物産")).toBeVisible();
+    },
+  },
+  {
+    name: "別のタブでのテナントの切り替わり",
+    open: async ({ page }) => {
+      const tenantChanged = new TenantChangedPage(page);
+      await tenantChanged.goto();
+      await expect(tenantChanged.heading).toBeVisible();
     },
   },
 ];

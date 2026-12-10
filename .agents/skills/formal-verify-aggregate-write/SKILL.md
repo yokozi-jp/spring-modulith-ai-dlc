@@ -142,7 +142,11 @@ git diff --name-only --diff-filter=A "$(sed -n 's/^同期コミット：`\([0-9a
 
 ## 同期の記録
 
-同期コミット：`883edd43e8b42c274adb1aff221fdb1412812852`（main。参照業務機能を消す #912 の土台）
+#932 で `ApiExceptionHandler` の差分を読んだ。
+足したのは `TenantMismatchException` を `/problems/tenant-mismatch` の 403 にする分岐だけで、更新の競合の 409 と 422 の対応は変わらない。
+モデルと設定は変えていない。
+
+同期コミット：`5edd263f4e66728606e34bc9ee8db3fde5e7b077`（main。#932 の土台）
 
 参照業務機能を消し（ADR-151）、その集約の Repository、ドメインモデル、ハンドラ、changeset を関わるファイルから外した。
 `TableWriter.update` の本番の呼び出し元は `JooqTenantRepository` だけになり、モデルの注記、変数の説明、対応表、範囲と前提をテナントの保存に合わせた。

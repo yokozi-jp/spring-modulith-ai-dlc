@@ -42,6 +42,9 @@ RLS のポリシーは、トランザクションに設定したテナントの�
 [ADR-126](ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md) の期限を過ぎた冪等性キーの掃除のジョブ（#540）が、RLS で分けたキーの表をテナントごとに消すので、`TenantContext.call` を呼んでよいクラスを 4 つに書き直した。
 ジョブにはセッションもイベントもなく、テナントは `tenancy.m_tenant` の行から取るためである。
 
+[issue #932](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/932) でテナントの切り替えを許すため、`TenantSelectionFilter` が申告された header を照合に使うようにした。
+Proposed の間に、「header から取らない」を「header は照合にだけ使う」に書き直した（[ADR-153](ADR-153-allow-tenant-reselection-and-verify-expected-tenant-header.md)）。
+
 ## Decision
 
 操作しているテナントの `public_id` を、`shared.tenancy` の `ScopedValue` に束縛する。
@@ -54,7 +57,9 @@ RLS のポリシーは、トランザクションに設定したテナントの�
   テナントのない呼び出し（Spring Modulith の内部、再投入、ShedLock）も通るトランザクションマネージャー（[ADR-107](ADR-107-isolate-tenants-with-rls-set-per-transaction.md)）のためにあり、業務の処理は `current()` を使う。
   本番のコードで `findCurrent()` を呼べるのは `ModuleRoleTransactionManager` だけで、ArchUnit の `unboundTenantIsReadOnlyByTransactionManager` で検査する。
 - リクエストでは、`tenancy` の `TenantSelectionFilter` が、所属を引き直して残っているテナントを、リクエストの残りの処理の間だけ束縛する。
-  テナントは認証の権限だけから取る。リクエストの header、パス、本文から取らない。
+  テナントは認証の権限だけから取る。
+  リクエストのパスと本文から取らない。
+  header の `X-Expected-Tenant-Id` は、束縛する値と照合するためだけに読み、束縛する値にも `TenantContext.call` の引数にも使わない（[ADR-153](ADR-153-allow-tenant-reselection-and-verify-expected-tenant-header.md)）。
 - リスナーでは、`shared.tenancy` の `TenantListenerAspect` が引数のイベントの `TenantScoped.tenantId()` を、呼び出しの間だけ束縛する。
   束縛した値は #377 で永続化の処理が読む。Aspect は、束縛の語彙と同じ `shared.tenancy` に置く。
   Aspect は `@Order(Ordered.LOWEST_PRECEDENCE - 200)` を付け、`PgmCdAspect` とトランザクションの advisor より外側で動かす。

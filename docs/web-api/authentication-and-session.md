@@ -78,13 +78,21 @@ Spring Securityの`SimpleUrlAuthenticationFailureHandler`は使わない。
 
 - ログインの成功の処理（`TenantSelectionSuccessHandler`）は、所属が1つならそのテナントを選ぶ。所属がないか2つ以上なら選ばない。
 - SPAは`GET /api/v1/memberships`で所属の一覧を読み、`PUT /api/v1/current-tenant`の本文でテナントのIDを送って選ぶ。所属がなければ、所属を待つ画面を出す。
-- バックエンドは、送られたテナントのIDを所属の表で確かめる。所属にないテナントと、テナントを選んだ後にもう一度選ぶ要求は422にする。テナントを切り替えるには、ログインし直す。
-- テナントを選ぶと、セッションのIDを作り直してから、テナントの`public_id`と所属の役割を持つ権限（`TenantMembershipAuthority`）を足した認証をセッションに保存する。権限の名前は、役割から`ROLE_ADMIN`か`ROLE_MEMBER`にする。
+- バックエンドは、送られたテナントのIDを所属の表で確かめる。
+  所属にないテナントは422にする。
+- テナントを選んだ後にもう一度選ぶ要求も受け付ける。
+  前のテナントの権限をすべて外し、新しい1つだけを足す。
+  同じテナントを選び直しても204にする。
+  サイドバーのテナントの切り替えが使う（[ADR-153](../adr/ADR-153-allow-tenant-reselection-and-verify-expected-tenant-header.md)）。
+- テナントを選んでいない状態から最初に選ぶときは、セッションのIDを作り直してから、テナントの`public_id`と所属の役割を持つ権限（`TenantMembershipAuthority`）を足した認証をセッションに保存する。
+  選び直しでは、セッションのIDを作り直さず、認証だけを書き換える。
+  権限の名前は、役割から`ROLE_ADMIN`か`ROLE_MEMBER`にする。
 - テナントを選んだかどうかは、認証がこの権限を持つかどうかだけで表し、セッションの属性に別の値を持たない。書き換えは`TenantSession`だけが行う。
 - リクエストのたびに、`TenantSelectionFilter`が認証の利用者と権限のテナントの組で所属を引き直す。所属が消えていれば権限を外し、役割が変わっていれば新しい役割で権限を作り直す。作り直すときはセッションのIDを変えない。変えると、同時に送られたほかのリクエストが前のIDのCookieで401になるためである。
 - テナントを選ぶ前の業務のAPIは、typeが`/problems/tenant-not-selected`の403になる。
   所属の一覧、ログインした利用者、テナントを選ぶAPIだけは、選ぶ前にも呼べる。
 - テナントのIDは、テナントを選ぶAPIの本文からだけ受け取る。ほかのAPIは、テナントをリクエストの値から取らない。
+  `X-Expected-Tenant-Id`は、選んでいるテナントとの照合にだけ使う（次の節）。
 - テナントを選んだ後のリクエストは、`TenantSelectionFilter`が所属を引き直した後、リクエストの残りの処理の間だけ、選んだテナントを`shared.tenancy`の`TenantContext`に束縛する。CommandHandlerが発行するイベントは、このテナントを運ぶ（[ADR-105](../adr/ADR-105-bind-tenant-to-request-and-event-context.md)）。
   `OncePerRequestFilter`は非同期ディスパッチでは動かないため、`Callable`や`DeferredResult`を返すControllerでは、非同期の処理の中でテナントが束縛されない。そのようなControllerを足すときは、束縛の方法を先に決める。
 
@@ -97,6 +105,25 @@ Spring Securityの`SimpleUrlAuthenticationFailureHandler`は使わない。
 `TenantSession`は、chainと同じ構成（リクエストの属性とセッション）の`SecurityContextRepository`を自分で作る。
 chainの`SecurityContextRepository`は`HttpSecurity`のbuildで作られ、`TenantSecurityCustomizer`が呼ばれる時点ではまだないためである。
 `SecurityConfig`でchainの`SecurityContextRepository`を差し替えるときは、`TenantSession`も同じものに合わせる。
+
+### 画面が見ているテナントの照合
+
+セッションはブラウザの全タブで共有されるので、あるタブがテナントを切り替えると、ほかのタブの古い画面の操作が切り替え後のテナントで実行されうる。
+これを止めるため、SPAは`/api/`への同一originの要求に`X-Expected-Tenant-Id`を付ける。
+値は、画面を読み込んだ文書が最初に見たテナントの`public_id`（UUIDの文字列）である。
+理由と代替案は[ADR-153](../adr/ADR-153-allow-tenant-reselection-and-verify-expected-tenant-header.md)にある。
+
+- `TenantSelectionFilter`は、所属を引き直して残っているテナントを確かめた後、束縛の前に、束縛するのと同じ値とheaderを照合する。
+- GET、HEAD、OPTIONS以外では、headerが必須である。
+  headerがない、空、UUIDでない、2行以上、選んでいるテナントと違う、のどれも、typeが`/problems/tenant-mismatch`の403にする。
+- GET、HEAD、OPTIONSでは、headerが付いていれば照合し、ないときは通す。
+- `GET /api/v1/memberships`、`GET /api/v1/current-user`、`PUT /api/v1/current-tenant`は照合しない。
+  テナントを選ぶ前、または選び直すために使うためである。
+- headerの値は、`TenantContext.call`にもControllerにも渡さない。
+  束縛するテナントは、常に認証の権限から取る。
+- headerはAPI契約のoperationに載せない。
+  `X-XSRF-TOKEN`と同じく、SPAが`apiFetch`で付ける。
+- 照合に失敗した要求は、Controller、CommandHandler、`Idempotency-Key`の書き込みに届かない。
 
 ### テナントを選んだ後のセッション
 

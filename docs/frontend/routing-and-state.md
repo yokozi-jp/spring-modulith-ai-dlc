@@ -83,6 +83,12 @@ layout routeにcomponentを持たせるなら、そのcomponentで `<Outlet />` 
 選ぶ前に読んだ状態を持ち越さず、focusを文書の先頭に戻すためである。
 業務の画面のloaderが同じ403を受けたときは、`RouteError` がテナントを選ぶ画面へのリンクを出す（[APIの認証、セッション、権限](../web-api/authentication-and-session.md#テナントを選ぶ)）。
 
+`_tenant/route.tsx` の `beforeLoad` は、読んだテナントのIDを `@frontend/api/expected-tenant` の `pinExpectedTenant` で文書ごとに1回だけ覚える。
+`apiFetch` は、覚えた値を同一originの `/api/` への要求に `X-Expected-Tenant-Id` として付ける（[画面が見ているテナントの照合](../web-api/authentication-and-session.md#画面が見ているテナントの照合)、[ADR-153](../adr/ADR-153-allow-tenant-reselection-and-verify-expected-tenant-header.md)）。
+覚えた値は書き換えず、queryのcacheから都度読まない。
+別のタブの切り替えの後に、サイドバーの再取得が画面の一覧より先に終わると、古い画面の操作が新しいテナントのIDで照合を通るためである。
+この規則は `packages/api/src/api-fetch.test.ts` が確かめる。
+
 ## 画面の名前とパンくず
 
 パンくずは「アプリ名 > 画面の名前」の形で、アプリ名を先頭に置く。
@@ -117,7 +123,7 @@ loaderが失敗した画面のmatchには戻り値が無く、エラーを出す
 欄の失敗は `RouteError` にならず、画面の残りはそのまま使える。
 画面の主な内容と、取得できなければ画面が意味をなさないdataには、この例外を使わない。
 
-アプリシェルのサイドバー（選んだテナントの名前、ログインした利用者）は、この例外の一つの形である。
+アプリシェルのサイドバー（選んだテナントの名前とテナントの切り替え、ログインした利用者）は、この例外の一つの形である。
 アプリシェルは `_authenticated` の境界の外に出せないので、欄の読み込み中と失敗のあいだは、欄の中にも何も出さない。
 欄の失敗や403の再取得で、ヘッダーと画面を置き換えないためである。
 ログアウトは利用者の欄のメニューにあるので、利用者を読み込む間と読めなかったときは出ない。
@@ -125,7 +131,7 @@ loaderが失敗した画面のmatchには戻り値が無く、エラーを出す
 既定値は `src/router-defaults.ts` の `routerDefaults` にまとめ、`main.tsx` とrouteのテストが同じobjectを `createRouter` に渡す。
 
 errorの表示はcatalogの文言を使い、`error.message` を画面に出さない。
-`isTenantNotSelected` でない403は、`RouteError` が権限がないことを伝える画面とトップへのリンクを出し、再試行は出さない。
+`isTenantNotSelected` でも `isTenantMismatch` でもない403は、`RouteError` が権限がないことを伝える画面とトップへのリンクを出し、再試行は出さない。
 再試行しても結果が変わらず、4xxは自動の再試行もしないためである。
 取得済みのdataがある再取得の403は、`useSuspenseQuery` が投げないので、`src/api/query-client.ts` の `QueryCache` の `onError` がdataを消して `RouteError` に届け、403以外の失敗ではdataを残す。
 必要な役割は文言に書かない。役割の構成が変わっても文言を直さずに済むようにするためである。
@@ -151,6 +157,20 @@ errorの表示はcatalogの文言を使い、`error.message` を画面に出さ�
 この画面はAPIを呼ばず、次の文書は成功の記録なしで始まるためである。
 同じ文書で401が続くと `location.assign` を重ねて呼ぶが、最後の遷移が残るだけで害はない。
 
+typeが `/problems/tenant-mismatch` の403は、`QueryCache` と `MutationCache` の `onError` が、API を呼ばない `/tenant-changed` へ `location.assign` で移す（`@frontend/api/tenant-change-redirect` の `createTenantChangeRedirect()`）。
+別のタブがテナントを切り替えたことを表し、画面は全読み込みのリンク（`<a href="/">`）で文書を読み直させる。
+文書とテナントの関係は `active`、`switching`、`leaving` の1つの状態で持つ。
+`leaving` は読み直す遷移を始めた状態で、ほかの状態へ戻らない。
+移動は文書ごとに1回で打ち切る。
+mutationの後の全無効化が、移った後にも403を返しうるためである。
+`leaving` のあいだは、`MutationCache` の `onSettled` が全無効化もしない。
+テナントを選び直す mutation（`meta: { switchesTenant: true }`）の実行中は `switching` になり、移動しない。
+この文書の要求は前のテナントのIDを添えたままなので、メニューが閉じた後のポインタの下のリンクの先読みが403になっても、別のタブの切り替えではないためである。
+成功した選び直しは、cacheが文書を `/` で読み直す。
+選び直しの途中でメニューのcomponentが外れても、読み直す。
+失敗した選び直しは、選択が変わらないので `active` に戻して全無効化する。
+bfcacheから戻った文書（`pageshow` の `persisted`）が `active` でなければ、前のテナントの画面を残さないよう読み直す。
+
 4xxの `ApiProblemError` は再試行しない。
 ただし、408と429は再試行してよい応答なので（RFC 9110 §15.5.9、RFC 6585 §4）、5xxと同じく再試行する。
 loaderの `preloadQuery` も `defaultOptions.queries.retry` に従い、5xx、408、429と通信の失敗は最大3回再試行してから `RouteError` になる。
@@ -166,6 +186,7 @@ route固有の `pendingComponent` や `errorComponent` は、`react/no-multi-com
 mutationの後のcacheは次のとおりに扱う。
 
 - mutationのたびに、`createQueryClient()`（`src/api/query-client.ts`）の `MutationCache` の `onSettled` が全queryを無効化する。成功でも失敗でも無効化し、描画中のqueryの再取得（再試行を含む）が終わるまで、mutationは `isPending` のままになる。
+  ただし、成功したテナントの選び直し（`meta: { switchesTenant: true }`）は、cacheが文書を読み直すので無効化しない。
 - cacheを書き換える `queryClient` のmethod（`setQueryData`、`invalidateQueries` など）は `src/api` の中だけで呼ぶ。featureとrouteは `useQueryClient` でcacheを読むだけにし、再取得はglobalの `onSettled` に任せる。`src/api` の外の呼び出しはOxlintの `no-restricted-properties` が報告し、対象のmethodは[ファイルの範囲ごとの制限](lint-config.md#ファイルの範囲ごとの制限)にある。
 - 無効化の範囲を絞るときは、mutationに `mutationKey` か `meta` を付けてglobalの `onSettled` で分けるか、Orvalの `mutationInvalidates` を使う。
 - query keyは生成された `get<Operation>QueryKey()` を使い、配列のkeyを手書きしない。OrvalのkeyはURLの文字列を先頭に持つので、手書きのkeyは一致しない。`src/api` の外で `queryKey` に配列を書くと、Oxlintの `generated-api/no-handwritten-query-key` が報告する。

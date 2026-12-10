@@ -93,8 +93,9 @@ jobs:
       - url: http://localhost:4173/
       - url: http://localhost:4173/logged-out
       - url: http://localhost:4173/api/missing
-      # 取り込む operation を送る前に一覧を送り、valid-inputs.js が応答から実在の ID を保存する。
+      # 取り込む operation を送る前に一覧と選んだテナントを送り、valid-inputs.js が応答から実在の ID と申告するテナントを保存する。
       - url: http://localhost:4173/api/v1/current-tenant/members
+      - url: http://localhost:4173/api/v1/current-tenant
 
   # SPA が JavaScript から呼ぶ業務の API は spider が見つけられないため、コミット済みの契約から全 operation を送る。
   - type: openapi

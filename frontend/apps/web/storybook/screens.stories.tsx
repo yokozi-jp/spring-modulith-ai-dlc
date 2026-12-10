@@ -29,6 +29,10 @@ export const SessionExpired = {
   ...routeStory("/session-expired", []),
   name: "ログインの有効期限切れ",
 };
+export const TenantChanged = {
+  ...routeStory("/tenant-changed", []),
+  name: "別のタブでのテナントの切り替わり",
+};
 export const NotFound = { ...routeStory("/no-such-page", []), name: "存在しない URL" };
 export const LoadFailed = {
   ...routeStory("/members", loadFailedHandlers),
