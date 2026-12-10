@@ -112,12 +112,11 @@ class CurrentTenantMemberController {
    *
    * <p>一覧は所属した順に items で包んで返す。lockNo は変更の操作で送り返す。管理者以外には 403 を返す。
    *
-   * @param authentication ログインした利用者の認証
    * @return 所属の一覧
    */
   @Operation(operationId = "listTenantMembers")
   @GetMapping
-  /* package */ TenantMembersDetailsResponse search(final Authentication authentication) {
+  /* package */ TenantMembersDetailsResponse search() {
     // TenancyQueries を呼び、TenantMembersDetailsResponse.from(...) を返す。
   }
 

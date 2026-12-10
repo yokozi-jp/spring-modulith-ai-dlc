@@ -88,7 +88,7 @@ class TenantSelectionFilterTest {
 
   /** 検査する filter。 */
   private final TenantSelectionFilter filter =
-      new TenantSelectionFilter(tenancyQueries, new TenantSession());
+      new TenantSelectionFilter(new TenantSession(tenancyQueries));
 
   @BeforeEach
   void authenticateWithSelectedTenant() {

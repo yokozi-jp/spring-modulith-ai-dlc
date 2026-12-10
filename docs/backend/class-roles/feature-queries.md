@@ -98,8 +98,8 @@ public interface TenancyQueries {
 // com.example.demo.tenancy.presentation.web.CurrentTenantMemberController（抜粋）
 @Operation(operationId = "listTenantMembers")
 @GetMapping
-/* package */ TenantMembersDetailsResponse search(final Authentication authentication) {
-  final String tenantId = selectedTenantId(authentication);
+/* package */ TenantMembersDetailsResponse search() {
+  final String tenantId = TenantContext.current().toString();
   // TenantSelectionFilter が所属を確かめた後なので、選んだテナントは必ずある。なければ実装の不備として 500 にする。
   return tenancyQueries
       .findMembers(tenantId)

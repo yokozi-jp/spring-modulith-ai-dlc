@@ -1,10 +1,14 @@
 package com.example.demo.tenancy.presentation.security;
 
+import com.example.demo.shared.security.AppUserPrincipal;
+import com.example.demo.shared.tenancy.TenantId;
 import com.example.demo.tenancy.MembershipSummary;
+import com.example.demo.tenancy.TenancyQueries;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.List;
 import java.util.Optional;
-import org.jspecify.annotations.Nullable;
+import java.util.UUID;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -16,12 +20,15 @@ import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.stereotype.Component;
 
 /**
- * セッションで選んだテナントを、書き、読み、外す。
+ * セッションで選んだテナントを、選び、引き直し、外す。
  *
- * <p>選んだテナントは、認証の {@link TenantMembershipAuthority} だけで表し、セッションに別の値を持たない。
+ * <p>所属は {@link TenancyQueries} で引く。
  */
 @Component
 public class TenantSession {
+
+  /** 選ばずにそのテナントへ入る、所属の数。 */
+  private static final int SOLE_MEMBERSHIP = 1;
 
   /**
    * Spring Security の既定と同じく、リクエストの属性とセッションに認証を保存する。
@@ -38,52 +45,98 @@ public class TenantSession {
   private final SecurityContextHolderStrategy holder =
       SecurityContextHolder.getContextHolderStrategy();
 
+  /** 利用者の所属を引く参照。 */
+  private final TenancyQueries tenancyQueries;
+
+  /** 依存を受け取る。 */
+  public TenantSession(final TenancyQueries tenancyQueries) {
+    this.tenancyQueries = tenancyQueries;
+  }
+
   /**
-   * 所属のテナントを選ぶ。前に選んだテナントの権限を、選んだテナントの所属の権限に置き換えた認証をセッションに保存する。
+   * ログインした利用者が所属するテナントを選ぶ。所属がなければ何も変えず、false を返す。
+   *
+   * <p>前に選んだテナントの権限を、選んだテナントの所属の権限に置き換えた認証をセッションに保存する。
    *
    * <p>テナントを選んでいない状態からの選択でだけ、保存の前にセッションの ID を作り直す。選び直しでは作り直さない。他のタブで処理中の要求が終わってセッションを保存すると、作り直す前の
    * ID を書き戻し、作り直した ID の Cookie が 401 になるためである（ADR-153）。
+   *
+   * @param authentication ログインした利用者の認証。アプリの利用者の principal でなければ、所属を確かめられず false を返す
+   * @param tenantId 選ぶテナントの ID
+   * @return 所属があって選んだとき true
    */
-  public void select(
+  public boolean select(
+      final HttpServletRequest request,
+      final HttpServletResponse response,
+      final Authentication authentication,
+      final String tenantId) {
+    final Optional<MembershipSummary> membership =
+        userIdOf(authentication).flatMap(userId -> tenancyQueries.membership(userId, tenantId));
+    membership.ifPresent(selected -> select(request, response, authentication, selected));
+    return membership.isPresent();
+  }
+
+  /** ログインの後、所属が 1 つだけならそのテナントを選ぶ。所属がないか 2 つ以上なら選ばない。 */
+  /* package */ void selectSoleTenant(
+      final HttpServletRequest request,
+      final HttpServletResponse response,
+      final Authentication authentication) {
+    final List<MembershipSummary> memberships =
+        userIdOf(authentication).map(tenancyQueries::memberships).orElse(List.of());
+    if (memberships.size() == SOLE_MEMBERSHIP) {
+      select(request, response, authentication, memberships.getFirst());
+    }
+  }
+
+  /**
+   * 選んだテナントの所属を引き直し、残っていればそのテナントを返す。選んでいないか所属が消えていれば空を返す。
+   *
+   * <p>所属が消えていれば選択を外し、役割が変わっていれば権限を作り直してセッションに保存する。作り直してもセッションの ID は変えない。
+   */
+  /* package */ Optional<TenantId> refreshSelection(
+      final HttpServletRequest request,
+      final HttpServletResponse response,
+      final Authentication authentication) {
+    return TenantMembershipAuthority.selectedIn(authentication)
+        .flatMap(selected -> refresh(request, response, authentication, selected));
+  }
+
+  private void select(
       final HttpServletRequest request,
       final HttpServletResponse response,
       final Authentication authentication,
       final MembershipSummary membership) {
-    if (selectedTenant(authentication).isEmpty()) {
+    if (TenantMembershipAuthority.selectedIn(authentication).isEmpty()) {
       request.changeSessionId();
     }
-    update(request, response, authentication, membership);
+    save(request, response, TenantMembershipAuthority.of(membership).replacing(authentication));
   }
 
-  /** 選んだテナントの所属の役割が変わったときに、所属の権限を作り直した認証をセッションに保存する。セッションの ID は変えない。 */
-  /* package */ void update(
+  private Optional<TenantId> refresh(
       final HttpServletRequest request,
       final HttpServletResponse response,
       final Authentication authentication,
-      final MembershipSummary membership) {
-    save(
-        request,
-        response,
-        withTenant(
-            authentication,
-            new TenantMembershipAuthority(membership.tenantId(), membership.role())));
+      final TenantMembershipAuthority selected) {
+    final Optional<MembershipSummary> membership =
+        userIdOf(authentication)
+            .flatMap(userId -> tenancyQueries.membership(userId, selected.tenantId()));
+    if (membership.isEmpty()) {
+      save(request, response, TenantMembershipAuthority.removedFrom(authentication));
+      return Optional.empty();
+    }
+    if (!membership.get().role().equals(selected.role())) {
+      save(
+          request,
+          response,
+          TenantMembershipAuthority.of(membership.get()).replacing(authentication));
+    }
+    return Optional.of(new TenantId(UUID.fromString(selected.tenantId())));
   }
 
-  /** テナントの選択を外す。所属の権限を消した認証をセッションに保存する。 */
-  /* package */ void clear(
-      final HttpServletRequest request,
-      final HttpServletResponse response,
-      final Authentication authentication) {
-    save(request, response, withTenant(authentication, null));
-  }
-
-  /** 認証が持つ、選んだテナントの所属の権限を返す。テナントを選んでいなければ空を返す。 */
-  public static Optional<TenantMembershipAuthority> selectedTenant(
-      final Authentication authentication) {
-    return authentication.getAuthorities().stream()
-        .filter(TenantMembershipAuthority.class::isInstance)
-        .map(TenantMembershipAuthority.class::cast)
-        .findFirst();
+  private static Optional<String> userIdOf(final Authentication authentication) {
+    return authentication.getPrincipal() instanceof AppUserPrincipal user
+        ? Optional.of(user.userId())
+        : Optional.empty();
   }
 
   private void save(
@@ -94,18 +147,5 @@ public class TenantSession {
     context.setAuthentication(authentication);
     holder.setContext(context);
     securityContextRepository.saveContext(context, request, response);
-  }
-
-  /** 所属の権限を、指定した 1 つに置き換えた認証を返す。{@code tenant} が null なら所属の権限を外す。 */
-  private static Authentication withTenant(
-      final Authentication authentication, final @Nullable TenantMembershipAuthority tenant) {
-    return authentication.toBuilder()
-        .authorities(authorities -> {
-          authorities.removeIf(TenantMembershipAuthority.class::isInstance);
-          if (tenant != null) {
-            authorities.add(tenant);
-          }
-        })
-        .build();
   }
 }
