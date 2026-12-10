@@ -30,6 +30,39 @@ const pageParam = (request: Request): number =>
   Number(new URL(request.url).searchParams.get("page"));
 
 describe("所属の管理の画面のページ", () => {
+  it("一覧の要求に、URL の page と 1 ページの件数の 20 を添える", async () => {
+    const sent: Record<string, string>[] = [];
+    server.use(
+      http.get("*/api/v1/current-tenant/members", ({ request }) => {
+        sent.push(Object.fromEntries(new URL(request.url).searchParams));
+        return HttpResponse.json(pageOf(2, 3));
+      }),
+    );
+    await renderRoute("/members?page=2");
+
+    await expect(screen.findByText(secondPageUser)).resolves.toBeTruthy();
+    expect(sent).toContainEqual({ page: "2", limit: "20" });
+  });
+
+  it.each(["/members?page=0", "/members?page=abc"])(
+    "%s は 1 から数えるページの番号でないので、一覧を要求せず一般のエラーを出す",
+    async (path) => {
+      let reads = 0;
+      server.use(
+        http.get("*/api/v1/current-tenant/members", () => {
+          reads += 1;
+          return HttpResponse.json(pageOf(1, 3));
+        }),
+      );
+      await renderRoute(path);
+
+      await expect(
+        screen.findByRole("heading", { level: 1, name: "問題が発生しました" }),
+      ).resolves.toBeTruthy();
+      expect(reads).toBe(0);
+    },
+  );
+
   it("次のページへ移ると URL の page が変わり、そのページの行と位置を出す。最初のページへ戻ると URL から page を外す", async () => {
     server.use(
       http.get("*/api/v1/current-tenant/members", ({ request }) =>
