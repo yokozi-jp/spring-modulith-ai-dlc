@@ -54,6 +54,8 @@ plan_with 's/value: OPENAPI_OPERATIONS/value: 7/' fixed
 expect "数を手で書いた plan は失敗する" 1 "OPENAPI_OPERATIONS" plans "$tmp/fixed.yaml"
 plan_with 's/onFail: error/onFail: warn/' warn
 expect "onFail が error でない plan は失敗する" 1 "onFail: error" plans "$tmp/warn.yaml"
+plan_with 's/type: stats$/type: alert/' wrong-type
+expect "type が stats でない test は失敗する" 1 "type: stats" plans "$tmp/wrong-type.yaml"
 plan_with 's/statistic: openapi.urls.added/statistic: openapi.urls.found/' other-stat
 expect "取り込んだ数の test が無い plan は失敗する" 1 "test が 0 個" plans "$tmp/other-stat.yaml"
 plan_with 's/type: openapi$/type: spider/' no-job

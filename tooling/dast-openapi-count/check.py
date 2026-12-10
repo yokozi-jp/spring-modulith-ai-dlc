@@ -47,9 +47,14 @@ def plan_error(path):
     if len(tests) != 1:
         return f"{path}: openapi job に statistic: {STATISTIC} の test が {len(tests)} 個あります。1 個にしてください。"
     test = tests[0]
-    if test.get("operator") != "==" or test.get("value") != PLACEHOLDER or test.get("onFail") != "error":
+    if (
+        test.get("type") != "stats"
+        or test.get("operator") != "=="
+        or test.get("value") != PLACEHOLDER
+        or test.get("onFail") != "error"
+    ):
         return (
-            f"{path}: {STATISTIC} の test は operator: \"==\"、value: {PLACEHOLDER}、onFail: error にしてください。"
+            f"{path}: {STATISTIC} の test は type: stats、operator: \"==\"、value: {PLACEHOLDER}、onFail: error にしてください。"
             f"{PLACEHOLDER} は task dast-run が契約の operation の数へ置き換えます。"
         )
     return None
