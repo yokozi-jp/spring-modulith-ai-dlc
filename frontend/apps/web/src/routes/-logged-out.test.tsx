@@ -3,10 +3,11 @@
 import { screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
+import { expectStandaloneFrame } from "@/testing/expect-standalone-frame";
 import { renderRoute } from "@/testing/render-route";
 
 describe("ログアウト後の画面", () => {
-  it("アプリシェルの外に、ログアウトしたことと、ページ全体の遷移でログインし直すリンクを出す", async () => {
+  it("サイドバーなしのヘッダーとフッターと共に、ログアウトしたことと、ページ全体の遷移でログインし直すリンクを出す", async () => {
     await renderRoute("/logged-out", { locale: "en" });
 
     await expect(
@@ -15,7 +16,7 @@ describe("ログアウト後の画面", () => {
     expect(screen.getByRole("link", { name: "Log in again" }).getAttribute("href")).toBe(
       "/oauth2/authorization/web",
     );
-    expect(screen.queryByRole("banner")).toBeNull();
+    expectStandaloneFrame("en");
     await waitFor(() => {
       expect(document.title).toBe("Demo application");
     });
