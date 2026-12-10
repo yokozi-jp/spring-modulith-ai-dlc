@@ -53,25 +53,25 @@ SPA は業務 API を JavaScript から呼ぶので、HTML のリンクをたど
 
 ZAP チームは 2026-07-06 に、モダンな Web アプリの探索には AJAX spider ではなく Client Spider（`spiderClient` job）を使うよう勧めた。
 同じ記事は、従来の spider も見つかる endpoint が違うので併用するよう勧めている。
-そこで、`spiderClient` job を plan に足すかを、足して測った結果で決めた（[#938](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/938)）。
-測り方は、`docker/zap/passive.yaml` の spider の後に `spiderClient`（`user: test-admin`、`maxDuration: 5`、`logoutAvoidance: true`）を足し、その前後で Sites Tree を `export` job で書き出して比べた。
-ZAP は `zaproxy/zap-stable:2.17.0` に同梱の Client add-on（alpha 版 0.30.0）で、`task scan-dast` を 2 回流した。
-結果は次のとおり。
+Client Spider は、OWASP PTK（ブラウザ拡張の SAST、IAST、DAST の規則）を動かせる探索でもある。
+そこで、`docker/zap/passive.yaml` の spider の後に `spiderClient`（`user: test-admin`）を足し、`task scan-dast` を 3 回流して測った（[#938](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/938)）。
+`zaproxy/zap-stable:2.17.0` に同梱の Client add-on は alpha 版（0.30.0）である。
 
-- `spiderClient` の所要時間は 24 秒と 22 秒だった。
-  passive の plan の timeout は 30 分である。
-- Sites Tree のノードは、2 回とも `spiderClient` の前後で同じだった（37 と 39）。
-  足されたノードはない。
-- 2 回目は、`/logout` を context の `excludePaths` から外して流した。
-  Sites Tree に `/logout` は現れず、`spiderClient` の後も `GET /api/v1/current-tenant` が 200 を返し、ログイン状態は保たれた。
-  ただし、ユーザーメニューの logout を `spiderClient` が押そうとしたかは確かめていない。
-- ブラウザは、`__Host-APP_SESSION` を自分で持ってログイン状態で動いた。
-  `carry-host-cookies.js` が `spiderClient` の要求に効いたかは分けて確かめていない。
-- Client Map は、SPA の route `/members` を含む 19 ノードだった。
-  この route は client 側の遷移なので、サーバーへの要求にならず、Sites Tree に現れない。
+- 所要時間は、既定の待ち時間で 22 秒と 24 秒、待ち時間を延ばして（`pageLoadTime: 5`、`actionWaitTime: 2`、`shutdownTime: 30`）50 秒だった。
+  CI の passive ジョブの timeout は 30 分である。
+- Sites Tree のノードは、3 回とも `spiderClient` の前後で同じだった（37、39、42）。
+- `spiderClient` が実際に開いたのは `/` だけだった。
+  Client Map の 19 ノードのうち 14 は未訪問で、SPA の route `/members` も未訪問だった。
+  待ち時間を延ばしても変わらず、たどらない原因は調べていない。
+- 2 回目と 3 回目は、`/logout` を context の `excludePaths` から外して流した。
+  `/logout` への要求は出ず、`spiderClient` の後も `GET /api/v1/current-tenant` は 200 で、ログイン状態は保たれた。
+  ログイン状態を保った要因が、ブラウザの Cookie か `app-session.js` かは分けていない。
 
-SPA が JavaScript から呼ぶ業務 API は、`openapi` job がコミット済みの契約から全 operation を送る。
-そのため、`spiderClient` が増やすはずの endpoint は、いまは `openapi` job が先に送っている。
+SPA が業務 API を呼ぶ経路は、コミット済みの契約から Orval が生成した client だけである（[ADR-024](ADR-024-adopt-orval-for-frontend-api-client.md)）。
+`packages/api` の外で `fetch` と `XMLHttpRequest` を使うことは、lint が禁じている（[ADR-092](ADR-092-split-frontend-into-vite-plus-workspace.md)）。
+そのため、`openapi` job が送る operation が、SPA の呼ぶ業務 API のすべてである。
+画面の path は、最後の segment に `.` を含まなければ、配信点がどれも同じ `index.html` で答える（[ADR-148](ADR-148-deliver-frontend-with-s3-and-cloudfront.md)）。
+そのため、Client Spider が route を開いても、サーバーの応答は変わらない。
 
 開発者は dev 環境（5173、8080、18080）を動かしたまま検査したい。
 CI の既存ジョブ（`hadolint.yml` の backend イメージの検査）は、`docker/compose-test.yml` と `.env.test` で依存と backend を起動しており、この手順は流用できる。
@@ -135,17 +135,9 @@ active scan は時間がかかり、攻撃の通信を送るので、PR ごと�
 ジョブの失敗は GitHub の通常の失敗通知で気づく。
 
 ZAP の Client Spider（`spiderClient` job）は、いまの plan に足さない。
-passive と active のどちらの plan でも、探索は従来の spider と `openapi` job だけにする。
-足しても、サーバーが受ける要求の一覧は増えず、passive scan と active scan の対象が変わらないためである。
-次のどれかが起きたら、`spiderClient` を足すかを改めて決める。
-
-- SPA が、`openapi/openapi.yaml` にない endpoint を呼ぶ。
-- route ごとにサーバーの応答が違う画面（サーバーが描画する画面や、route ごとの Header）が増える。
-- OWASP PTK の SAST、IAST、DAST の規則を使う。
-- Client add-on が alpha でなくなる。
-
-足すときは、`spiderClient` を spider の後に置き、`user: test-admin` と `logoutAvoidance: true` を付ける。
-`/logout` は引き続き context の `excludePaths` から外さない。
+passive と active のどちらの plan でも、探索は従来の spider、`requestor` job、`openapi` job だけにする。
+業務 API は `openapi` job がすべて送り、画面の route はどれも同じ `index.html` を返すので、足しても探索の結果は変わらず、時間だけが増えるためである。
+AJAX spider は、ZAP が Client Spider へ置き換えたので、検討の対象にしない。
 
 ローカルと CI は同じタスク（`task scan-dast` と `task scan-dast-active`）を呼ぶ。
 タスクは依存、backend、preview、ZAP を起動し、失敗したときも後片付けをする。
@@ -169,6 +161,7 @@ passive と active のどちらの plan でも、探索は従来の spider と `
 - CI の実行時間が増える（PR ごとの passive scan と、週 1 回の active scan）。
 - ZAP のイメージの digest を更新し続ける必要がある。
 - HTTP で動かすために出る指摘を除外するので、HTTP のときだけ現れる問題は見えない。
+- ブラウザで SPA の route をたどらないので、client 側だけで起きる問題（DOM の注入、route ごとの CSP の違反）は DAST で見えない。
 
 ### Neutral
 
@@ -176,7 +169,11 @@ passive と active のどちらの plan でも、探索は従来の spider と `
   DAST は使い捨ての Keycloak を使うので不要である。
 - ログインがアプリの DB に利用者を作るため、DAST の環境でも backend の起動の前にマイグレーションを実行する。CI の DAST のジョブは JDK と Gradle を準備する。
 - 業務 API の入口は OpenAPI の契約から渡す。
-  AJAX spider と Client Spider は plan に足さない。
+- Client Spider は、次のどれかが起きたら、足すかを改めて決める。
+  - 生成した client を通さずに業務 API を呼ぶ（ADR-092 の `fetch` の禁止を緩める）。
+  - 画面の path ごとに、`index.html` 以外の応答を返す。
+  - OWASP PTK の規則を使う。
+  - Client add-on が alpha でなくなる。
 - push の trigger は置かない。
   PR の SARIF は PR に表示され、既定ブランチの Security タブは週 1 回の active scan（passive の検査も含む）で更新される。
 
@@ -229,15 +226,16 @@ passive と active のどちらの plan でも、探索は従来の spider と `
 - **Description**：`spiderClient` job を passive と active の plan に足し、ブラウザで SPA の画面をたどらせる。
 - **Pros**：SPA の client 側の route を Client Map に載せられる。
   PTK の規則を使えるようになる。
-- **Cons**：測った範囲では、Sites Tree のノードが増えなかった。
-  Client add-on は alpha 版で、PR ごとの passive scan に 22 から 24 秒を足す。
-  ログアウトを避ける設定を plan ごとに保守する。
+- **Cons**：画面の route は同じ `index.html` を返すので、サーバーが受ける要求の応答は変わらない。
+  測った 3 回で、Sites Tree のノードは増えなかった。
+  Client add-on は alpha 版で、PR ごとの passive scan に 22 から 50 秒を足す。
+  待ち時間とログアウトを避ける設定を、plan ごとに保守する。
 
 ### 選択肢9: Client Spider を週 1 回の active scan だけに足す
 
 - **Description**：PR の passive scan には足さず、週 1 回の active scan の plan にだけ足す。
 - **Pros**：PR の所要時間が増えない。
-- **Cons**：増える URL がないので、active scan の攻撃の対象も変わらない。
+- **Cons**：測った範囲では増える URL がなく、active scan の攻撃の対象も変わらない。
   passive の plan と探索の内容が分かれる。
 
 ## References
@@ -245,6 +243,9 @@ passive と active のどちらの plan でも、探索は従来の spider と `
 - [ADR-007: セッションベース認証と OIDC Authorization Code + PKCE](ADR-007-session-based-auth-with-oidc-pkce.md)
 - [ADR-014: SPA とバックエンドを同一オリジンで公開する](ADR-014-use-same-origin-spa-security-boundary.md)
 - [ADR-017: トランクベース開発とリポジトリ保護を採用する](ADR-017-adopt-trunk-based-repository-governance.md)
+- [ADR-024: Frontend API client生成にOrvalを採用する](ADR-024-adopt-orval-for-frontend-api-client.md)
+- [ADR-092: frontend を Vite+ の workspace に分け、共有を packages/ui と packages/api に置く](ADR-092-split-frontend-into-vite-plus-workspace.md)
+- [ADR-148: フロントエンドを S3 と CloudFront で配信し、配信の約束を一つのパッケージから Vite と CDK へ渡す](ADR-148-deliver-frontend-with-s3-and-cloudfront.md)
 - [ZAP Browser Based Authentication](https://www.zaproxy.org/docs/desktop/addons/authentication-helper/browser-auth/)
 - [ZAP Automation Framework Environment](https://www.zaproxy.org/docs/desktop/addons/automation-framework/environment/)
 - [ZAP Verification Strategies](https://www.zaproxy.org/docs/desktop/start/features/authstrategies/)
