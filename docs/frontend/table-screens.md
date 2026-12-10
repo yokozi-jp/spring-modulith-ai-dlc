@@ -42,14 +42,14 @@ cell の中の入力は、列を作り直しても作り直されず、focus と
 
 ## page の search parameter
 
-route は、[feature の module](file-roles/feature-module.md) の `listTenantMembersSearch`（生成の `page` を `pageSearch` に渡したもの）を `validateSearch` に渡す。
+route は、生成の `page` を `pageSearch` に渡した schema を `validateSearch` に渡す。
 既定値の `page` は、`stripSearchParams` で URL から外す（[フロントエンドのURL設計](url-design.md#search-parameter)）。
 loader と画面が同じ query key を作るよう、`page` と `limit` を組む関数を [feature の module](file-roles/feature-module.md) に置く。
 
 ```tsx
 export const Route = createFileRoute("/_authenticated/_tenant/members")({
   staticData: { breadcrumb: "tenancy.manageMembers" },
-  validateSearch: listTenantMembersSearch,
+  validateSearch: pageSearch(ListTenantMembersQueryParams.shape.page),
   search: { middlewares: [stripSearchParams({ page: listTenantMembersQueryPageDefault })] },
   loaderDeps: ({ search: { page } }) => ({ page }),
   loader: ({ context, deps: { page } }) =>

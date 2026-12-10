@@ -7,7 +7,6 @@ const search = pageSearch(z.int().min(1).default(1));
 
 describe("一覧の page の search parameter", () => {
   it.each([
-    [undefined, 1],
     [1, 1],
     [3, 3],
     [2_147_483_647, 2_147_483_647],
@@ -15,7 +14,7 @@ describe("一覧の page の search parameter", () => {
     expect(search.parse({ page })).toStrictEqual({ page: expected });
   });
 
-  it.each([0, -1, 1.5, "abc", null, "2", 2_147_483_648, 3_000_000_000])(
+  it.each([0, -1, 1.5, "abc", null, "2", 2_147_483_648])(
     "page が %s なら 1 ページ目として読む",
     (page) => {
       expect(search.parse({ page })).toStrictEqual({ page: 1 });

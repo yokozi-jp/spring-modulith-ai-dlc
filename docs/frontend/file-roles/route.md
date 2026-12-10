@@ -55,7 +55,7 @@ URL の path を増やさずに、配下の route に `beforeLoad` と layout �
 
 ## 依存してよいもの、してはいけないもの
 
-- **依存してよいもの**：`@tanstack/react-router`、`@frontend/api/endpoints/<tag>/<tag>` の生成 query options と、route file の component が読む生成 Hook（`useFindCurrentTenantSuspense`）、`@frontend/api/zod/<tag>/<tag>.zod` の生成 schema、`@frontend/api/api-error` の `ApiProblemError` と `isTenantNotSelected`、`@/api/preload-query`、`@/components/` の共有の component、`@/features/<feature>/` の画面と [feature の module](feature-module.md)（search parameter の検証と、一覧の取得の引数）。
+- **依存してよいもの**：`@tanstack/react-router`、`@frontend/api/endpoints/<tag>/<tag>` の生成 query options と、route file の component が読む生成 Hook（`useFindCurrentTenantSuspense`）、`@frontend/api/zod/<tag>/<tag>.zod` の生成 schema、`@frontend/api/api-error` の `ApiProblemError` と `isTenantNotSelected`、`@/api/preload-query`、`@/components/` の共有の component、`@/features/<feature>/` の画面と [feature の module](feature-module.md)（一覧の取得の引数）、`@/lib/`（`pageSearch`）。
 - **依存してはいけないもの**：TanStack Query の取得と mutation の Hook（`useQuery`、`useSuspenseQuery`、`useMutation` など）、`@frontend/api/api-fetch`、Base UI（`@base-ui/**`）、テスト用の部品（`msw`、`@/testing/**`、`@testing-library/**`）、テレメトリの SDK（`@grafana/*`）、global の `fetch` と `XMLHttpRequest`。
 
 ## 最小の例と典型的な例
@@ -67,16 +67,20 @@ URL の path を増やさずに、配下の route に `beforeLoad` と layout �
 
 ```tsx
 import { getListTenantMembersSuspenseQueryOptions } from "@frontend/api/endpoints/tenancy/tenancy";
-import { listTenantMembersQueryPageDefault } from "@frontend/api/zod/tenancy/tenancy.zod";
+import {
+  ListTenantMembersQueryParams,
+  listTenantMembersQueryPageDefault,
+} from "@frontend/api/zod/tenancy/tenancy.zod";
 import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
 
 import { preloadQuery } from "@/api/preload-query";
-import { listTenantMembersParams, listTenantMembersSearch } from "@/features/tenancy/member-list";
+import { listTenantMembersParams } from "@/features/tenancy/member-list";
 import { TenantMembersPage } from "@/features/tenancy/pages/tenant-members-page";
+import { pageSearch } from "@/lib/page-search";
 
 export const Route = createFileRoute("/_authenticated/_tenant/members")({
   staticData: { breadcrumb: "tenancy.manageMembers" },
-  validateSearch: listTenantMembersSearch,
+  validateSearch: pageSearch(ListTenantMembersQueryParams.shape.page),
   // 最初のページは /members だけで表し、/members?page=1 という別の URL を作らない（docs/frontend/url-design.md）。
   search: { middlewares: [stripSearchParams({ page: listTenantMembersQueryPageDefault })] },
   loaderDeps: ({ search: { page } }) => ({ page }),
