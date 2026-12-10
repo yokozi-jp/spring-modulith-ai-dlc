@@ -1,0 +1,65 @@
+package com.example.demo.shared.paging;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * page と limit の一覧の応答に付ける {@code Link} ヘッダーの値を作る（RFC 8288、ADR-155）。
+ *
+ * <p>URL は、要求の path と query を元に {@code page} と {@code limit} だけを置き換える相対参照にする。{@code server.forward-headers-strategy}
+ * を設定していないので、要求から絶対 URL を組み立てると内部のホスト名になるためである。
+ */
+public final class PageLinks {
+
+  private PageLinks() {}
+
+  /**
+   * 該当する {@code first}、{@code prev}、{@code next}、{@code last} を、カンマでつないだ 1 つの値にする。
+   *
+   * <p>{@code first} と {@code prev} は 2 ページ目以降、{@code next} と {@code last} は最後のページより前にだけ付ける。最後のページより後ろの {@code
+   * page} では、{@code prev} が最後のページを指す。1 ページに収まる一覧と空の一覧は、値を持たない。
+   *
+   * @param path 要求の path（エンコード済み）
+   * @param rawQuery 要求の query（エンコード済み）。ない要求は {@code null}
+   * @param paging 読んだページ
+   * @param totalItems 検索条件に合う全件の数
+   * @return {@code Link} ヘッダーの値。付ける関係がなければ空
+   */
+  public static Optional<String> header(
+      final String path, @Nullable final String rawQuery, final Paging paging, final long totalItems) {
+    final long last = Math.max(1, (totalItems + paging.limit() - 1) / paging.limit());
+    final String rest = otherParams(rawQuery);
+    final List<String> links = new ArrayList<>();
+    if (paging.page() > 1) {
+      links.add(link(path, rest, 1, paging.limit(), "first"));
+      links.add(link(path, rest, Math.min(paging.page() - 1L, last), paging.limit(), "prev"));
+    }
+    if (paging.page() < last) {
+      links.add(link(path, rest, paging.page() + 1L, paging.limit(), "next"));
+      links.add(link(path, rest, last, paging.limit(), "last"));
+    }
+    return links.isEmpty() ? Optional.empty() : Optional.of(String.join(", ", links));
+  }
+
+  private static String link(
+      final String path, final String rest, final long page, final int limit, final String rel) {
+    return "<" + path + "?page=" + page + "&limit=" + limit + rest + ">; rel=\"" + rel + "\"";
+  }
+
+  /** {@code page} と {@code limit} を除いた query を、先頭に {@code &} を付けて返す。 */
+  private static String otherParams(@Nullable final String rawQuery) {
+    if (rawQuery == null || rawQuery.isEmpty()) {
+      return "";
+    }
+    final StringBuilder rest = new StringBuilder();
+    for (final String param : rawQuery.split("&")) {
+      final String name = param.split("=", 2)[0];
+      if (!param.isEmpty() && !name.equals("page") && !name.equals("limit")) {
+        rest.append('&').append(param);
+      }
+    }
+    return rest.toString();
+  }
+}

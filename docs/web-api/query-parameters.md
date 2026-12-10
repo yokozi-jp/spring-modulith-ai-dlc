@@ -40,6 +40,8 @@ URLに載せられない値を検索条件にする場合は、[HTTPメソッド
 一つの一覧で`page`と`cursor`を両方受けない。
 `page`が1未満、`limit`が1未満または100超の要求は、400の`/problems/validation-error`で拒否する。
 最後のページより後ろの`page`は、400にせず、空の`items`と`totalItems`を返す（[レスポンスボディの形式](response-body.md#一覧の包み方)）。
+前後のページの位置は、`Link`ヘッダーでも返す（[レスポンスボディの形式](response-body.md#ページを指すlinkヘッダー)）。
+`Link`のURLは、`page`または`cursor`だけを置き換え、`q`、`sort`、`limit`を保つ。
 
 その他のパラメータには、DBの列が表す概念と同じ語を使い、対応付けの手間を減らす。
 
