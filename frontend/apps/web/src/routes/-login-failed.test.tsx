@@ -32,7 +32,7 @@ describe("ログインの失敗の画面", () => {
       expect(screen.getByRole("link", { name: link }).getAttribute("href")).toBe(
         "/oauth2/authorization/web",
       );
-      expectStandaloneFrame();
+      expectStandaloneFrame(locale);
       await waitFor(() => {
         expect(document.title).toBe(title);
       });

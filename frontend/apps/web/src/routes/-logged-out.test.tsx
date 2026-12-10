@@ -16,7 +16,7 @@ describe("ログアウト後の画面", () => {
     expect(screen.getByRole("link", { name: "Log in again" }).getAttribute("href")).toBe(
       "/oauth2/authorization/web",
     );
-    expectStandaloneFrame();
+    expectStandaloneFrame("en");
     await waitFor(() => {
       expect(document.title).toBe("Demo application");
     });

@@ -41,7 +41,7 @@ describe("別のタブでテナントが切り替わった画面", () => {
       await expect(screen.findByRole("heading", { level: 1, name: heading })).resolves.toBeTruthy();
       expect(screen.getByText(description)).toBeTruthy();
       expect(screen.getByRole("link", { name: link }).getAttribute("href")).toBe("/");
-      expectStandaloneFrame();
+      expectStandaloneFrame(locale);
       expect(requests).toStrictEqual([]);
     },
   );
