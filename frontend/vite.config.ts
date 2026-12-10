@@ -803,6 +803,7 @@ export default defineConfig({
           TableHead: "th",
           TableHeader: "thead",
           TableRow: "tr",
+          Toaster: "div",
           Tooltip: "div",
           TooltipContent: "div",
           TooltipProvider: "div",
