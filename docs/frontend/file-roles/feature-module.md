@@ -40,7 +40,7 @@ query の合成は、手書きの query options を置く `queries.ts` を作ら
   `title` と `detail` の文字列で分岐しない（[分岐と文言](../update-conflicts.md#分岐と文言)）。
 - Problem Details の本文は Zod で検証しない（[transportとruntime検証](../api-client-orval.md#transportとruntime検証)）。
 - loader と画面が同じ query key を作るための引数の組み立ては、この module に置き、両方から呼ぶ（`features/tenancy/member-list.ts` の `listTenantMembersParams`）。
-- 一覧の route の search parameter の schema は、生成の schema の `page` に足りない範囲と `.catch` を足し、この module に置く（`listTenantMembersSearch`）。
+- 一覧の route の search parameter の schema は、この module に置く（`listTenantMembersSearch`）。
 
 ## 依存してよいもの、してはいけないもの
 

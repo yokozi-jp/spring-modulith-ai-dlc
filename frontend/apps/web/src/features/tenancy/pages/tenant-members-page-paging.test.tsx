@@ -67,13 +67,13 @@ describe("所属の管理の画面のページ", () => {
     server.use(
       http.get("*/api/v1/current-tenant/members", ({ request }) => {
         sent.push(Object.fromEntries(new URL(request.url).searchParams));
-        return HttpResponse.json({ lockNo: 3, items: [], totalItems: 21 });
+        return HttpResponse.json({ ...pageOf(1, 3), items: [] });
       }),
     );
     const { router } = await renderRoute("/members?page=2147483647");
 
     await expect(screen.findByRole("button", { name: "最初のページ" })).resolves.toBeTruthy();
-    expect(sent).toContainEqual({ page: "2147483647", limit: "20" });
+    expect(sent).toStrictEqual([{ page: "2147483647", limit: "20" }]);
     expect(router.state.location.href).toBe("/members?page=2147483647");
   });
 

@@ -61,7 +61,7 @@ URL の path を増やさずに、配下の route に `beforeLoad` と layout �
 ## 最小の例と典型的な例
 
 最小の例は、所属の管理の画面を接続する `routes/_authenticated/_tenant/members.tsx` である。
-`validateSearch` が feature の module の schema で search parameter の `page` を検証し（通らない値は 1 ページ目へ戻す）、loader が `loaderDeps` の `page` のページを cache に入れる。
+`validateSearch` が feature の module の schema で search parameter の `page` を検証し、loader が `loaderDeps` の `page` のページを cache に入れる。
 `TenantMembersPage` は、同じ引数の `useListTenantMembersSuspense(listTenantMembersParams(page))` で読む。
 `page` の扱いは[テーブル画面のページング](../table-screens.md#page-の-search-parameter)に従う。
 

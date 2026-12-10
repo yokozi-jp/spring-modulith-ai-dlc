@@ -1,7 +1,7 @@
 ---
 type: Convention
 title: フロントエンドのURL設計
-description: 画面のURLパス、path parameter、search parameterの構成と命名、URLに含めない値を定める規約。routeを追加するとき、画面間で値を受け渡す方法を決めるときに読む。
+description: 画面のURLパス、path parameter、search parameterの構成と命名、不正なsearch parameterの扱い、URLに含めない値を定める規約。routeを追加するとき、画面間で値を受け渡す方法を決めるとき、search parameterの検査を書くときに読む。
 tags: [convention, frontend, routing, url, future-arch-guidelines]
 ---
 
@@ -58,16 +58,18 @@ componentから `URLSearchParams` で直接読み書きせず、直列化はTanS
 ### 不正な値
 
 URLは手で書き換えられ、ブックマークや共有で古い値も残る。
-検査に通らない値でエラー画面を出しても、再試行では直らないので、既定値へ戻して画面を表示する（`?page=abc` は1ページ目）。
-TanStack Routerも、不正なsearch parameterには妥当なfallbackを用意するよう勧めている。
-zodの `.catch(既定値)` を、既定値を持つkeyに書く。
-`.catch` だけではlinkの `search` が必須になるので、先に `.default(既定値)` を付ける。
-`.catch` はPromiseの `catch` ではないが、lintの `promise/prefer-await-to-then` と `unicorn/prefer-top-level-await` が検出する。
-その行に `oxlint-disable-next-line` と理由を書く。
-`.catch` の行は、feature の module の search parameter の schema に一か所だけ置く。
-エラー画面を出したいkey（戻すと別のデータを見せてしまう絞り込みなど）には `.catch` を書かず、`.default` だけにする。
+再試行しても直らないエラー画面を出さず、検査に通らない値は既定値へ戻して画面を表示する（`?page=abc` は1ページ目）。
+TanStack Routerも、不正なsearch parameterにはfallbackを用意するよう勧めている（[Search Params](https://tanstack.com/router/latest/docs/framework/react/guide/search-params)）。
+
+既定値を持つkeyのschemaに、`.default(既定値)`、`.catch(既定値)` をこの順に付ける。
+`.catch` だけではlinkの `search` が必須になる。
+schemaはroute fileに書かず、feature の module に置く。
+`.catch` は、lintの `promise/prefer-await-to-then` と `unicorn/prefer-top-level-await` に当たる。
+`.catch` の行に、理由つきの `oxlint-disable-next-line` を書く。
+
+戻すと別のデータを見せてしまうkey（絞り込みなど）は、`.default` だけにして、エラー画面を出す。
 値の範囲は、生成のschemaの `minimum` と `maximum` に従う。
-int32の `format` は上限にならないので、一覧の `features/<feature>/` の module がschemaへ足す。
+Orvalは `format: int32` を上限にしないので、int32の値は、schemaに上限を足す。
 
 ## URLに含めない値
 

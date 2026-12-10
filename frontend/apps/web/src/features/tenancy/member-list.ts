@@ -6,16 +6,16 @@ import {
 } from "@frontend/api/zod/tenancy/tenancy.zod";
 import { z } from "zod";
 
-const INT32_MAX = 2 ** 31 - 1;
+const int32Max = 2 ** 31 - 1;
 
 /**
  * 生成の `page` に、契約の `format: int32` の上限を足す。
  * Orval は `format` を上限にせず、契約に `maximum` を足すと oasdiff が破壊的変更と判定する。
- * 別の一覧のページングを足すときは、INT32_MAX を `lib/` へ移して共有する。
+ * 別の一覧のページングを足すときは、int32Max を `lib/` へ移して共有する。
  */
 const pageSchema = ListTenantMembersQueryParams.shape.page
   .unwrap()
-  .max(INT32_MAX)
+  .max(int32Max)
   .default(listTenantMembersQueryPageDefault);
 
 /**
