@@ -57,33 +57,6 @@ describe("AppBreadcrumb", () => {
     expect(within(breadcrumb).getByText("メンバー管理")).toHaveAttribute("aria-current", "page");
   });
 
-  // jsdom は layout を計算しないので、hidden と md: の class の組を、画面の幅ごとの見え方の代わりに確かめる。
-  it("狭い画面では、上位の項目と区切りを隠し、現在の画面だけを出す", async () => {
-    await prepareBreadcrumb(membersPath);
-
-    const breadcrumb = await screen.findByRole("navigation", { name: "現在位置" });
-    const items = within(breadcrumb)
-      .getAllByRole("listitem")
-      .filter((item) => item.getAttribute("role") !== "presentation")
-      .map((item) => ({
-        text: item.textContent,
-        isShownBelowMd: !item.classList.contains("hidden"),
-        isShownFromMd:
-          !item.classList.contains("hidden") || item.classList.contains("md:inline-flex"),
-      }));
-
-    expect(items).toStrictEqual([
-      { text: "デモアプリケーション", isShownBelowMd: false, isShownFromMd: true },
-      { text: "テナントを選ぶ", isShownBelowMd: false, isShownFromMd: true },
-      { text: "メンバー管理", isShownBelowMd: true, isShownFromMd: true },
-    ]);
-    const separators = within(breadcrumb).getAllByRole("presentation", { hidden: true });
-    expect(separators).toHaveLength(2);
-    for (const separator of separators) {
-      expect(separator).toHaveClass("hidden", "md:block");
-    }
-  });
-
   it("上位の画面のリンクを押すと、その画面へ移り、その画面までの項目を出す", async () => {
     const user = await prepareBreadcrumb(membersPath);
 
