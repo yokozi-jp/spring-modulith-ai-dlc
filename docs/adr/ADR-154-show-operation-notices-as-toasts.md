@@ -38,7 +38,9 @@ base-nova の shadcn は、Sonner ではなく Base UI Toast の上に作った 
 操作の結果の通知を、shadcn の `Toast` で出す。
 
 - `packages/ui` に `toast.tsx` を足し、`Toaster` をアプリのルートに 1 つ置く。
-- 通知は各 `mutate` の callback から、`apps/web/src/lib/notice.ts` の `notifySuccess` と `notifyFailure` で出す。
+- 通知は、`apps/web/src/lib/notice.ts` の `noticeCallbacks` で作った callback を各 `mutate` に渡して出す。
+  業務の画面が増えるたびに callback を写さないよう、callback の形と 401 の遷移の間に通知しないことを、この関数の 1 か所に置く。
+  失敗を自分で扱う操作が出たら、同じファイルの `notifySuccess` と `notifyFailure` を export して使う。
   global の callback では出さない。
 - 失敗の通知は、なぜ失敗したかを見出しに、次にすることを説明に持つ。
   見出しは backend の `title`、説明は操作ごとの catalog の文にし、`detail` と `error.message` は出さない。

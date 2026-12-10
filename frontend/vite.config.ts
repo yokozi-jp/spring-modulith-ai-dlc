@@ -185,7 +185,7 @@ const pageObjectMessage =
 const toastImports = {
   group: ["@frontend/ui/toast"],
   message:
-    "Raise notices with notifySuccess and notifyFailure from @/lib/notice. Only src/lib/notice.ts and src/routes/__root.tsx (the Toaster) import @frontend/ui/toast (ADR-154).",
+    "Raise notices with noticeCallbacks from @/lib/notice. Only src/lib/notice.ts and src/routes/__root.tsx (the Toaster) import @frontend/ui/toast (ADR-154).",
 };
 /** 一部のファイルにだけ許す禁止を、禁止の一覧から外す。 */
 const without = (patterns: ImportPattern[], allowed: ImportPattern): ImportPattern[] =>

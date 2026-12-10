@@ -231,7 +231,7 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
         "features/order/toast-import.test.ts",
       ])("%s から Toast の manager の import を禁止し、通知の関数を使うよう案内する", (file) => {
         expect(messagesIn(file)).toStrictEqual([
-          expect.stringContaining("notifySuccess and notifyFailure from @/lib/notice"),
+          expect.stringContaining("noticeCallbacks from @/lib/notice"),
         ]);
       });
 

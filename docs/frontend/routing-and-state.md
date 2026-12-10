@@ -157,7 +157,7 @@ errorの表示はcatalogの文言を使い、`error.message` を画面に出さ�
 この画面はAPIを呼ばず、次の文書は成功の記録なしで始まるためである。
 文書が一度遷移を始めたら、同じ文書の後続の401は遷移を重ねない。
 `location.assign` は新しい文書が届くまで今の文書を描画し続けるので、遷移を始めた文書の401（後続も含む）は `isLeavingOnUnauthorized()` が真になり、`RouteError` はエラーの画面を出さず読み込み中（`RoutePending`）を出す。
-mutationの失敗を画面に出す呼び出し側も、`isLeavingOnUnauthorized()` が真なら出さず遷移を待つ。
+mutationの失敗の通知も、`@/lib/notice` の `noticeCallbacks` が `isLeavingOnUnauthorized()` を見て、真なら出さず遷移を待つ。
 遷移を始めた文書では、mutationの後の全queryの再取得もしない。
 取り直しは401を重ねるだけである。
 前の文書の遷移の抑止で遷移しなかった401は真にならないので、`RouteError` がエラーと再試行を出す。
@@ -210,7 +210,9 @@ mutationの後のcacheは次のとおりに扱う。
 
 ## 操作の結果の通知
 
-操作の成功と失敗は、`mutate` に渡すcallbackから、`@/lib/notice` の `notifySuccess` と `notifyFailure` で通知する（[ADR-154](../adr/ADR-154-show-operation-notices-as-toasts.md)）。
+操作の成功と失敗は、`@/lib/notice` の `noticeCallbacks` で作ったcallbackを `mutate` に渡して通知する（[ADR-154](../adr/ADR-154-show-operation-notices-as-toasts.md)）。
+成功を通知しない操作は `success` を省く。
+400を入力欄の誤りに振り分けるなど、失敗を自分で扱う操作が出たら、callbackを自分で書き、同じファイルの `notifySuccess` と `notifyFailure` をexportして使う。
 通知は `routes/__root.tsx` に1つだけ置いた `Toaster` にToastで出し、画面の中に通知の領域を置かない。
 画面とHookは `@frontend/ui/toast` をimportせず、importしてよいファイルは[ファイルの範囲ごとの制限](lint-config.md#ファイルの範囲ごとの制限)の「Toastのmanager」にある。
 

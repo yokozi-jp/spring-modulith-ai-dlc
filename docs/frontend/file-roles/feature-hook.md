@@ -75,7 +75,7 @@ import {
 import { idempotencyKeyHeaders } from "@frontend/api/idempotency-key";
 import { useTranslation } from "react-i18next";
 
-import { failureNotice, notifyFailure, notifySuccess } from "@/lib/notice";
+import { noticeCallbacks } from "@/lib/notice";
 
 /**
  * 役割の変更と所属の取り外し。押した時点の表示中の lockNo を送る（表示している版と送る版が同じなので、黙って差し込まない）。
@@ -93,22 +93,13 @@ export const useMemberActions = (
   const { mutate: changeRole, isPending: isChanging } = useChangeTenantMemberRole();
   const { mutate: removeMember, isPending: isRemoving } = useRemoveTenantMember();
 
-  const callbacks = (
-    success: string,
-  ): { onSuccess: () => void; onError: (error: unknown) => void } => ({
-    onSuccess: () => {
-      notifySuccess(success);
-    },
-    onError: (error: unknown) => {
-      notifyFailure(
-        failureNotice(t, error, {
-          notFound: t("tenancy.members.notice.notFound"),
-          conflict: t("tenancy.members.notice.conflict"),
-          unprocessable: t("tenancy.members.notice.lastAdmin"),
-        }),
-      );
-    },
-  });
+  const callbacks = (success: string): ReturnType<typeof noticeCallbacks> =>
+    noticeCallbacks(t, {
+      success,
+      notFound: t("tenancy.members.notice.notFound"),
+      conflict: t("tenancy.members.notice.conflict"),
+      unprocessable: t("tenancy.members.notice.lastAdmin"),
+    });
 
   return {
     isPending: isChanging || isRemoving,

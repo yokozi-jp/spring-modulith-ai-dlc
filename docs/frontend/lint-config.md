@@ -160,7 +160,7 @@ Storybookの画面のstoryがMSWとテスト用のmockを使うためである�
   `src/lib/telemetry.ts`を通して呼ぶ（[ADR-068](../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md)）。
   静的importと`import()`の両方を検出する。
 - **Toastのmanager**：`@frontend/ui/toast`。
-  通知は`src/lib/notice.ts`の`notifySuccess`と`notifyFailure`で出す（[ADR-154](../adr/ADR-154-show-operation-notices-as-toasts.md)）。
+  通知は`src/lib/notice.ts`の`noticeCallbacks`で出す（[ADR-154](../adr/ADR-154-show-operation-notices-as-toasts.md)）。
   許すのは、`src/lib/notice.ts`と、`Toaster`を置く`src/routes/__root.tsx`だけである。
 - **HTML sink**：globalの`DOMParser`、`innerHTML`などのHTML系property、`document.write`、`document.writeln`。
 - **network**：globalの`fetch`と`XMLHttpRequest`、`window.fetch`、`globalThis.fetch`。

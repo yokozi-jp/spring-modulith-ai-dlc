@@ -18,7 +18,7 @@ feature によらず使う処理には、描画を持たないものがある。
 **lib** は、その処理を React の state を使わない通常の関数と型にして置く場所である。
 今のファイルと役割は次のとおりである。
 
-- **`notice.ts`**：失敗の通知の型 `Notice`、`ApiProblemError` から通知を作る `failureNotice`、`problemNotice`、`problemStatus`と、通知を Toast で出す `notifySuccess` と `notifyFailure`。
+- **`notice.ts`**：失敗の通知の型 `Notice`、`ApiProblemError` から通知を作る `failureNotice`、`problemNotice`、`problemStatus`と、`mutate` に渡す callback を作り、通知を Toast で出す `noticeCallbacks`。
   使い方は[操作の結果の通知](../routing-and-state.md#操作の結果の通知)にある。
 - **`telemetry.ts`**：Faro Web SDK を呼ぶ唯一のファイル。
   初期化の `initTelemetry`、画面遷移の `bindRouterTelemetry`、例外の `reportCaughtError`、ログアウトの前の `resetTelemetrySession` を持つ。
@@ -61,7 +61,7 @@ feature の中のコードを lib へ移す条件は[共有コード](../archite
 ファイルの範囲ごとの禁止の一覧は[ファイルの範囲ごとの制限](../lint-config.md#ファイルの範囲ごとの制限)にある。
 テストファイルと `src/testing/` では、テスト用部品と層の import の禁止が外れる。
 
-`notice.ts` は `@frontend/api/api-error` の `ApiProblemError` を import している。
+`notice.ts` は `@frontend/api/api-error` の `ApiProblemError` と、`@frontend/api/unauthorized-redirect` の `isLeavingOnUnauthorized` を import している。
 [依存方向](../architecture.md#依存方向)は lib から `@frontend/api` への向きを図に定めておらず、lint はこの向きを止めていない。
 
 ## 最小の例と典型的な例
@@ -81,13 +81,11 @@ const problemStatus = (error: unknown): number | undefined =>
  * 404 と 409 と 422 は操作ごとの説明を、それ以外は一般の失敗を通知にする。
  * 同じ Idempotency-Key の処理中の 409 は、自動の再試行を使い切った後に届くので、操作によらない説明にする（ADR-126）。
  * 入力検証の 400 は扱わないので、form のある画面では、入力欄の誤りに振り分ける feature の関数を使う。
- * conflict は省略できない。409 を返さない操作と、409 を呼び出し側で先に扱う場合だけ、明示して undefined を渡す。
- * 404 を操作の失敗として扱う画面だけ、notFound を渡す。
  */
 export const failureNotice = (
   t: TFunction,
   error: unknown,
-  descriptions: { conflict: string | undefined; unprocessable: string; notFound?: string },
+  descriptions: FailureDescriptions,
 ): Notice => {
   if (isIdempotencyKeyInProgress(error)) {
     return problemNotice(t, error, t("notice.inProgress"));
@@ -133,7 +131,7 @@ Node 環境の unit test を対象と同じディレクトリに置く。
 - catalog の文言が要るテストは、`src/testing/catalog-i18n.ts` の `t` を使う。
   `@/i18n` は `document` を使うため、Node のテストでは catalog だけを読んだ instance を使う。
 - `notice.test.ts` は、status ごとに通知の見出しと説明を確かめ、500 の `detail` を出さないことと、`conflict` の渡し忘れが型エラーになること（`@ts-expect-error`）も確かめる。
-- `notifySuccess` と `notifyFailure` は Node のテストを持たない。
+- `noticeCallbacks` は Node のテストを持たない。
   ルートの `Toaster` まで描画する画面のテスト（`features/tenancy/pages/tenant-members-page.test.tsx`）が、通知を読む。
   失敗の通知は `src/testing/notice.ts` の `findFailureNotice` で、見える通知を読む。
 - テレメトリのテストは、`replaceTelemetryForTesting` で SDK の送り先を差し替え、`vi.mock` を使わない。
