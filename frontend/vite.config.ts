@@ -384,6 +384,7 @@ export default defineConfig({
       "component-props/boolean-prop-name": "error",
       "component-props/inline-props-type": "error",
       "generated-api/no-mutation-callbacks-in-options": "error",
+      "generated-api/require-mutation-notice": "error",
       "test-queries/no-test-id": "error",
       // nursery の規則はカテゴリ指定で有効にならないため、個別に有効にする。
       "no-unreachable-loop": "error",

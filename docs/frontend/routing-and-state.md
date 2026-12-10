@@ -213,6 +213,9 @@ mutationの後のcacheは次のとおりに扱う。
 
 操作の成功と失敗は、`@/lib/notice` の `noticeCallbacks` で作ったcallbackを `mutate` に渡して通知する（[ADR-154](../adr/ADR-154-show-operation-notices-as-toasts.md)）。
 `success` は省けず、成功を通知しない操作は明示して `undefined` を渡す。
+globalのcallbackは通知しないので、callbackを渡し忘れた画面には既定の通知もない。
+生成Hookから取り出した `mutate` を第2引数なしで呼ぶと、Oxlintの `generated-api/require-mutation-notice` が報告する。
+`mutateAsync` は、呼び出し側がrejectを扱うので対象にしない。
 通知は `routes/__root.tsx` に1つだけ置いた `Toaster` にToastで出し、画面の中に通知の領域を置かない。
 画面とHookは `@frontend/ui/toast` をimportせず、importしてよいファイルは[ファイルの範囲ごとの制限](lint-config.md#ファイルの範囲ごとの制限)の「Toastのmanager」にある。
 
