@@ -1,6 +1,7 @@
 package com.example.demo.tenancy.presentation.web;
 
 import com.example.demo.shared.idempotency.IdempotencyKey;
+import com.example.demo.shared.paging.Paging;
 import com.example.demo.shared.tenancy.TenantContext;
 import com.example.demo.tenancy.TenancyQueries;
 import com.example.demo.tenancy.application.ChangeMemberRoleCommandHandler;
@@ -13,6 +14,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
@@ -55,19 +57,23 @@ class CurrentTenantMemberController {
   }
 
   /**
-   * 選んだテナントに所属している利用者の一覧を返す。
+   * 選んだテナントに所属している利用者の一覧を、ページに分けて返す。
    *
-   * <p>一覧は所属した順に items で包んで返す。lockNo は変更の操作で送り返す。管理者以外には 403 を返す。
+   * <p>所属した順に items で包み、全件の数を totalItems で返す。lockNo は変更の操作で送り返す。管理者以外には 403 を返す。
    *
-   * @return 所属の一覧
+   * @param page 読むページの番号。1 から数える。最後のページより後ろは、空の items を返す
+   * @param limit 1 ページの件数
+   * @return 所属の一覧の 1 ページ
    */
   @Operation(operationId = "listTenantMembers")
   @GetMapping
-  /* package */ TenantMembersDetailsResponse search() {
+  /* package */ TenantMembersDetailsResponse search(
+      @RequestParam(defaultValue = Paging.DEFAULT_PAGE) @Min(1) final int page,
+      @RequestParam(defaultValue = Paging.DEFAULT_LIMIT) @Min(1) @Max(Paging.MAX_LIMIT) final int limit) {
     final String tenantId = TenantContext.current().toString();
     // TenantSelectionFilter が所属を確かめた後なので、選んだテナントは必ずある。なければ実装の不備として 500 にする。
     return tenancyQueries
-        .findMembers(tenantId)
+        .findMembers(tenantId, page, limit)
         .map(TenantMembersDetailsResponse::from)
         .orElseThrow(
             () -> new IllegalStateException("selected tenant not found: tenantId=" + tenantId));

@@ -25,16 +25,29 @@ export const SelectTenantBody = zod.object({
 export const SelectTenantResponse = zod.void()
 
 /**
- * 一覧は所属した順に items で包んで返す。lockNo は変更の操作で送り返す。管理者以外には 403 を返す。
- * @summary 選んだテナントに所属している利用者の一覧を返す。
+ * 所属した順に items で包み、全件の数を totalItems で返す。lockNo は変更の操作で送り返す。管理者以外には 403 を返す。
+ * @summary 選んだテナントに所属している利用者の一覧を、ページに分けて返す。
  */
+export const listTenantMembersQueryPageDefault = 1;
+
+export const listTenantMembersQueryLimitDefault = 20;
+export const listTenantMembersQueryLimitMax = 100;
+
+
+
+export const ListTenantMembersQueryParams = zod.object({
+  "page": zod.int().min(1).default(listTenantMembersQueryPageDefault).describe('読むページの番号。1 から数える。最後のページより後ろは、空の items を返す'),
+  "limit": zod.int().min(1).max(listTenantMembersQueryLimitMax).default(listTenantMembersQueryLimitDefault).describe('1 ページの件数')
+})
+
 export const ListTenantMembersResponse = zod.object({
   "items": zod.array(zod.object({
   "role": zod.string().describe('テナントの中の役割のコード値（ADMIN、MEMBER）'),
   "userId": zod.uuid().describe('利用者の ID')
-}).describe('テナントに所属している利用者。')).describe('所属している利用者。所属した順に並ぶ'),
-  "lockNo": zod.int().describe('所属を変える操作の本文で送り返す、テナントのロック番号')
-}).describe('テナントの所属の一覧を items で包んで返す API の本文。')
+}).describe('テナントに所属している利用者。')).describe('読んだページの、所属している利用者。所属した順に並ぶ'),
+  "lockNo": zod.int().describe('所属を変える操作の本文で送り返す、テナントのロック番号'),
+  "totalItems": zod.int().describe('テナントに所属している利用者の全件の数')
+}).describe('テナントの所属の一覧の 1 ページを items で包んで返す API の本文。')
 
 /**
  * 外した利用者は、次のリクエストから業務の API を呼べない。管理者以外には 403、最後の管理者を外すと 422 を返す。

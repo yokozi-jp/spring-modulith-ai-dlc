@@ -5,11 +5,13 @@
 import type { TenantMemberResponse } from './tenantMemberResponse.ts';
 
 /**
- * テナントの所属の一覧を items で包んで返す API の本文。
+ * テナントの所属の一覧の 1 ページを items で包んで返す API の本文。
  */
 export interface TenantMembersDetailsResponse {
-  /** 所属している利用者。所属した順に並ぶ */
+  /** 読んだページの、所属している利用者。所属した順に並ぶ */
   items: TenantMemberResponse[];
   /** 所属を変える操作の本文で送り返す、テナントのロック番号 */
   lockNo: number;
+  /** テナントに所属している利用者の全件の数 */
+  totalItems: number;
 }

@@ -24,7 +24,7 @@ import type {
 
 export const getFindCurrentTenantResponseMock = (overrideResponse: Partial<Extract<MembershipResponse, object>> = {}): MembershipResponse => ({tenantId: "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b", tenantName: "株式会社サンプル", ...overrideResponse})
 
-export const getListTenantMembersResponseMock = (overrideResponse: Partial<Extract<TenantMembersDetailsResponse, object>> = {}): TenantMembersDetailsResponse => ({items: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({role: "MEMBER", userId: "0b6f2c1e-4d3a-4e5f-8a7b-9c0d1e2f3a4b"})), lockNo: 1, ...overrideResponse})
+export const getListTenantMembersResponseMock = (overrideResponse: Partial<Extract<TenantMembersDetailsResponse, object>> = {}): TenantMembersDetailsResponse => ({items: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({role: "MEMBER", userId: "0b6f2c1e-4d3a-4e5f-8a7b-9c0d1e2f3a4b"})), lockNo: 1, totalItems: 42, ...overrideResponse})
 
 export const getFindCurrentUserResponseMock = (overrideResponse: Partial<Extract<CurrentUserResponse, object>> = {}): CurrentUserResponse => ({email: "taro.yamada@example.com", name: "山田 太郎", userId: "0b6f2c1e-4d3a-4e5f-8a7b-9c0d1e2f3a4b", ...overrideResponse})
 

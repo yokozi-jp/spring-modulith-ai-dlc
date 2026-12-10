@@ -34,6 +34,7 @@ const members: TenantMembersDetailsResponse = {
     { userId: "0b6f2c1e-4d3a-4e5f-8a7b-9c0d1e2f3a4b", role: "ADMIN" },
     { userId: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d", role: "MEMBER" },
   ],
+  totalItems: 2,
 };
 
 const memberships: MembershipListResponse = {

@@ -7,14 +7,16 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * テナントの所属の一覧を items で包んで返す API の本文。
+ * テナントの所属の一覧の 1 ページを items で包んで返す API の本文。
  *
  * @param lockNo 所属を変える操作の本文で送り返す、テナントのロック番号
- * @param items 所属している利用者。所属した順に並ぶ
+ * @param items 読んだページの、所属している利用者。所属した順に並ぶ
+ * @param totalItems テナントに所属している利用者の全件の数
  */
 public record TenantMembersDetailsResponse(
     @NotNull @Schema(example = "1") long lockNo,
-    @NotNull List<TenantMembersDetailsResponse.TenantMemberResponse> items) {
+    @NotNull List<TenantMembersDetailsResponse.TenantMemberResponse> items,
+    @NotNull @Schema(example = "42") long totalItems) {
 
   /** 一覧を変更できないリストとして持つ。 */
   public TenantMembersDetailsResponse {
@@ -24,7 +26,9 @@ public record TenantMembersDetailsResponse(
   /** 参照の結果から作る。 */
   public static TenantMembersDetailsResponse from(final TenantMembersDetails details) {
     return new TenantMembersDetailsResponse(
-        details.lockNo(), details.members().stream().map(TenantMemberResponse::from).toList());
+        details.lockNo(),
+        details.members().stream().map(TenantMemberResponse::from).toList(),
+        details.totalItems());
   }
 
   /**

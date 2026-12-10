@@ -110,7 +110,11 @@ describe("ログイン後のアプリシェルのサイドバー", () => {
     const memberId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
     let isRemoved = false;
     server.use(
-      getListTenantMembersMockHandler({ lockNo: 3, items: [{ userId: memberId, role: "MEMBER" }] }),
+      getListTenantMembersMockHandler({
+        lockNo: 3,
+        items: [{ userId: memberId, role: "MEMBER" }],
+        totalItems: 1,
+      }),
       http.delete(`*/api/v1/current-tenant/members/${memberId}`, () => {
         isRemoved = true;
         return new HttpResponse(undefined, { status: 204 });
@@ -177,7 +181,7 @@ describe("ログイン後のアプリシェルのヘッダーのパンくず", (
     "$path を開くと、ヘッダーのパンくずに「デモアプリケーション」のリンクと、現在の画面「$page」を出す",
     async ({ path, page }) => {
       server.use(
-        getListTenantMembersMockHandler({ lockNo: 1, items: [] }),
+        getListTenantMembersMockHandler({ lockNo: 1, items: [], totalItems: 0 }),
         getListMembershipsMockHandler({ items: [] }),
       );
       await renderRoute(path);
