@@ -11,5 +11,3 @@ export const Memoized = (): null => {
   pulled(() => 2, []);
   return null;
 };
-
-export const Plain = memo(() => null);

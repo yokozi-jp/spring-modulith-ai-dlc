@@ -70,7 +70,7 @@ packageの`vite.config.ts`に`lint`か`fmt`があると、`vp lint`をpackageで
   移せないときは、上限を上げる。
 - **`lint/**`**：`import/no-nodejs-modules`、`new-cap`、`typescript/no-unsafe-assignment`、`typescript/no-unsafe-call`、`typescript/no-unsafe-member-access`をoffにし、Nodeのglobalを許した`no-undef`を有効にする。
   `lint/**`のJSDocの型の注釈は消さない。
-- **`packages/ui/**`**：`shadcn/no-restyle`、`shadcn/no-arbitrary-values`、`shadcn/require-static-classes`、`react/only-export-components`、`react/no-multi-comp`をoffにする（`Table`と`TableRow`のように、1つのfileに組みの部品を並べるため）。
+- **`packages/ui/**`**：`shadcn/no-restyle`、`shadcn/no-arbitrary-values`、`shadcn/require-static-classes`、`react/only-export-components`、`react/no-multi-comp`、`react-rules/no-memoization`をoffにする（`Table`と`TableRow`のように、1つのfileに組みの部品を並べるため）。
   Base UIをimportできるのはこのpackageだけで、`apps/**`では禁止する。
 - **shadcnの部品の認識**：`@shadcn/lint`は、アプリの`components.json`の`aliases.ui`（`@frontend/ui`）と、ルートの`settings.shadcn.componentImports`（`^@frontend/ui(/|$)`）の両方で、`@frontend/ui`からimportした部品を認識する。
   認識した部品の`className`に、部品が持つ見た目のclass（`p-4`など）を渡すと`shadcn/no-restyle`が報告し、`mt-2`のような配置のclassは許す。
@@ -205,9 +205,10 @@ cacheの書き換えの禁止は外れない。
   表の部品が`packages/ui`からexportされ、`jsx-a11y.components`が同じ要素へ対応づけていることは、`frontend/lint/workspace-layout.test.js`が確かめる。
 - **`react-rules/no-effect`**：`react`の`useEffect`、`useLayoutEffect`、`useInsertionEffect`、`useEffectEvent`の、名前付きimportと再export、default importの名前（`React.useEffect`）の参照、分割代入を報告する（[Effectの禁止](routing-and-state.md#effectの禁止)）。
   自前の関数で包んだEffectは検出しない。
-- **`react-rules/no-memoization`**：`react`の`memo`、`useMemo`、`useCallback`を、`no-effect`と同じ形（名前付きimport、再export、`React.memo`の参照、分割代入）で報告し、`packages/ui`だけで外す（[Hookの書き方](routing-and-state.md#react-hooksと状態)）。
+- **`react-rules/no-memoization`**：`react`の`memo`、`useMemo`、`useCallback`を、`no-effect`と同じ形（名前付きimport、再export、`React.memo`の参照、分割代入）で報告し、`packages/ui`だけで外す（[手書きのメモ化の禁止](routing-and-state.md#react-hooksと状態)）。
   自前の関数で包んだ呼び出しは検出しない。
-  参照同一性が契約になる箇所は、理由を書いたdisableで外す。
+  報告はimportの指定子に付くので、理由を書いたdisableはそのファイルのすべての使用に効く。
+- **`react/jsx-no-constructed-context-values`**：Providerの`value`を`useMemo`で包めと指示するので、`apps/**`でoffにする（[ADR-155](../adr/ADR-155-ban-hand-written-memoization-in-frontend.md)）。
 - **`react-rules/no-hook-definition`**：`apps/*/src/features/**`で、custom Hookの定義（名前が`use`で始まる関数）を報告し、`features/*/hooks/**`とテストファイルだけで外す。
   テストファイルでは、`renderHook`のwrapperなどの補助のHookを書ける。
   `createFormHook`が返す`useAppForm`は関数ではなく関数を返す呼び出しの結果なので対象外である。

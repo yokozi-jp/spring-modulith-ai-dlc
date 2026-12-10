@@ -177,7 +177,7 @@ Hook は、Hook を使う画面の component test で確かめ、Hook ごとの�
 - [ ] cache を書き換えず、`useQueryClient` で読むだけにする。［Oxlint で検査：no-restricted-properties］
 - [ ] cache の key に生成の `get<Operation>QueryKey()` を使う。［`queryKey` に書いた配列は Oxlint で検査：generated-api/no-handwritten-query-key。`getQueryData` に渡す key は自分で点検］
 - [ ] 戻り値を object literal にし、event handler に渡す関数を `handle<操作>` と名付ける。［Oxlint で検査：react-rules/hook-returns-object（`handle<操作>` の名前は自分で点検）］
-- [ ] `useMemo` と `useCallback` を先回りして足さない。［自分で点検］
+- [ ] `useMemo`、`useCallback`、`memo` を書かない。［Oxlint で検査：react-rules/no-memoization］
 - [ ] route、同じ feature の画面と component、`@/components/`、Base UI、テスト用の部品、テレメトリの SDK を import しない。［Oxlint で検査：no-restricted-imports］
 - [ ] 他の feature を import しない。［Oxlint で検査：feature-boundaries/no-cross-feature-import］
 - [ ] Hook を使う画面のテストで、送った要求と通知を確かめる。［自分で点検］

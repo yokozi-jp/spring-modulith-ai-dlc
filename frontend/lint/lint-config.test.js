@@ -407,6 +407,10 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
       expect(countIn("features/order/effect.tsx", "react-rules(no-effect)")).toBe(6);
     });
 
+    it("他の Hook と、useEffect プロパティを持つローカルのオブジェクトを許可する", () => {
+      expect(codesIn("features/order/effect-clean.tsx")).toStrictEqual([]);
+    });
+
     describe("手書きのメモ化", () => {
       it("名前付き import、別名の import、member 参照、分割代入、再 export の memo、useMemo、useCallback を禁止する", () => {
         expect(countIn("features/order/memoization.tsx", "react-rules(no-memoization)")).toBe(6);
@@ -415,10 +419,6 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
       it("packages/ui の shadcn の部品は許可する", () => {
         expect(codesIn("memoization.tsx", uiDirectory)).toStrictEqual([]);
       });
-    });
-
-    it("他の Hook と、useEffect プロパティを持つローカルのオブジェクトを許可する", () => {
-      expect(codesIn("features/order/effect-clean.tsx")).toStrictEqual([]);
     });
 
     it("feature の Hook が useState の組、生成の Hook の結果、配列、primitive を返すのを、式を本体にしたアロー関数でも禁止する", () => {

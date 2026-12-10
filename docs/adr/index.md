@@ -154,3 +154,4 @@
 - [ADR-152: Liquibase の changeset の名前を UTC の日時の接頭辞にし、main の最後の changeset より後に並べる](ADR-152-name-liquibase-changesets-with-utc-timestamps.md)（Proposed, 2026-12-09）
 - [ADR-153: テナントの選び直しを許し、画面が見ているテナントの ID を要求に添えさせて、サーバーが選択中のテナントと照合する](ADR-153-allow-tenant-reselection-and-verify-expected-tenant-header.md)（Proposed, 2026-12-10）
 - [ADR-154: 操作の結果の通知を、画面の中の live region から Toast に移す](ADR-154-show-operation-notices-as-toasts.md)（Proposed, 2026-12-10）
+- [ADR-155: フロントエンドで手書きのメモ化を禁止し、Oxlint で止める](ADR-155-ban-hand-written-memoization-in-frontend.md)（Proposed, 2026-12-10）

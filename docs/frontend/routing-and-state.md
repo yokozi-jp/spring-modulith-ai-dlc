@@ -278,10 +278,15 @@ featureのHookは、状態と操作をobject literalで返す（`return { order,
 
 Hookはcomponentまたは別のcustom Hookのトップレベルから呼び、条件分岐、loop、event handler、通常の関数から呼ばない。
 
-React Compilerを有効にしているため、`useMemo`、`useCallback`、`React.memo` は書かない（[ADR-026](../adr/ADR-026-enable-react-compiler-with-oxc.md)）。
-Oxlintの `react-rules/no-memoization`（`frontend/lint/react-rules.js`）が、`react` からの名前付きimport、再export、default importの名前（`React.memo`）の参照、分割代入を検出し、`task fe-check` とCIで失敗にする。
+React Compilerを有効にしているため、`useMemo`、`useCallback`、`React.memo` は書かない（[ADR-155](../adr/ADR-155-ban-hand-written-memoization-in-frontend.md)）。
+Oxlintの `react-rules/no-memoization` が検出し、`task fe-check` とCIで失敗にする（検出する形は[Lint設定](lint-config.md)）。
 `packages/ui` は、shadcnの部品が上流の書き方のままなので対象外である。
-参照同一性が契約になる場合は、`oxlint-disable-next-line react-rules/no-memoization -- <理由>` で理由を書いて外す（例：`apps/web/storybook/route-screen.tsx` の router）。
+自前の関数で包んだ呼び出しは検出しないため、reviewで確認する。
+
+参照の同一性を保つ必要がある値（router、QueryClientなど）は、`useState` の遅延初期化で持つ。
+`useMemo` はReactが値を捨てることがあるので、同一性を保証しない。
+`useRef` は、render中に `ref.current` を読むと `react/refs` が報告するので使えない。
+`react/hook-use-state` が `[値, setter]` の組を求めるので、propが変わったときの作り直しにsetterを使う（`apps/web/storybook/route-screen.tsx`）。
 
 ### Effectの禁止
 
@@ -294,7 +299,6 @@ Effectの代わりに、次の形で書く。
 - **画面のtitle**：componentの中に `<title>` を描画する。
 - **そのcomponentが描画する要素に結び付く処理**：ref callbackを使い、後始末はcleanup関数で返す。
   ref callbackは関数の同一性が変わるたびに再実行されるため、本体は何度呼んでも同じ結果になる形にする。
-  React Compilerが関数を安定させる前提なので、`useMemo` や `useCallback` を足さない。
 - **要素に結び付かない外部のstoreの購読**：`useSyncExternalStore` を使う。
 - **propsやstateから計算できる値**：stateで持たず、render中に計算する。
 - **利用者の操作に応じた処理**：送信や通知は、その操作のevent handlerで行う。

@@ -1,6 +1,3 @@
-// ponytail: react から import した名前と、その default import の名前（React など）だけを追う。
-// 自前の関数で包んだ呼び出しは見逃す。見逃しが起きたら、型情報を使う規則に移す。
-// Oxlint の JS plugin API は alpha である。
 const effectHooks = new Set([
   "useEffect",
   "useLayoutEffect",
@@ -14,7 +11,7 @@ const effectMessage =
   "Do not use Effects (ADR-088). Compute in render, handle in an event handler, use a ref callback, or useSyncExternalStore.";
 
 const memoizationMessage =
-  "Do not memoize by hand (ADR-026). React Compiler memoizes. If reference identity is a contract, disable this rule with a reason.";
+  "Do not memoize by hand (ADR-155). React Compiler memoizes. Hold a value whose identity must stay the same with useState(() => ...).";
 
 const isReactSource = (node) => node?.source?.value === "react";
 
@@ -22,10 +19,13 @@ const nameOf = (node) => String(node?.name ?? node?.value);
 
 /**
  * react から import した、names にある名前の参照（名前付き import、再 export、React.<name>、分割代入）を報告する規則を作る。
+ * ponytail: react から import した名前と、その default import の名前（React など）だけを追う。
+ * 自前の関数で包んだ呼び出しは見逃す。見逃しが起きたら、型情報を使う規則に移す。
+ * Oxlint の JS plugin API は alpha である。
  * @param {Set<string>} names 禁じる名前
  * @param {string} message 報告の文言
  */
-const reactNameBan = (names, message) => ({
+const reactImportBan = (names, message) => ({
   meta: { messages: { banned: message }, schema: [] },
   create(context) {
     const reactBindings = new Set();
@@ -69,9 +69,9 @@ const reactNameBan = (names, message) => ({
   },
 });
 
-export const noEffect = reactNameBan(effectHooks, effectMessage);
+export const noEffect = reactImportBan(effectHooks, effectMessage);
 
-export const noMemoization = reactNameBan(memoizers, memoizationMessage);
+const noMemoization = reactImportBan(memoizers, memoizationMessage);
 
 const assertionTypes = new Set(["TSAsExpression", "TSSatisfiesExpression"]);
 
