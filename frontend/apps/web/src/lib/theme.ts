@@ -26,7 +26,10 @@ const apply = (): void => {
   }
 };
 
-const followOtherTab = (): void => {
+const followOtherTab = (event: StorageEvent): void => {
+  if (event.key !== storageKey && event.key !== null) {
+    return;
+  }
   choice = readChoice();
   apply();
 };

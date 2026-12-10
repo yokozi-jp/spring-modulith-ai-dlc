@@ -74,6 +74,29 @@ describe("配色", () => {
     expect(rootClasses()).toStrictEqual(["dark"]);
   });
 
+  it("別の key の変更では配色を読み直さず、購読者へ知らせない", () => {
+    emulateOs(false);
+    initTheme();
+    const listener = vi.fn<() => void>();
+    subscribeTheme(listener);
+
+    globalThis.dispatchEvent(new StorageEvent("storage", { key: "other", newValue: "x" }));
+
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it("initTheme を重ねて呼んでも、storage の変更を 1 回だけ処理する", () => {
+    emulateOs(false);
+    initTheme();
+    initTheme();
+    const listener = vi.fn<() => void>();
+    subscribeTheme(listener);
+
+    globalThis.dispatchEvent(new StorageEvent("storage", { key: "theme", newValue: "dark" }));
+
+    expect(listener).toHaveBeenCalledOnce();
+  });
+
   it("配色が変わると購読者へ知らせる", () => {
     const os = emulateOs(false);
     initTheme();
