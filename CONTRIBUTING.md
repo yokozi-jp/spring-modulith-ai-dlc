@@ -10,17 +10,8 @@
 task --list
 ```
 
-初回セットアップとローカル起動は次の順で行う。
-
-```bash
-mise trust
-mise install --locked
-task setup
-cp .env.example .env
-task compose-up
-task be-migrate
-task dev
-```
+初回セットアップとローカル起動は[開発ワークフロー](docs/tooling/dev-workflow.md)の「ローカル環境を初めて起動するとき」に従う。
+ツールの導入は[開発環境構築ガイド](docs/local-env-setup/setup.md)を参照する。
 
 日常的な検証には次のタスクを使う。
 
@@ -32,20 +23,10 @@ task dev
 - **`task lint-actions-security`**：GitHub Actions を zizmor で検査する。
 - **`task release-check`**：release-please の設定と版ファイルの一致を検査する。
 
-frontend の依存を取得するときは `frontend/` で `vp install` を実行する。
-日常の整形と検証にはルートからTaskを使う。
+frontend の整形と検証は、ルートから `task fe-format` と `task fe-verify` を実行する。
+依存を取得するときは `task fe-install` を実行する。
 
-```bash
-task fe-format
-task fe-verify
-```
-
-coverageを確認するときは `task fe-coverage` を実行する。
-バックエンドと同じく、手書きproduction code全体のbranch coverage 85%をCIで強制する。
-
-LefthookはFrontend変更を検出すると、pre-commitで `task fe-check`、pre-pushで `task fe-test-build` を実行する。
-
-詳しい起動手順は [`README.md`](README.md)、検証内容は [`docs/tooling/lint-and-test.md`](docs/tooling/lint-and-test.md) を参照する。
+詳しい検証内容は [`docs/tooling/lint-and-test.md`](docs/tooling/lint-and-test.md) を参照する。
 
 ## ブランチ運用
 
@@ -68,25 +49,8 @@ GitHub 側の設定値と必須チェックは [`docs/repository/branch-protecti
 
 ## コミット規約
 
-コミットと Pull Request のタイトルは [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) に従う。
-
-使用できる type は `build`、`chore`、`ci`、`docs`、`feat`、`fix`、`perf`、`refactor`、`revert`、`style`、`test` である。
-
-scope は任意だが、`backend`、`frontend`、`infra`、`docs`、`release` のように変更境界を短く示す。
-
-```text
-feat(backend): publish domain events after commit
-fix(frontend): preserve locale during sign-in
-docs: document local database reset
-```
-
-破壊的変更は type または scope の後へ `!` を付けるか、footer に `BREAKING CHANGE:` を記載する。
-
-```text
-feat(api)!: replace legacy error response
-```
-
-ローカルの `commit-msg` hook が commitlint を実行する。
+コミットと Pull Request のタイトルは Conventional Commits に従い、commitlint が検査する。
+type、subject の書き方、破壊的変更の書き方は [コミットメッセージの規約](docs/repository/commit-messages.md) に従う。
 
 Pull Request のタイトルも同じ形式にし、squash merge 時のメッセージを手作業で別形式へ変えない。
 

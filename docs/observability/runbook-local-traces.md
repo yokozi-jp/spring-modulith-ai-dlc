@@ -1,7 +1,7 @@
 ---
 type: Runbook
 title: ローカルでトレースを見る
-description: ローカルの Grafana（grafana/otel-lgtm）で、API の応答の traceId やバックエンドのログの trace ID からログとトレースを開く手順と、ブラウザを使わずに Grafana の proxy 経由で Tempo を検索する手順。API のトレースをローカルで確かめるときに使う。
+description: ローカルの Grafana（grafana/otel-lgtm）で、API の応答の traceId やバックエンドのログの trace ID からログとトレースを開く手順、ブラウザを使わずに Grafana の proxy 経由で Tempo を検索する手順、ブラウザの例外と API から SQL までの trace を確かめる手順。API のトレースをローカルで確かめるときに使う。
 tags: [runbook, observability, tracing, grafana, tempo, local]
 ---
 
@@ -73,3 +73,21 @@ tempo api/traces/<traceID>
 
 `demo-api` は `.env.example` の `OTEL_SERVICE_NAME` の値である。
 値を変えているときは、その値に合わせる。
+
+## ブラウザの例外を送る
+
+ブラウザの例外をローカルで送るには、`.env` に `FRONTEND_OTEL_ENABLED=true` を書いて `task compose-up` を実行し、`task fe-dev` を再起動する。
+Grafana で `{service_name="demo-web"}` を検索する（[ADR-068](../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md)）。
+
+CSP 違反の報告も `FRONTEND_OTEL_ENABLED=true` のときだけブラウザが送り、Collector の `webhook_event` receiver が受ける。
+Grafana で `{service_name="demo-web"} | telemetry_signal="csp-violation"` を検索する。
+Chromium は HTTP の `localhost` では報告を送らないので、`vp dev` と `vp preview` で開いた画面からは届かない。
+
+## API の受信から SQL までの trace を確かめる
+
+ブラウザの trace は送らないので、trace はバックエンドの受信から始まる（[ADR-068](../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md)）。
+
+1. `task compose-up` を実行し、`task dev` を起動する。
+2. ログインして画面を開き、開発者ツールの console で `fetch("/api/missing")` を実行する。
+3. Grafana の Explore で Tempo を選び、`{resource.service.name="demo-api"}` を検索して trace を開く。
+4. SQL を発行する `/api/**` を呼ぶと、同じ trace に `jooq.query` の span（名前は `READ` など）が入る（[ADR-070](../adr/ADR-070-record-sql-spans-with-jooq-execute-listener.md)）。

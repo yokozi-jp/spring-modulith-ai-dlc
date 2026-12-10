@@ -10,6 +10,49 @@ tags: [runbook, workflow, task-runner]
 場面に合う節の入口Taskを上から順に実行する。
 個々の検査Taskの仕様は[Lintとテストのリファレンス](lint-and-test.md)、DBコマンドの影響範囲は[DB操作コマンドのリファレンス](../database/commands.md)を参照する。
 
+## ローカル環境を初めて起動するとき
+
+```bash
+cp .env.example .env       # 環境変数を用意し、パスワードを変更する
+task compose-up            # PostgreSQL、Keycloak、Collector、Grafanaを起動する
+task be-migrate            # 初回はマイグレーションを明示実行する
+task dev                   # 依存を起動し、バックエンドを起動する
+# 別のターミナルで
+task fe-install            # 初回はフロントエンドの依存をインストールする
+task fe-dev                # SPAを起動し、APIとOIDCを同一オリジンでproxyする
+```
+
+`task dev`（`task be-run`）は、バックエンドの起動の前に、開発用の代表データ（テナントと所属）の足りない行を入れる。
+`task be-migrate`の前に`task dev`を実行したときは表がないので入らず、マイグレーションの後の次の起動で入る。
+シーダーはテストのソースにあるので、テストのソースがコンパイルできないと`task be-run`と`task dev`は起動しない。
+その場合はテストを直すか、`backend`で`./gradlew bootRun`を直接実行する。
+
+起動したら、`http://localhost:5173/`をブラウザで開く。
+ログインはKeycloak（`http://localhost:8080`）の画面で行い、`docker/keycloak/realm.json`の開発用ユーザー`test-user`か`test-admin`を使う。
+どちらもパスワードは`test-password`である。
+
+`.env.example`に変数が増えたら、`.env`に同じ変数を足す。
+既存の`.env`と`.env.test`の値は上書きされない。
+Taskのテスト系タスクは、`.env.test`に足りない変数を`.env.test.example`の行のまま追記し、追記した変数名を出す。
+足りないままだと、`task compose-up`は`OTEL_SERVICE_NAMESPACE is required`のように変数名を出して止まり、バックエンドは`${...}`を解決できずに起動で失敗する。
+ローカルでは、失敗したイベント出版（`FAILED`）の定期の再投入が短い間隔で有効である。
+回数の上限まで自動で再投入され、そのたびにリスナーのERRORが出る（[ADR-079](../adr/ADR-079-resubmit-failed-event-publications-periodically-with-shedlock.md)）。
+
+`docker/keycloak/realm.json`を変えた変更の後は、`task keycloak-reimport`でKeycloakのデータだけを消してrealmを読み直し、ブラウザでログインし直す。
+Keycloakは、realmが無いときだけ`realm.json`を読むので、読み直さないと変更が効かない。
+
+公開先は次のとおり。
+
+- フロントエンド：<http://localhost:5173>（ブラウザで開く入口）
+- バックエンド：<http://localhost:18080>
+  Swagger UIは<http://localhost:18080/swagger-ui.html>で開く（[配信点の条件](../frontend/build-and-delivery.md#配信点の条件)）。
+  先にフロントエンドでログインしておくと、`__Host-`のCookieが同じhostのこのポートへも送られる。
+- Keycloak：<http://localhost:8080>
+- Grafana：<http://localhost:3000>（`.env.example`の値で、ポートは`.env`の`GRAFANA_HOST_PORT`）
+  トレースの見方は[ローカルでトレースを見る](../observability/runbook-local-traces.md)を参照する。
+
+ツールの導入は[開発環境構築ガイド](../local-env-setup/setup.md)を参照する。
+
 ## バックエンドを開発するとき
 
 ```bash
@@ -64,16 +107,7 @@ cd frontend/apps/web && vp test related --run <ソース>
 `--tests`で流したときは、カバレッジの検証とOpenAPIの書き出しをしない。
 この2つは`task be-test`か`./gradlew check`で確かめる。
 
-Kiro Web（8コア）で測った所要時間は次のとおりである（各3回）。
-
-- **backendの全体**（977ケース）：`task be-test`と同じGradleの呼び出しで109から122秒
-- **`@ApplicationModuleTest`の1クラス**：`./gradlew test --tests '*CommonColumnsListenerTraceTest'`で42から46秒（WSL、8コアで各4回）
-- **1モジュールのパッケージ**（15クラス、101ケース）：`./gradlew test --tests 'com.example.demo.tenancy.*'`で83から92秒（WSL、8コアで各4回）
-- **frontendの全体**：`task fe-coverage`で約24.5秒
-- **`apps/web`の1ファイル**：Node環境のunit testの1ファイルを`vp test run <ファイル>`で1.3秒
-
-`vp test related --run`は、測った例で18ファイル中10ファイルを5.9秒で流した。
-package全体の6.8秒と差が小さいので、ファイルが少ないときは`vp test run <ファイル>`で足りる。
+変えたファイルが少ないときは、frontendは`vp test run <ファイル>`で足りる（`vp test related --run`は、package全体との差が小さい）。
 
 `task fe-verify`は、pushする前に一度流す。
 バックエンドの全体のテストは、pre-pushでは流れない。変えた範囲の外へ影響しうる変更（共通のクラス、DBのマイグレーション、設定）では、pushする前に`task verify`を流す。
@@ -198,68 +232,6 @@ task api-gen
 
 契約と生成物の確認、コミット、CIの検査は[APIを変更する](../web-api/runbook-api-change.md)を参照する。
 エージェントが`presentation`の下のJavaファイルを書き込むと、Kiroのフック`api-gen-reminder`が`task api-gen`を促す（[Kiroのフック](../agents/kiro-hooks.md#api-gen-reminder)）。
-
-## ローカル環境を初めて起動するとき
-
-```bash
-cp .env.example .env       # 環境変数を用意し、パスワードを変更する
-task compose-up            # PostgreSQL、Keycloak、Collector、Grafanaを起動する
-task be-migrate            # 初回はマイグレーションを明示実行する
-task dev                   # 依存を起動し、バックエンドを起動する
-# 別のターミナルで
-task fe-install            # 初回はフロントエンドの依存をインストールする
-task fe-dev                # SPAを起動し、APIとOIDCを同一オリジンでproxyする
-```
-
-`task dev`（`task be-run`）は、バックエンドの起動の前に、開発用の代表データ（テナントと所属）の足りない行を入れる。
-`task be-migrate`の前に`task dev`を実行したときは表がないので入らず、マイグレーションの後の次の起動で入る。
-シーダーはテストのソースにあるので、テストのソースがコンパイルできないと`task be-run`と`task dev`は起動しない。
-
-起動したら、`http://localhost:5173/`をブラウザで開く。
-ログインはKeycloak（`http://localhost:8080`）の画面で行い、`docker/keycloak/realm.json`の開発用ユーザー`test-user`か`test-admin`を使う。
-どちらもパスワードは`test-password`である。
-その場合はテストを直すか、`backend`で`./gradlew bootRun`を直接実行する。
-
-`.env.example`に変数が増えたら、`.env`に同じ変数を足す。
-既存の`.env`と`.env.test`の値は上書きされない。
-Taskのテスト系タスクは、`.env.test`に足りない変数を`.env.test.example`の行のまま追記し、追記した変数名を出す。
-メールを送るClientを足した変更（[ADR-125](../adr/ADR-125-send-mail-with-ses-v2-api-and-fake-it-with-wiremock.md)）の後は、既存の`.env`へ`.env.example`の`MAIL_SENDER_`と`AWS_`で始まる8行を足す。
-SESの接続先（`AWS_ENDPOINT_URL_SESV2`）などは、Springが`.env`から読み、`SesV2ClientConfig`がClientに渡す。
-`task be-run`、`./gradlew bootRun`、IDEのどれで起動しても同じに効く。
-`.env`に`AWS_`の行がないと、Clientは本物のSESへ向かう設定になるので、8行とも足す。
-`task compose-up`などが`OTEL_SERVICE_NAMESPACE is required`のように変数不足で止まったときは、これが原因である。
-失敗したイベント出版の定期の再投入を足した変更の後は、既存の`.env`へ`.env.example`の`EVENT_PUBLICATION_RESUBMISSION_ENABLED`、`EVENT_PUBLICATION_RESUBMISSION_WAIT_AGE`、`EVENT_PUBLICATION_RESUBMISSION_IN_FLIGHT_STALENESS`、`EVENT_PUBLICATION_RESUBMISSION_INTERVAL`の4行を足す（[ADR-079](../adr/ADR-079-resubmit-failed-event-publications-periodically-with-shedlock.md)）。
-ローカルでは定期の再投入が短い間隔で有効なので、`FAILED`の出版は回数の上限まで自動で再投入され、そのたびにリスナーのERRORが出る。
-
-期限を過ぎた冪等性キーの定期の掃除を足した変更の後は、既存の`.env`へ`.env.example`の`IDEMPOTENCY_KEY_PURGE_ENABLED`と`IDEMPOTENCY_KEY_PURGE_INTERVAL`の2行を足す（[ADR-126](../adr/ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md)）。
-この行がないと、`task dev`と`task compose-up`は変数の不足で止まる。
-
-完了したイベント出版のarchiveの行を保持期限で消す変更の後は、既存の`.env`へ`.env.example`の`EVENT_PUBLICATION_ARCHIVE_RETENTION_ENABLED`の行を足す（[ADR-120](../adr/ADR-120-keep-abandoned-event-publications-out-of-archive-retention.md)）。
-この行がないと、`task dev`と`task compose-up`は変数の不足で止まる。
-
-マイグレーションロールをsuperuserから分けた変更の後は、既存の`.env`へ`.env.example`の`POSTGRES_SUPERUSER_PASSWORD`の行を足す（[DB接続情報とロール分離](../database/connections.md)）。
-この行がないと、`task compose-up`と`task dev`はPostgreSQLのsecretを作れずに止まる。
-
-参照業務機能を消してLiquibaseの基準を作り直した変更（[ADR-151](../adr/ADR-151-remove-sample-features-and-reset-the-liquibase-baseline.md)）の後は、既存のローカルのDBと、changelogのchangesetのファイル名とidが合わない。
-Liquibaseは名前を変えたchangesetを別のchangesetとみなして適用し直し、すでにある表で失敗する。
-`task compose-reset CONFIRM_RESET=yes`でボリュームを消し（ほかのサービスのデータも消える）、`task compose-up`で起動してから`task be-migrate`を実行する。
-この手順は、作り直しより前のDBの変更（表、ロール、`docker/initdb`）の後の手順も兼ねる。
-Keycloakのデータも消えるので、`task compose-up`が`docker/keycloak`のrealmを読み直す。
-テナントと所属は`task dev`が起動の前に入れ（[代表データを入れるとき](#代表データを入れるとき)）、ブラウザではログインし直す。
-
-`docker/keycloak/realm.json`を変えた変更の後は、`task keycloak-reimport`でKeycloakのデータだけを消してrealmを読み直し、ブラウザでログインし直す。
-Keycloakは、realmが無いときだけ`realm.json`を読むので、読み直さないと変更が効かない。
-
-公開先は次のとおり。
-
-- フロントエンド：<http://localhost:5173>（ブラウザで開く入口）
-- バックエンド：<http://localhost:18080>
-  Swagger UIは<http://localhost:18080/swagger-ui.html>で開く（[配信点の条件](../frontend/build-and-delivery.md#配信点の条件)）。
-  先にフロントエンドでログインしておくと、`__Host-`のCookieが同じhostのこのポートへも送られる。
-- Keycloak：<http://localhost:8080>
-- Grafana：<http://localhost:3000>（`.env.example`の値。ポートは`.env`の`GRAFANA_HOST_PORT`。トレースの見方は[ローカルでトレースを見る](../observability/runbook-local-traces.md)）
-
-ツールの導入は[開発環境構築ガイド](../local-env-setup/setup.md)を参照する。
 
 ## 代表データを入れるとき
 

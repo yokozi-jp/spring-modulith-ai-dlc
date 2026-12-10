@@ -173,7 +173,7 @@ jobは、`run`で呼ぶタスクと、そのタスクが呼ぶタスクを定義
 
 公開タスクの追加、削除、改名、挙動変更では、次の文書を同じ変更で更新する。
 
-- [README.md](../../README.md)の「開発コマンド」と「Lint・テスト」
+- [README.md](../../README.md)の「開発コマンド」
 - `docs/tooling/dev-workflow.md`
 - `docs/tooling/lint-and-test.md`
 - DB操作を変えた場合は`docs/database/migrations.md`
