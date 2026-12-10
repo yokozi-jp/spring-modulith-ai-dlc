@@ -51,6 +51,28 @@ SPA は業務 API を JavaScript から呼ぶので、HTML のリンクをたど
 ローカルの active scan では、backend が記録した例外の 739 件のうち 554 件が入力の検証の 400 で、業務の規則の違反（422）まで届いたのは 24 件だけだった（[#854](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/854)）。
 そこで、実在の ID と要求ごとの `Idempotency-Key` を script で付ける形に Decision を書き直した。
 
+ZAP チームは 2026-07-06 に、モダンな Web アプリの探索には AJAX spider ではなく Client Spider（`spiderClient` job）を使うよう勧めた。
+同じ記事は、従来の spider も見つかる endpoint が違うので併用するよう勧めている。
+そこで、`spiderClient` job を plan に足すかを、足して測った結果で決めた（[#938](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/938)）。
+測り方は、`docker/zap/passive.yaml` の spider の後に `spiderClient`（`user: test-admin`、`maxDuration: 5`、`logoutAvoidance: true`）を足し、その前後で Sites Tree を `export` job で書き出して比べた。
+ZAP は `zaproxy/zap-stable:2.17.0` に同梱の Client add-on（alpha 版 0.30.0）で、`task scan-dast` を 2 回流した。
+結果は次のとおり。
+
+- `spiderClient` の所要時間は 24 秒と 22 秒だった。
+  passive の plan の timeout は 30 分である。
+- Sites Tree のノードは、2 回とも `spiderClient` の前後で同じだった（37 と 39）。
+  足されたノードはない。
+- 2 回目は、`/logout` を context の `excludePaths` から外して流した。
+  Sites Tree に `/logout` は現れず、`spiderClient` の後も `GET /api/v1/current-tenant` が 200 を返し、ログイン状態は保たれた。
+  ただし、ユーザーメニューの logout を `spiderClient` が押そうとしたかは確かめていない。
+- ブラウザは、`__Host-APP_SESSION` を自分で持ってログイン状態で動いた。
+  `carry-host-cookies.js` が `spiderClient` の要求に効いたかは分けて確かめていない。
+- Client Map は、SPA の route `/members` を含む 19 ノードだった。
+  この route は client 側の遷移なので、サーバーへの要求にならず、Sites Tree に現れない。
+
+SPA が JavaScript から呼ぶ業務 API は、`openapi` job がコミット済みの契約から全 operation を送る。
+そのため、`spiderClient` が増やすはずの endpoint は、いまは `openapi` job が先に送っている。
+
 開発者は dev 環境（5173、8080、18080）を動かしたまま検査したい。
 CI の既存ジョブ（`hadolint.yml` の backend イメージの検査）は、`docker/compose-test.yml` と `.env.test` で依存と backend を起動しており、この手順は流用できる。
 
@@ -112,6 +134,19 @@ active scan は時間がかかり、攻撃の通信を送るので、PR ごと�
 週 1 回の実行は、コードが変わらなくても、依存やイメージの更新による退行を捕まえる。
 ジョブの失敗は GitHub の通常の失敗通知で気づく。
 
+ZAP の Client Spider（`spiderClient` job）は、いまの plan に足さない。
+passive と active のどちらの plan でも、探索は従来の spider と `openapi` job だけにする。
+足しても、サーバーが受ける要求の一覧は増えず、passive scan と active scan の対象が変わらないためである。
+次のどれかが起きたら、`spiderClient` を足すかを改めて決める。
+
+- SPA が、`openapi/openapi.yaml` にない endpoint を呼ぶ。
+- route ごとにサーバーの応答が違う画面（サーバーが描画する画面や、route ごとの Header）が増える。
+- OWASP PTK の SAST、IAST、DAST の規則を使う。
+- Client add-on が alpha でなくなる。
+
+足すときは、`spiderClient` を spider の後に置き、`user: test-admin` と `logoutAvoidance: true` を付ける。
+`/logout` は引き続き context の `excludePaths` から外さない。
+
 ローカルと CI は同じタスク（`task scan-dast` と `task scan-dast-active`）を呼ぶ。
 タスクは依存、backend、preview、ZAP を起動し、失敗したときも後片付けをする。
 専用のポート（4173、18081、18082、5433、6380、8081）を使い、開始前に空いていることを確かめる。
@@ -140,7 +175,8 @@ active scan は時間がかかり、攻撃の通信を送るので、PR ごと�
 - dev の Keycloak は volume に realm を保持しているので、realm.json の変更を反映するには `task keycloak-reimport` が要る。
   DAST は使い捨ての Keycloak を使うので不要である。
 - ログインがアプリの DB に利用者を作るため、DAST の環境でも backend の起動の前にマイグレーションを実行する。CI の DAST のジョブは JDK と Gradle を準備する。
-- AJAX spider は、画面が増えてから検討する。業務 API の入口は OpenAPI の契約から渡す。
+- 業務 API の入口は OpenAPI の契約から渡す。
+  AJAX spider と Client Spider は plan に足さない。
 - push の trigger は置かない。
   PR の SARIF は PR に表示され、既定ブランチの Security タブは週 1 回の active scan（passive の検査も含む）で更新される。
 
@@ -188,6 +224,22 @@ active scan は時間がかかり、攻撃の通信を送るので、PR ごと�
 - **Pros**：script とその前提確認を保守しなくて済む。
 - **Cons**：unsafe メソッドのリクエストがすべて 403 になり、active scan がその先を検査できない。
 
+### 選択肢8: Client Spider（`spiderClient` job）を従来の spider と併用する
+
+- **Description**：`spiderClient` job を passive と active の plan に足し、ブラウザで SPA の画面をたどらせる。
+- **Pros**：SPA の client 側の route を Client Map に載せられる。
+  PTK の規則を使えるようになる。
+- **Cons**：測った範囲では、Sites Tree のノードが増えなかった。
+  Client add-on は alpha 版で、PR ごとの passive scan に 22 から 24 秒を足す。
+  ログアウトを避ける設定を plan ごとに保守する。
+
+### 選択肢9: Client Spider を週 1 回の active scan だけに足す
+
+- **Description**：PR の passive scan には足さず、週 1 回の active scan の plan にだけ足す。
+- **Pros**：PR の所要時間が増えない。
+- **Cons**：増える URL がないので、active scan の攻撃の対象も変わらない。
+  passive の plan と探索の内容が分かれる。
+
 ## References
 
 - [ADR-007: セッションベース認証と OIDC Authorization Code + PKCE](ADR-007-session-based-auth-with-oidc-pkce.md)
@@ -202,3 +254,6 @@ active scan は時間がかかり、攻撃の通信を送るので、PR ごと�
 - [ZAP Automation Framework exitStatus Job](https://www.zaproxy.org/docs/desktop/addons/automation-framework/job-exitstatus/)
 - [ZAP OpenAPI Automation Framework Support](https://www.zaproxy.org/docs/desktop/addons/openapi-support/automation/)
 - [ZAP Automation Framework Statistics Job Test](https://www.zaproxy.org/docs/desktop/addons/automation-framework/test-stats/)
+- [ZAP: Use the Client Spider for Modern Web Apps](https://www.zaproxy.org/blog/2026-07-06-client-spider-now-recommended/)
+- [ZAP Client Side Integration - Automation Framework Support](https://www.zaproxy.org/docs/desktop/addons/client-side-integration/automation/)
+- [ZAP Import/Export Automation Framework Support](https://www.zaproxy.org/docs/desktop/addons/import-export/automation/)
