@@ -4,6 +4,7 @@ import { tenantChangedPath } from "@frontend/api/tenant-change-redirect";
 import { screen } from "@testing-library/react";
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
 
+import { expectStandaloneFrame } from "@/testing/expect-standalone-frame";
 import { server } from "@/testing/msw";
 import { renderRoute } from "@/testing/render-route";
 
@@ -24,7 +25,7 @@ describe("別のタブでテナントが切り替わった画面", () => {
       link: "Reopen the top page",
     },
   ])(
-    "$locale：API を呼ばずに、アプリシェルの外に、切り替わったことと、トップページを全読み込みで開き直すリンクを出す",
+    "$locale：API を呼ばずに、サイドバーなしのヘッダーとフッターと共に、切り替わったことと、トップページを全読み込みで開き直すリンクを出す",
     async ({ locale, heading, description, link }) => {
       const requests: string[] = [];
       const record = ({ request }: { request: Request }): void => {
@@ -40,7 +41,7 @@ describe("別のタブでテナントが切り替わった画面", () => {
       await expect(screen.findByRole("heading", { level: 1, name: heading })).resolves.toBeTruthy();
       expect(screen.getByText(description)).toBeTruthy();
       expect(screen.getByRole("link", { name: link }).getAttribute("href")).toBe("/");
-      expect(screen.queryByRole("banner")).toBeNull();
+      expectStandaloneFrame(locale);
       expect(requests).toStrictEqual([]);
     },
   );

@@ -114,7 +114,8 @@ loaderが失敗した画面のmatchには戻り値が無く、エラーを出す
 - **Loading**：routerの `defaultPendingComponent`（`components/route-pending.tsx`）が表示する。
 - **Error**：routerの `defaultErrorComponent`（`components/route-error.tsx`）が表示する。
 - **存在しないresource**：loaderで `notFound()` を投げ、routerの `defaultNotFoundComponent`（`components/route-not-found.tsx`）が表示する。
-  どのrouteにも一致しないURLでは、アプリシェルの外に出て `<main>` の landmark がほかにないので、componentが自分を `<main>` にする。アプリシェルの中では `<main>` を重ねない。
+  どのrouteにも一致しないURLでは、アプリシェルの外に出てheader、footer、`<main>` の landmark がほかにないので、componentが `StandaloneFrame` で包む。
+  アプリシェルの中では包まず、`<main>` を重ねない。
   root routeに `notFoundComponent` を置かない。置くと配下のrouteの404もrootが受け、アプリシェルの外に出るためである。
 - **Empty**と**Content**：画面のcomponentが分ける。
 
