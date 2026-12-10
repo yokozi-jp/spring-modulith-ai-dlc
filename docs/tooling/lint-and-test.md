@@ -165,6 +165,9 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
 - **`task dast-valid-inputs-check`**：契約のpath変数の名前が、ZAPの`valid-inputs.js`の`ID_SOURCES`にも、`tooling/dast-valid-inputs-check/excluded.tsv`にもないと失敗する。
   足りない変数名と直し方は、失敗のメッセージと[APIを変更する](../web-api/runbook-api-change.md)に書いてある。
   自己検査は`tooling/dast-valid-inputs-check/test.sh`で、本検査の前に流れる。
+- **`task dast-openapi-count`**：ZAPのplan（`docker/zap/passive.yaml`と`active.yaml`）の`openapi` jobが、`openapi.urls.added`を`OPENAPI_OPERATIONS`と`==`で比べていないと失敗する。
+  `task scan-dast`は`OPENAPI_OPERATIONS`を契約の`openapi/openapi.yaml`のoperationの数に置き換え、取り込んだ数が違えば`[取り込んだ数 != 契約の数]`で失敗する（[ADR-056](../adr/ADR-056-run-authenticated-dast-with-zap-in-ci.md)）。
+  自己検査は`tooling/dast-openapi-count/test.sh`で、本検査の前に流れる。
 - **`task lint-actions`**：GitHub Actionsワークフローをactionlintで検査する。
 - **`task lint-actions-security`**：GitHub Actionsのワークフローとcomposite action（`.github/actions/`）をzizmorで検査する。zizmorは`mise.toml`の版で動き、Dockerを使わない。設定は`.github/zizmor.yml`である。
 - **`task docker-available`**：`docker info`が成功すれば0を、失敗すればスキップの理由を出して0以外を返す。Gitフックの中でDockerを使うジョブが、スキップするかを決めるために呼ぶ。
@@ -375,7 +378,7 @@ pre-pushの「変更」は、`origin/main`とのmerge-baseからの差分で判�
 - **`depscan.yml`**：`scan-depscan-backend`と`scan-depscan-frontend`を実行し、backendはBackend CIのtestと同じGradle cacheをread-onlyで復元する。レポートをartifactにする。SARIFを出さないのでCode Scanningには送らない。
   PRでは、依存のファイルと`taskfile/security.yml`が変わったときだけ動く（[ADR-150](../adr/ADR-150-narrow-ci-triggers-to-the-inputs-each-check-reads.md)）。
   依存のファイルの一覧は`trivy.yml`と同じで、各workflowの`changes`のjobが正である。
-- **`dast.yml`**：PRで`dast-valid-inputs-check`と`scan-dast`、週1回のscheduleと手動実行で`scan-dast-active`を実行し、Informationalを除いたSARIFをCode Scanningに送る。
+- **`dast.yml`**：PRで`dast-valid-inputs-check`と`dast-openapi-count`と`scan-dast`、週1回のscheduleと手動実行で`scan-dast-active`を実行し、Informationalを除いたSARIFをCode Scanningに送る。
 - **`actionlint.yml`**：`lint-actions`相当を実行する。
 - **`ci.yml`**：`pull_request`で動く検査を呼び出し、集約ジョブ`CI gate`が全ジョブの`success`を確かめる。
   `ci-gate-check`と`formal-verify-sync`も実行する（[ADR-087](../adr/ADR-087-gate-required-checks-with-single-aggregate-job.md)）。

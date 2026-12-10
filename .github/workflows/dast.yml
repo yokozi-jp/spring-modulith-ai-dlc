@@ -51,13 +51,14 @@ jobs:
             'taskfile/dast.yml' \
             'tooling/test-slot/**' \
             'tooling/dast-valid-inputs-check/**' \
+            'tooling/dast-openapi-count/**' \
             'mise.toml' \
             'mise.lock' \
             '.github/actions/setup-mise/**' \
             '.github/workflows/dast.yml'
 
   valid-inputs:
-    name: Run task dast-valid-inputs-check 🕷
+    name: Run DAST contract checks 🕷
     needs: changes
     if: github.event_name == 'pull_request' && needs.changes.outputs.run == 'true' && !startsWith(github.head_ref, 'renovate/kiro-cli-')
     runs-on: ubuntu-latest
@@ -75,6 +76,9 @@ jobs:
 
       - name: Run task dast-valid-inputs-check
         run: task dast-valid-inputs-check
+
+      - name: Run task dast-openapi-count
+        run: task dast-openapi-count
 
   passive:
     name: Run ZAP passive scan 🕷️

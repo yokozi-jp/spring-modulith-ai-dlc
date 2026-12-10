@@ -105,11 +105,13 @@ jobs:
       user: test-admin
       targetUrl: http://localhost:4173
     tests:
-      - name: OpenAPI の operation を取り込んだ
+      # openapi.urls.added は operation ごとに 1 つ数える（path の数ではない）。
+      # OPENAPI_OPERATIONS は task scan-dast が契約の operation の数へ置き換える。失敗は [取り込んだ数 != 契約の数] と出る。
+      - name: OpenAPI の取り込み数が契約の operation の数と一致した
         type: stats
         statistic: openapi.urls.added
-        operator: ">"
-        value: 0
+        operator: "=="
+        value: OPENAPI_OPERATIONS
         onFail: error
 
   - type: spider
