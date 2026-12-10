@@ -156,4 +156,4 @@
 - [ADR-154: 操作の結果の通知を、画面の中の live region から Toast に移す](ADR-154-show-operation-notices-as-toasts.md)（Proposed, 2026-12-10）
 - [ADR-155: テーブル画面の一覧は page と limit でページングし、無限スクロールの一覧は cursor を使う](ADR-155-use-page-and-limit-for-table-screen-lists.md)（Accepted, 2026-12-10）
 - [ADR-156: フロントエンドで手書きのメモ化を禁止し、Oxlint で止める](ADR-156-ban-hand-written-memoization-in-frontend.md)（Proposed, 2026-12-10）
-- [ADR-157: ファイルを S3 に置き、署名付き URL で直接送り、Cookie の届かない別のドメインの CloudFront から返す](ADR-157-store-files-in-s3-and-deliver-from-a-separate-origin.md)（Proposed, 2026-12-10）
+- [ADR-157: ファイルを S3 に置き、署名付き POST で直接送り、Cookie の届かない別のドメインの CloudFront から返す](ADR-157-store-files-in-s3-and-deliver-from-a-separate-origin.md)（Proposed, 2026-12-10）
