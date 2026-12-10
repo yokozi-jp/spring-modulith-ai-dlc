@@ -27,6 +27,8 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.session.DisableEncodeUrlFilter;
+import org.springframework.util.unit.DataSize;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.header.writers.CrossOriginResourcePolicyHeaderWriter.CrossOriginResourcePolicy;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
@@ -54,7 +56,10 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 @Slf4j
 @Configuration
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
-@EnableConfigurationProperties(SecurityConfig.SessionLifetimeProperties.class)
+@EnableConfigurationProperties({
+  SecurityConfig.SessionLifetimeProperties.class,
+  SecurityConfig.HttpProperties.class
+})
 public class SecurityConfig {
 
   /**
@@ -94,7 +99,8 @@ public class SecurityConfig {
       final OAuth2AuthorizationRequestResolver authorizationRequestResolver,
       @Qualifier("handlerExceptionResolver") final HandlerExceptionResolver handlerExceptionResolver,
       final Clock clock,
-      final SessionLifetimeProperties sessionLifetime)
+      final SessionLifetimeProperties sessionLifetime,
+      final HttpProperties httpProperties)
       throws Exception {
     final OidcClientInitiatedLogoutSuccessHandler logoutSuccessHandler =
         new OidcClientInitiatedLogoutSuccessHandler(clientRegistrationRepository);
@@ -105,6 +111,10 @@ public class SecurityConfig {
                 handlerExceptionResolver, request, response, exception, HttpStatus.FORBIDDEN);
     logoutSuccessHandler.setPostLogoutRedirectUri("{baseUrl}/logged-out");
 
+    // 巨大な本文を認証より前に拒否するため、chain のいちばん前に置く。入口の設定が抜けても守る。
+    http.addFilterBefore(
+        new RequestBodySizeLimitFilter(apiRequests, httpProperties.maxRequestBodySize()),
+        DisableEncodeUrlFilter.class);
     // 期限を過ぎたセッションの認証を、後の filter（テナントの選択、MDC の利用者の ID）に見せないため、認証を読む前に無効にする。
     http.addFilterBefore(
         new AbsoluteSessionTimeoutFilter(clock, sessionLifetime.maxLifetime()),
@@ -225,4 +235,13 @@ public class SecurityConfig {
   /* package */ @ConfigurationProperties("app.session")
   @Validated
   record SessionLifetimeProperties(@NotNull @DurationMin(minutes = 1) Duration maxLifetime) {}
+
+  /**
+   * HTTP の要求の設定値。
+   *
+   * @param maxRequestBodySize {@code /api/**} の更新系の要求で受ける本文の最大の大きさ
+   */
+  /* package */ @ConfigurationProperties("app.http")
+  @Validated
+  record HttpProperties(@NotNull DataSize maxRequestBodySize) {}
 }
