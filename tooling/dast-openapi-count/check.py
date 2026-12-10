@@ -13,12 +13,16 @@ import yaml
 
 PLACEHOLDER = "OPENAPI_OPERATIONS"
 STATISTIC = "openapi.urls.added"
-HTTP_METHODS = {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
+# ZAP の RequestMethod は trace を持たないので、数えない（数えると取り込んだ数が必ず 1 つ足りなくなる）。
+HTTP_METHODS = {"get", "put", "post", "delete", "options", "head", "patch"}
 DEFAULT_PLANS = ["docker/zap/passive.yaml", "docker/zap/active.yaml"]
 
 
 def load(path):
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
+    try:
+        return yaml.safe_load(path.read_text(encoding="utf-8"))
+    except OSError as error:
+        raise SystemExit(f"{path}: 読めません（{error.strerror}）。")
 
 
 def operation_count(path):

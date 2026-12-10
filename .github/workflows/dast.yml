@@ -58,7 +58,7 @@ jobs:
             '.github/workflows/dast.yml'
 
   valid-inputs:
-    name: Run task dast-valid-inputs-check 🕷
+    name: Run DAST contract checks 🕷
     needs: changes
     if: github.event_name == 'pull_request' && needs.changes.outputs.run == 'true' && !startsWith(github.head_ref, 'renovate/kiro-cli-')
     runs-on: ubuntu-latest

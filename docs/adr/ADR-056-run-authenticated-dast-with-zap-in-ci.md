@@ -81,7 +81,7 @@ ZAP の Firefox に `network.proxy.testing_localhost_is_secure_when_hijacked` �
 取り込んだ operation の数が契約の operation の数と違えば、業務 API の一部がスキャンの対象に入らないので、`openapi.urls.added` の統計の test（`==`）で plan を失敗させる。
 `openapi.urls.added` は operation ごとに 1 つ数える。
 5 つの path に 7 つの operation を持つ契約で、7 を数えることを実機で確かめた。
-plan の値は `OPENAPI_OPERATIONS` と書き、`task dast-run` が契約から数えた operation の数へ置き換える。
+plan の値は `OPENAPI_OPERATIONS` と書き、`task scan-dast` が契約から数えた operation の数へ置き換える。
 失敗は ZAP の `[取り込んだ数 != 契約の数]` の形で出る。
 `task dast-openapi-count` が、plan の test が `==` と `OPENAPI_OPERATIONS` のままであることを検査する。
 passive の plan も、取り込んだ POST、PUT、DELETE を送る。DB は使い捨てで、決済代行は WireMock なので、書き込みが起きても外へ影響しない。

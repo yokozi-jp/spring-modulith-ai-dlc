@@ -81,7 +81,7 @@ tasks:
           sed -i "s/:8081/:$TEST_KEYCLOAK_PORT/g" "$report_dir"/plans/*.yaml
           # openapi job の統計の test が比べる数を、契約の operation の数にする。plan に数を手で書かない。
           operations="$(python3 tooling/dast-openapi-count/check.py count openapi/openapi.yaml)"
-          sed -i "s/OPENAPI_OPERATIONS/$operations/" "$report_dir"/plans/*.yaml
+          sed -i "s/^\( *value: \)OPENAPI_OPERATIONS$/\1$operations/" "$report_dir"/plans/*.yaml
           # plan の openapi job が取り込む契約を、読み取り専用で mount する plans に置く。sed の置き換えの対象にしない。
           cp openapi/openapi.yaml "$report_dir/plans/openapi.yaml"
           {{.DOCKER}} build --tag spring-modulith-backend:dast backend

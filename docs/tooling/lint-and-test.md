@@ -378,7 +378,7 @@ pre-pushの「変更」は、`origin/main`とのmerge-baseからの差分で判�
 - **`depscan.yml`**：`scan-depscan-backend`と`scan-depscan-frontend`を実行し、backendはBackend CIのtestと同じGradle cacheをread-onlyで復元する。レポートをartifactにする。SARIFを出さないのでCode Scanningには送らない。
   PRでは、依存のファイルと`taskfile/security.yml`が変わったときだけ動く（[ADR-150](../adr/ADR-150-narrow-ci-triggers-to-the-inputs-each-check-reads.md)）。
   依存のファイルの一覧は`trivy.yml`と同じで、各workflowの`changes`のjobが正である。
-- **`dast.yml`**：PRで`dast-valid-inputs-check`と`scan-dast`、週1回のscheduleと手動実行で`scan-dast-active`を実行し、Informationalを除いたSARIFをCode Scanningに送る。
+- **`dast.yml`**：PRで`dast-valid-inputs-check`と`dast-openapi-count`と`scan-dast`、週1回のscheduleと手動実行で`scan-dast-active`を実行し、Informationalを除いたSARIFをCode Scanningに送る。
 - **`actionlint.yml`**：`lint-actions`相当を実行する。
 - **`ci.yml`**：`pull_request`で動く検査を呼び出し、集約ジョブ`CI gate`が全ジョブの`success`を確かめる。
   `ci-gate-check`と`formal-verify-sync`も実行する（[ADR-087](../adr/ADR-087-gate-required-checks-with-single-aggregate-job.md)）。
