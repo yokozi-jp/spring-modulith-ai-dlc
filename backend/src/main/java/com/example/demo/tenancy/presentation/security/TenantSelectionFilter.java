@@ -5,8 +5,6 @@ import com.example.demo.shared.security.TenantMismatchException;
 import com.example.demo.shared.security.TenantNotSelectedException;
 import com.example.demo.shared.tenancy.TenantContext;
 import com.example.demo.shared.tenancy.TenantId;
-import com.example.demo.tenancy.MembershipSummary;
-import com.example.demo.tenancy.TenancyQueries;
 import io.micrometer.common.KeyValue;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -17,7 +15,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationTrustResolver;
@@ -77,17 +74,12 @@ final class TenantSelectionFilter extends OncePerRequestFilter {
   private final SecurityContextHolderStrategy holder =
       SecurityContextHolder.getContextHolderStrategy();
 
-  /** 所属を引き直す参照。 */
-  private final TenancyQueries tenancyQueries;
-
   /** セッションで選んだテナント。 */
   private final TenantSession tenantSession;
 
   /** 依存を受け取る。 */
-  /* package */ TenantSelectionFilter(
-      final TenancyQueries tenancyQueries, final TenantSession tenantSession) {
+  /* package */ TenantSelectionFilter(final TenantSession tenantSession) {
     super();
-    this.tenancyQueries = tenancyQueries;
     this.tenantSession = tenantSession;
   }
 
@@ -108,12 +100,6 @@ final class TenantSelectionFilter extends OncePerRequestFilter {
     doFilterInSelectedTenant(authentication, request, response, filterChain);
   }
 
-  /**
-   * 選んだテナントの所属を引き直し、残っていれば、画面が見ているテナントと照合して束縛し、リクエストの残りの処理を呼ぶ。
-   *
-   * @throws TenantNotSelectedException テナントの決まっている必要がある API を、テナントを選ぶ前に呼んだ場合
-   * @throws TenantMismatchException テナントの決まっている必要がある API の要求が、照合を通らない場合
-   */
   private void doFilterInSelectedTenant(
       final Authentication authentication,
       final HttpServletRequest request,
@@ -121,7 +107,8 @@ final class TenantSelectionFilter extends OncePerRequestFilter {
       final FilterChain filterChain)
       throws ServletException, IOException {
     final boolean requiresTenant = REQUIRES_TENANT.matches(request);
-    final Optional<TenantId> tenantId = recheckedTenant(authentication, request, response);
+    final Optional<TenantId> tenantId =
+        tenantSession.refreshSelection(request, response, authentication);
     if (tenantId.isEmpty()) {
       if (requiresTenant) {
         throw new TenantNotSelectedException("tenant not selected");
@@ -136,7 +123,6 @@ final class TenantSelectionFilter extends OncePerRequestFilter {
     doFilterInTenant(tenantId.get(), request, response, filterChain);
   }
 
-  /** HTTP の受信の observation に、span の属性になる値を足す。 */
   private static void addToServerSpan(
       final HttpServletRequest request, final String key, final String value) {
     // 低い濃度の key value はメトリクスの tag にもなり、系列がテナントと利用者の数だけ増えるため、高い濃度にだけ入れる。
@@ -144,27 +130,7 @@ final class TenantSelectionFilter extends OncePerRequestFilter {
         .ifPresent(context -> context.addHighCardinalityKeyValue(KeyValue.of(key, value)));
   }
 
-  /**
-   * 認証したリクエストの、選んだテナントの所属を引き直して、残っているテナントを返す。選んでいないか所属が消えていれば空を返す。
-   *
-   * <p>引き直しは、所属が消えていればセッションの選択を外し、役割が変わっていれば権限を作り直す。
-   */
-  private Optional<TenantId> recheckedTenant(
-      final Authentication authentication,
-      final HttpServletRequest request,
-      final HttpServletResponse response) {
-    return TenantSession.selectedTenant(authentication)
-        .flatMap(selected -> recheck(request, response, authentication, selected));
-  }
-
-  /**
-   * 要求が申告した、画面が見ているテナントを、束縛するテナントと照合する。
-   *
-   * <p>header が 2 行以上、空、UUID でない、別のテナントのどれも、同じ拒否にする。値は大文字と小文字を区別せずに、UUID の正規の文字列と比べる。{@code
-   * UUID.fromString} で読まないのは、36 文字でない値や符号の付いた値も UUID として読むためである。
-   *
-   * @throws TenantMismatchException 申告したテナントが {@code tenant} と違う場合と、更新系の要求に header がない場合
-   */
+  // UUID.fromString は、36 文字でない値や符号の付いた値も UUID として読むため、正規の文字列と比べる。
   private static void verifyExpectedTenant(
       final HttpServletRequest request, final TenantId tenant) {
     final List<String> expected =
@@ -177,7 +143,6 @@ final class TenantSelectionFilter extends OncePerRequestFilter {
     }
   }
 
-  /** 選んだテナントを束縛して、リクエストの残りの処理を呼ぶ。束縛はリクエストの処理が終わると外れる。 */
   // ScopedValue の処理が投げられる検査例外は 1 種類だけなので、IOException は包んで同じメソッドの外で戻す。
   // 戻すのは包んだ IOException そのもので、スタックトレースは残る。
   @SuppressWarnings("PMD.PreserveStackTrace")
@@ -201,26 +166,6 @@ final class TenantSelectionFilter extends OncePerRequestFilter {
     } catch (CarriedIOException carried) {
       throw carried.ioException;
     }
-  }
-
-  /** 選んだテナントの所属を引き直し、消えていれば選択を外し、役割が変わっていれば権限を作り直す。所属が残っていればそのテナントを返す。 */
-  private Optional<TenantId> recheck(
-      final HttpServletRequest request,
-      final HttpServletResponse response,
-      final Authentication authentication,
-      final TenantMembershipAuthority tenant) {
-    final Optional<MembershipSummary> membership =
-        authentication.getPrincipal() instanceof AppUserPrincipal user
-            ? tenancyQueries.membership(user.userId(), tenant.tenantId())
-            : Optional.empty();
-    if (membership.isEmpty()) {
-      tenantSession.clear(request, response, authentication);
-      return Optional.empty();
-    }
-    if (!membership.get().role().equals(tenant.role())) {
-      tenantSession.update(request, response, authentication, membership.get());
-    }
-    return Optional.of(new TenantId(UUID.fromString(tenant.tenantId())));
   }
 
   /**

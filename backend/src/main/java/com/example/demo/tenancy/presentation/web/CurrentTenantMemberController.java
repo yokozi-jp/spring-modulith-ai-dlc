@@ -1,13 +1,11 @@
 package com.example.demo.tenancy.presentation.web;
 
 import com.example.demo.shared.idempotency.IdempotencyKey;
-import com.example.demo.shared.security.TenantNotSelectedException;
+import com.example.demo.shared.tenancy.TenantContext;
 import com.example.demo.tenancy.TenancyQueries;
 import com.example.demo.tenancy.application.ChangeMemberRoleCommandHandler;
 import com.example.demo.tenancy.application.RemoveMemberCommandHandler;
 import com.example.demo.tenancy.presentation.security.TenancyPaths;
-import com.example.demo.tenancy.presentation.security.TenantMembershipAuthority;
-import com.example.demo.tenancy.presentation.security.TenantSession;
 import com.example.demo.tenancy.presentation.web.request.ChangeMemberRoleRequest;
 import com.example.demo.tenancy.presentation.web.request.RemoveMemberRequest;
 import com.example.demo.tenancy.presentation.web.response.TenantMembersDetailsResponse;
@@ -18,7 +16,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -62,14 +59,12 @@ class CurrentTenantMemberController {
    *
    * <p>一覧は所属した順に items で包んで返す。lockNo は変更の操作で送り返す。管理者以外には 403 を返す。
    *
-   * @param authentication ログインした利用者の認証
    * @return 所属の一覧
    */
   @Operation(operationId = "listTenantMembers")
   @GetMapping
-  /* package */ TenantMembersDetailsResponse search(final Authentication authentication) {
-    final String tenantId = selectedTenantId(authentication);
-    // TenantSelectionFilter が所属を確かめた後なので、選んだテナントは必ずある。なければ実装の不備として 500 にする。
+  /* package */ TenantMembersDetailsResponse search() {
+    final String tenantId = TenantContext.current().toString();
     return tenancyQueries
         .findMembers(tenantId)
         .map(TenantMembersDetailsResponse::from)
@@ -123,12 +118,5 @@ class CurrentTenantMemberController {
       @RequestParam @Min(1) final long lockNo) {
     removeMember.handle(new RemoveMemberRequest(lockNo).toCommand(userId, idempotencyKey));
     return ResponseEntity.noContent().build();
-  }
-
-  /** セッションで選んだテナントの ID。{@code TenantSelectionFilter} が選ぶ前を拒否するため、ここで空になるのは実装の不備である。 */
-  private static String selectedTenantId(final Authentication authentication) {
-    return TenantSession.selectedTenant(authentication)
-        .map(TenantMembershipAuthority::tenantId)
-        .orElseThrow(() -> new TenantNotSelectedException("tenant not selected"));
   }
 }

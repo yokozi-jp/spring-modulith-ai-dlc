@@ -1,6 +1,5 @@
 package com.example.demo.tenancy.presentation.security;
 
-import com.example.demo.tenancy.TenancyQueries;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
@@ -24,29 +23,22 @@ import org.springframework.stereotype.Component;
 @Component
 class TenantSecurityCustomizer implements Customizer<HttpSecurity> {
 
-  /** 利用者の所属を引く参照。 */
-  private final TenancyQueries tenancyQueries;
-
   /** セッションで選んだテナント。 */
   private final TenantSession tenantSession;
 
   /** 依存を受け取る。 */
-  /* package */ TenantSecurityCustomizer(
-      final TenancyQueries tenancyQueries, final TenantSession tenantSession) {
-    this.tenancyQueries = tenancyQueries;
+  /* package */ TenantSecurityCustomizer(final TenantSession tenantSession) {
     this.tenantSession = tenantSession;
   }
 
   @Override
   public void customize(final HttpSecurity http) {
-    // SecurityConfig の anyRequest より先に登録され、先に一致する。ROLE_ADMIN は TenantSelectionFilter
-    // が引き直した所属の役割から来る。
+    // SecurityConfig の anyRequest より先に登録され、先に一致する。
     http.authorizeHttpRequests(auth ->
             auth.requestMatchers(TenancyPaths.CURRENT_TENANT_MEMBERS + "/**").hasRole("ADMIN"))
         .addFilterAfter(new UserIdMdcFilter(), SecurityContextHolderFilter.class)
-        .addFilterBefore(
-            new TenantSelectionFilter(tenancyQueries, tenantSession), AuthorizationFilter.class)
-        .oauth2Login(login ->
-            login.successHandler(new TenantSelectionSuccessHandler(tenancyQueries, tenantSession)));
+        .addFilterBefore(new TenantSelectionFilter(tenantSession), AuthorizationFilter.class)
+        .oauth2Login(
+            login -> login.successHandler(new TenantSelectionSuccessHandler(tenantSession)));
   }
 }

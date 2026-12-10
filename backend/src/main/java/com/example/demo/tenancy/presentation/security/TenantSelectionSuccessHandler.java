@@ -1,13 +1,10 @@
 package com.example.demo.tenancy.presentation.security;
 
 import com.example.demo.shared.security.AppUserPrincipal;
-import com.example.demo.tenancy.MembershipSummary;
-import com.example.demo.tenancy.TenancyQueries;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.List;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
@@ -20,23 +17,15 @@ import org.springframework.security.web.authentication.SimpleUrlAuthenticationSu
  */
 final class TenantSelectionSuccessHandler implements AuthenticationSuccessHandler {
 
-  /** 選ばずにそのテナントへ入る、所属の数。 */
-  private static final int SOLE_MEMBERSHIP = 1;
-
   /** {@code /} へ戻す。 */
   private final AuthenticationSuccessHandler redirect =
       new SimpleUrlAuthenticationSuccessHandler("/");
-
-  /** 利用者の所属を引く参照。 */
-  private final TenancyQueries tenancyQueries;
 
   /** セッションで選んだテナント。 */
   private final TenantSession tenantSession;
 
   /** 依存を受け取る。 */
-  /* package */ TenantSelectionSuccessHandler(
-      final TenancyQueries tenancyQueries, final TenantSession tenantSession) {
-    this.tenancyQueries = tenancyQueries;
+  /* package */ TenantSelectionSuccessHandler(final TenantSession tenantSession) {
     this.tenantSession = tenantSession;
   }
 
@@ -47,10 +36,7 @@ final class TenantSelectionSuccessHandler implements AuthenticationSuccessHandle
       final Authentication authentication)
       throws IOException, ServletException {
     if (authentication.getPrincipal() instanceof AppUserPrincipal user) {
-      final List<MembershipSummary> memberships = tenancyQueries.memberships(user.userId());
-      if (memberships.size() == SOLE_MEMBERSHIP) {
-        tenantSession.select(request, response, authentication, memberships.getFirst());
-      }
+      tenantSession.selectSoleTenant(request, response, authentication, user.userId());
     }
     redirect.onAuthenticationSuccess(request, response, authentication);
   }
