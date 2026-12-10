@@ -37,7 +37,7 @@ export default async function ({ page, context, expect, step, login: signIn, ope
     await fresh.dispose();
   }
 
-  await page.getByRole("link", { name: "もう一度ログイン" }).click();
+  await page.getByRole("link", { name: "ログイン画面へ" }).click();
   await expect(page).toHaveURL((url) => url.origin === idpOrigin);
   await expect(page.getByLabel("Username or email")).toBeVisible();
   await step("login-again");

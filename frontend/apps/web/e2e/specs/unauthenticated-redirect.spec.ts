@@ -1,6 +1,6 @@
 import { sessionCookieName, signInOnKeycloak, webOrigin } from "../support/environment";
 import { expect, test } from "../support/fixtures";
-import { openExpectingLogin, tenantsHeading } from "../support/shared-screens";
+import { loginAgainLink, openExpectingLogin, tenantsHeading } from "../support/shared-screens";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -14,7 +14,7 @@ test("未認証で /members を開くと、Keycloak の入力画面へ移る", a
 });
 
 // 一覧の取得が成功した後の 401 なので、ログインへ移る前に /session-expired を挟む。
-// Keycloak の SSO セッションは残るため、「もう一度ログイン」の後は入力画面を挟まずに /tenants へ戻る。
+// Keycloak の SSO セッションは残るため、「ログインし直す」の後は入力画面を挟まずに /tenants へ戻る。
 test("テナントを選ぶ操作がアプリのセッション切れで 401 になると、/session-expired を挟み、ログインし直して /tenants へ戻る", async ({
   page,
   context,
@@ -28,7 +28,7 @@ test("テナントを選ぶ操作がアプリのセッション切れで 401 に
   await page.getByRole("button", { name: "サンプル商事" }).click();
   await expect(page).toHaveURL(`${webOrigin}/session-expired`);
 
-  await page.getByRole("link", { name: "もう一度ログイン" }).click();
+  await loginAgainLink(page).click();
 
   await expect(page).toHaveURL(`${webOrigin}/tenants`);
   await expect(heading).toBeVisible();

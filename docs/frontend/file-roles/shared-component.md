@@ -36,8 +36,9 @@ tags: [convention, frontend, file-role]
   `useQueryErrorResetBoundary` の `reset()` を呼んでから `router.invalidate()` を呼ぶ。
 - **`tenant-changed-notice.tsx`**：別のタブでテナントが切り替わったことを伝え、文書を読み直すリンクを出す通知。
   `/tenant-changed` の route（`placement="screen"`）と、`route-error.tsx` の不一致の分岐（`placement="shell"`）が使う。
-- **`status-screen.tsx`**：アプリシェルの外で、`standalone-frame.tsx` の枠の中に、`@frontend/ui/empty` の `Empty` を使い、見出し（`level={1}`）、説明、もう一度ログインするリンクを出す画面。
-  リンクはページ全体を遷移して `@frontend/api/unauthorized-redirect` の `loginPath` を開く。
+- **`status-screen.tsx`**：アプリシェルの外で、`standalone-frame.tsx` の枠の中に、`@frontend/ui/empty` の `Empty` を使い、見出し（`level={1}`）、説明、リンクを出す画面。
+  リンクは呼び出し側が渡し、ページ全体を遷移する。
+  ログインへ移すときは、`@frontend/api/unauthorized-redirect` の `loginPath` を渡す。
   `/logged-out`、`/login-failed`、`/session-expired` の route の component が使う。
 - **`theme-toggle.tsx`**：今の明暗の逆を選ぶアイコンのボタン。
   置く場所は呼び出し元（アプリシェルの header の右端）が `className` で決める。

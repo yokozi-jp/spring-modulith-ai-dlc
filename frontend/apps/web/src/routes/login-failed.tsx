@@ -1,3 +1,4 @@
+import { loginPath } from "@frontend/api/unauthorized-redirect";
 import { createFileRoute } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,7 +10,11 @@ const LoginFailedPage = (): ReactElement => {
   const { t } = useTranslation();
 
   return (
-    <StatusScreen heading={t("loginFailedHeading")} description={t("loginFailedDescription")} />
+    <StatusScreen
+      heading={t("loginFailedHeading")}
+      description={t("loginFailedDescription")}
+      link={{ href: loginPath, label: t("loginAgain") }}
+    />
   );
 };
 

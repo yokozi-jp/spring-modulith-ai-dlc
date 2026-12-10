@@ -11,14 +11,15 @@ describe("ログインの失敗の画面", () => {
     {
       locale: "ja" as const,
       heading: "ログインできませんでした",
-      description: "もう一度お試しください。",
-      link: "もう一度ログイン",
+      description:
+        "時間をおいてもう一度お試しください。解決しない場合は管理者へお問い合わせください。",
+      link: "ログインし直す",
       title: "デモアプリケーション",
     },
     {
       locale: "en" as const,
       heading: "Login failed",
-      description: "Please try again.",
+      description: "Please try again later. If the problem persists, contact your administrator.",
       link: "Log in again",
       title: "Demo application",
     },

@@ -15,7 +15,7 @@ export default async function ({ page, expect, step, record, webOrigin, idpOrigi
   await page.goto(`${webOrigin}/login/oauth2/code/web?${denied}`);
   await expect(page).toHaveURL(`${webOrigin}/login-failed`);
   await expect(page.getByRole("heading", { level: 1, name: "ログインできませんでした" })).toBeVisible();
-  await expect(page.getByText("もう一度お試しください。")).toBeVisible();
+  await expect(page.getByText("時間をおいてもう一度お試しください。解決しない場合は管理者へお問い合わせください。")).toBeVisible();
   await expect(page.getByText("Please sign in")).toHaveCount(0);
   await step("login-failed-idp-denied");
 
@@ -24,7 +24,7 @@ export default async function ({ page, expect, step, record, webOrigin, idpOrigi
   await expect(page.getByRole("heading", { level: 1, name: "ログインできませんでした" })).toBeVisible();
   await step("login-failed-no-authorization-request");
 
-  await page.getByRole("link", { name: "もう一度ログイン" }).click();
+  await page.getByRole("link", { name: "ログインし直す" }).click();
   await expect(page).toHaveURL((url) => url.origin === idpOrigin);
   await expect(page.getByLabel("Username or email")).toBeVisible();
   await step("login-again");
