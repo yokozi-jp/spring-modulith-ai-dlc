@@ -74,7 +74,7 @@ tanstack-router	frontend/apps/web/package.json	"@tanstack/react-router": "([0-9.
 tanstack-router	README.md	^\| *Frontend *\| *TanStack Router *\| *([^|]*[^ |]) *\|
 tanstack-form	frontend/apps/web/package.json	"@tanstack/react-form": "([0-9.]+)"
 tanstack-form	README.md	^\| *Frontend *\| *TanStack React Form *\| *([^|]*[^ |]) *\|
-tanstack-table	frontend/apps/web/package.json	"@tanstack/react-table": "([0-9.]+)"
+tanstack-table	frontend/packages/ui/package.json	"@tanstack/react-table": "([0-9.]+)"
 tanstack-table	README.md	^\| *Frontend *\| *TanStack React Table *\| *([^|]*[^ |]) *\|
 i18next	frontend/apps/web/package.json	"i18next": "([0-9.]+)"
 i18next	README.md	^\| *Frontend *\| *i18next *\| *([^|]*[^ |]) *\|

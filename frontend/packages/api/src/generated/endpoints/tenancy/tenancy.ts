@@ -33,6 +33,7 @@ import type {
   CurrentUserResponse,
   ForbiddenProblemResponse,
   InternalServerErrorProblemResponse,
+  ListTenantMembersParams,
   MembershipListResponse,
   MembershipResponse,
   NotFoundProblemResponse,
@@ -380,6 +381,11 @@ export const useSelectTenant = <TError = ErrorType<BadRequestProblemResponse | U
   status: 200
 }
 
+export type listTenantMembersResponse400 = {
+  data: BadRequestProblemResponse
+  status: 400
+}
+
 export type listTenantMembersResponse401 = {
   data: UnauthorizedProblemResponse
   status: 401
@@ -398,25 +404,32 @@ export type listTenantMembersResponse500 = {
 export type listTenantMembersResponseSuccess = (listTenantMembersResponse200) & {
   headers: Headers;
 };
-export type listTenantMembersResponseError = (listTenantMembersResponse401 | listTenantMembersResponse403 | listTenantMembersResponse500) & {
+export type listTenantMembersResponseError = (listTenantMembersResponse400 | listTenantMembersResponse401 | listTenantMembersResponse403 | listTenantMembersResponse500) & {
   headers: Headers;
 };
 
-export const getListTenantMembersUrl = () => {
+export const getListTenantMembersUrl = (params?: ListTenantMembersParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/v1/current-tenant/members`
+  return stringifiedParams.length > 0 ? `/api/v1/current-tenant/members?${stringifiedParams}` : `/api/v1/current-tenant/members`
 }
 
 /**
- * 一覧は所属した順に items で包んで返す。lockNo は変更の操作で送り返す。管理者以外には 403 を返す。
- * @summary 選んだテナントに所属している利用者の一覧を返す。
+ * 所属した順に items で包み、全件の数を totalItems で返す。lockNo は変更の操作で送り返す。管理者以外には 403 を返す。
+ * @summary 選んだテナントに所属している利用者の一覧を、ページに分けて返す。
  */
-export const listTenantMembers = async ( options?: Parameters<typeof apiFetch>[1]): Promise<listTenantMembersResponseSuccess> => {
+export const listTenantMembers = async (params?: ListTenantMembersParams, options?: Parameters<typeof apiFetch>[1]): Promise<listTenantMembersResponseSuccess> => {
 
-  return apiFetch<listTenantMembersResponseSuccess>(getListTenantMembersUrl(),
+  return apiFetch<listTenantMembersResponseSuccess>(getListTenantMembersUrl(params),
   {
     ...options,
     method: 'GET'
@@ -429,23 +442,23 @@ export const listTenantMembers = async ( options?: Parameters<typeof apiFetch>[1
 
 
 
-export const getListTenantMembersQueryKey = () => {
+export const getListTenantMembersQueryKey = (params?: ListTenantMembersParams,) => {
     return [
-    `/api/v1/current-tenant/members`
+    `/api/v1/current-tenant/members`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getListTenantMembersQueryOptions = <TData = Awaited<ReturnType<typeof listTenantMembers>>, TError = ErrorType<UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTenantMembers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getListTenantMembersQueryOptions = <TData = Awaited<ReturnType<typeof listTenantMembers>>, TError = ErrorType<BadRequestProblemResponse | UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>>(params?: ListTenantMembersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTenantMembers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getListTenantMembersQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getListTenantMembersQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listTenantMembers>>> = ({ signal }) => listTenantMembers({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listTenantMembers>>> = ({ signal }) => listTenantMembers(params, { signal, ...requestOptions });
 
 
 
@@ -455,11 +468,11 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type ListTenantMembersQueryResult = NonNullable<Awaited<ReturnType<typeof listTenantMembers>>>
-export type ListTenantMembersQueryError = ErrorType<UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>
+export type ListTenantMembersQueryError = ErrorType<BadRequestProblemResponse | UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>
 
 
-export function useListTenantMembers<TData = Awaited<ReturnType<typeof listTenantMembers>>, TError = ErrorType<UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTenantMembers>>, TError, TData>> & Pick<
+export function useListTenantMembers<TData = Awaited<ReturnType<typeof listTenantMembers>>, TError = ErrorType<BadRequestProblemResponse | UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>>(
+ params: undefined |  ListTenantMembersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTenantMembers>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof listTenantMembers>>,
           TError,
@@ -468,8 +481,8 @@ export function useListTenantMembers<TData = Awaited<ReturnType<typeof listTenan
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListTenantMembers<TData = Awaited<ReturnType<typeof listTenantMembers>>, TError = ErrorType<UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTenantMembers>>, TError, TData>> & Pick<
+export function useListTenantMembers<TData = Awaited<ReturnType<typeof listTenantMembers>>, TError = ErrorType<BadRequestProblemResponse | UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>>(
+ params?: ListTenantMembersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTenantMembers>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof listTenantMembers>>,
           TError,
@@ -478,20 +491,20 @@ export function useListTenantMembers<TData = Awaited<ReturnType<typeof listTenan
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListTenantMembers<TData = Awaited<ReturnType<typeof listTenantMembers>>, TError = ErrorType<UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTenantMembers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export function useListTenantMembers<TData = Awaited<ReturnType<typeof listTenantMembers>>, TError = ErrorType<BadRequestProblemResponse | UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>>(
+ params?: ListTenantMembersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTenantMembers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary 選んだテナントに所属している利用者の一覧を返す。
+ * @summary 選んだテナントに所属している利用者の一覧を、ページに分けて返す。
  */
 
-export function useListTenantMembers<TData = Awaited<ReturnType<typeof listTenantMembers>>, TError = ErrorType<UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTenantMembers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export function useListTenantMembers<TData = Awaited<ReturnType<typeof listTenantMembers>>, TError = ErrorType<BadRequestProblemResponse | UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>>(
+ params?: ListTenantMembersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTenantMembers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getListTenantMembersQueryOptions(options)
+  const queryOptions = getListTenantMembersQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -503,16 +516,16 @@ export function useListTenantMembers<TData = Awaited<ReturnType<typeof listTenan
 
 
 
-export const getListTenantMembersSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof listTenantMembers>>, TError = ErrorType<UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>>( options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listTenantMembers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getListTenantMembersSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof listTenantMembers>>, TError = ErrorType<BadRequestProblemResponse | UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>>(params?: ListTenantMembersParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listTenantMembers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getListTenantMembersQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getListTenantMembersQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listTenantMembers>>> = ({ signal }) => listTenantMembers({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listTenantMembers>>> = ({ signal }) => listTenantMembers(params, { signal, ...requestOptions });
 
 
 
@@ -522,31 +535,31 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type ListTenantMembersSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof listTenantMembers>>>
-export type ListTenantMembersSuspenseQueryError = ErrorType<UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>
+export type ListTenantMembersSuspenseQueryError = ErrorType<BadRequestProblemResponse | UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>
 
 
-export function useListTenantMembersSuspense<TData = Awaited<ReturnType<typeof listTenantMembers>>, TError = ErrorType<UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>>(
-  options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listTenantMembers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export function useListTenantMembersSuspense<TData = Awaited<ReturnType<typeof listTenantMembers>>, TError = ErrorType<BadRequestProblemResponse | UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>>(
+ params: undefined |  ListTenantMembersParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listTenantMembers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListTenantMembersSuspense<TData = Awaited<ReturnType<typeof listTenantMembers>>, TError = ErrorType<UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listTenantMembers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export function useListTenantMembersSuspense<TData = Awaited<ReturnType<typeof listTenantMembers>>, TError = ErrorType<BadRequestProblemResponse | UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>>(
+ params?: ListTenantMembersParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listTenantMembers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListTenantMembersSuspense<TData = Awaited<ReturnType<typeof listTenantMembers>>, TError = ErrorType<UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listTenantMembers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export function useListTenantMembersSuspense<TData = Awaited<ReturnType<typeof listTenantMembers>>, TError = ErrorType<BadRequestProblemResponse | UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>>(
+ params?: ListTenantMembersParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listTenantMembers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary 選んだテナントに所属している利用者の一覧を返す。
+ * @summary 選んだテナントに所属している利用者の一覧を、ページに分けて返す。
  */
 
-export function useListTenantMembersSuspense<TData = Awaited<ReturnType<typeof listTenantMembers>>, TError = ErrorType<UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listTenantMembers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export function useListTenantMembersSuspense<TData = Awaited<ReturnType<typeof listTenantMembers>>, TError = ErrorType<BadRequestProblemResponse | UnauthorizedProblemResponse | ForbiddenProblemResponse | InternalServerErrorProblemResponse>>(
+ params?: ListTenantMembersParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listTenantMembers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getListTenantMembersSuspenseQueryOptions(options)
+  const queryOptions = getListTenantMembersSuspenseQueryOptions(params,options)
 
   const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

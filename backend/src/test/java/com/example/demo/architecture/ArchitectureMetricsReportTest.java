@@ -41,7 +41,7 @@ class ArchitectureMetricsReportTest {
   private static final double MAX_NORMALIZED_CUMULATIVE_COMPONENT_DEPENDENCY = 1.0D;
 
   /**
-   * 現在の外部可視型数 97、全型数 204（package-info を含む）を基準とする global relative visibility の上限。
+   * 現在の外部可視型数 98、全型数 206（package-info を含む）を基準とする global relative visibility の上限。
    *
    * <p>shared の TableWriter、ColumnValues、AggregateTable、ChildTable、ChildRows は他のモジュールの Repository
    * が使う入口のため public にしている（ADR-054）。shared.concurrency の
@@ -49,13 +49,14 @@ class ArchitectureMetricsReportTest {
    * である（ADR-048）。shared.failure の NotFoundException、BusinessRuleViolationException は全層から使うため public
    * である（ADR-062）。409 の種類を表す ConflictException.Kind は ApiExceptionHandler がログに記録するため public
    * である（ADR-062）。shared.security の TenantMismatchException は、tenancy が投げて ApiExceptionHandler が専用の
-   * type の 403 にするため public である（ADR-153）。tenancy と mail は、モジュールルートの公開契約、Domain
+   * type の 403 にするため public である（ADR-153）。shared.paging の Paging は、各モジュールの Controller と QueryService
+   * がテーブル画面の一覧のページに使うため public である（ADR-155）。tenancy と mail は、モジュールルートの公開契約、Domain
    * の型、CommandHandler、Command、 Result、Request、Response を規約どおり public
    * にしている（docs/backend/class-roles/index.md）。 mail.infrastructure.client の
    * IgnoredSesClientErrorPredicate は、Resilience4j が application.yaml の ignore-exception-predicate
    * から反射で作るため public である（ADR-072）。
    */
-  private static final double MAX_GLOBAL_RELATIVE_VISIBILITY = 97.0D / 204.0D;
+  private static final double MAX_GLOBAL_RELATIVE_VISIBILITY = 98.0D / 206.0D;
 
   /** Lakos、コンポーネント依存、可視性の各指標を計算してレポートへ保存する。 */
   @Test

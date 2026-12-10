@@ -1,7 +1,7 @@
 ---
 type: Convention
 title: クラスの役割：QueryService
-description: application に置き、参照のインタフェースを実装する QueryService の定義、置き場所と命名、必須の記述（readOnly のトランザクション）、並び順の変換、依存、例、テスト、アンチパターン、作成時のチェックリストを定める。参照のインタフェースを実装するとき、参照のメソッドを足すとき、一覧の sort を Repository の並び順に直すときに読む。
+description: application に置き、参照のインタフェースを実装する QueryService の定義、置き場所と命名、必須の記述（readOnly のトランザクション）、並び順の変換、ページの切り出し、依存、例、テスト、アンチパターン、作成時のチェックリストを定める。参照のインタフェースを実装するとき、参照のメソッドを足すとき、一覧の sort を Repository の並び順に直すとき、テーブル画面の一覧のページを作るときに読む。
 tags: [convention, backend, class-role]
 ---
 
@@ -97,9 +97,22 @@ private static String itemNameOf(final <Aggregate>SortKey key) {
 }
 ```
 
+## ページの切り出し
+
+テーブル画面の一覧（[ADR-155](../../adr/ADR-155-use-page-and-limit-for-table-screen-lists.md)）では、QueryService が引数の `page` と `limit` から `shared.paging` の `Paging` を作り、ページを決める。
+参照の結果は標準型だけを持つので、ページの行を `List` に、全件の数を `long totalItems` に入れる（[参照の結果](query-result.md)）。
+
+集約の子（`Tenant` の所属）のページは、Repository で集約を 1 回読み、子の一覧を `Paging.slice` で切り出し、子の全件の数を `totalItems` にする。
+QueryService は SQL を書かず、Repository は集約ルートだけを返すので、子のページを読む SQL をどちらにも置かない。
+この読み方を選んだ理由と、要求のたびに集約の子をすべて読む欠点は、[ADR-155](../../adr/ADR-155-use-page-and-limit-for-table-screen-lists.md#集約の子のページ) に示す。
+上限と次の手は、`TenancyQueryService` の `ponytail:` のコメントに書いてある。
+
+集約ルートの一覧のページを読む Repository のメソッド（`OFFSET`、`LIMIT`、件数の SQL）は、まだない。
+最初にそのような一覧を作るときに、Repository のメソッドの形を決める。
+
 ## 依存してよい型、してはいけない型
 
-- **依存してよい型**：`java..` の標準型、`org.jspecify..`、自モジュールのルートの `<Feature>Queries`、参照の結果、検索条件、同じモジュールの `domain.model` の集約、値オブジェクト、Repository、`@Service`、`@Transactional`。
+- **依存してよい型**：`java..` の標準型、`org.jspecify..`、自モジュールのルートの `<Feature>Queries`、参照の結果、検索条件、同じモジュールの `domain.model` の集約、値オブジェクト、Repository、`shared.paging` の `Paging`、`@Service`、`@Transactional`。
 - **依存してはいけない型**：jOOQ の API と生成型（`DSLContext`）、`infrastructure.persistence` の型、Command、Result、CommandHandler、Presentation の型、`ApplicationEventPublisher`、外部システムのインタフェース、他モジュールの型。
 
 ## 最小の例と典型的な例
@@ -158,20 +171,28 @@ class TenancyQueryService implements TenancyQueries {
 
   @Override
   @Transactional(readOnly = true)
-  public Optional<TenantMembersDetails> findMembers(final String tenantId) {
+  public Optional<TenantMembersDetails> findMembers(
+      final String tenantId, final int page, final int limit) {
     return tenantRepository
         .findById(new TenantId(UUID.fromString(tenantId)))
-        .map(TenancyQueryService::toMembersDetails);
+        .map(tenant -> toMembersDetails(tenant, new Paging(page, limit)));
   }
 
-  private static TenantMembersDetails toMembersDetails(final Tenant tenant) {
+  /**
+   * 読んだ集約の所属からページを切り出す。ロック番号、ページ、全件の数が同じ 1 回の読み取りから決まるので、互いに食い違わない。
+   *
+   * <p>ponytail: 1 回の要求でテナントの全所属を読む。所属が多くて遅くなったら、Repository にページを読むメソッドを足す。
+   */
+  private static TenantMembersDetails toMembersDetails(final Tenant tenant, final Paging paging) {
+    final List<TenantMember> all = tenant.members();
     return new TenantMembersDetails(
         tenant.lockNo(),
-        tenant.members().stream()
+        paging.slice(all).stream()
             .map(member ->
                 new TenantMembersDetails.Member(
                     member.userId().value().toString(), member.role().name()))
-            .toList());
+            .toList(),
+        all.size());
   }
 
   private static MembershipSummary toSummary(final Membership membership) {

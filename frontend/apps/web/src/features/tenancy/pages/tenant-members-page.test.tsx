@@ -25,6 +25,7 @@ const members: TenantMembersDetailsResponse = {
     { userId: adminId, role: "ADMIN" },
     { userId: memberId, role: "MEMBER" },
   ],
+  totalItems: 2,
 };
 
 const memberPath = `*/api/v1/current-tenant/members/${memberId}`;
@@ -153,6 +154,7 @@ describe("所属の管理の画面の失敗", () => {
       getListTenantMembersMockHandler({
         lockNo: 1,
         items: [{ userId: adminId, role: "ADMIN" }],
+        totalItems: 1,
       }),
       http.put(`*/api/v1/current-tenant/members/${adminId}`, () =>
         problemResponse(422, "テナントには管理者が必要です", {

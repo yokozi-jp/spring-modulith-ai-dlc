@@ -9,7 +9,7 @@ tags: [convention, frontend, file-role]
 
 lib は、アプリの依存の最下層に置く、component を持たない feature 非依存の関数と型であり、`frontend/apps/web/src/lib/` に置く。
 lib は components、feature、route を import せず、テレメトリの SDK は `lib/telemetry.ts` だけが呼ぶ。
-今あるのは、操作の結果の通知を作って出す `notice.ts`、テレメトリの `telemetry.ts` と `telemetry-sanitize.ts`、配色の `theme.ts` である。
+今あるのは、操作の結果の通知を作って出す `notice.ts`、テーブル画面のページ送りの文言の `pagination-labels.ts`、テレメトリの `telemetry.ts` と `telemetry-sanitize.ts`、配色の `theme.ts` である。
 置き場所の決定理由は [ADR-032](../../adr/ADR-032-organize-frontend-by-business-feature.md) に、テレメトリの決定は [ADR-068](../../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md) に示す。
 
 ## 定義
@@ -20,6 +20,7 @@ feature によらず使う処理には、描画を持たないものがある。
 
 - **`notice.ts`**：`mutate` に渡す callback を作り、通知を Toast で出す `noticeCallbacks` と、`ApiProblemError` から失敗の見出しと説明を作る `failureNotice`。
   使い方は[操作の結果の通知](../routing-and-state.md#操作の結果の通知)にある。
+- **`pagination-labels.ts`**：catalog の `pagination.*` から、`DataTable` の `labels` を作る `paginationLabels`（[テーブル画面のページング](../table-screens.md#datatable)）。
 - **`telemetry.ts`**：Faro Web SDK を呼ぶ唯一のファイル。
   初期化の `initTelemetry`、画面遷移の `bindRouterTelemetry`、例外の `reportCaughtError`、ログアウトの前の `resetTelemetrySession` を持つ。
 - **`telemetry-sanitize.ts`**：SDK に依存しない `beforeSend` の縮約。
@@ -54,7 +55,7 @@ feature の中のコードを lib へ移す条件は[共有コード](../archite
 
 ## 依存してよいもの、してはいけないもの
 
-- **依存してよいもの**：同じ lib のファイル、ブラウザの標準の API、型としての i18next の `TFunction`。
+- **依存してよいもの**：同じ lib のファイル、ブラウザの標準の API、型としての i18next の `TFunction`、型としての `@frontend/ui/data-table` の `DataTableLabels`。
   `lib/telemetry.ts` だけは `@grafana/faro-web-sdk` に依存してよい。
   `lib/notice.ts` だけは `@frontend/ui/toast` に依存してよい。
 - **依存してはいけないもの**：`@/components/**`、`@/features/**`、`@/routes/**`、`@/routeTree.gen`、`@base-ui/**`、テスト用部品、`lib/telemetry.ts` の外からの `@grafana/*`、global の `fetch` と `XMLHttpRequest`。

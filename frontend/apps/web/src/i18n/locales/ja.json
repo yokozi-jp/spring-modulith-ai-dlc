@@ -36,6 +36,14 @@
     "generalFailure": "時間をおいてもう一度お試しください。",
     "inProgress": "前の操作をまだ処理しています。しばらく待ってから画面を読み込み直し、結果を確かめてください。"
   },
+  "pagination": {
+    "label": "ページ送り",
+    "first": "最初のページ",
+    "previous": "前のページ",
+    "next": "次のページ",
+    "last": "最後のページ",
+    "status": "{{page, number}} / {{pageCount, number}} ページ"
+  },
   "tenancy": {
     "chooseHeading": "テナントを選んでください",
     "chooseDescription": "操作するテナントを 1 つ選びます。選んだ後は、サイドバーの上部から別のテナントへ切り替えられます。",

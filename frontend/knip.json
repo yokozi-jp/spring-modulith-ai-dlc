@@ -8,7 +8,7 @@
       "storybook": { "config": ["storybook/main.ts"] },
       "entry": ["storybook/preview.tsx"],
       "ignore": ["storybook/public/**"],
-      "ignoreDependencies": ["@tanstack/react-form", "@tanstack/react-table"]
+      "ignoreDependencies": ["@tanstack/react-form"]
     },
     "packages/api": {
       "includeEntryExports": true,

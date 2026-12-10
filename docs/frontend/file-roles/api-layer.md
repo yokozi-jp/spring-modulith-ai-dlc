@@ -78,18 +78,16 @@ API 層は業務の処理を持たない。
 
 ## 最小の例と典型的な例
 
-最小の例は、`preloadQuery` を loader から呼ぶ route である（`frontend/apps/web/src/routes/_authenticated/_tenant/members.tsx`）。
+最小の例は、`preloadQuery` を loader から呼ぶ route である（`frontend/apps/web/src/routes/_authenticated/_tenant/members.tsx` の抜粋）。
 
 ```tsx
-import { getListTenantMembersSuspenseQueryOptions } from "@frontend/api/endpoints/tenancy/tenancy";
-import { createFileRoute } from "@tanstack/react-router";
-
-import { preloadQuery } from "@/api/preload-query";
-import { TenantMembersPage } from "@/features/tenancy/pages/tenant-members-page";
-
 export const Route = createFileRoute("/_authenticated/_tenant/members")({
-  loader: ({ context }) =>
-    preloadQuery(context.queryClient, getListTenantMembersSuspenseQueryOptions()),
+  loaderDeps: ({ search: { page } }) => ({ page }),
+  loader: ({ context, deps: { page } }) =>
+    preloadQuery(
+      context.queryClient,
+      getListTenantMembersSuspenseQueryOptions(listTenantMembersParams(page)),
+    ),
   component: TenantMembersPage,
 });
 ```
@@ -98,7 +96,7 @@ component は、同じ引数で生成の `use<Operation>Suspense()` を呼んで
 生成 Hook は中で同じ `get<Operation>SuspenseQueryOptions()` を作るので、loader と同じ query key になる。
 
 ```tsx
-  const { data } = useListTenantMembersSuspense();
+  const { data } = useListTenantMembersSuspense(listTenantMembersParams(page));
 ```
 
 典型的な例は `createQueryClient` である（`frontend/apps/web/src/api/query-client.ts`）。

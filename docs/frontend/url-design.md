@@ -51,6 +51,8 @@ TanStack Routerのfile-based routingでは、path parameterを `$userId` のよ�
 状態の置き場所の全体は[フロントエンドのルーティングと状態管理](routing-and-state.md)に従う。
 
 search parameterはrouteの `validateSearch` で型と既定値を検証する。
+既定値を持つsearch parameterは、routeの `search.middlewares` に `stripSearchParams` を置き、既定値と同じ値をURLから外す。
+外さないと、同じ画面が `/members` と `/members?page=1` の二つのURLで表され、routerが開いたURLを書き換えてloaderをもう一度呼ぶ。
 componentから `URLSearchParams` で直接読み書きせず、直列化はTanStack Routerの既定に従う。
 
 ## URLに含めない値

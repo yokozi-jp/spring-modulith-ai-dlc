@@ -26,6 +26,8 @@ Response は Domain の型を持たない。
 - `com.example.demo.<feature>.presentation.web.response` に置く。
 - 名前は参照の結果の名前に `Response` を付ける（`TenantMembersDetails` から `TenantMembersDetailsResponse`、`MembershipSummary` から `MembershipResponse`）。
 - 一覧は、1行の Response の名前の `Response` の前に `List` を入れ、`items` の component で包む（`MembershipListResponse`）。
+- テーブル画面の一覧は、`items` と `long totalItems` を API ごとの Response の component に持つ。
+  `items` と `totalItems` を持つ総称型の共通の Response を作らない（理由は [ADR-155](../../adr/ADR-155-use-page-and-limit-for-table-screen-lists.md)）。
 - 繰り返す項目は、ネストした record `Line` にする（`TenantMembersDetailsResponse.TenantMemberResponse`）。
 
 ## 必須の記述
@@ -42,7 +44,7 @@ Response は Domain の型を持たない。
 - 例外として、セッションの利用者から作る Response（`CurrentUserResponse`）は、参照の結果がないため `from` を持たず、Controller が `@AuthenticationPrincipal` の値から作る。
   Response は Spring Security の型（`OidcUser`）に依存しない。
   更新の対象でないため、`lockNo` も持たない。
-- 一覧の Response は `items` だけを持ち、Controller が 1行の Response の `from` で作ったリストを渡す。
+- 一覧の Response は `items` を持ち（テーブル画面の一覧は `totalItems` も持つ）、Controller が 1行の Response の `from` で作ったリストを渡す。
 - `List` の component は、コンパクトコンストラクタで `List.copyOf` に置き換える。
 - record、ネストした record、`from` に Javadoc を書く。
   record の Javadoc には全 component の `@param` を書く（OpenAPI の property の説明になる）。
@@ -97,18 +99,20 @@ public record MembershipListResponse(@NotNull List<MembershipResponse> items) {
 }
 ```
 
-典型的な例は、所属をネストした record で持ち、ロック番号を返す `TenantMembersDetailsResponse` である（`backend/src/main/java/com/example/demo/tenancy/presentation/web/response/TenantMembersDetailsResponse.java`）。
+典型的な例は、所属の 1 ページをネストした record で持ち、ロック番号と全件の数を返す `TenantMembersDetailsResponse` である（`backend/src/main/java/com/example/demo/tenancy/presentation/web/response/TenantMembersDetailsResponse.java`）。
 
 ```java
 /**
- * テナントの所属の一覧を items で包んで返す API の本文。
+ * テナントの所属の一覧の 1 ページを items で包んで返す API の本文。
  *
  * @param lockNo 所属を変える操作の本文で送り返す、テナントのロック番号
- * @param items 所属している利用者。所属した順に並ぶ
+ * @param items 読んだページの、所属している利用者。所属した順に並ぶ
+ * @param totalItems テナントに所属している利用者の全件の数
  */
 public record TenantMembersDetailsResponse(
     @NotNull @Schema(example = "1") long lockNo,
-    @NotNull List<TenantMembersDetailsResponse.TenantMemberResponse> items) {
+    @NotNull List<TenantMembersDetailsResponse.TenantMemberResponse> items,
+    @NotNull @Schema(example = "42") long totalItems) {
 
   /** 一覧を変更できないリストとして持つ。 */
   public TenantMembersDetailsResponse {
@@ -118,7 +122,9 @@ public record TenantMembersDetailsResponse(
   /** 参照の結果から作る。 */
   public static TenantMembersDetailsResponse from(final TenantMembersDetails details) {
     return new TenantMembersDetailsResponse(
-        details.lockNo(), details.members().stream().map(TenantMemberResponse::from).toList());
+        details.lockNo(),
+        details.members().stream().map(TenantMemberResponse::from).toList(),
+        details.totalItems());
   }
 
   /**

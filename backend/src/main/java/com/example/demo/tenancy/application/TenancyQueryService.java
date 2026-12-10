@@ -1,5 +1,6 @@
 package com.example.demo.tenancy.application;
 
+import com.example.demo.shared.paging.Paging;
 import com.example.demo.shared.tenancy.TenantId;
 import com.example.demo.tenancy.MembershipSummary;
 import com.example.demo.tenancy.TenancyQueries;
@@ -7,6 +8,7 @@ import com.example.demo.tenancy.TenantMembersDetails;
 import com.example.demo.tenancy.domain.model.Membership;
 import com.example.demo.tenancy.domain.model.MembershipRepository;
 import com.example.demo.tenancy.domain.model.Tenant;
+import com.example.demo.tenancy.domain.model.TenantMember;
 import com.example.demo.tenancy.domain.model.TenantRepository;
 import com.example.demo.tenancy.domain.model.UserId;
 import java.util.List;
@@ -51,20 +53,28 @@ class TenancyQueryService implements TenancyQueries {
 
   @Override
   @Transactional(readOnly = true)
-  public Optional<TenantMembersDetails> findMembers(final String tenantId) {
+  public Optional<TenantMembersDetails> findMembers(
+      final String tenantId, final int page, final int limit) {
     return tenantRepository
         .findById(new TenantId(UUID.fromString(tenantId)))
-        .map(TenancyQueryService::toMembersDetails);
+        .map(tenant -> toMembersDetails(tenant, new Paging(page, limit)));
   }
 
-  private static TenantMembersDetails toMembersDetails(final Tenant tenant) {
+  /**
+   * 読んだ集約の所属からページを切り出す。ロック番号、ページ、全件の数が同じ 1 回の読み取りから決まるので、互いに食い違わない。
+   *
+   * <p>ponytail: 1 回の要求でテナントの全所属を読む。所属が多くて遅くなったら、Repository にページを読むメソッドを足す。
+   */
+  private static TenantMembersDetails toMembersDetails(final Tenant tenant, final Paging paging) {
+    final List<TenantMember> all = tenant.members();
     return new TenantMembersDetails(
         tenant.lockNo(),
-        tenant.members().stream()
+        paging.slice(all).stream()
             .map(member ->
                 new TenantMembersDetails.Member(
                     member.userId().value().toString(), member.role().name()))
-            .toList());
+            .toList(),
+        all.size());
   }
 
   private static MembershipSummary toSummary(final Membership membership) {

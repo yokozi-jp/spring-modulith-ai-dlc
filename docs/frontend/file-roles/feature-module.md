@@ -15,9 +15,9 @@ Node 環境の unit test で確かめる。
 
 React の state を使わない処理を component や Hook に書くと、業務の判定が描画と混ざり、Node のテストで確かめられない。
 **feature の module** は、一つの業務機能に属し、React を使わない型、定数、純粋関数を、関心ごとに分けて持つファイルである（[React Hooksと状態](../routing-and-state.md#react-hooksと状態)）。
-今のアプリに feature の module はない。
 例えば、区分値の値の一覧と表示名、loader と画面が共有する一覧の取得の引数、入力検証の 400 を入力欄の誤りに写す関数を置く。
-この文書の例は架空の品目の feature（`features/items/`）で書く。
+今のアプリの feature の module は、所属の一覧の取得の引数を組む `features/tenancy/member-list.ts` である。
+この文書のほかの例は架空の品目の feature（`features/items/`）で書く。
 
 feature の直下の `.ts` でも、入力 schema の `schemas.ts` は [feature の入力 schema](feature-schema.md)、TanStack Form の `form.ts` は [feature の form の組み立て](feature-form.md)の役割である。
 query の合成は、手書きの query options を置く `queries.ts` を作らず、[feature の Hook](feature-hook.md) で生成 Hook を組み合わせる（[ルーティング](../routing-and-state.md#ルーティング)）。
@@ -39,7 +39,7 @@ query の合成は、手書きの query options を置く `queries.ts` を作ら
 - 失敗の判定は、`ApiProblemError` の `status` と Problem Details の `type` で行う。
   `title` と `detail` の文字列で分岐しない（[分岐と文言](../update-conflicts.md#分岐と文言)）。
 - Problem Details の本文は Zod で検証しない（[transportとruntime検証](../api-client-orval.md#transportとruntime検証)）。
-- loader と画面が同じ query key を作るための引数の組み立ては、この module に置き、両方から呼ぶ（`listItemsParams`）。
+- loader と画面が同じ query key を作るための引数の組み立ては、この module に置き、両方から呼ぶ（`features/tenancy/member-list.ts` の `listTenantMembersParams`）。
 
 ## 依存してよいもの、してはいけないもの
 
@@ -52,7 +52,6 @@ query の合成は、手書きの query options を置く `queries.ts` を作ら
 生成型の `status` が `string` なので、値の一覧と catalog の key の対応をここに置く。
 
 ```ts
-import type { ListItemsParams } from "@frontend/api/models";
 import type { TFunction } from "i18next";
 
 export const itemStatuses = ["ACTIVE", "ARCHIVED"] as const;
@@ -70,10 +69,6 @@ export const isItemStatus = (value: string | null | undefined): value is ItemSta
 /** 対応にない値はコード値をそのまま返す。 */
 export const itemStatusLabel = (t: TFunction, status: string): string =>
   isItemStatus(status) ? t(itemStatusLabels[status]) : status;
-
-/** loader と component が同じ query key を作るよう、一覧の引数をここで組む。 */
-export const listItemsParams = (status: ItemStatus | undefined): ListItemsParams | undefined =>
-  status === undefined ? undefined : { status };
 ```
 
 典型的な例は、入力検証の 400 を入力欄の誤りに写す `server-errors.ts` である。

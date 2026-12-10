@@ -129,6 +129,9 @@ loaderが失敗した画面のmatchには戻り値が無く、エラーを出す
 欄の失敗や403の再取得で、ヘッダーと画面を置き換えないためである。
 ログアウトは利用者の欄のメニューにあるので、利用者を読み込む間と読めなかったときは出ない。
 
+search parameterの `page` でページを切り替えるテーブル画面も、`page` を `loaderDeps` に入れて同じ分担で読む。
+前のページの行の残り方と、`placeholderData: keepPreviousData` を使わないことは[テーブル画面のページング](table-screens.md#ページを切り替えたときの表示)に従う。
+
 既定値は `src/router-defaults.ts` の `routerDefaults` にまとめ、`main.tsx` とrouteのテストが同じobjectを `createRouter` に渡す。
 
 errorの表示はcatalogの文言を使い、`error.message` を画面に出さない。

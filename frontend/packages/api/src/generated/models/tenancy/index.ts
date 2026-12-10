@@ -11,6 +11,7 @@ export * from './currentUserResponse.ts';
 export * from './forbiddenProblemResponse.ts';
 export * from './idempotencyKeyParameter.ts';
 export * from './internalServerErrorProblemResponse.ts';
+export * from './listTenantMembersParams.ts';
 export * from './membershipListResponse.ts';
 export * from './membershipResponse.ts';
 export * from './notFoundProblemResponse.ts';

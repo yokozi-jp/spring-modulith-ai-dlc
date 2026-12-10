@@ -36,6 +36,14 @@
     "generalFailure": "Try again later.",
     "inProgress": "The previous request is still being processed. Wait a moment, reload the page, and check the result."
   },
+  "pagination": {
+    "label": "Pagination",
+    "first": "First page",
+    "previous": "Previous page",
+    "next": "Next page",
+    "last": "Last page",
+    "status": "Page {{page, number}} of {{pageCount, number}}"
+  },
   "tenancy": {
     "chooseHeading": "Choose a tenant",
     "chooseDescription": "Choose one tenant to work in. After that, you can switch to another tenant from the top of the sidebar.",

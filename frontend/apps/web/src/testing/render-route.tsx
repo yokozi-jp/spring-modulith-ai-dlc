@@ -50,6 +50,6 @@ export const renderRouter = async (
 /** アプリの route の木を renderRouter で描画する。 */
 export const renderRoute = (
   path: string,
-  options?: { locale?: "ja" | "en" },
+  options?: { locale?: "ja" | "en"; defaultPendingMs?: number },
 ): Promise<{ router: RegisteredRouter; queryClient: QueryClient; user: UserEvent }> =>
   renderRouter(routeTree, path, options);

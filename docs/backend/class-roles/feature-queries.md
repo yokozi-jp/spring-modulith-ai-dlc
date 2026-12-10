@@ -84,25 +84,30 @@ public interface TenancyQueries {
   Optional<MembershipSummary> membership(String userId, String tenantId);
 
   /**
-   * テナントに所属している利用者と、テナントのロック番号を返す。テナントがなければ空を返す。
+   * テナントに所属している利用者の 1 ページと全件の数、テナントのロック番号を返す。テナントがなければ空を返す。
+   *
+   * <p>最後のページより後ろの {@code page} は、空の一覧と全件の数を返す。
    *
    * @param tenantId テナントの ID
+   * @param page 読むページの番号。1 から数える
+   * @param limit 1 ページの件数
    */
-  Optional<TenantMembersDetails> findMembers(String tenantId);
+  Optional<TenantMembersDetails> findMembers(String tenantId, int page, int limit);
 }
 ```
 
 典型的な例は、自モジュールの Controller が `TenancyQueries` を使う場面である。
+`page` と `limit` の引数のアノテーションは省く（受け方は[クエリパラメータ](../../web-api/query-parameters.md#controllerでの受け方)）。
 
 ```java
 // com.example.demo.tenancy.presentation.web.CurrentTenantMemberController（抜粋）
 @Operation(operationId = "listTenantMembers")
 @GetMapping
-/* package */ TenantMembersDetailsResponse search() {
+/* package */ TenantMembersDetailsResponse search(final int page, final int limit) {
   final String tenantId = TenantContext.current().toString();
   // TenantSelectionFilter が所属を確かめた後なので、選んだテナントは必ずある。なければ実装の不備として 500 にする。
   return tenancyQueries
-      .findMembers(tenantId)
+      .findMembers(tenantId, page, limit)
       .map(TenantMembersDetailsResponse::from)
       .orElseThrow(
           () -> new IllegalStateException("selected tenant not found: tenantId=" + tenantId));

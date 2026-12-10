@@ -19,5 +19,6 @@ export const defaultHandlers: RequestHandler[] = [
       { userId: "88888888-8888-4888-8888-888888888888", role: "MEMBER" },
     ],
     lockNo: 1,
+    totalItems: 2,
   }),
 ];

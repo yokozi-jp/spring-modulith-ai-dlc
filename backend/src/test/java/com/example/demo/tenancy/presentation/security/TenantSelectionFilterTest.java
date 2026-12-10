@@ -81,7 +81,8 @@ class TenantSelectionFilterTest {
         }
 
         @Override
-        public Optional<TenantMembersDetails> findMembers(final String tenantId) {
+        public Optional<TenantMembersDetails> findMembers(
+            final String tenantId, final int page, final int limit) {
           return Optional.empty();
         }
       };
