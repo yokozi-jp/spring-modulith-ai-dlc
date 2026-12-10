@@ -37,6 +37,11 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+    # PUT、PATCH、DELETE の form の本文を上限なしで読む FormContentFilter を、body の上限の検査より前に動かさない。
+    # この API は form の本文を受けない。
+    formcontent:
+      filter:
+        enabled: false
 
   # 仮想スレッドを有効化し、待機中のリクエストが占有するプラットフォームスレッドを減らす。
   # Java 25 では synchronized による pinning は JEP 491 で解消済み。
@@ -340,7 +345,7 @@ app:
     # 無操作の期間（server.servlet.session.timeout）だけでは、盗まれたセッションを使い続けられるため。
     max-lifetime: 8h
   http:
-    # /api/** の POST、PUT、PATCH、DELETE で受ける本文の上限。今の本文は数百バイトである。超えると 413、Content-Length のない本文は 411。
+    # /api/** の POST、PUT、PATCH、DELETE で受ける本文の上限。超えると 413、Content-Length のない本文は 411。
     max-request-body-size: 64KB
 
 # Actuator: 監視・ヘルスチェック用エンドポイント

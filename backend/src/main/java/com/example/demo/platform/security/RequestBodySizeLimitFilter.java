@@ -45,11 +45,12 @@ final class RequestBodySizeLimitFilter extends OncePerRequestFilter {
       filterChain.doFilter(request, response);
       return;
     }
-    final long length = request.getContentLengthLong();
-    if (length > maxBytes) {
-      response.sendError(HttpStatus.CONTENT_TOO_LARGE.value());
-    } else if (length < 0 && request.getHeader(HttpHeaders.TRANSFER_ENCODING) != null) {
+    // ponytail: HTTP/1.1 の枠組みだけを前提にする。HTTP/2 は Transfer-Encoding を持たず Content-Length も任意なので、
+    // 有効にするときは getInputStream を数える wrapper に替える。
+    if (request.getHeader(HttpHeaders.TRANSFER_ENCODING) != null) {
       response.sendError(HttpStatus.LENGTH_REQUIRED.value());
+    } else if (request.getContentLengthLong() > maxBytes) {
+      response.sendError(HttpStatus.CONTENT_TOO_LARGE.value());
     } else {
       filterChain.doFilter(request, response);
     }

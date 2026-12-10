@@ -62,7 +62,6 @@ OpenAPIへのエラー応答の付け方は[OpenAPIのアノテーションとJa
   認証後にエンドポイントのないパスを指定すると、メソッドによらず404になる。
   Spring Securityが受け付ける7つのメソッド（DELETE、GET、HEAD、OPTIONS、PATCH、POST、PUT）以外は、405にも404にもならず400になる。
   OpenAPIには、405を今は書いていない。
-  411と413も、書いていない（入口に近い共通の拒否で、操作ごとの契約ではない）。
   `OpenApiConfig`のcustomizerが付けるのは、401、403、500、入力を持つ操作の400、`Idempotency-Key`を求める操作の409である。
 - **409 Conflict**：楽観ロックの競合、悲観ロックの取得失敗、一意制約違反、同じ`Idempotency-Key`の要求の処理中。
   `shared.concurrency`の`ConflictException`は、`ApiExceptionHandler`が競合の種類ごとのtypeの409にする。
@@ -71,6 +70,8 @@ OpenAPIへのエラー応答の付け方は[OpenAPIのアノテーションとJa
   SPAの`fetch`はJSONの文字列に`Content-Length`を付けるので、正しい利用者は影響を受けない。
 - **413 Content Too Large**：リクエストの本文が`app.http.max-request-body-size`を超えた。
   ヘッダーの超過は、Tomcatが400を返す。
+  OpenAPIには、411と413を書かない。
+  入口に近い共通の拒否で、操作ごとの契約ではないためである。
 - **422 Unprocessable Content**：入力が業務処理の条件を満たさない（在庫不足で出荷指示できない場合など）。
   `shared.failure`の`BusinessRuleViolationException`は、`ApiExceptionHandler`が理由ごとのtypeの422にする。
   理由の定義は[業務上の失敗の例外](../backend/class-roles/business-exception.md#422-の理由の-enum)に従う。

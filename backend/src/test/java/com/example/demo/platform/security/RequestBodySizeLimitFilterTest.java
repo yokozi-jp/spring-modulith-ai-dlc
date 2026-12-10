@@ -90,7 +90,6 @@ class RequestBodySizeLimitFilterTest {
   private static MockHttpServletRequest request(
       final String method, final String path, final int contentLength) {
     final MockHttpServletRequest request = new MockHttpServletRequest(method, path);
-    request.setRequestURI(path);
     if (contentLength >= 0) {
       request.setContent(new byte[contentLength]);
     }

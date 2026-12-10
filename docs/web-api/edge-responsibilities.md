@@ -21,7 +21,7 @@ tags: [convention, web-api, infrastructure, future-arch-guidelines]
 - **レート制限**：大量の呼び出しを遮断し、超過したら`429 Too Many Requests`と`Retry-After`ヘッダーを返す。
 - **リクエストサイズの上限**：巨大なヘッダーと本文を拒否する。
   アプリケーションへ届いた本文の超過は413を返す。
-  入口の設定が抜けても守れるよう、アプリケーションも`/api/**`のPOST、PUT、PATCH、DELETEで`Content-Length`を上限（`app.http.max-request-body-size`、既定64KB）と比べ、認証より前に拒否する。
+  入口の設定が抜けても守れるよう、アプリケーションも`/api/**`のPOST、PUT、PATCH、DELETEで`Content-Length`を上限（`app.http.max-request-body-size`）と比べ、認証より前に拒否する。
   本文を持つのに`Content-Length`がない要求（chunked）は、大きさを読む前に知れないので411にする。
   ヘッダーの超過は[アプリより前に拒否される要求](#アプリより前に拒否される要求)になる。
 - **低速な送信への対策**：本文を少しずつ送り続けて接続を占有する攻撃（Slow DoS）を遮断する。

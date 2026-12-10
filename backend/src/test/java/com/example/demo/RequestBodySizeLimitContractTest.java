@@ -8,11 +8,13 @@ import com.example.demo.testkit.SharedTestConfiguration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.util.unit.DataSize;
 
 /** {@code RequestBodySizeLimitFilter} が認証より前に、設定した上限で本文を拒否することを検証する。 */
 @SpringBootTest
@@ -20,8 +22,9 @@ import org.springframework.test.web.servlet.MockMvc;
 @Import(SharedTestConfiguration.class)
 class RequestBodySizeLimitContractTest {
 
-  /** {@code app.http.max-request-body-size} の既定（64KB）。 */
-  private static final int LIMIT = 64 * 1024;
+  /** 設定した上限のバイト数。 */
+  @Value("${app.http.max-request-body-size}")
+  private DataSize limit;
 
   /** 実際の Spring MVC と Security filter chain を通すクライアント。 */
   @Autowired private MockMvc mockMvc;
@@ -34,7 +37,7 @@ class RequestBodySizeLimitContractTest {
             post("/api/v1/ledgers")
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(new byte[LIMIT + 1]))
+                .content(new byte[(int) limit.toBytes() + 1]))
         .andExpect(status().isContentTooLarge());
   }
 
@@ -46,7 +49,7 @@ class RequestBodySizeLimitContractTest {
             post("/api/v1/ledgers")
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(new byte[LIMIT]))
+                .content(new byte[(int) limit.toBytes()]))
         .andExpect(status().isUnauthorized());
   }
 }

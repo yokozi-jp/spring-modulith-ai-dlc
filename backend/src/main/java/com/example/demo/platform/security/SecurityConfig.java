@@ -27,14 +27,14 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
-import org.springframework.security.web.session.DisableEncodeUrlFilter;
-import org.springframework.util.unit.DataSize;
 import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.header.HeaderWriterFilter;
 import org.springframework.security.web.header.writers.CrossOriginResourcePolicyHeaderWriter.CrossOriginResourcePolicy;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.savedrequest.NullRequestCache;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
+import org.springframework.util.unit.DataSize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
@@ -111,10 +111,11 @@ public class SecurityConfig {
                 handlerExceptionResolver, request, response, exception, HttpStatus.FORBIDDEN);
     logoutSuccessHandler.setPostLogoutRedirectUri("{baseUrl}/logged-out");
 
-    // 巨大な本文を認証より前に拒否するため、chain のいちばん前に置く。入口の設定が抜けても守る。
-    http.addFilterBefore(
+    // 巨大な本文を認証より前に拒否する。入口の設定が抜けても守る。
+    // 413 と 411 の応答にもセキュリティ header を付けるため、HeaderWriterFilter の後ろに置く。
+    http.addFilterAfter(
         new RequestBodySizeLimitFilter(apiRequests, httpProperties.maxRequestBodySize()),
-        DisableEncodeUrlFilter.class);
+        HeaderWriterFilter.class);
     // 期限を過ぎたセッションの認証を、後の filter（テナントの選択、MDC の利用者の ID）に見せないため、認証を読む前に無効にする。
     http.addFilterBefore(
         new AbsoluteSessionTimeoutFilter(clock, sessionLifetime.maxLifetime()),
@@ -243,5 +244,11 @@ public class SecurityConfig {
    */
   /* package */ @ConfigurationProperties("app.http")
   @Validated
-  record HttpProperties(@NotNull DataSize maxRequestBodySize) {}
+  record HttpProperties(@NotNull DataSize maxRequestBodySize) {
+    HttpProperties {
+      if (maxRequestBodySize != null && maxRequestBodySize.isNegative()) {
+        throw new IllegalArgumentException("app.http.max-request-body-size must not be negative");
+      }
+    }
+  }
 }
