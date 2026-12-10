@@ -25,11 +25,13 @@ export const useTenantSelection = (): {
         { data: { tenantId } },
         {
           // 選択は 409 と 404 を返さない。422 は所属のないテナントを選んだときに返る（OpenAPI の selectTenant）。
+          // どの失敗でも、次にすることは別のテナントを選ぶか選び直すことなので、説明を 1 つにする。
           onError: (error: unknown) => {
             notifyFailure(
               failureNotice(t, error, {
                 conflict: undefined,
-                unprocessable: t("tenancy.selectFailed"),
+                unprocessable: t("tenancy.selectAgain"),
+                general: t("tenancy.selectAgain"),
               }),
             );
           },

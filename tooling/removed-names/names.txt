@@ -254,3 +254,4 @@ recheckedTenant	-
 ProblemNotice	-
 problem-notice	-
 setNotice	-
+selectFailed	-

@@ -70,7 +70,7 @@ describe("テナントを選ぶ画面", () => {
     await expect(screen.findByRole("menuitem", { name: "ログアウト" })).resolves.toBeTruthy();
   });
 
-  it("所属のないテナントを選んだ 422 は、backend の title と選べなかったことを通知し、detail を出さずに画面に残る", async () => {
+  it("所属のないテナントを選んだ 422 は、backend の title とテナントを選び直す説明を通知し、detail を出さずに画面に残る", async () => {
     server.use(
       getListMembershipsMockHandler({ items: [tradingTenant] }),
       http.put("*/api/v1/current-tenant", () =>
@@ -85,18 +85,18 @@ describe("テナントを選ぶ画面", () => {
     await user.click(await screen.findByRole("button", { name: "サンプル商事" }));
 
     await expect(findFailureNotice("テナントに所属していません")).resolves.toStrictEqual({
-      description: "テナントを選べませんでした。",
+      description: "別のテナントを選ぶか、時間をおいてもう一度選んでください。",
       closeLabel: "通知を閉じる",
     });
     expect(screen.queryByText(/tenant 42/u)).toBeNull();
     expect(router.state.location.pathname).toBe("/tenants");
   });
 
-  it("problem でない失敗では、一般の見出しと説明を通知する", async () => {
+  it("problem でない失敗では、一般の見出しと、テナントを選び直す説明を通知する", async () => {
     await selectTenantFailingWith502();
 
     await expect(findFailureNotice("操作を完了できませんでした")).resolves.toStrictEqual({
-      description: "時間をおいてもう一度お試しください。",
+      description: "別のテナントを選ぶか、時間をおいてもう一度選んでください。",
       closeLabel: "通知を閉じる",
     });
   });

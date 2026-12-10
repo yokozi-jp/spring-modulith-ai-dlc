@@ -76,7 +76,7 @@ const problemStatus = (error: unknown): number | undefined =>
 ```
 
 典型的な例は、操作の失敗を通知にする `failureNotice` である（`frontend/apps/web/src/lib/notice.ts`）。
-同じ Idempotency-Key の処理中の 409 は操作によらない説明を、404、409、422 は backend の `title` と操作ごとの説明を、それ以外は一般の文言だけを返す。
+同じ Idempotency-Key の処理中の 409 は操作によらない説明を、404、409、422 は backend の `title` と操作ごとの説明を、それ以外は一般の見出しと、一般か `general` の説明を返す。
 
 ```ts
 /**
@@ -85,11 +85,17 @@ const problemStatus = (error: unknown): number | undefined =>
  * 入力検証の 400 は扱わないので、form のある画面では、入力欄の誤りに振り分ける feature の関数を使う。
  * conflict は省略できない。409 を返さない操作と、409 を呼び出し側で先に扱う場合だけ、明示して undefined を渡す。
  * 404 を操作の失敗として扱う画面だけ、notFound を渡す。
+ * 一般の失敗の説明を操作ごとの文にする画面だけ、general を渡す。見出しは一般の文のままにする。
  */
 export const failureNotice = (
   t: TFunction,
   error: unknown,
-  descriptions: { conflict: string | undefined; unprocessable: string; notFound?: string },
+  descriptions: {
+    conflict: string | undefined;
+    unprocessable: string;
+    notFound?: string;
+    general?: string;
+  },
 ): Notice => {
   if (isIdempotencyKeyInProgress(error)) {
     return problemNotice(t, error, t("notice.inProgress"));
@@ -107,7 +113,7 @@ export const failureNotice = (
   // error.message と detail は内部情報を含みうるため出さない。
   return {
     heading: t("notice.generalTitle"),
-    description: t("notice.generalFailure"),
+    description: descriptions.general ?? t("notice.generalFailure"),
   };
 };
 ```

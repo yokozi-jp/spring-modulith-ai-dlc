@@ -40,7 +40,7 @@
     "chooseDescription": "Choose one tenant to work in. After that, you can switch to another tenant from the top of the sidebar.",
     "waitingHeading": "Waiting to be added to a tenant",
     "waitingDescription": "You do not belong to any tenant yet. After you are added, reload this page to choose a tenant.",
-    "selectFailed": "The tenant could not be selected.",
+    "selectAgain": "Choose another tenant, or wait a moment and choose again.",
     "notSelectedDescription": "No tenant is selected, or you no longer belong to the tenant. Choose a tenant again.",
     "chooseTenant": "Choose a tenant",
     "switchTenant": "Switch tenant",

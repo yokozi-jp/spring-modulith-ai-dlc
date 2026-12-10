@@ -85,6 +85,19 @@ describe("操作の失敗の通知", () => {
     failureNotice(t, error, { unprocessable: "処理できない説明" });
   });
 
+  it("general を渡した画面は、一般の失敗で、サーバーの見出しを出さずに一般の見出しと操作ごとの説明を出す", () => {
+    const error = new ApiProblemError(503, {
+      type: "about:blank",
+      title: "Service Unavailable",
+      status: 503,
+    });
+
+    expect(failureNotice(t, error, { ...descriptions, general: "選び直す説明" })).toStrictEqual({
+      heading: general.heading,
+      description: "選び直す説明",
+    });
+  });
+
   it("404 は、notFound を渡した画面だけ操作ごとの説明を出し、渡さなければ一般の見出しと説明を出す", () => {
     const error = new ApiProblemError(404, {
       type: "about:blank",
