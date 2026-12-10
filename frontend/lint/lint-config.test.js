@@ -31,6 +31,19 @@ const countIn = (file, code, directory = appDirectory) =>
   codesIn(file, directory).filter((found) => found === code).length;
 
 /**
+ * @param {string} file アプリの src からの相対パス
+ * @param {string} code
+ * @returns {number[]} code の報告の行番号
+ */
+const linesIn = (file, code) =>
+  diagnostics
+    .filter(
+      (diagnostic) =>
+        diagnostic.filename === `${appDirectory}/src/${file}` && diagnostic.code === code,
+    )
+    .flatMap((diagnostic) => diagnostic.labels.map(({ span }) => span.line));
+
+/**
  * @param {string} file package の src からの相対パス
  * @returns {(string | undefined)[]} no-restricted-imports の報告の help。patterns の message が入る
  */
@@ -556,6 +569,21 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
       expect(countIn("html-sink.ts", "eslint(no-restricted-globals)", apiDirectory)).toBe(1);
       expect(countIn("lib/html-sink.ts", "eslint(no-restricted-globals)")).toBe(1);
     });
+
+    it("DataTransfer の getData による text/html の読み出しと、DataTransferItem の getAsString を禁止する", () => {
+      expect(countIn("lib/data-transfer-html.ts", "local-security(no-data-transfer-html)")).toBe(9);
+      expect(countIn("lib/data-transfer-html.ts", "eslint(no-restricted-properties)")).toBe(2);
+    });
+
+    // fixture の 1 行目から 9 行目は、files、getAsFile、text/plain の読み出しと、text/html の書き込みと有無の確認である。
+    it.each(["local-security(no-data-transfer-html)", "eslint(no-restricted-properties)"])(
+      "DataTransfer の files と text/plain の読み出しを %s が報告しない",
+      (code) => {
+        expect(
+          linesIn("lib/data-transfer-html.ts", code).filter((line) => line <= 9),
+        ).toStrictEqual([]);
+      },
+    );
   });
 
   describe("テストコード", () => {

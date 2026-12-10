@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import { lintProcessTimeoutMs, lintWorkerTimeoutMs } from "./timeouts.js";
 
-/** @typedef {{ filename: string, code: string, message: string, help?: string }} Diagnostic */
+/** @typedef {{ filename: string, code: string, message: string, help?: string, labels: { span: { line: number } }[] }} Diagnostic */
 
 const frontendRoot = fileURLToPath(new URL("..", import.meta.url));
 

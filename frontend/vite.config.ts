@@ -46,6 +46,10 @@ const htmlSinkProperties = [
   ...restrictedHtmlProperties,
   { object: "document", property: "write", message: "Do not write HTML directly." },
   { object: "document", property: "writeln", message: "Do not write HTML directly." },
+  {
+    property: "getAsString",
+    message: "Do not read the string value of a DataTransferItem. Read dataTransfer.files only.",
+  },
 ];
 const networkProperties = [
   { object: "window", property: "fetch", message: apiMessage },
