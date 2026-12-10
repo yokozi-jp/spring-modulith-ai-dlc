@@ -627,7 +627,7 @@ export default defineConfig({
           "react/only-export-components": "off",
         },
       },
-      // この規則は Provider の value を useMemo で包めと指示する。手書きのメモ化は禁じている（ADR-155）。
+      // この規則は Provider の value を useMemo で包めと指示する。手書きのメモ化は禁じている（ADR-156）。
       {
         files: ["apps/**"],
         rules: { "react/jsx-no-constructed-context-values": "off" },

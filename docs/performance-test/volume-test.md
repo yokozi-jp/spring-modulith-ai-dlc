@@ -36,8 +36,8 @@ tags: [convention, performance-test, testing, future-arch-guidelines]
 - 通常指定される条件での実行。
 - 最も重い条件での実行（全件検索、広い範囲の検索、深いページングなど）。
 
-一覧のページングは[ADR-013](../adr/ADR-013-standardize-http-api-contracts.md)のカーソル方式を既定とする。
-offset方式を例外として使う画面では、最後のページに相当する深いoffsetも試す。
+一覧のページングは[クエリパラメータ](../web-api/query-parameters.md)に従う。
+`page`を使う一覧では、最後のページに相当する深いoffsetも試す。
 
 ## 画面を含めるか
 

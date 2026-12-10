@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.example.demo.harness.HarnessModule;
+import com.example.demo.platform.error.ApiExceptionHandler;
 import com.example.demo.shared.security.TenantMismatchException;
 import com.example.demo.testkit.AppUsers;
 import com.example.demo.testkit.CapturedLogRecords;
@@ -16,6 +17,7 @@ import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
 import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.api.common.Attributes;
+import io.opentelemetry.api.logs.Severity;
 import io.opentelemetry.api.trace.SpanKind;
 import io.opentelemetry.sdk.logs.data.LogRecordData;
 import io.opentelemetry.sdk.trace.data.SpanData;
@@ -64,8 +66,12 @@ class ObservabilityContractTest {
   /** ログとトレースの、アプリの利用者の ID の項目。 */
   private static final AttributeKey<String> USER_ID = AttributeKey.stringKey("user.id");
 
-  /** 403 のログの、応答の problem type の項目。 */
+  /** 401 と 403 のログの、応答の problem type の項目。 */
   private static final AttributeKey<String> PROBLEM_TYPE = AttributeKey.stringKey("problem.type");
+
+  /** 401 と 403 のログの、応答の HTTP status の項目。 */
+  private static final AttributeKey<Long> STATUS_CODE =
+      AttributeKey.longKey("http.response.status_code");
 
   /** テナントの決まっている必要がある業務の API（テスト専用の harness の元帳）のパスの前半。 */
   private static final String LEDGERS_PATH = "/api/v1/ledgers/";
@@ -351,7 +357,8 @@ class ObservabilityContractTest {
   }
 
   @Test
-  @DisplayName("認証していない要求の 401 のログは、user.id も tenant.id も持たない")
+  @DisplayName(
+      "認証していない要求の 401 のログは、API authentication required の event 名で about:blank の problem.type を持ち、user.id も tenant.id も持たない")
   void unauthenticatedLogCarriesNeitherUserNorTenant() throws Exception {
     final String path = LEDGERS_PATH + UUID.randomUUID();
 
@@ -359,23 +366,34 @@ class ObservabilityContractTest {
         .perform(MockMvcRequestBuilders.get(path))
         .andExpect(MockMvcResultMatchers.status().isUnauthorized());
 
-    final Attributes attributes = clientErrorAttributes(path);
+    final Attributes attributes = handlerLogAttributes(path, "API authentication required");
+    assertEquals(401L, attributes.get(STATUS_CODE), attributes::toString);
+    assertEquals("about:blank", attributes.get(PROBLEM_TYPE), attributes::toString);
     assertNull(attributes.get(USER_ID), attributes::toString);
     assertNull(attributes.get(TENANT_ID), attributes::toString);
   }
 
-  /** 拒否のログが、応答と同じ type と user.id を持ち、tenant.id を持たず、MDC を残さないことを確かめる。 */
+  /**
+   * 拒否のログが API access denied の event 名で、403 の status、応答と同じ type、user.id を持ち、tenant.id を持たず、MDC
+   * を残さないことを確かめる。
+   */
   private void assertDenialLogCarriesTypeAndUserAndLeavesNoMdc(
       final String path, final String problemType) {
-    final Attributes attributes = clientErrorAttributes(path);
+    final Attributes attributes = handlerLogAttributes(path, "API access denied");
+    assertEquals(403L, attributes.get(STATUS_CODE), attributes::toString);
     assertEquals(problemType, attributes.get(PROBLEM_TYPE), attributes::toString);
     assertEquals(AppUsers.USER_ID, attributes.get(USER_ID), attributes::toString);
     assertNull(attributes.get(TENANT_ID), attributes::toString);
     assertNull(MDC.get(USER_ID.getKey()), "要求の後の MDC の user.id");
   }
 
-  /** {@code path} の要求の受信の span と同じ trace の、{@code ApiExceptionHandler} の 4xx のログの属性を返す。 */
-  private Attributes clientErrorAttributes(final String path) {
+  /**
+   * {@code path} の要求の受信の span と同じ trace に、{@code ApiExceptionHandler} が INFO の {@code event} のログをただ
+   * 1 件残したことを確かめ、その属性を返す。
+   *
+   * <p>ほかの 4xx と分けて数えられるよう、同じ要求がほかの event を重ねて残さないことも確かめる。
+   */
+  private Attributes handlerLogAttributes(final String path, final String event) {
     final List<String> traceIds =
         capturedSpans.withAttribute(URL_PATH, path).stream()
             .filter(span -> span.getKind() == SpanKind.SERVER)
@@ -383,11 +401,14 @@ class ObservabilityContractTest {
             .toList();
     assertEquals(1, traceIds.size(), () -> path + " の受信の span の trace: " + traceIds);
     final List<LogRecordData> records =
-        capturedLogRecords.withBody("API client error").stream()
+        capturedLogRecords.withScope(ApiExceptionHandler.class.getName()).stream()
             .filter(record -> traceIds.getFirst().equals(record.getSpanContext().getTraceId()))
             .toList();
-    assertEquals(1, records.size(), () -> path + " の API client error: " + records);
-    return records.getFirst().getAttributes();
+    assertEquals(1, records.size(), () -> path + " の ApiExceptionHandler のログ: " + records);
+    final LogRecordData record = records.getFirst();
+    assertEquals(event, record.getBodyValue().asString(), () -> path + " の event 名");
+    assertEquals(Severity.INFO, record.getSeverity(), () -> path + " の " + event);
+    return record.getAttributes();
   }
 
   /** 本文が {@code event} のただ 1 つの LogRecord の属性。 */

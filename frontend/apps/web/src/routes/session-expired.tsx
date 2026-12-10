@@ -1,3 +1,4 @@
+import { loginPath } from "@frontend/api/unauthorized-redirect";
 import { createFileRoute } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,6 +13,7 @@ const SessionExpiredPage = (): ReactElement => {
     <StatusScreen
       heading={t("sessionExpiredHeading")}
       description={t("sessionExpiredDescription")}
+      link={{ href: loginPath, label: t("loginAgain") }}
     />
   );
 };

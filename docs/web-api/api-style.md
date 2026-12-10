@@ -16,7 +16,8 @@ HTTPメソッドで表せない操作だけを、パスの末尾に置くPOSTの
 
 この規約は、バックエンドが`/api`配下に公開するJSON APIに適用する。
 APIの配置先は[ADR-013](../adr/ADR-013-standardize-http-api-contracts.md)と[ADR-014](../adr/ADR-014-use-same-origin-spa-security-boundary.md)に従い、SPAと同じオリジンの`/api`配下に置く。
-エラー表現、ページング、バージョニング、OpenAPIの契約はADR-013が定める。
+エラー表現、バージョニング、OpenAPIの契約はADR-013が定める。
+ページングはADR-013が定め、テーブル画面の一覧は[ADR-155](../adr/ADR-155-use-page-and-limit-for-table-screen-lists.md)が改めた。
 `Idempotency-Key`の規則は[HTTPメソッドの使い分け](http-methods.md#再試行への備え)にあり、ADR-013の冪等性の節を改めた[ADR-126](../adr/ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md)が理由を示す。
 
 ## API方式の選択
@@ -36,7 +37,7 @@ JSON-RPCは採用しない。
 - **パスのリソース名**：kebab-caseの複数形にする（`/api/v1/delivery-schedules`）。複数形かどうかは自分で点検し、kebab-caseはSpectralのpath-kebab-caseとpath-kebab-case-resourceで検査する。
 - **カスタムメソッド名**：camelCaseにする（後述）。
 - **独自のヘッダー名**：kebab-caseとし、`x-`接頭辞を付ける（`x-debug-enabled`）。標準化済みまたは標準化中のヘッダーは、その名前をそのまま使う（`Idempotency-Key`）。
-- **JSONの項目名**：ADR-013が定める`nextCursor`や`traceId`と同じcamelCaseにする。
+- **JSONの項目名**：ADR-013が定める`nextCursor`や`traceId`、[ADR-155](../adr/ADR-155-use-page-and-limit-for-table-screen-lists.md)が定める`totalItems`と同じcamelCaseにする。
 
 独自ヘッダーは用途を決めてから追加し、数を必要最小限にする。
 

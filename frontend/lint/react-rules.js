@@ -11,7 +11,7 @@ const effectMessage =
   "Do not use Effects (ADR-088). Compute in render, handle in an event handler, use a ref callback, or useSyncExternalStore.";
 
 const memoizationMessage =
-  "Do not memoize by hand (ADR-155). React Compiler memoizes. Hold a value whose identity must stay the same with useState(() => ...).";
+  "Do not memoize by hand (ADR-156). React Compiler memoizes. Hold a value whose identity must stay the same with useState(() => ...).";
 
 const isReactSource = (node) => node?.source?.value === "react";
 

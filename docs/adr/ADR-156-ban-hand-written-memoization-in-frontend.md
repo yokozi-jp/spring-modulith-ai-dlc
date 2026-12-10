@@ -1,11 +1,11 @@
 ---
 type: ADR
-title: 'ADR-155: フロントエンドで手書きのメモ化を禁止し、Oxlint で止める'
+title: 'ADR-156: フロントエンドで手書きのメモ化を禁止し、Oxlint で止める'
 description: memo、useMemo、useCallback を packages/ui の外で禁止し、ローカルの Oxlint 規則で検出する。参照の同一性が要る箇所は useState の遅延初期化で書く。
 tags: [adr, frontend, react, lint]
 ---
 
-# ADR-155: フロントエンドで手書きのメモ化を禁止し、Oxlint で止める
+# ADR-156: フロントエンドで手書きのメモ化を禁止し、Oxlint で止める
 
 ## Status
 

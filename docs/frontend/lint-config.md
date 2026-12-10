@@ -210,7 +210,7 @@ cacheの書き換えの禁止は外れない。
 - **`react-rules/no-memoization`**：`react`の`memo`、`useMemo`、`useCallback`を、`no-effect`と同じ形（名前付きimport、再export、`React.memo`の参照、分割代入）で報告し、`packages/ui`だけで外す（[手書きのメモ化の禁止](routing-and-state.md#手書きのメモ化の禁止)）。
   自前の関数で包んだ呼び出しは検出しない。
   報告はimportの指定子に付くので、理由を書いたdisableはそのファイルのすべての使用に効く。
-- **`react/jsx-no-constructed-context-values`**：Providerの`value`を`useMemo`で包めと指示するので、`apps/**`でoffにする（[ADR-155](../adr/ADR-155-ban-hand-written-memoization-in-frontend.md)）。
+- **`react/jsx-no-constructed-context-values`**：Providerの`value`を`useMemo`で包めと指示するので、`apps/**`でoffにする（[ADR-156](../adr/ADR-156-ban-hand-written-memoization-in-frontend.md)）。
 - **`react-rules/no-hook-definition`**：`apps/*/src/features/**`で、custom Hookの定義（名前が`use`で始まる関数）を報告し、`features/*/hooks/**`とテストファイルだけで外す。
   テストファイルでは、`renderHook`のwrapperなどの補助のHookを書ける。
   `createFormHook`が返す`useAppForm`は関数ではなく関数を返す呼び出しの結果なので対象外である。
