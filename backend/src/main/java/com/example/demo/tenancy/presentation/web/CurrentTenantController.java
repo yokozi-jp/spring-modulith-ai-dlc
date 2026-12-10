@@ -3,6 +3,8 @@ package com.example.demo.tenancy.presentation.web;
 import com.example.demo.shared.failure.BusinessRuleViolationException;
 import com.example.demo.shared.security.AppUserPrincipal;
 import com.example.demo.shared.security.TenantNotSelectedException;
+import com.example.demo.shared.tenancy.TenantContext;
+import com.example.demo.tenancy.TenancyQueries;
 import com.example.demo.tenancy.presentation.security.TenancyPaths;
 import com.example.demo.tenancy.presentation.security.TenantSession;
 import com.example.demo.tenancy.presentation.web.request.SelectTenantRequest;
@@ -30,11 +32,16 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "tenancy", description = "テナントと所属の API")
 class CurrentTenantController {
 
+  /** 利用者の所属の参照。 */
+  private final TenancyQueries tenancyQueries;
+
   /** セッションで選んだテナント。 */
   private final TenantSession tenantSession;
 
   /** 依存を受け取る。 */
-  /* package */ CurrentTenantController(final TenantSession tenantSession) {
+  /* package */ CurrentTenantController(
+      final TenancyQueries tenancyQueries, final TenantSession tenantSession) {
+    this.tenancyQueries = tenancyQueries;
     this.tenantSession = tenantSession;
   }
 
@@ -50,8 +57,8 @@ class CurrentTenantController {
   @GetMapping
   /* package */ MembershipResponse details(
       @AuthenticationPrincipal(errorOnInvalidType = true) final AppUserPrincipal user) {
-    return tenantSession
-        .currentMembership(user.userId())
+    return tenancyQueries
+        .membership(user.userId(), TenantContext.current().toString())
         .map(MembershipResponse::from)
         .orElseThrow(() -> new TenantNotSelectedException("tenant not selected"));
   }
@@ -62,7 +69,6 @@ class CurrentTenantController {
    * <p>選んだ後も、所属する別のテナントへ選び直せる。同じテナントでも 204 を返す。最初の選択でだけセッションの ID が変わる。所属のないテナントは 422 を返す。
    *
    * @param body 選ぶテナント
-   * @param user ログインした利用者
    * @param authentication ログインした利用者の認証
    * @param request セッションを持つリクエスト
    * @param response セッションの Cookie を返す応答
@@ -78,12 +84,10 @@ class CurrentTenantController {
   @PutMapping
   /* package */ ResponseEntity<Void> select(
       @Valid @RequestBody final SelectTenantRequest body,
-      @AuthenticationPrincipal(errorOnInvalidType = true) final AppUserPrincipal user,
       final Authentication authentication,
       final HttpServletRequest request,
       final HttpServletResponse response) {
-    if (!tenantSession.select(
-        request, response, authentication, user.userId(), body.tenantId().toString())) {
+    if (!tenantSession.select(request, response, authentication, body.tenantId().toString())) {
       throw new BusinessRuleViolationException(
           TenantSelectionFailure.NOT_TENANT_MEMBER,
           "not a member of the tenant: tenantId=" + body.tenantId());

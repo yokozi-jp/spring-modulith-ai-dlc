@@ -33,7 +33,8 @@ class TenantSecurityCustomizer implements Customizer<HttpSecurity> {
 
   @Override
   public void customize(final HttpSecurity http) {
-    // SecurityConfig の anyRequest より先に登録され、先に一致する。
+    // SecurityConfig の anyRequest より先に登録され、先に一致する。ROLE_ADMIN は TenantSession
+    // が引き直した所属の役割から来る。
     http.authorizeHttpRequests(auth ->
             auth.requestMatchers(TenancyPaths.CURRENT_TENANT_MEMBERS + "/**").hasRole("ADMIN"))
         .addFilterAfter(new UserIdMdcFilter(), SecurityContextHolderFilter.class)

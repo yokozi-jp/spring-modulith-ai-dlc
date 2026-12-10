@@ -65,6 +65,7 @@ class CurrentTenantMemberController {
   @GetMapping
   /* package */ TenantMembersDetailsResponse search() {
     final String tenantId = TenantContext.current().toString();
+    // TenantSelectionFilter が所属を確かめた後なので、選んだテナントは必ずある。なければ実装の不備として 500 にする。
     return tenancyQueries
         .findMembers(tenantId)
         .map(TenantMembersDetailsResponse::from)

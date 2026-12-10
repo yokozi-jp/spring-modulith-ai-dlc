@@ -1,7 +1,6 @@
 package com.example.demo.tenancy.presentation.security;
 
 import com.example.demo.shared.security.AppUserPrincipal;
-import com.example.demo.shared.tenancy.TenantContext;
 import com.example.demo.shared.tenancy.TenantId;
 import com.example.demo.tenancy.MembershipSummary;
 import com.example.demo.tenancy.TenancyQueries;
@@ -20,7 +19,11 @@ import org.springframework.security.web.context.RequestAttributeSecurityContextR
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.stereotype.Component;
 
-/** セッションで選んだテナントを、選び、引き直し、外す。 */
+/**
+ * セッションで選んだテナントを、選び、引き直し、外す。
+ *
+ * <p>所属は {@link TenancyQueries} で引く。
+ */
 @Component
 public class TenantSession {
 
@@ -51,14 +54,14 @@ public class TenantSession {
   }
 
   /**
-   * 利用者が所属するテナントを選ぶ。所属がなければ何も変えず、false を返す。
+   * ログインした利用者が所属するテナントを選ぶ。所属がなければ何も変えず、false を返す。
    *
    * <p>前に選んだテナントの権限を、選んだテナントの所属の権限に置き換えた認証をセッションに保存する。
    *
    * <p>テナントを選んでいない状態からの選択でだけ、保存の前にセッションの ID を作り直す。選び直しでは作り直さない。他のタブで処理中の要求が終わってセッションを保存すると、作り直す前の
    * ID を書き戻し、作り直した ID の Cookie が 401 になるためである（ADR-153）。
    *
-   * @param userId アプリの利用者の ID
+   * @param authentication ログインした利用者の認証。アプリの利用者の principal でなければ、所属を確かめられず false を返す
    * @param tenantId 選ぶテナントの ID
    * @return 所属があって選んだとき true
    */
@@ -66,40 +69,36 @@ public class TenantSession {
       final HttpServletRequest request,
       final HttpServletResponse response,
       final Authentication authentication,
-      final String userId,
       final String tenantId) {
-    final Optional<MembershipSummary> membership = tenancyQueries.membership(userId, tenantId);
+    final Optional<MembershipSummary> membership =
+        userIdOf(authentication).flatMap(userId -> tenancyQueries.membership(userId, tenantId));
     membership.ifPresent(selected -> select(request, response, authentication, selected));
     return membership.isPresent();
   }
 
+  /** ログインの後、所属が 1 つだけならそのテナントを選ぶ。所属がないか 2 つ以上なら選ばない。 */
   /* package */ void selectSoleTenant(
       final HttpServletRequest request,
       final HttpServletResponse response,
-      final Authentication authentication,
-      final String userId) {
-    final List<MembershipSummary> memberships = tenancyQueries.memberships(userId);
+      final Authentication authentication) {
+    final List<MembershipSummary> memberships =
+        userIdOf(authentication).map(tenancyQueries::memberships).orElse(List.of());
     if (memberships.size() == SOLE_MEMBERSHIP) {
       select(request, response, authentication, memberships.getFirst());
     }
   }
 
+  /**
+   * 選んだテナントの所属を引き直し、残っていればそのテナントを返す。選んでいないか所属が消えていれば空を返す。
+   *
+   * <p>所属が消えていれば選択を外し、役割が変わっていれば権限を作り直してセッションに保存する。作り直してもセッションの ID は変えない。
+   */
   /* package */ Optional<TenantId> refreshSelection(
       final HttpServletRequest request,
       final HttpServletResponse response,
       final Authentication authentication) {
     return TenantMembershipAuthority.selectedIn(authentication)
-        .flatMap(selected -> refreshSelection(request, response, authentication, selected));
-  }
-
-  /**
-   * リクエストに束縛されたテナントの、利用者の所属を返す。所属がなければ空を返す。
-   *
-   * @throws IllegalStateException リクエストにテナントが束縛されていない場合（{@code TenantSelectionFilter}
-   *     が束縛した後の処理から呼ぶ）
-   */
-  public Optional<MembershipSummary> currentMembership(final String userId) {
-    return tenancyQueries.membership(userId, TenantContext.current().toString());
+        .flatMap(selected -> refresh(request, response, authentication, selected));
   }
 
   private void select(
@@ -113,15 +112,14 @@ public class TenantSession {
     save(request, response, TenantMembershipAuthority.of(membership).replacing(authentication));
   }
 
-  private Optional<TenantId> refreshSelection(
+  private Optional<TenantId> refresh(
       final HttpServletRequest request,
       final HttpServletResponse response,
       final Authentication authentication,
       final TenantMembershipAuthority selected) {
     final Optional<MembershipSummary> membership =
-        authentication.getPrincipal() instanceof AppUserPrincipal user
-            ? tenancyQueries.membership(user.userId(), selected.tenantId())
-            : Optional.empty();
+        userIdOf(authentication)
+            .flatMap(userId -> tenancyQueries.membership(userId, selected.tenantId()));
     if (membership.isEmpty()) {
       save(request, response, TenantMembershipAuthority.removedFrom(authentication));
       return Optional.empty();
@@ -133,6 +131,12 @@ public class TenantSession {
           TenantMembershipAuthority.of(membership.get()).replacing(authentication));
     }
     return Optional.of(new TenantId(UUID.fromString(selected.tenantId())));
+  }
+
+  private static Optional<String> userIdOf(final Authentication authentication) {
+    return authentication.getPrincipal() instanceof AppUserPrincipal user
+        ? Optional.of(user.userId())
+        : Optional.empty();
   }
 
   private void save(

@@ -1,6 +1,5 @@
 package com.example.demo.tenancy.presentation.security;
 
-import com.example.demo.shared.security.AppUserPrincipal;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -35,9 +34,7 @@ final class TenantSelectionSuccessHandler implements AuthenticationSuccessHandle
       final HttpServletResponse response,
       final Authentication authentication)
       throws IOException, ServletException {
-    if (authentication.getPrincipal() instanceof AppUserPrincipal user) {
-      tenantSession.selectSoleTenant(request, response, authentication, user.userId());
-    }
+    tenantSession.selectSoleTenant(request, response, authentication);
     redirect.onAuthenticationSuccess(request, response, authentication);
   }
 }
