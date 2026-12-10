@@ -198,7 +198,7 @@ role と label で要素を見つけ、`renderRoute` が返す `user` で操作�
 - [ ] `<title>` を描画し、`<h1>` の id を `<section>` の `aria-labelledby` で指す。［自分で点検］
 - [ ] 文言を JSX に直接書かず、catalog の key を `t` で引く。［JSX の子は Oxlint で検査：react/jsx-no-literals。属性の文言は自分で点検］
 - [ ] Effect を使わない。［Oxlint で検査：react-rules/no-effect］
-- [ ] mutation の後の画面遷移と通知を、`mutate` に渡す callback に置く。［Oxlint で検査：generated-api/no-mutation-callbacks-in-options］
+- [ ] mutation の後の画面遷移と通知を、`mutate` に渡す callback に置く。［Oxlint で検査：generated-api/no-mutation-callbacks-in-options、generated-api/require-mutation-notice（通知の渡し忘れ）］
 - [ ] form に `noValidate` を付け、送信の button を入力の誤りで `disabled` にしない。［自分で点検］
 - [ ] async 関数を event handler に直接渡さない。［Oxlint で検査：typescript/no-misused-promises］
 - [ ] import の上限に当たったら、責務の境界で component か Hook に分ける。［Oxlint で検査：import/max-dependencies（分け方は自分で点検）］

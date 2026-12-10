@@ -536,6 +536,15 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
         ),
       ).toBe(3);
     });
+
+    it("生成の Hook の mutate を第 2 引数なしで呼ぶのを禁止し、第 2 引数がある呼び出しと、mutateAsync と、生成ではない mutate を許可する", () => {
+      expect(
+        countIn(
+          "features/order/hooks/use-mutation-notice.ts",
+          "generated-api(require-mutation-notice)",
+        ),
+      ).toBe(4);
+    });
   });
 
   describe("HTML sink の制限", () => {

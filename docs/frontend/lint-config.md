@@ -223,6 +223,10 @@ cacheの書き換えの禁止は外れない。
   `packages/ui/**`では外す。
 - **`test-queries/no-test-id`**：JSXの`data-testid`の属性と、名前が`ByTestId`で終わる関数の呼び出しを報告する（[フロントエンドのテストと検証](testing.md#書き方)）。
 - **`generated-api/no-mutation-callbacks-in-options`**：生成の関数に渡した`mutation`のoptionsの`onSuccess`、`onError`、`onSettled`を報告する（[mutationの後のcache](routing-and-state.md#mutationの後のcache)）。
+- **`generated-api/require-mutation-notice`**：生成の`use<Operation>()`から取り出した`mutate`（別名と、`mutation.mutate(...)`の形を含む）を、第2引数なしで呼ぶと報告する。
+  通知のcallbackを渡し忘れると、失敗が利用者に伝わらない（[操作の結果の通知](routing-and-state.md#操作の結果の通知)）。
+  `mutateAsync`は対象にしない。
+  名前だけで見分けるので、別の変数へ渡し直した`mutate`、`useX().mutate(...)`、`mutate(variables, undefined)`は検出しない。
 - **`generated-api/no-handwritten-query-key`**：`apps/*/src/**`で、`queryKey`に配列のliteralを書くと報告し、`src/api/**`だけで外す。
 - **`generated-api/no-query-fn-override`**：`apps/*/src/**`で、生成の関数の引数に`queryFn`を書くと報告し、`src/api/**`だけで外す（[ルーティング](routing-and-state.md#ルーティング)）。
 

@@ -19,17 +19,22 @@ const generatedImports = (names) => ({
  * @param {Set<string>} names
  * @returns {boolean}
  */
+const isGeneratedCall = (node, names) =>
+  node?.type === "CallExpression" &&
+  node.callee.type === "Identifier" &&
+  names.has(String(node.callee.name));
+
+/**
+ * @param {Set<string>} names
+ * @returns {boolean}
+ */
 const isInGeneratedCall = (property, names) => {
   let current = property;
   while (current.parent?.type === "ObjectExpression" || current.parent?.type === "Property") {
     current = current.parent;
   }
-  const call = current.parent;
   return (
-    call?.type === "CallExpression" &&
-    call.callee.type === "Identifier" &&
-    names.has(String(call.callee.name)) &&
-    call.arguments.includes(current) === true
+    isGeneratedCall(current.parent, names) && current.parent.arguments.includes(current) === true
   );
 };
 
@@ -118,12 +123,76 @@ export const noMutationCallbacksInOptions = {
   },
 };
 
+/**
+ * @param {Set<string>} mutateNames
+ * @param {Set<string>} hookResults
+ * @returns {boolean}
+ */
+const isMutateCallee = (callee, mutateNames, hookResults) =>
+  callee.type === "Identifier"
+    ? mutateNames.has(String(callee.name))
+    : callee.type === "MemberExpression" &&
+      callee.computed === false &&
+      callee.object.type === "Identifier" &&
+      hookResults.has(String(callee.object.name)) &&
+      callee.property.name === "mutate";
+
+// ponytail: 第 2 引数の中身は見ない（{} も通る）。Hook の呼び出しより上に書いた関数の中の呼び出しは見逃す。
+// useX().mutate(...)、型の assertion で包んだ Hook、namespace import した Hook も見逃す。
+// 理由と範囲は docs/frontend/lint-config.md の generated-api/require-mutation-notice にある。
+export const requireMutationNotice = {
+  meta: {
+    messages: {
+      notice:
+        "Pass the callbacks made by noticeCallbacks() from @/lib/notice as the second argument of mutate(variables, callbacks), or the failure is not shown (docs/frontend/routing-and-state.md).",
+    },
+    schema: [],
+  },
+  create(context) {
+    /** @type {Set<string>} */
+    const generated = new Set();
+    /** @type {Set<string>} */
+    const mutateNames = new Set();
+    /** @type {Set<string>} */
+    const hookResults = new Set();
+    return {
+      ...generatedImports(generated),
+      VariableDeclarator(node) {
+        if (!isGeneratedCall(node.init, generated)) {
+          return;
+        }
+        if (node.id.type === "Identifier") {
+          hookResults.add(String(node.id.name));
+        } else if (node.id.type === "ObjectPattern") {
+          for (const property of node.id.properties) {
+            const local =
+              property.value?.type === "AssignmentPattern" ? property.value.left : property.value;
+            if (
+              property.type === "Property" &&
+              keyOf(property) === "mutate" &&
+              local.type === "Identifier"
+            ) {
+              mutateNames.add(String(local.name));
+            }
+          }
+        }
+      },
+      CallExpression(node) {
+        if (isMutateCallee(node.callee, mutateNames, hookResults) && node.arguments.length < 2) {
+          context.report({ node, messageId: "notice" });
+        }
+      },
+    };
+  },
+};
+
 const generatedApi = {
   meta: { name: "generated-api" },
   rules: {
     "no-handwritten-query-key": noHandwrittenQueryKey,
     "no-query-fn-override": noQueryFnOverride,
     "no-mutation-callbacks-in-options": noMutationCallbacksInOptions,
+    "require-mutation-notice": requireMutationNotice,
   },
 };
 
