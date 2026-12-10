@@ -65,6 +65,51 @@ export const openHomeWithLongTenantName = async ({ page }: App): Promise<void> =
   await expect(homeHeading(page)).toBeVisible();
 };
 
+export const openMembersTable = async ({ page }: App): Promise<void> => {
+  await page.route(isMembersList, fulfillJson(members));
+  await page.goto("/members");
+  await expect(membersHeading(page)).toBeVisible();
+};
+
+// メンバーの表は 3 列だけなので、スマホの幅でも表の領域の中でスクロールさせず、折り返しで収める（docs/frontend/screen-size-and-responsive.md）。
+// 役割の選択は、表が収まっても文字の幅が残らないことがあるので、選んだ項目の文字の幅が入ることも確かめる。
+export const expectMembersTableFits = async ({ page }: App): Promise<void> => {
+  const table = page.getByRole("table");
+  const overflow = await table.evaluate((element) => {
+    const container = element.parentElement;
+    if (container === null) {
+      throw new Error("表の領域がありません");
+    }
+    return container.scrollWidth - container.clientWidth;
+  });
+  expect(overflow, "表の領域の横にあふれた幅").toBe(0);
+
+  const clipped = await table.getByRole("combobox").evaluateAll((selects) => {
+    const context = document.createElement("canvas").getContext("2d");
+    if (context === null) {
+      throw new Error("canvas の 2d context を取れません");
+    }
+    return selects
+      .filter((select) => {
+        if (!(select instanceof HTMLSelectElement) || select.selectedIndex < 0) {
+          throw new TypeError("選んだ項目のある select ではありません");
+        }
+        const style = getComputedStyle(select);
+        context.font = style.font;
+        // 計算済みの長さは "10px" の形で返る。Number("10px") は NaN なので、単位を外す。
+        const available =
+          select.clientWidth -
+          Number(style.paddingLeft.replace("px", "")) -
+          Number(style.paddingRight.replace("px", ""));
+        return (
+          available < context.measureText(select.options[select.selectedIndex]?.text ?? "").width
+        );
+      })
+      .map((select) => select.getAttribute("aria-label"));
+  });
+  expect(clipped, "選んだ役割の文字が入らない選択").toStrictEqual([]);
+};
+
 // open は画面を開き、開き終えるまで待つ。検査はその後に流す（a11y.spec.ts、mobile.spec.ts）。
 export const screens: { name: string; open: (app: App) => Promise<void> }[] = [
   {
@@ -86,11 +131,7 @@ export const screens: { name: string; open: (app: App) => Promise<void> }[] = [
     // 表を検査するため、一覧の API を管理者の応答に置き換える。test-user は管理者でないので、実際の API では表を出せない。
     // 置き換えた画面は a11y.spec.ts と mobile.spec.ts の両方が流す。置き換えてよい場面は docs/e2e/testing-strategy.md の「自分の API の置き換え」にある。
     name: "メンバーの表",
-    open: async ({ page }) => {
-      await page.route(isMembersList, fulfillJson(members));
-      await page.goto("/members");
-      await expect(membersHeading(page)).toBeVisible();
-    },
+    open: openMembersTable,
   },
   {
     name: "テナントの選択",

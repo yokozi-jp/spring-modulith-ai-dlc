@@ -195,6 +195,9 @@ jsdom は layout を計算せず、実ブラウザで確かめられる層は E2
 - axe は [アクセシビリティの検査](#アクセシビリティの検査)と同じ `expectNoA11yViolations` を呼ぶ。
   表の領域がキーボードで操作できるかを見る `scrollable-region-focusable` は、表が実際にスクロールする幅でないと検査できないので、ここで流す。
 - 表の領域の中の横スクロール（`Table` の `overflow-x-auto`）は、ページ全体のあふれではないので失敗にしない。
+  ただしメンバーの表は 3 列だけなので、表の領域の中でもスクロールしないことと、役割の選択に選んだ項目の文字の幅が入ることを `expectMembersTableFits` が確かめる。
+  確かめる言語は E2E の locale の `ja-JP` だけである。
+  英語は役割の項目が長く、幅 320px では表の領域の中でスクロールする。
 - 画面の screenshot は、`expectNoA11yViolations` が幅ごとに HTML report へ添付する。
 - 一覧や詳細の画面を開くためにデータを作る画面は、`mobile.spec.ts` でもデータを作るので、`task e2e` の所要時間が伸びる。
 
