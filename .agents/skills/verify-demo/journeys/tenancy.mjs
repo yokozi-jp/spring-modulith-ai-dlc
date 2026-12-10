@@ -6,9 +6,12 @@ async function currentTenantName(page) {
   return (await response.json()).tenantName;
 }
 
-export default async function ({ page, expect, step, screensOf, record, webOrigin }) {
+export default async function ({ page, expect, step, screensOf, openSidebar, record, webOrigin }) {
   // drive.mjs の login() が、テナントを選ぶ画面でサンプル商事を選んでトップページへ戻した状態から始める。
-  await expect(page.getByRole("complementary", { name: "メニュー" }).getByText("サンプル商事")).toBeVisible();
+  await openSidebar();
+  // 広い幅のサイドバーは complementary、狭い幅のシートは dialog である。
+  const sidebar = page.getByRole("complementary", { name: "メニュー" }).or(page.getByRole("dialog", { name: "メニュー" }));
+  await expect(sidebar.getByText("サンプル商事")).toBeVisible();
   const current = await currentTenantName(page);
   record("currentTenant", current);
   expect(current).toBe("サンプル商事");

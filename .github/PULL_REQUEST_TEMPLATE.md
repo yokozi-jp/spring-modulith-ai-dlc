@@ -31,7 +31,7 @@
 <!--
 動くことの証拠を Before と After で示す。
 画面の変更は画像を貼り、操作の流れを示す必要があれば動画にする。
-画像は `/verify-demo` で撮り、`gh pr edit --attach` で貼る（手順は `.agents/skills/verify-demo/SKILL.md` の「Pull Request への画像の添付」）。
+画像は `/verify-demo` で PC の幅とスマホの幅の両方を撮り、`gh pr edit --attach` で貼る（手順は `.agents/skills/verify-demo/SKILL.md` の「Pull Request への画像の添付」）。
 それ以外はテストやコマンドの出力を、検索できるように画像ではなくテキストで貼る。
 長い記録は <details> で折りたたむ。
 秘密情報、実資格情報、個人情報を含めない。ログに含めてはならない値は docs/observability/conventions.md に従う。

@@ -64,7 +64,7 @@ Issue、PR、コメント、web のページ、依存のファイルを読む前
 ### 検証スキル
 
 画面、API、ログイン、テナントに関わる変更を確かめるとき、不具合を再現するとき、Pull Request の Evidence を作るときは `/verify-demo` を使う。
-UI を変えた Pull Request では、`/verify-demo` で変更した画面の screenshot を撮り、`gh pr edit --attach` で Evidence に貼る（手順は `/verify-demo` の「Pull Request への画像の添付」）。
+UI を変えた Pull Request では、`/verify-demo` で変更した画面の screenshot を、PC の幅とスマホの幅の両方で撮り、`gh pr edit --attach` で Evidence に貼る（手順は `/verify-demo` の「Pull Request への画像の添付」）。
 
 ローカルの Grafana で指標（RED、JVM、Hikari、jOOQ）が届くか、同梱ダッシュボードが出るかを確かめるときは `/verify-grafana` を使う。
 
