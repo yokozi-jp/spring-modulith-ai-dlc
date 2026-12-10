@@ -162,6 +162,11 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
 - **`task scan-depscan-frontend`**：フロントエンドのロックファイルをdep-scanで検査し、レポートを`build/depscan/frontend/`に出す。
 - **`task scan-dast`**：slotを取り、隔離した依存を起動してマイグレーションを適用し、backend、`vp preview`を起動して、OWASP ZAPで認証付きのpassive scanを実行して片付ける。
 - **`task scan-dast-active`**：同じ環境でactive scanを実行する。
+- **`task dast-valid-inputs-check`**：契約（`openapi/openapi.yaml`）のpath変数の名前が、ZAPの`docker/zap/scripts/httpsender/valid-inputs.js`の`ID_SOURCES`にないと失敗する。
+  ないと、ZAPは変数名の文字列をそのまま送り、要求は業務の規則に届かず400か404になる。
+  APIに`{xxxId}`を足すときは、`ID_SOURCES`に一覧のAPIとIDの選び方も足す。
+  一覧のAPIがない変数は、`tooling/dast-valid-inputs-check/excluded.tsv`に理由つきで足す。
+  自己検査は`tooling/dast-valid-inputs-check/test.sh`で、本検査の前に流れる。
 - **`task lint-actions`**：GitHub Actionsワークフローをactionlintで検査する。
 - **`task lint-actions-security`**：GitHub Actionsのワークフローとcomposite action（`.github/actions/`）をzizmorで検査する。zizmorは`mise.toml`の版で動き、Dockerを使わない。設定は`.github/zizmor.yml`である。
 - **`task docker-available`**：`docker info`が成功すれば0を、失敗すればスキップの理由を出して0以外を返す。Gitフックの中でDockerを使うジョブが、スキップするかを決めるために呼ぶ。
@@ -372,7 +377,7 @@ pre-pushの「変更」は、`origin/main`とのmerge-baseからの差分で判�
 - **`depscan.yml`**：`scan-depscan-backend`と`scan-depscan-frontend`を実行し、backendはBackend CIのtestと同じGradle cacheをread-onlyで復元する。レポートをartifactにする。SARIFを出さないのでCode Scanningには送らない。
   PRでは、依存のファイルと`taskfile/security.yml`が変わったときだけ動く（[ADR-150](../adr/ADR-150-narrow-ci-triggers-to-the-inputs-each-check-reads.md)）。
   依存のファイルの一覧は`trivy.yml`と同じで、各workflowの`changes`のjobが正である。
-- **`dast.yml`**：PRで`scan-dast`、週1回のscheduleと手動実行で`scan-dast-active`を実行し、Informationalを除いたSARIFをCode Scanningに送る。
+- **`dast.yml`**：PRで`dast-valid-inputs-check`と`scan-dast`、週1回のscheduleと手動実行で`scan-dast-active`を実行し、Informationalを除いたSARIFをCode Scanningに送る。
 - **`actionlint.yml`**：`lint-actions`相当を実行する。
 - **`ci.yml`**：`pull_request`で動く検査を呼び出し、集約ジョブ`CI gate`が全ジョブの`success`を確かめる。
   `ci-gate-check`と`formal-verify-sync`も実行する（[ADR-087](../adr/ADR-087-gate-required-checks-with-single-aggregate-job.md)）。

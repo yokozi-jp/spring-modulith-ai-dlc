@@ -16,6 +16,14 @@ tasks:
       - task: dast-run
         vars: { DAST_PLAN: active }
 
+  # ZAP の valid-inputs.js が、契約の path 変数すべての ID を取れるかを検査する。自己検査を本検査の前に流す（ADR-056）。
+  dast-valid-inputs-check:
+    desc: 契約の path 変数が ZAP の valid-inputs.js の ID_SOURCES にあるか検証
+    silent: true
+    cmds:
+      - bash tooling/dast-valid-inputs-check/test.sh
+      - python3 tooling/dast-valid-inputs-check/check.py
+
   # DAST の本体（ADR-056）。依存、backend、vp preview、ZAP を起動し、失敗したときも片付ける。
   # 検出では失敗させず、起動、ログイン、CSRF の前提確認、OpenAPI の取り込みの失敗だけで失敗させる。
   # vp は PATH 上にある前提（CI は frontend/node_modules/.bin を PATH に足す）。
