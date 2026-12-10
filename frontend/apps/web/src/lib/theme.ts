@@ -7,6 +7,8 @@ const darkQuery = "(prefers-color-scheme: dark)";
 // 利用者の選択。undefined の間は OS の設定に従う。storage が使えなくても、この文書の間はこの値で選択を保つ。
 // oxlint-disable-next-line eslint/init-declarations -- 選ぶまでは undefined のままにする。
 let choice: Theme | undefined;
+let current: Theme = "light";
+const listeners = new Set<() => void>();
 
 const resolveTheme = (stored: Theme | undefined, prefersDark: boolean): Theme =>
   stored ?? (prefersDark ? "dark" : "light");
@@ -22,8 +24,12 @@ const readChoice = (): Theme | undefined => {
 };
 
 const applyTheme = (theme: Theme): void => {
+  current = theme;
   document.documentElement.classList.toggle("light", theme === "light");
   document.documentElement.classList.toggle("dark", theme === "dark");
+  for (const listener of listeners) {
+    listener();
+  }
 };
 
 /** 最初の描画より前に呼ぶ。選択がない間は、OS の設定の変化にも追従する。 */
@@ -46,3 +52,13 @@ export const chooseTheme = (theme: Theme): void => {
   }
   applyTheme(theme);
 };
+
+/** useSyncExternalStore に渡す購読と今の配色。 */
+export const subscribeTheme = (listener: () => void): (() => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+
+export const getTheme = (): Theme => current;

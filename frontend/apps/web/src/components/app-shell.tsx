@@ -14,6 +14,7 @@ import type { ReactElement, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AppBreadcrumb } from "@/components/app-breadcrumb";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 // テナントやログインした利用者など、業務の層に属するサイドバーの中身は、route が組んで渡す（docs/frontend/architecture.md）。
 export const AppShell = ({
@@ -40,6 +41,7 @@ export const AppShell = ({
           <SidebarTrigger aria-label={t("nav.toggle")} />
           <Separator orientation="vertical" className="data-vertical:h-4 data-vertical:self-auto" />
           <AppBreadcrumb />
+          <ThemeToggle />
         </header>
         <main className="flex-1">
           <Outlet />
