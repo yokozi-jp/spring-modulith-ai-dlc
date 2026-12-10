@@ -4,11 +4,12 @@ import {
   getListMembershipsMockHandler,
   getSelectTenantMockHandler,
 } from "@frontend/api/mocks/tenancy/tenancy.msw";
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { server } from "@/testing/msw";
+import { expectNoNoticeAfterMutations, findFailureNotice } from "@/testing/notice";
 import { problemResponse } from "@/testing/problem-response";
 import { renderRoute } from "@/testing/render-route";
 import { goodsTenant, tenantNotSelected, tradingTenant } from "@/testing/tenancy";
@@ -69,12 +70,13 @@ describe("テナントを選ぶ画面", () => {
     await expect(screen.findByRole("menuitem", { name: "ログアウト" })).resolves.toBeTruthy();
   });
 
-  it("選べなかったときは、backend の title を出して画面に残る", async () => {
+  it("所属のないテナントを選んだ 422 は、backend の title と別のテナントを選ぶ説明を通知し、detail を出さずに画面に残る", async () => {
     server.use(
       getListMembershipsMockHandler({ items: [tradingTenant] }),
       http.put("*/api/v1/current-tenant", () =>
         problemResponse(422, "テナントに所属していません", {
           type: "/problems/tenancy/not-tenant-member",
+          detail: "user is not a member of tenant 42",
         }),
       ),
     );
@@ -82,7 +84,10 @@ describe("テナントを選ぶ画面", () => {
 
     await user.click(await screen.findByRole("button", { name: "サンプル商事" }));
 
-    await expect(screen.findByText("テナントに所属していません")).resolves.toBeTruthy();
+    await expect(findFailureNotice("テナントに所属していません")).resolves.toBe(
+      "別のテナントを選んでください。",
+    );
+    expect(screen.queryByText(/tenant 42/u)).toBeNull();
     expect(router.state.location.pathname).toBe("/tenants");
   });
 
@@ -97,30 +102,28 @@ describe("テナントを選ぶ画面", () => {
       getListMembershipsMockHandler({ items: [tradingTenant] }),
       http.put("*/api/v1/current-tenant", () => problemResponse(401, "Unauthorized")),
     );
-    const { user } = await renderRoute("/tenants");
+    const { user, queryClient } = await renderRoute("/tenants");
     const select = await screen.findByRole("button", { name: "サンプル商事" });
 
     await user.click(select);
 
     await expect.poll(() => assign.mock.calls).toStrictEqual([["/session-expired"]]);
-    // mutation が終わってから、通知が出ていないことを確かめる。
-    await waitFor(() => {
-      expect(select).toHaveProperty("disabled", false);
-    });
+    await expectNoNoticeAfterMutations(queryClient);
     expect(screen.queryByText("Unauthorized")).toBeNull();
-    expect(screen.queryByText("テナントを選べませんでした。")).toBeNull();
   });
 
-  it("problem でない失敗では、カタログの文言を出す", async () => {
+  it("problem でない失敗では、一般の見出しと説明を通知する", async () => {
     await selectTenantFailingWith502();
 
-    await expect(screen.findByText("テナントを選べませんでした。")).resolves.toBeTruthy();
+    await expect(findFailureNotice("操作を完了できませんでした")).resolves.toBe(
+      "時間をおいてもう一度お試しください。",
+    );
   });
 
   it("Idempotency-Key のない選択は、502 でも自動で再送しない", async () => {
     const requests = await selectTenantFailingWith502();
 
-    await expect(screen.findByText("テナントを選べませんでした。")).resolves.toBeTruthy();
+    await expect(findFailureNotice("操作を完了できませんでした")).resolves.toBeTruthy();
     expect(requests()).toBe(1);
   });
 });

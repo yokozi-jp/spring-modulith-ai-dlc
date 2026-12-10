@@ -7,6 +7,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@frontend/ui/dropdown-menu";
+import { useSidebar } from "@frontend/ui/lib/sidebar-context";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@frontend/ui/sidebar";
 import { ChevronsUpDownIcon } from "lucide-react";
 import { useRef } from "react";
@@ -26,7 +27,8 @@ export const TenantSwitcher = ({
   children: ReactNode;
 }): ReactElement => {
   const { t } = useTranslation();
-  const { isPending, failure, handleSelect } = useTenantSelection();
+  const { isPending, handleSelect } = useTenantSelection();
+  const { setIsOpenMobile } = useSidebar();
   // メニューを body の直下でなくサイドバーの中へ描画し、landmark の中に置く（axe の region）。
   const menuContainer = useRef<HTMLLIElement>(null);
 
@@ -52,6 +54,8 @@ export const TenantSwitcher = ({
                   key={tenantId}
                   className="wrap-anywhere"
                   onClick={() => {
+                    // 狭い画面のシートは modal で、開いた時点にあった失敗の通知の読み上げを aria-hidden にする。閉じてから送り、失敗を読み上げさせる。
+                    setIsOpenMobile(false);
                     handleSelect(tenantId);
                   }}
                 >
@@ -61,7 +65,6 @@ export const TenantSwitcher = ({
             </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
-        <output className="block px-2 text-xs">{failure}</output>
       </SidebarMenuItem>
     </SidebarMenu>
   );

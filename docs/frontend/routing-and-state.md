@@ -1,7 +1,7 @@
 ---
 type: Convention
 title: フロントエンドのルーティングと状態管理
-description: TanStack Router の route file の責務と形、認証が要る画面の layout、画面の名前とパンくず、loader による server state の preload、生成 Hook による data の読み書き、状態表示の分担、mutation の後の cache の無効化と書き換えの範囲、状態の置き場所、custom Hook を作る条件と置き場所と名前と戻り値、Effect の禁止と代わりの書き方を定める。route、loader、mutation、state、Hook、Effect を追加または変更するときに読む。
+description: TanStack Router の route file の責務と形、認証が要る画面の layout、画面の名前とパンくず、loader による server state の preload、生成 Hook による data の読み書き、状態表示の分担、mutation の後の cache の無効化と書き換えの範囲、操作の結果の通知、状態の置き場所、custom Hook を作る条件と置き場所と名前と戻り値、Effect の禁止と代わりの書き方を定める。route、loader、mutation、state、Hook、Effect を追加または変更するときに読む。
 tags: [convention, frontend, routing, state, react]
 ---
 
@@ -153,12 +153,12 @@ errorの表示はcatalogの文言を使い、`error.message` を画面に出さ�
 ログインの後に着く `/` と `/tenants` は保存しない。
 戻り先はその tab の sessionStorage にあり、`/` を開くか `/logged-out` を開くまで残る。別のテナントを選んだときは、その画面が存在しないことがある。
 テナントを複数持つ利用者は、テナントを選んだ後に文書を `/` で読み直すので、選んだ後の `/` が戻り先を読む。
-前の文書が30秒以内にログインへ遷移していたら、次の文書の最初の401は遷移せず、戻り先も書き換えず、queryは `RouteError`、mutationは呼び出したcomponentのerror状態に任せる。
+前の文書が30秒以内にログインへ遷移していたら、次の文書の最初の401は遷移せず、戻り先も書き換えず、queryは `RouteError` に任せ、mutationは `noticeCallbacks` が一般の失敗として通知する。
 `/session-expired` への遷移には30秒の抑止を掛けない。
 この画面はAPIを呼ばず、次の文書は成功の記録なしで始まるためである。
 文書が一度遷移を始めたら、同じ文書の後続の401は遷移を重ねない。
 `location.assign` は新しい文書が届くまで今の文書を描画し続けるので、遷移を始めた文書の401（後続も含む）は `isLeavingOnUnauthorized()` が真になり、`RouteError` はエラーの画面を出さず読み込み中（`RoutePending`）を出す。
-mutationの失敗を画面に出す呼び出し側も、`isLeavingOnUnauthorized()` が真なら出さず遷移を待つ。
+mutationの失敗の通知も、`@/lib/notice` の `noticeCallbacks` が `isLeavingOnUnauthorized()` を見て、真なら出さず遷移を待つ。
 遷移を始めた文書では、mutationの後の全queryの再取得もしない。
 取り直しは401を重ねるだけである。
 前の文書の遷移の抑止で遷移しなかった401は真にならないので、`RouteError` がエラーと再試行を出す。
@@ -201,12 +201,53 @@ mutationの後のcacheは次のとおりに扱う。
 - query keyは生成された `get<Operation>QueryKey()` を使い、配列のkeyを手書きしない。OrvalのkeyはURLの文字列を先頭に持つので、手書きのkeyは一致しない。`src/api` の外で `queryKey` に配列を書くと、Oxlintの `generated-api/no-handwritten-query-key` が報告する。
 - `router.invalidate()` は呼ばない。例外は、mutationの結果が `beforeLoad` やloaderの戻り値（`useLoaderData` で読む値）を変える場合である。
 - 画面遷移と通知は `mutate` に渡すcallbackに置き、生成Hookの `mutation` のoptionsやglobalのcallbackに置かない。`mutate` のcallbackは再取得が終わった後に呼ばれるので、最新のcacheを読める。生成Hookの `mutation` のoptionsに書いた `onSuccess`、`onError`、`onSettled` は、Oxlintの `generated-api/no-mutation-callbacks-in-options` が報告する。
+  通知の出し方は[操作の結果の通知](#操作の結果の通知)に従う。
 - `src/api` で応答を `setQueryData` でcacheに書くときは、cacheの形（`{ data, status, headers }`）と型をqueryの型に合わせる。
 - mutationの結果が非同期のListenerで後から決まるとき（確定の後に別のモジュールが記録する結果）は、無効化の再取得だけでは結果を拾えない。
   queryの `refetchInterval` を関数にし、結果がない間だけ読み直し、期間か回数の上限を名前付きの定数で置き、失敗したら止める。
   上限を過ぎたら読み直しのボタンを出し、状態の文言はlive regionに入れる。
 
 409が返る画面の扱いは[更新の競合（409）の画面の扱い](update-conflicts.md)に従う。
+
+## 操作の結果の通知
+
+操作の成功と失敗は、`@/lib/notice` の `noticeCallbacks` で作ったcallbackを `mutate` に渡して通知する（[ADR-154](../adr/ADR-154-show-operation-notices-as-toasts.md)）。
+`success` は省けず、成功を通知しない操作は明示して `undefined` を渡す。
+通知は `routes/__root.tsx` に1つだけ置いた `Toaster` にToastで出し、画面の中に通知の領域を置かない。
+画面とHookは `@frontend/ui/toast` をimportせず、importしてよいファイルは[ファイルの範囲ごとの制限](lint-config.md#ファイルの範囲ごとの制限)の「Toastのmanager」にある。
+
+成功の後に画面を移る操作や、400を入力欄の誤りに振り分ける操作は、`noticeCallbacks` が返したcallbackを包んで呼ぶ。
+次の `navigate` と `showFieldErrors` は、その画面が持つ処理の例である。
+
+```ts
+const notices = noticeCallbacks(t, {
+  success: t("items.notice.created"),
+  conflict: t("items.notice.duplicated"),
+  unprocessable: t("items.notice.rejected"),
+});
+mutate(variables, {
+  onSuccess: () => {
+    notices.onSuccess();
+    void navigate({ to: "/items" });
+  },
+  onError: (error) => {
+    if (!showFieldErrors(error)) {
+      notices.onError(error);
+    }
+  },
+});
+```
+
+- 見出しはなぜ失敗したか（backendの `title`）を、説明は次にすること（操作ごとのcatalogの文）を伝える。
+  見出しと説明は別の要素に出し、1つの文字列に連結しない。
+  `problem` か `title` がないときと、5xxとネットワークの失敗は、見出しと説明をcatalogの一般の文にする。
+  `detail` と `error.message` は出さない。
+  更新の409と作成の409の説明の書き分けは[更新の競合（409）の画面の扱い](update-conflicts.md)にある。
+- 401で遷移する間と、テナントの不一致の403（[ADR-153](../adr/ADR-153-allow-tenant-reselection-and-verify-expected-tenant-header.md)）は、新しい文書が届くまで今の画面が残るので、`noticeCallbacks` は通知しない。
+- 失敗の通知は自動で閉じず、利用者が閉じるまで残る。
+  成功の通知はBase UIの既定の時間（5秒）で閉じる。
+- 次の操作を送るときも、前の通知を閉じない。
+- 画面を読み込めなかったこと（`RouteError`）、入力欄の誤り、状態だけを出す画面は、通知にしない。
 
 ## React Hooksと状態
 

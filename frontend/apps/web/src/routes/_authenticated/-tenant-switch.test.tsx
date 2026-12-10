@@ -15,6 +15,7 @@ import type { Mock } from "vite-plus/test";
 
 import { createGate } from "@/testing/gate";
 import { server } from "@/testing/msw";
+import { expectNoNoticeAfterMutations, findFailureNotice } from "@/testing/notice";
 import { problemResponse } from "@/testing/problem-response";
 import { renderRoute } from "@/testing/render-route";
 import { goodsTenant, tradingTenant } from "@/testing/tenancy";
@@ -138,7 +139,7 @@ describe("サイドバーのテナントの切り替え", () => {
     expect(readsAfterSwitch()).toBe(0);
   });
 
-  it("切り替えられなかったときは、backend の title を出し、自動で再送しない", async () => {
+  it("切り替えられなかったときは、サーバーの内部の見出しを出さずに一般の見出しと説明を通知し、自動で再送しない", async () => {
     const assign = stubDocumentNavigation();
     let requests = 0;
     server.use(
@@ -153,11 +154,10 @@ describe("サイドバーのテナントの切り替え", () => {
       within(await openTenantMenu(user)).getByRole("menuitem", { name: "サンプル物産" }),
     );
 
-    const sidebar = screen.getByRole("complementary", { name: "メニュー" });
-
-    await expect(
-      within(sidebar).findByText("サービスを一時的に利用できません"),
-    ).resolves.toBeTruthy();
+    await expect(findFailureNotice("操作を完了できませんでした")).resolves.toBe(
+      "時間をおいてもう一度お試しください。",
+    );
+    expect(screen.queryByText("サービスを一時的に利用できません")).toBeNull();
     expect(requests).toBe(1);
     expect(assign).not.toHaveBeenCalled();
   });
@@ -257,7 +257,7 @@ describe("別のタブでテナントが切り替わった後の古い画面", (
     expect(screen.queryByRole("button", { name: "再試行" })).toBeNull();
   });
 
-  it("所属の管理の更新が不一致の 403 になったら、テナントが切り替わった画面へ 1 回だけ移る", async () => {
+  it("所属の管理の更新が不一致の 403 になったら、失敗を通知せずに、テナントが切り替わった画面へ 1 回だけ移る", async () => {
     const assign = stubDocumentNavigation();
     const memberId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
     let isSwitched = false;
@@ -269,7 +269,7 @@ describe("別のタブでテナントが切り替わった後の古い画面", (
       ),
       http.delete(`*/api/v1/current-tenant/members/${memberId}`, tenantMismatch),
     );
-    const { user } = await renderRoute("/members");
+    const { user, queryClient } = await renderRoute("/members");
     const remove = await screen.findByRole("button", { name: `${memberId} の所属を外す` });
 
     // 更新の後の全無効化の再取得も、同じ不一致の 403 になる。
@@ -277,5 +277,6 @@ describe("別のタブでテナントが切り替わった後の古い画面", (
     await user.click(remove);
 
     await expect.poll(() => assign.mock.calls).toStrictEqual([[tenantChangedPath]]);
+    await expectNoNoticeAfterMutations(queryClient);
   });
 });

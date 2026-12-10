@@ -1,14 +1,14 @@
 ---
 type: Convention
 title: ファイルの役割：アプリの共有component
-description: frontend/apps/web/src/components に置くアプリの共有component（アプリシェル、router の既定の状態表示、操作の結果の通知）の定義、置き場所と命名、必須の記述、依存、例、テスト、アンチパターン、作成時のチェックリストを定める。アプリシェルや router の既定の表示を変えるとき、複数の feature が使う component を components に置くか決めるときに読む。
+description: frontend/apps/web/src/components に置くアプリの共有component（アプリシェル、router の既定の状態表示）の定義、置き場所と命名、必須の記述、依存、例、テスト、アンチパターン、作成時のチェックリストを定める。アプリシェルや router の既定の表示を変えるとき、複数の feature が使う component を components に置くか決めるときに読む。
 tags: [convention, frontend, file-role]
 ---
 
 # ファイルの役割：アプリの共有component
 
 アプリの共有componentは、特定の feature の業務語彙に属さない画面の部品であり、`frontend/apps/web/src/components/` の直下に 1 ファイル 1 component で置く。
-今あるのは、アプリシェルとそのパンくずと明暗の切替、router の既定の pending、error、not found の表示、操作の結果の通知、アプリシェルの外の枠と状態の画面である。
+今あるのは、アプリシェルとそのパンくずと明暗の切替、router の既定の pending、error、not found の表示、アプリシェルの外の枠と状態の画面である。
 文言は catalog から出し、feature と route を import しない。
 置き場所の決定理由は [ADR-032](../../adr/ADR-032-organize-frontend-by-business-feature.md) に示す。
 
@@ -34,7 +34,6 @@ tags: [convention, frontend, file-role]
 - **`route-pending.tsx`、`route-error.tsx`、`route-not-found.tsx`**：router の既定の Loading、Error、存在しない resource の表示。`router-defaults.ts` の `routerDefaults` に登録する（[状態表示の分担](../routing-and-state.md#状態表示の分担)）。
 - **`retry-button.tsx`**：`RouteError` の一般の失敗に出す再試行のボタン。
   `useQueryErrorResetBoundary` の `reset()` を呼んでから `router.invalidate()` を呼ぶ。
-- **`problem-notice.tsx`**：[lib](lib.md) の `notice.ts` が作った `Notice` を live region に出す通知。
 - **`tenant-changed-notice.tsx`**：別のタブでテナントが切り替わったことを伝え、文書を読み直すリンクを出す通知。
   `/tenant-changed` の route（`placement="screen"`）と、`route-error.tsx` の不一致の分岐（`placement="shell"`）が使う。
 - **`status-screen.tsx`**：アプリシェルの外で、`standalone-frame.tsx` の枠の中に、`@frontend/ui/empty` の `Empty` を使い、見出し（`level={1}`）、説明、もう一度ログインするリンクを出す画面。
@@ -66,12 +65,12 @@ feature の中のコードを components へ移す条件は[共有コード](../
 
 - 利用者向けの文言は `useTranslation` の `t` で catalog から出し、JSX に文字列を直接書かない（[フロントエンドの国際化](../i18n.md)）。
 - エラーの表示に `error.message` と Problem Details の `detail` を出さず、catalog の文言を出す。
-  backend の `title` を出すときは、見出しの要素にそのまま出し、catalog の文言と連結しない（[分岐と文言](../update-conflicts.md#分岐と文言)）。
+  backend の `title` を出すときは、見出しの要素にそのまま出し、catalog の文言と連結しない（[Problem Details](../i18n.md#problem-details)）。
 - `RouteError` の再試行は、`RetryButton` が `useQueryErrorResetBoundary` の `reset()` を呼んでから `router.invalidate()` を呼ぶ。
   テナントを選ぶ前の 403 は `isTenantNotSelected` で判定し、再試行の代わりにテナントを選ぶ画面へのリンクを出す。
   ほかの 403 は、権限がないことを伝え、再試行の代わりにトップへのリンクを出す。
 - 状態の変化を読み上げる領域は `<output>` にする（[UIの書き方](../ui-and-style.md#uiの書き方)）。
-  `ProblemNotice` は、通知がない間も `<output>` を描画しておき、中身だけを入れ替える。
+- 操作の結果の通知は components に置かない（[操作の結果の通知](../routing-and-state.md#操作の結果の通知)）。
 - button の見た目の link は `<Link className={buttonVariants(...)}>` で書く。
 - アプリシェルは `<Outlet />` を描画する。
 - Effect を使わない。
@@ -170,33 +169,6 @@ export const RouteError = ({ error }: ErrorComponentProps): ReactElement => {
 };
 ```
 
-通知の `ProblemNotice` は、見出しと説明を別の要素に分ける（`frontend/apps/web/src/components/problem-notice.tsx`）。
-
-```tsx
-import type { ReactElement } from "react";
-
-import type { Notice } from "@/lib/notice";
-
-/** 常に描画する live region。output の内容は phrasing content なので、見出しは strong で表す。見出しと説明を別の要素に分け、1 つの文字列に連結しない。 */
-export const ProblemNotice = ({ notice }: { notice: Notice | undefined }): ReactElement => (
-  <output className="flex flex-col gap-1">
-    {notice === undefined ? undefined : (
-      <>
-        <strong className="block">{notice.heading}</strong>
-        {notice.description === undefined ? undefined : (
-          <span className="block text-muted-foreground">{notice.description}</span>
-        )}
-        {notice.details?.map((detail) => (
-          <span key={detail} className="block text-sm">
-            {detail}
-          </span>
-        ))}
-      </>
-    )}
-  </output>
-);
-```
-
 ## 対応するテスト
 
 jsdom の component test で、role と label から要素を探し、利用者から見える結果を確かめる（[フロントエンドのテストと検証](../testing.md)）。
@@ -209,7 +181,6 @@ jsdom の component test で、role と label から要素を探し、利用者�
 - `StatusScreen` は自身のテストファイルを持たず、使う route のテスト（`routes/-logged-out.test.tsx`、`routes/-login-failed.test.tsx`、`routes/-session-expired.test.tsx`）が見出し、リンクの `href`、`<title>` を確かめる。
 - 明暗の切替は、`frontend/apps/web/src/components/theme-toggle.test.tsx` が、押すと `<html>` の class とボタンの名前が変わることを確かめる。
   保存と再読み込みは `lib/theme.test.ts` と `theme.spec.ts` が確かめる。
-- `ProblemNotice` は自身のテストファイルを持たず、使う画面のテスト（`features/tenancy/pages/tenant-members-page.test.tsx` など）が通知の文言を読む。
 
 次は `frontend/apps/web/src/router-defaults.test.tsx` の not found のテストである。
 
@@ -229,8 +200,6 @@ jsdom の component test で、role と label から要素を探し、利用者�
 - `error.message` や Problem Details の `detail` を画面に出す。
   内部情報が利用者に見える。
 - backend の `title` と catalog の文言を 1 つの文字列に連結する。
-- 通知の `<output>` を、通知があるときだけ描画する。
-  支援技術は既にある live region の中身の変化を読み上げるため、中身と同時に作った領域は読み上げられないことがある。
 - `<Link>` の中に `<Button>` を置く、または `Button` の `render` に link を渡す。
 - `useEffect` で `pageshow` などの event を購読する。
 
@@ -248,7 +217,6 @@ jsdom の component test で、role と label から要素を探し、利用者�
 - [ ] `error.message` と `detail` を表示しない。［自分で点検］
 - [ ] backend の `title` は独立した要素に出し、catalog の文言と連結しない。［自分で点検］
 - [ ] 状態の変化を読み上げる領域を `<output>` にする。［自分で点検］
-- [ ] 通知の `<output>` を、通知がない間も描画する。［自分で点検］
 - [ ] button の見た目の link を `buttonVariants` で書く。［Oxlint で検査：ui-composition/no-button-in-link］
 - [ ] `@frontend/ui` の部品の見た目の class を `className` で上書きしない。［Oxlint で検査：shadcn/no-restyle］
 - [ ] 値から Tailwind の class 名を組み立てない。［Oxlint で検査：tailwind-classes/no-dynamic-class-name］

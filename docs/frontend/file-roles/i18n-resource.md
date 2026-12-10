@@ -23,7 +23,8 @@ tags: [convention, frontend, file-role]
 - `i18next.d.ts`：`ja.json` から `CustomTypeOptions` の key の型を導く
 - `resolve-locale.ts`：`navigator.languages` の候補を優先順に見て `ja` か `en` を選ぶ `resolveLocale`
 
-backend が返す Problem Details の `title` と `detail` は catalog に置かず、そのまま表示する（[Problem Details](../i18n.md#problem-details)）。
+backend が返す Problem Details の `title` は catalog に置かず、そのまま表示する（[Problem Details](../i18n.md#problem-details)）。
+操作の結果の通知の説明は、操作ごとに catalog に置く（[操作の結果の通知](../routing-and-state.md#操作の結果の通知)）。
 日時の表示は[日時とタイムゾーンの規約](../../datetime/timezone-conventions.md)に従う。
 
 ## 置き場所と命名

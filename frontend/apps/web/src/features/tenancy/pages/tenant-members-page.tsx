@@ -1,21 +1,14 @@
 import { useListTenantMembersSuspense } from "@frontend/api/endpoints/tenancy/tenancy";
-import { useState } from "react";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
-import { ProblemNotice } from "@/components/problem-notice";
 import { MembersTable } from "@/features/tenancy/components/members-table";
 import { useMemberActions } from "@/features/tenancy/hooks/use-member-actions";
-import type { Notice } from "@/lib/notice";
 
 export const TenantMembersPage = (): ReactElement => {
   const { t } = useTranslation();
   const { data } = useListTenantMembersSuspense();
-  const [notice, setNotice] = useState<Notice | undefined>();
-  const { isPending, handleChangeRole, handleRemove } = useMemberActions(
-    data.data.lockNo,
-    setNotice,
-  );
+  const { isPending, handleChangeRole, handleRemove } = useMemberActions(data.data.lockNo);
 
   return (
     <section className="flex flex-col gap-6 px-6 py-10 sm:px-10" aria-labelledby="members-heading">
@@ -32,7 +25,6 @@ export const TenantMembersPage = (): ReactElement => {
         onChangeRole={handleChangeRole}
         onRemove={handleRemove}
       />
-      <ProblemNotice notice={notice} />
     </section>
   );
 };

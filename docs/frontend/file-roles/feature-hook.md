@@ -1,7 +1,7 @@
 ---
 type: Convention
 title: ファイルの役割：feature の Hook
-description: features/<feature>/hooks/ に置く custom Hook（use-*.ts）の定義、置き場所と命名、mutation と通知と form の状態の持ち方、必須の記述、依存、例、テスト、アンチパターン、作成時のチェックリストを定める。画面や component から状態と操作を Hook に分けるとき、mutation の callback、409 の扱い、lockNo の送り方を書くときに読む。
+description: features/<feature>/hooks/ に置く custom Hook（use-*.ts）の定義、置き場所と命名、mutation と form の状態の持ち方、通知の callback の渡し方、必須の記述、依存、例、テスト、アンチパターン、作成時のチェックリストを定める。画面や component から状態と操作を Hook に分けるとき、mutation の callback、409 の扱い、lockNo の送り方を書くときに読む。
 tags: [convention, frontend, file-role]
 ---
 
@@ -13,7 +13,7 @@ mutation は生成 Hook で送り、画面遷移と通知は `mutate` の callba
 
 ## 定義
 
-画面の component に mutation、form、通知の状態をすべて書くと、一つの component が多くを知り、多くを処理する。
+画面の component に mutation と form の状態をすべて書くと、一つの component が多くを知り、多くを処理する。
 **feature の Hook** は、それらの状態と、状態を変える操作を、[feature の画面](feature-page.md)や [feature の component](feature-component.md) から分けた custom Hook である。
 Hook を作る条件、名前、置き場所の正文は [React Hooksと状態](../routing-and-state.md#react-hooksと状態)と [Hookの名前とファイル](../routing-and-state.md#hookの名前とファイル)にある。
 
@@ -26,7 +26,7 @@ feature の Hook は、次のどれかを持つ。
 
 - **操作**：生成の mutation Hook で役割の変更や所属の取り外しを送り、結果を通知にする（`use-member-actions.ts`）。
 - **form**：TanStack Form の form と、サーバーの 400 の誤りと、409 の後の選択肢を持つ。
-- **画面の組み立て**：画面の data を読み、上の Hook が共有する一つの通知を持つ。
+- **画面の組み立て**：画面の data を読み、上の Hook を組み合わせる。
 
 React の state を使わない処理は Hook にせず、[feature の module](feature-module.md) の関数にする。
 
@@ -46,11 +46,9 @@ React の state を使わない処理は Hook にせず、[feature の module](f
   同じ値を送るのは、同じ変数で呼ばれる自動の再試行だけにする。
   自動の再試行は `createQueryClient()` の mutation の既定が行い、Hook は再試行を書かない（[状態表示の分担](../routing-and-state.md#状態表示の分担)）。
 - 画面遷移と通知は、`mutate` に渡す callback（`onSuccess`、`onError`）に置き、生成 Hook の `mutation` の options に置かない（[mutationの後のcache](../routing-and-state.md#mutationの後のcache)）。
-- 失敗の通知は、`@/lib/notice` の `failureNotice` か、[feature の module](feature-module.md) の関数で作る。
-  見出しは backend の `title` を使い、説明は操作ごとの catalog の文言にする（[更新の競合（409）の画面の扱い](../update-conflicts.md)）。
+- 通知の作り方と出し方は[操作の結果の通知](../routing-and-state.md#操作の結果の通知)に従う。
 - 既存の版を変える操作の `lockNo` と 409 の扱いは、[更新の競合（409）の画面の扱い](../update-conflicts.md)に従う。
 - 送信中の 2 回目は送らない。
-- 複数の Hook が一つの通知を共有するときは、通知の state を呼び出し側に置き、`setNotice` を引数で受ける（`use-member-actions.ts`）。
 - cache は `useQueryClient` で読むだけにし、書き換え（`setQueryData`、`invalidateQueries` など）は `src/api` に任せる（[mutationの後のcache](../routing-and-state.md#mutationの後のcache)）。
 - cache を読むときは、生成の `get<Operation>QueryKey()` を使い、key を手書きしない。
 - 文言は `useTranslation` の `t` で catalog から引く。
@@ -67,7 +65,7 @@ React の state を使わない処理は Hook にせず、[feature の module](f
 ## 最小の例と典型的な例
 
 最小の例は、所属の管理の画面の操作を持つ `features/tenancy/hooks/use-member-actions.ts` である。
-表示中の `lockNo` を送り、結果を呼び出し側の通知に入れる。
+表示中の `lockNo` を送り、結果を通知する。
 
 ```ts
 import {
@@ -77,8 +75,7 @@ import {
 import { idempotencyKeyHeaders } from "@frontend/api/idempotency-key";
 import { useTranslation } from "react-i18next";
 
-import { failureNotice } from "@/lib/notice";
-import type { Notice } from "@/lib/notice";
+import { noticeCallbacks } from "@/lib/notice";
 
 /**
  * 役割の変更と所属の取り外し。押した時点の表示中の lockNo を送る（表示している版と送る版が同じなので、黙って差し込まない）。
@@ -86,7 +83,6 @@ import type { Notice } from "@/lib/notice";
  */
 export const useMemberActions = (
   lockNo: number,
-  setNotice: (notice: Notice | undefined) => void,
 ): {
   isPending: boolean;
   handleChangeRole: (userId: string, role: string) => void;
@@ -97,37 +93,24 @@ export const useMemberActions = (
   const { mutate: changeRole, isPending: isChanging } = useChangeTenantMemberRole();
   const { mutate: removeMember, isPending: isRemoving } = useRemoveTenantMember();
 
-  const callbacks = (
-    success: string,
-  ): { onSuccess: () => void; onError: (error: unknown) => void } => ({
-    onSuccess: () => {
-      setNotice({ heading: success });
-    },
-    onError: (error: unknown) => {
-      setNotice(
-        failureNotice(t, error, {
-          notFound: t("tenancy.members.notice.notFound"),
-          conflict: t("tenancy.members.notice.conflict"),
-          unprocessable: t("tenancy.members.notice.lastAdmin"),
-        }),
-      );
-    },
-  });
+  const failures = {
+    notFound: t("tenancy.members.notice.notFound"),
+    conflict: t("tenancy.members.notice.conflict"),
+    unprocessable: t("tenancy.members.notice.lastAdmin"),
+  };
 
   return {
     isPending: isChanging || isRemoving,
     handleChangeRole: (userId: string, role: string) => {
-      setNotice(undefined);
       changeRole(
         { userId, data: { role, lockNo }, headers: idempotencyKeyHeaders() },
-        callbacks(t("tenancy.members.notice.roleChanged")),
+        noticeCallbacks(t, { ...failures, success: t("tenancy.members.notice.roleChanged") }),
       );
     },
     handleRemove: (userId: string) => {
-      setNotice(undefined);
       removeMember(
         { userId, params: { lockNo }, headers: idempotencyKeyHeaders() },
-        callbacks(t("tenancy.members.notice.removed")),
+        noticeCallbacks(t, { ...failures, success: t("tenancy.members.notice.removed") }),
       );
     },
   };
@@ -135,7 +118,7 @@ export const useMemberActions = (
 ```
 
 典型的な例は、画面の組み立ての Hook である。
-画面の data を読み、操作の Hook と form の Hook に一つの通知の `setNotice` を渡して共有させ、どちらかが送信中なら送信中の通知を返す。
+画面の data を読み、操作の Hook と form の Hook を組み合わせ、どちらかが送信中なら送信中であることを返す。
 form を返すときは、上の理由付きのコメントで戻り値の型の規則を止める。
 
 ## 対応するテスト
@@ -188,7 +171,7 @@ Hook は、Hook を使う画面の component test で確かめ、Hook ごとの�
 - [ ] data を生成の `use<Operation>Suspense()` で読み、mutation を生成の `use<Operation>()` で送る。［TanStack Query の取得と mutation の Hook の import は Oxlint で検査：no-restricted-imports］
 - [ ] 画面遷移と通知を `mutate` の callback に置く。［Oxlint で検査：generated-api/no-mutation-callbacks-in-options］
 - [ ] 操作のたびに `idempotencyKeyHeaders()` で新しい `Idempotency-Key` を採る。［型検査で検査：生成した変数の型の必須の `headers`（値の採り方は自分で点検）］
-- [ ] 失敗の通知は `failureNotice` か feature の module の関数で作り、見出しを backend の `title` にする。［自分で点検］
+- [ ] 通知を[操作の結果の通知](../routing-and-state.md#操作の結果の通知)に従って出す。［自分で点検］
 - [ ] 表示中の `lockNo` を送り、409 を自動で再送しない。［自分で点検］
 - [ ] 送信中の 2 回目を送らない。［自分で点検］
 - [ ] cache を書き換えず、`useQueryClient` で読むだけにする。［Oxlint で検査：no-restricted-properties］

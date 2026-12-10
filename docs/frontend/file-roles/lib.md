@@ -9,7 +9,7 @@ tags: [convention, frontend, file-role]
 
 lib は、アプリの依存の最下層に置く、component を持たない feature 非依存の関数と型であり、`frontend/apps/web/src/lib/` に置く。
 lib は components、feature、route を import せず、テレメトリの SDK は `lib/telemetry.ts` だけが呼ぶ。
-今あるのは、操作の結果の通知を作る `notice.ts`、テレメトリの `telemetry.ts` と `telemetry-sanitize.ts`、配色の `theme.ts` である。
+今あるのは、操作の結果の通知を作って出す `notice.ts`、テレメトリの `telemetry.ts` と `telemetry-sanitize.ts`、配色の `theme.ts` である。
 置き場所の決定理由は [ADR-032](../../adr/ADR-032-organize-frontend-by-business-feature.md) に、テレメトリの決定は [ADR-068](../../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md) に示す。
 
 ## 定義
@@ -18,8 +18,8 @@ feature によらず使う処理には、描画を持たないものがある。
 **lib** は、その処理を React の state を使わない通常の関数と型にして置く場所である。
 今のファイルと役割は次のとおりである。
 
-- **`notice.ts`**：画面の live region に出す通知の型 `Notice` と、`ApiProblemError` から通知を作る `failureNotice`、`problemNotice`、`problemStatus`。
-  複数の feature が使い、[アプリの共有component](shared-component.md)の `ProblemNotice` が描画する。
+- **`notice.ts`**：`mutate` に渡す callback を作り、通知を Toast で出す `noticeCallbacks` と、`ApiProblemError` から失敗の見出しと説明を作る `failureNotice`。
+  使い方は[操作の結果の通知](../routing-and-state.md#操作の結果の通知)にある。
 - **`telemetry.ts`**：Faro Web SDK を呼ぶ唯一のファイル。
   初期化の `initTelemetry`、画面遷移の `bindRouterTelemetry`、例外の `reportCaughtError`、ログアウトの前の `resetTelemetrySession` を持つ。
 - **`telemetry-sanitize.ts`**：SDK に依存しない `beforeSend` の縮約。
@@ -46,7 +46,7 @@ feature の中のコードを lib へ移す条件は[共有コード](../archite
 - React の state を使わない通常の関数にし、アロー関数で書く（[React Hooksと状態](../routing-and-state.md#react-hooksと状態)）。
   catalog の文言が要る関数は、i18next の `TFunction` の `t` を引数で受け取る（`failureNotice(t, error, descriptions)`）。
 - 通知に `error.message` と Problem Details の `detail` を入れない。
-  backend の `title` を見出しに、操作ごとの catalog の文を説明にし、2 つを連結しない（[分岐と文言](../update-conflicts.md#分岐と文言)）。
+  backend の `title` を見出しに、操作ごとの catalog の文を説明にし、2 つを連結しない（[操作の結果の通知](../routing-and-state.md#操作の結果の通知)）。
 - 分岐は `ApiProblemError` の `status` と `problem.type` で行い、`title` と `detail` の文字列で分岐しない。
 - テレメトリの SDK は、ビルド時の定数 `__TELEMETRY_ENABLED__` が真のときだけ動的 import で読み込む。
   既定の無効のビルドには SDK が入らない。
@@ -56,12 +56,13 @@ feature の中のコードを lib へ移す条件は[共有コード](../archite
 
 - **依存してよいもの**：同じ lib のファイル、ブラウザの標準の API、型としての i18next の `TFunction`。
   `lib/telemetry.ts` だけは `@grafana/faro-web-sdk` に依存してよい。
+  `lib/notice.ts` だけは `@frontend/ui/toast` に依存してよい。
 - **依存してはいけないもの**：`@/components/**`、`@/features/**`、`@/routes/**`、`@/routeTree.gen`、`@base-ui/**`、テスト用部品、`lib/telemetry.ts` の外からの `@grafana/*`、global の `fetch` と `XMLHttpRequest`。
 
 ファイルの範囲ごとの禁止の一覧は[ファイルの範囲ごとの制限](../lint-config.md#ファイルの範囲ごとの制限)にある。
 テストファイルと `src/testing/` では、テスト用部品と層の import の禁止が外れる。
 
-`notice.ts` は `@frontend/api/api-error` の `ApiProblemError` を import している。
+`notice.ts` は `@frontend/api/api-error` の `ApiProblemError` と `isTenantMismatch`、`@frontend/api/unauthorized-redirect` の `isLeavingOnUnauthorized` を import している。
 [依存方向](../architecture.md#依存方向)は lib から `@frontend/api` への向きを図に定めておらず、lint はこの向きを止めていない。
 
 ## 最小の例と典型的な例
@@ -74,20 +75,29 @@ const problemStatus = (error: unknown): number | undefined =>
 ```
 
 典型的な例は、操作の失敗を通知にする `failureNotice` である（`frontend/apps/web/src/lib/notice.ts`）。
-同じ Idempotency-Key の処理中の 409 は操作によらない説明を、404、409、422 は backend の `title` と操作ごとの説明を、それ以外は一般の文言だけを返す。
+同じ Idempotency-Key の処理中の 409 は操作によらない説明を、404、409、422 は backend の `title` と操作ごとの説明を、それ以外は一般の見出しと説明を返す。
 
 ```ts
+/**
+ * 操作ごとの失敗の説明。
+ * conflict は書き忘れを型の誤りにするため省略できない。409 を返さない操作と、409 を呼び出し側で先に扱う場合だけ、明示して undefined を渡す。
+ * notFound は、404 を操作の失敗として扱う画面だけが渡す。渡さない画面の 404 は一般の失敗になる。
+ */
+interface FailureDescriptions {
+  conflict: string | undefined;
+  unprocessable: string;
+  notFound?: string;
+}
+
 /**
  * 404 と 409 と 422 は操作ごとの説明を、それ以外は一般の失敗を通知にする。
  * 同じ Idempotency-Key の処理中の 409 は、自動の再試行を使い切った後に届くので、操作によらない説明にする（ADR-126）。
  * 入力検証の 400 は扱わないので、form のある画面では、入力欄の誤りに振り分ける feature の関数を使う。
- * conflict は省略できない。409 を呼び出し側で先に扱う場合だけ、明示して undefined を渡す。
- * 404 を操作の失敗として扱う画面だけ、notFound を渡す。
  */
 export const failureNotice = (
   t: TFunction,
   error: unknown,
-  descriptions: { conflict: string | undefined; unprocessable: string; notFound?: string },
+  descriptions: FailureDescriptions,
 ): Notice => {
   if (isIdempotencyKeyInProgress(error)) {
     return problemNotice(t, error, t("notice.inProgress"));
@@ -133,6 +143,9 @@ Node 環境の unit test を対象と同じディレクトリに置く。
 - catalog の文言が要るテストは、`src/testing/catalog-i18n.ts` の `t` を使う。
   `@/i18n` は `document` を使うため、Node のテストでは catalog だけを読んだ instance を使う。
 - `notice.test.ts` は、status ごとに通知の見出しと説明を確かめ、500 の `detail` を出さないことと、`conflict` の渡し忘れが型エラーになること（`@ts-expect-error`）も確かめる。
+- `noticeCallbacks` は Node のテストを持たない。
+  ルートの `Toaster` まで描画する画面のテスト（`features/tenancy/pages/tenant-members-page.test.tsx`）が、通知を読む。
+  失敗の通知は `src/testing/notice.ts` の `findFailureNotice` で、見える通知を読む。
 - テレメトリのテストは、`replaceTelemetryForTesting` で SDK の送り先を差し替え、`vi.mock` を使わない。
 - `theme.test.ts` は `document` と `localStorage` を使うので jsdom で流し、`matchMedia` を `vi.stubGlobal` で差し替えて OS の設定の変化を起こす。
 
@@ -144,7 +157,7 @@ Node 環境の unit test を対象と同じディレクトリに置く。
       type: "about:blank",
       title: "Internal Server Error",
       status: 500,
-      detail: "SQLException: relation m_tenant",
+      detail: "SQLException: relation orders",
     });
 
     expect(failureNotice(t, error, descriptions)).toStrictEqual(general);

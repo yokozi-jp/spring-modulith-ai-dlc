@@ -181,9 +181,18 @@ const storybookRules = Object.fromEntries(
 const pageObjectMessage =
   "A page object must not assert. Return a Locator and call expect in the spec (docs/e2e/testing-strategy.md#ページオブジェクト).";
 
-const productionBaseline = [baseUiImports, testOnlyImports, telemetrySdkImports];
+// 通知は lib/notice.ts の関数から出し、Toast の manager を画面から直接呼ばない（ADR-154）。
+const toastImports = {
+  group: ["@frontend/ui/toast"],
+  message:
+    "Raise notices with noticeCallbacks from @/lib/notice. Only src/lib/notice.ts and src/routes/__root.tsx (the Toaster) import @frontend/ui/toast (ADR-154).",
+};
+/** 一部のファイルにだけ許す禁止を、禁止の一覧から外す。 */
+const without = (patterns: ImportPattern[], allowed: ImportPattern): ImportPattern[] =>
+  patterns.filter((pattern) => pattern !== allowed);
+const productionBaseline = [baseUiImports, testOnlyImports, telemetrySdkImports, toastImports];
 // 領域の制限を、テストにも戻すために分けて持つ。テスト用部品はテストなので許す。
-const testBaseline = [baseUiImports, telemetrySdkImports];
+const testBaseline = without(productionBaseline, testOnlyImports);
 // apps/*/src の本番のコードが共通に持つ禁止。層ごとの override は、これに層の禁止を足す。
 const appBaseImports = [...dataAccessImports, ...productionBaseline];
 // option は override ごとに置き換わるので、領域の制限と共通の制限を一緒に渡す。
@@ -473,7 +482,7 @@ export default defineConfig({
           "typescript/no-unsafe-member-access": "off",
         },
       },
-      // no-restricted-imports は後の層ごとの override が置き換えるため、この一覧が残るのは routes と src の直下のファイルである。
+      // no-restricted-imports は後の層ごとの override が置き換えるため、この一覧が残るのは routes（routes/__root.tsx を除く）と src の直下のファイルである。
       {
         files: ["apps/*/src/**"],
         rules: {
@@ -503,12 +512,22 @@ export default defineConfig({
       // テレメトリの SDK を呼ぶ唯一のファイル（ADR-068）。
       {
         files: ["apps/*/src/lib/telemetry.ts"],
-        rules: {
-          "no-restricted-imports": [
-            "error",
-            { patterns: [...productionLayerPatterns.lib, baseUiImports, testOnlyImports] },
-          ],
-        },
+        rules: restrictedImports([
+          ...productionLayerPatterns.lib,
+          ...without(productionBaseline, telemetrySdkImports),
+        ]),
+      },
+      // Toast の manager で通知を出す唯一のファイルと、Toaster を置くルート（ADR-154）。
+      {
+        files: ["apps/*/src/lib/notice.ts"],
+        rules: restrictedImports([
+          ...productionLayerPatterns.lib,
+          ...without(productionBaseline, toastImports),
+        ]),
+      },
+      {
+        files: ["apps/*/src/routes/__root.tsx"],
+        rules: restrictedImports(without(appBaseImports, toastImports)),
       },
       {
         files: ["apps/*/src/features/**"],
@@ -803,6 +822,7 @@ export default defineConfig({
           TableHead: "th",
           TableHeader: "thead",
           TableRow: "tr",
+          Toaster: "div",
           Tooltip: "div",
           TooltipContent: "div",
           TooltipProvider: "div",

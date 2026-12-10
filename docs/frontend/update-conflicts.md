@@ -8,8 +8,8 @@ tags: [convention, frontend, optimistic-locking, problem-details, accessibility]
 # 更新の競合（409）の画面の扱い
 
 409 の要求を自動で再送せず、入力中の値を捨てず、最新の `lockNo` を黙って差し込まない。
-競合したら最新の値を取り直して live region で通知し、form があれば「変更を捨てて最新を表示する」と「最新の版に変更を適用し直す」を利用者に選ばせる。
-通知の見出しは backend の `title`、説明と選択肢の文言は操作ごとの catalog に置く。
+競合したら最新の値を取り直して Toast で通知し（[ADR-154](../adr/ADR-154-show-operation-notices-as-toasts.md)）、form があれば「変更を捨てて最新を表示する」と「最新の版に変更を適用し直す」を利用者に選ばせる。
+通知の見出しと説明は[操作の結果の通知](routing-and-state.md#操作の結果の通知)に従い、選択肢の文言は操作ごとの catalog に置く。
 
 ## バックエンドが返す 409
 
@@ -33,10 +33,12 @@ tags: [convention, frontend, optimistic-locking, problem-details, accessibility]
 
 ## 通知と選択肢
 
-- 競合したら最新の値を取り直し（mutation の後の全 query の無効化が取り直す。[mutation の後の cache](routing-and-state.md#mutationの後のcache)）、live region（`<output>`）で通知する。
-- form があれば「変更を捨てて最新を表示する」と「最新の版に変更を適用し直す」を利用者に選ばせる。2 つの button は `<output>` の外（直後）に置き、読み上げに button の名前を混ぜない。
+- 競合したら最新の値を取り直して通知する（[操作の結果の通知](routing-and-state.md#操作の結果の通知)）。
+  最新の値は、mutation の後の全 query の無効化が取り直す（[mutation の後の cache](routing-and-state.md#mutationの後のcache)）。
+- form があれば「変更を捨てて最新を表示する」と「最新の版に変更を適用し直す」を利用者に選ばせる。
+  2 つの button は通知に入れず、画面の form のそばに置く。
 - 「適用し直す」は、利用者の操作を受けてから、form の今の値と最新の `lockNo` で 1 回だけ送る。
-- 最新の値を取り直せなかったら、読み込めなかったことを通知し、2 つの button を出さず、form の値と版を変えない。
+- 最新の値を取り直せなかったら、読み込めなかったことを画面に示し（通知にしない）、2 つの button を出さず、form の値と版を変えない。
 - form のない操作（確定、取消など）の 409 は、通知して詳細または一覧を取り直す。
 - 差分の表示は作らない。
 
@@ -44,10 +46,8 @@ tags: [convention, frontend, optimistic-locking, problem-details, accessibility]
 
 - 分岐は Problem Details の `type` と status で行い、`detail` と `title` の文字列で分岐しない。
 - 知らない `type` の 409 は、一般の競合として上と同じに扱う。
-- backend の `title` は、通知の見出しとして独立した要素にそのまま表示する。
-- 何が起きたかの説明と選択肢の button の文言は、操作ごとに frontend の catalog に置く。
-- `title` と catalog の文言を 1 つの文字列に連結しない。
-- `problem` か `title` がなければ、catalog の一般の文言を見出しにする。
+- 通知の見出しと説明は[操作の結果の通知](routing-and-state.md#操作の結果の通知)に従う。
+- 選択肢の button の文言は、操作ごとに frontend の catalog に置く。
 - `type` を catalog の key に写像しない（[フロントエンドの国際化](i18n.md#problem-details)）。
 
 ## 関連資料

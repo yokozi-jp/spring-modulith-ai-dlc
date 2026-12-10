@@ -224,6 +224,27 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
       expect(codesIn("lib/telemetry.ts")).toStrictEqual([]);
     });
 
+    describe("通知の Toast", () => {
+      it.each([
+        "components/toast-import.ts",
+        "features/order/hooks/use-order-notice.ts",
+        "features/order/toast-import.test.ts",
+      ])("%s から Toast の manager の import を禁止し、通知の関数を使うよう案内する", (file) => {
+        expect(messagesIn(file)).toStrictEqual([
+          expect.stringContaining("noticeCallbacks from @/lib/notice"),
+        ]);
+      });
+
+      it("Toast の manager の import を lib/notice.ts と routes/__root.tsx に許可し、ほかの禁止は残す", () => {
+        expect(messagesIn("lib/notice.ts")).toStrictEqual([
+          expect.stringContaining("Call the telemetry SDK only through src/lib/telemetry.ts"),
+        ]);
+        expect(messagesIn("routes/__root.tsx")).toStrictEqual([
+          expect.stringContaining("Call the generated use<Operation>()"),
+        ]);
+      });
+    });
+
     // 相対パスで package の外へ出る import は pnpm の解決を通らないので、依存の宣言では止まらない。import/no-relative-parent-imports が止める。
     it("ui からアプリ、api から ui、アプリから別のアプリへの相対パスの import を禁止する", () => {
       expect(

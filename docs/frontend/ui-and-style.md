@@ -49,7 +49,7 @@ feature固有styleは対象componentの近くへ置く。
 - **素の要素**：`input`、`select`、`label`、`fieldset`、`table`系は、`@frontend/ui`の`Input`、`NativeSelect`、`Label`、`FieldSet`、`Table`系で書く。
   Oxlintの `ui-composition/no-raw-element` が、表に載せた12の要素を検査する（[フロントエンドのLint設定](lint-config.md#ファイルの範囲ごとの制限)）。
   表に無い素の要素（`textarea`など）で部品が要るときは、先に`packages/ui`へ追加し、表に載せる。
-- **通知**：`<output>`の中身は文章の要素（`strong`と`span`）に限るので、`ProblemNotice`は`Alert`にしない。`Alert`の部品は`div`で、`output`に入れると内容モデルに反する。
+- **通知**：操作の結果の通知は、[操作の結果の通知](routing-and-state.md#操作の結果の通知)に従ってToastで出す。
 - **遷移のリンクの選択中の表示**：状態の絞り込みのようなリンクは、`buttonVariants`の`variant`と太字で選択中を表す（状態の絞り込みのlinkの並び）。
 - **空状態、確認dialog、skeleton**：shadcnの `Empty`、`AlertDialog`、`Skeleton` を、最初に使う時点でregistryから `packages/ui` へ追加する。
   `Empty` は追加済みで、上流から1点変えている。
@@ -75,6 +75,8 @@ feature固有styleは対象componentの近くへ置く。
   `SidebarMenuButton` の `size` は `default` と `lg` だけを持ち、`variant` は持たない。
   狭い画面のシートの中の `SidebarMenuButton` は、押すとシートを閉じる。
   ポップアップを開くボタン（`aria-haspopup` を持つもの）は、シートを閉じるとシートの中のポップアップも消えるので、閉じない。
+  ポップアップの項目から操作を送るときは、送る前に `useSidebar` の `setIsOpenMobile(false)` でシートを閉じる（`features/tenancy/components/tenant-switcher.tsx`）。
+  modal のシートは、開いた時点にあった失敗の通知の読み上げの写しを、閉じるまで `aria-hidden` にするためである。
   `--diff` で上流と比べるときは、これらの差を残す。
   必要になった部品は、そのときに上流から足す。
 - **ドロップダウンメニュー**：`DropdownMenu` は、Base UI の Menu の Root、Trigger、Content（portal、positioner、popup）、Group、Label、Item だけを残している。
@@ -92,6 +94,17 @@ feature固有styleは対象componentの近くへ置く。
   `Link` は既定でpathの前方一致で `aria-current="page"` を付けるので、上位の項目の `Link` には `activeOptions={{ exact: true }}` を渡す。
   `BreadcrumbLink` は `jsx-a11y.components` で `a` に対応づくので、`href` を持たない `BreadcrumbLink` を `jsx-a11y/anchor-is-valid` が報告する。
   `render` に `Link` を渡す行だけ、理由を書いて止める（`components/app-breadcrumb.tsx`）。
+  `--diff` で上流と比べるときは、これらの差を残す。
+- **Toast**：`Toast` は、上流から `ToastAction` を削り、`Toaster` と `toast` だけを export する。
+  アプリは操作のボタンを持つ通知を出さないためである。
+  文言は `packages/ui` に持てないので、`Toaster` の `label`（通知の領域の名前）と `closeLabel`（閉じるボタンの名前）を呼び出し側が渡す。
+  上流の閉じるボタンは英語の `aria-label="Close toast"` を持ち、Base UI の領域は英語の `aria-label="Notifications"` を持つ。
+  `Toast` の `[transform:…]` の class は、`transform-[…]` に書き換えている。
+  Oxlint の `better-tailwindcss/enforce-canonical-classes` が、短く書ける class として報告するためである。
+  `ToastClose` の `render` の既定値は、要素ではなく、受け取った props を広げて `Button` を返す関数にしている。
+  要素を既定値にすると、Oxlint の `react/no-object-type-as-default-prop` と `jsx-a11y/control-has-associated-label` が報告するためである。
+  `ToastIcon` は、`if` の並びと `null` を、種類からアイコンを引く表と `undefined` に書き換えている。
+  `if` の並びは Oxlint の `max-statements` の上限（10）を超え、`null` は `unicorn/no-null` が報告するためである。
   `--diff` で上流と比べるときは、これらの差を残す。
 - **読み込み中の表示**：skeletonの装飾は `aria-hidden` にし、読み込み中の文言を一つだけ支援技術に伝える。
 - **live region**：状態の変化を読み上げる領域にはlintの推奨どおり `<output>` を使う（`components/route-pending.tsx`）。

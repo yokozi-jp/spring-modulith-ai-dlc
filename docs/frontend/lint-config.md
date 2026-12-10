@@ -101,32 +101,35 @@ MSWが生成する`apps/*/storybook/public/mockServiceWorker.js`は、LintとKni
 そのため禁止の一覧をルートの`vite.config.ts`の定数に分け、overrideごとに組み合わせている。
 同じファイルに複数のoverrideが一致すると、後のoverrideのoptionだけが効くので、overrideの並び順を変えるときは組み合わせ結果を確かめる。
 
-| 対象のファイル                     | `no-restricted-imports`                                                                                                  | `no-restricted-globals`と`no-restricted-properties` |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
-| すべて（top-level）                | Base UI、テスト用部品、テレメトリSDK                                                                                     | HTML sink、network                                  |
-| `apps/web/src/**`                  | データの読み書き、Base UI、テスト用部品、テレメトリSDK                                                                   | HTML sink、network、cacheの書き換え                 |
-| `apps/web/src/api/**`              | api、Base UI、テスト用部品、テレメトリSDK                                                                                | HTML sink、network                                  |
-| `apps/web/src/i18n/**`             | i18n、データの読み書き、Base UI、テスト用部品、テレメトリSDK                                                             | `apps/web/src/**`を引き継ぐ                         |
-| `apps/web/src/components/**`       | component、入口以外の`@frontend/api`、取得とmutationのHook、Base UI、テスト用部品、テレメトリSDK                         | `apps/web/src/**`を引き継ぐ                         |
-| `apps/web/src/lib/**`              | lib、入口以外の`@frontend/api`、取得とmutationのHook、Base UI、テスト用部品、テレメトリSDK                               | `apps/web/src/**`を引き継ぐ                         |
-| `apps/web/src/lib/telemetry.ts`    | lib、入口以外の`@frontend/api`、取得とmutationのHook、Base UI、テスト用部品                                              | `apps/web/src/**`を引き継ぐ                         |
-| `apps/web/src/features/**`         | feature、データの読み書き、Base UI、テスト用部品、テレメトリSDK                                                          | `apps/web/src/**`を引き継ぐ                         |
-| `apps/web/src/features/*/hooks/**` | feature、データの読み書き、画面とcomponent、Base UI、テスト用部品、テレメトリSDK                                         | `apps/web/src/**`を引き継ぐ                         |
-| `apps/web/src/features/*/*.ts`     | feature、データの読み書き、React、React package、画面、component、hook、Base UI、テスト用部品、テレメトリSDK             | `apps/web/src/**`を引き継ぐ                         |
-| `apps/web/src/features/*/form.ts`  | feature、データの読み書き、React、画面、component、hook、Base UI、テスト用部品、テレメトリSDK                            | `apps/web/src/**`を引き継ぐ                         |
-| `packages/ui/**`                   | テスト用部品、テレメトリSDK                                                                                              | top-levelを引き継ぐ                                 |
-| `packages/api/**`                  | Base UI、テスト用部品、テレメトリSDK                                                                                     | HTML sinkだけ                                       |
-| `packages/delivery/src/**`         | Base UI、テスト用部品、テレメトリSDK、`vite`と`vitest`（テストファイルを除く）                                           | HTML sink、network、`process`、`Buffer`             |
-| テストファイルと`src/testing/**`   | Base UI、テレメトリSDK                                                                                                   | 置き場所の行を引き継ぐ                              |
-| 各領域のテストファイル             | 上の各領域の行のうち層（component、api、i18n、lib、feature）と入口以外の`@frontend/api`の制限、Base UI、テレメトリSDK    | 置き場所の行を引き継ぐ                              |
+| 対象のファイル                     | `no-restricted-imports`                                                                                                     | `no-restricted-globals`と`no-restricted-properties` |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| すべて（top-level）                | 共通の禁止                                                                                                                  | HTML sink、network                                  |
+| `apps/web/src/**`                  | データの読み書き、共通の禁止                                                                                                | HTML sink、network、cacheの書き換え                 |
+| `apps/web/src/api/**`              | api、共通の禁止                                                                                                             | HTML sink、network                                  |
+| `apps/web/src/routes/__root.tsx`   | データの読み書き、Toastのmanagerを除く共通の禁止                                                                            | `apps/web/src/**`を引き継ぐ                         |
+| `apps/web/src/i18n/**`             | i18n、データの読み書き、共通の禁止                                                                                          | `apps/web/src/**`を引き継ぐ                         |
+| `apps/web/src/components/**`       | component、入口以外の`@frontend/api`、取得とmutationのHook、共通の禁止                                                      | `apps/web/src/**`を引き継ぐ                         |
+| `apps/web/src/lib/**`              | lib、入口以外の`@frontend/api`、取得とmutationのHook、共通の禁止                                                            | `apps/web/src/**`を引き継ぐ                         |
+| `apps/web/src/lib/telemetry.ts`    | lib、入口以外の`@frontend/api`、取得とmutationのHook、テレメトリSDKを除く共通の禁止                                         | `apps/web/src/**`を引き継ぐ                         |
+| `apps/web/src/lib/notice.ts`       | lib、入口以外の`@frontend/api`、取得とmutationのHook、Toastのmanagerを除く共通の禁止                                        | `apps/web/src/**`を引き継ぐ                         |
+| `apps/web/src/features/**`         | feature、データの読み書き、共通の禁止                                                                                       | `apps/web/src/**`を引き継ぐ                         |
+| `apps/web/src/features/*/hooks/**` | feature、データの読み書き、画面とcomponent、共通の禁止                                                                      | `apps/web/src/**`を引き継ぐ                         |
+| `apps/web/src/features/*/*.ts`     | feature、データの読み書き、React、React package、画面、component、hook、共通の禁止                                          | `apps/web/src/**`を引き継ぐ                         |
+| `apps/web/src/features/*/form.ts`  | feature、データの読み書き、React、画面、component、hook、共通の禁止                                                         | `apps/web/src/**`を引き継ぐ                         |
+| `packages/ui/**`                   | テスト用部品、テレメトリSDK                                                                                                 | top-levelを引き継ぐ                                 |
+| `packages/api/**`                  | 共通の禁止                                                                                                                  | HTML sinkだけ                                       |
+| `packages/delivery/src/**`         | 共通の禁止、`vite`と`vitest`（テストファイルを除く）                                                                        | HTML sink、network、`process`、`Buffer`             |
+| テストファイルと`src/testing/**`   | テスト用部品を除く共通の禁止                                                                                                | 置き場所の行を引き継ぐ                              |
+| 各領域のテストファイル             | 上の各領域の行のうち層（component、api、i18n、lib、feature）と入口以外の`@frontend/api`の制限、テスト用部品を除く共通の禁止 | 置き場所の行を引き継ぐ                              |
 
-`apps/web/src/**`の`no-restricted-imports`は、後の層ごとのoverrideが置き換えるので、そのまま効くのは`routes/**`と`src`の直下のファイル（`main.tsx`、`router-defaults.ts`）である。
+`apps/web/src/**`の`no-restricted-imports`は、後の層ごとのoverrideが置き換えるので、そのまま効くのは`routes/**`（`routes/__root.tsx`を除く）と`src`の直下のファイル（`main.tsx`、`router-defaults.ts`）である。
 `no-restricted-properties`のcacheの書き換えは、`src/api/**`の行だけが外す。
 `apps/*/storybook/**`は、テストファイルと`src/testing/**`の行と同じ制限にする。
 Storybookの画面のstoryがMSWとテスト用のmockを使うためである。
 
 各禁止の中身は次のとおりである。
 
+- **共通の禁止**：Base UI、テスト用部品、テレメトリSDK、Toastのmanager（`vite.config.ts`の`productionBaseline`）。
 - **共有層**：`@/features/**`、`@/routes/**`、`@/routeTree.gen`。
 - **入口以外の`@frontend/api`**：`@frontend/api/**`のうち、`api-error`、`csrf`、`unauthorized-redirect`以外。
   `components`と`lib`が使える入口は、この3つだけである。
@@ -155,6 +158,9 @@ Storybookの画面のstoryがMSWとテスト用のmockを使うためである�
 - **テレメトリSDK**：`@grafana/*`。
   `src/lib/telemetry.ts`を通して呼ぶ（[ADR-068](../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md)）。
   静的importと`import()`の両方を検出する。
+- **Toastのmanager**：`@frontend/ui/toast`。
+  通知は`src/lib/notice.ts`の`noticeCallbacks`で出す（[ADR-154](../adr/ADR-154-show-operation-notices-as-toasts.md)）。
+  許すのは、`src/lib/notice.ts`と、`Toaster`を置く`src/routes/__root.tsx`だけである。
 - **HTML sink**：globalの`DOMParser`、`innerHTML`などのHTML系property、`document.write`、`document.writeln`。
 - **network**：globalの`fetch`と`XMLHttpRequest`、`window.fetch`、`globalThis.fetch`。
   `@frontend/api`の生成clientを使う。`packages/api/**`だけが許可される。
