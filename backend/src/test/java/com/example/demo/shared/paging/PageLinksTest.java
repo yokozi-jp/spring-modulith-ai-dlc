@@ -5,8 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+/** {@link PageLinks} が、ページの位置と条件の保持に合う Link ヘッダーの値を作ることを検証する。 */
 class PageLinksTest {
 
+  /** 検査に使う一覧の path。 */
   private static final String PATH = "/api/v1/current-tenant/members";
 
   private static String link(final String query, final long page, final String rel) {

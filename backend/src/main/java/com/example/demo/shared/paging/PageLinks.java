@@ -15,6 +15,9 @@ import org.jspecify.annotations.Nullable;
  */
 public final class PageLinks {
 
+  /** 最初のページの番号。 */
+  private static final long FIRST_PAGE = 1;
+
   private PageLinks() {}
 
   /**
@@ -41,8 +44,8 @@ public final class PageLinks {
     final long last = paging.lastPage(totalItems);
     final String rest = otherParams(rawQuery);
     final List<String> links = new ArrayList<>();
-    if (paging.page() > 1) {
-      links.add(link(path, rest, 1, paging.limit(), "first"));
+    if (paging.page() > FIRST_PAGE) {
+      links.add(link(path, rest, FIRST_PAGE, paging.limit(), "first"));
       links.add(link(path, rest, Math.min(paging.page() - 1L, last), paging.limit(), "prev"));
     }
     if (paging.page() < last) {
@@ -66,7 +69,7 @@ public final class PageLinks {
     final StringBuilder rest = new StringBuilder();
     for (final String param : rawQuery.split("&")) {
       final String name = URLDecoder.decode(param.split("=", 2)[0], StandardCharsets.UTF_8);
-      if (!param.isEmpty() && !name.equals("page") && !name.equals("limit")) {
+      if (!param.isEmpty() && !"page".equals(name) && !"limit".equals(name)) {
         rest.append('&').append(param);
       }
     }
