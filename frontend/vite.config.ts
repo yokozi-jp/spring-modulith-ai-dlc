@@ -187,6 +187,11 @@ const toastImports = {
   message:
     "Raise notices with notifySuccess and notifyFailure from @/lib/notice. Only src/lib/notice.ts and src/routes/__root.tsx (the Toaster) import @frontend/ui/toast (ADR-154).",
 };
+// toast を import してよい 2 つのファイルが、manager と Toaster をほかのファイルへ渡し直さないようにする。
+// ponytail: 名前で止めるので、別名での export（export { toast as manager }）と export * をこの規則は止めない。止める必要が出たら、2 つのファイルの export の名前を許す一覧にする。
+const toastReExports = {
+  "no-restricted-exports": ["error", { restrictedNamedExports: ["toast", "Toaster"] }],
+} as const;
 
 const productionBaseline = [baseUiImports, testOnlyImports, telemetrySdkImports, toastImports];
 /** 1 つのファイルにだけ許す禁止を、productionBaseline から外す。 */
@@ -483,7 +488,7 @@ export default defineConfig({
           "typescript/no-unsafe-member-access": "off",
         },
       },
-      // no-restricted-imports は後の層ごとの override が置き換えるため、この一覧が残るのは routes と src の直下のファイルである。
+      // no-restricted-imports は後の層ごとの override が置き換えるため、この一覧が残るのは routes（routes/__root.tsx を除く）と src の直下のファイルである。
       {
         files: ["apps/*/src/**"],
         rules: {
@@ -521,17 +526,20 @@ export default defineConfig({
       // Toast の manager で通知を出す唯一のファイルと、Toaster を置くルート（ADR-154）。
       {
         files: ["apps/*/src/lib/notice.ts"],
-        rules: restrictedImports([
-          ...productionLayerPatterns.lib,
-          ...productionBaselineAllowing(toastImports),
-        ]),
+        rules: {
+          ...restrictedImports([
+            ...productionLayerPatterns.lib,
+            ...productionBaselineAllowing(toastImports),
+          ]),
+          ...toastReExports,
+        },
       },
       {
         files: ["apps/*/src/routes/__root.tsx"],
-        rules: restrictedImports([
-          ...dataAccessImports,
-          ...productionBaselineAllowing(toastImports),
-        ]),
+        rules: {
+          ...restrictedImports(appBaseImports.filter((pattern) => pattern !== toastImports)),
+          ...toastReExports,
+        },
       },
       {
         files: ["apps/*/src/features/**"],
