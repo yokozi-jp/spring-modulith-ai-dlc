@@ -2,6 +2,9 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* dark: の variant を、token と同じ :root の class に従わせる。 */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* 明暗は color-scheme が選ぶ light-dark() の値で切り替える。class がない間は OS の設定に従い、:root に class（light か dark）があればその配色にする（docs/frontend/dark-mode.md）。 */
 :root {
   color-scheme: light dark;

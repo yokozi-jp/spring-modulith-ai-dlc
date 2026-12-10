@@ -1,0 +1,102 @@
+/* @vitest-environment jsdom */
+import { describe, expect, it, vi } from "vite-plus/test";
+
+import { chooseTheme, initTheme } from "./theme";
+
+const darkQuery = "(prefers-color-scheme: dark)";
+
+const noop = (): void => {
+  // 古い形の listener は使わない。
+};
+
+// OS の配色を答え、その変化を起こせる matchMedia に置き換える。
+const emulateOs = (dark: boolean): { changeTo: (dark: boolean) => void } => {
+  const media = Object.assign(new EventTarget(), {
+    matches: dark,
+    media: darkQuery,
+    onchange: null,
+    addListener: noop,
+    removeListener: noop,
+  });
+  vi.stubGlobal("matchMedia", (query: string): MediaQueryList => {
+    if (query !== darkQuery) {
+      throw new Error(`予期しない media query: ${query}`);
+    }
+    return media;
+  });
+  return {
+    changeTo: (next) => {
+      media.matches = next;
+      media.dispatchEvent(new Event("change"));
+    },
+  };
+};
+
+const rootClasses = (): string[] => [...document.documentElement.classList];
+
+describe("配色", () => {
+  it.each([
+    { os: false, stored: "dark" },
+    { os: true, stored: "light" },
+  ])("保存した選択 $stored は、OS の設定より優先する", ({ os, stored }) => {
+    globalThis.localStorage.setItem("theme", stored);
+    emulateOs(os);
+
+    initTheme();
+
+    expect(rootClasses()).toStrictEqual([stored]);
+  });
+
+  it("選択がなければ OS の設定に従い、OS の設定が変わると追従する", () => {
+    const os = emulateOs(false);
+
+    initTheme();
+    expect(rootClasses()).toStrictEqual(["light"]);
+
+    os.changeTo(true);
+    expect(rootClasses()).toStrictEqual(["dark"]);
+  });
+
+  it("選んだ値を保存し、その後に OS の設定が変わっても選んだ値を保つ", () => {
+    const os = emulateOs(true);
+    initTheme();
+
+    chooseTheme("light");
+    os.changeTo(false);
+    os.changeTo(true);
+
+    expect(rootClasses()).toStrictEqual(["light"]);
+    // 次に開いた文書でも同じ選択になる。
+    initTheme();
+    expect(rootClasses()).toStrictEqual(["light"]);
+  });
+
+  it("storage が例外を投げても、この文書の間は選んだ値を保つ", () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new DOMException("denied", "SecurityError");
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("denied", "SecurityError");
+    });
+    const os = emulateOs(true);
+
+    initTheme();
+    expect(rootClasses()).toStrictEqual(["dark"]);
+
+    chooseTheme("light");
+    os.changeTo(false);
+    os.changeTo(true);
+    expect(rootClasses()).toStrictEqual(["light"]);
+  });
+
+  it("light と dark 以外の保存値は選択なしとして扱い、OS の設定に従う", () => {
+    globalThis.localStorage.setItem("theme", "blue");
+    const os = emulateOs(true);
+
+    initTheme();
+    expect(rootClasses()).toStrictEqual(["dark"]);
+
+    os.changeTo(false);
+    expect(rootClasses()).toStrictEqual(["light"]);
+  });
+});
