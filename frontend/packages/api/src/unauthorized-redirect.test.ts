@@ -6,13 +6,23 @@ import type { ApiProblemError } from "./api-error";
 const loginPath = "/oauth2/authorization/web";
 
 // fallback の memory の値はモジュールの変数なので、テストごとに読み直した module から作る。
-const prepareRedirect = async (): Promise<{
+const prepareRedirect = async (
+  page: EventTarget = new EventTarget(),
+): Promise<{
   ApiProblemError: typeof ApiProblemError;
   redirect: { onSuccess: () => void; onError: (error: unknown) => void };
+  isLeavingForLogin: (error: unknown) => boolean;
   assign: Mock<(url: string) => void>;
+  reload: Mock<() => void>;
 }> => {
   const assign = vi.fn<(url: string) => void>();
-  vi.stubGlobal("location", { assign, href: "http://localhost/", origin: "http://localhost" });
+  const reload = vi.fn<() => void>();
+  vi.stubGlobal("location", {
+    assign,
+    reload,
+    href: "http://localhost/",
+    origin: "http://localhost",
+  });
   const items = new Map<string, string>();
   vi.stubGlobal("sessionStorage", {
     getItem: (key: string) => items.get(key) ?? null,
@@ -21,8 +31,14 @@ const prepareRedirect = async (): Promise<{
   });
   vi.resetModules();
   const { ApiProblemError: problemError } = await import("./api-error");
-  const { createUnauthorizedRedirect } = await import("./unauthorized-redirect");
-  return { ApiProblemError: problemError, redirect: createUnauthorizedRedirect(), assign };
+  const { createUnauthorizedRedirect, isLeavingForLogin } = await import("./unauthorized-redirect");
+  return {
+    ApiProblemError: problemError,
+    redirect: createUnauthorizedRedirect(page),
+    isLeavingForLogin,
+    assign,
+    reload,
+  };
 };
 
 const failStorage = (): never => {
@@ -133,6 +149,69 @@ describe("createUnauthorizedRedirect", () => {
     redirect.onError(new ApiProblemError(401, undefined));
 
     expect(assign).toHaveBeenCalledExactlyOnceWith(loginPath);
+  });
+
+  describe("遷移が終わるまでの表示", () => {
+    it("遷移を始めた 401 は、画面がエラーを出さないよう、遷移中として分かる", async () => {
+      const { ApiProblemError, redirect, isLeavingForLogin } = await prepareRedirect();
+      const error = new ApiProblemError(401, undefined);
+
+      expect(isLeavingForLogin(error)).toBeFalsy();
+      redirect.onError(error);
+
+      expect(isLeavingForLogin(error)).toBeTruthy();
+    });
+
+    it("30 秒以内の 2 回目の 401 は遷移しないので、遷移中として扱わず、エラーを出せるようにする", async () => {
+      const { ApiProblemError, redirect, isLeavingForLogin } = await prepareRedirect();
+
+      redirect.onError(new ApiProblemError(401, undefined));
+      const second = new ApiProblemError(401, undefined);
+      redirect.onError(second);
+
+      expect(isLeavingForLogin(second)).toBeFalsy();
+    });
+
+    it("有効期限切れの画面へ移る 401 も、遷移中として分かる", async () => {
+      const { ApiProblemError, redirect, isLeavingForLogin } = await prepareRedirect();
+      const error = new ApiProblemError(401, undefined);
+      redirect.onSuccess();
+
+      redirect.onError(error);
+
+      expect(isLeavingForLogin(error)).toBeTruthy();
+    });
+
+    it("401 以外のエラーは、遷移中として扱わない", async () => {
+      const { ApiProblemError, redirect, isLeavingForLogin } = await prepareRedirect();
+      const error = new ApiProblemError(403, undefined);
+
+      redirect.onError(error);
+
+      expect(isLeavingForLogin(error)).toBeFalsy();
+      expect(isLeavingForLogin(new TypeError("Failed to fetch"))).toBeFalsy();
+    });
+
+    it("遷移を始めた文書が bfcache から戻ったら、遷移中の表示を残さず読み直す", async () => {
+      const page = new EventTarget();
+      const { ApiProblemError, redirect, reload } = await prepareRedirect(page);
+      redirect.onError(new ApiProblemError(401, undefined));
+
+      page.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: false }));
+      expect(reload).not.toHaveBeenCalled();
+      page.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+
+      expect(reload).toHaveBeenCalledOnce();
+    });
+
+    it("遷移を始めていない文書が bfcache から戻っても、読み直さない", async () => {
+      const page = new EventTarget();
+      const { reload } = await prepareRedirect(page);
+
+      page.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+
+      expect(reload).not.toHaveBeenCalled();
+    });
   });
 
   describe("同じ文書で API が成功した後", () => {

@@ -156,6 +156,9 @@ errorの表示はcatalogの文言を使い、`error.message` を画面に出さ�
 `/session-expired` への遷移には30秒の抑止を掛けない。
 この画面はAPIを呼ばず、次の文書は成功の記録なしで始まるためである。
 同じ文書で401が続くと `location.assign` を重ねて呼ぶが、最後の遷移が残るだけで害はない。
+`location.assign` は新しい文書が届くまで今の文書を描画し続けるので、遷移を始めた401は `isLeavingForLogin()` が真になり、`RouteError` はエラーの画面を出さず読み込み中（`RoutePending`）を出す。
+抑止で遷移しなかった401は真にならないので、`RouteError` がエラーと再試行を出す。
+遷移を始めた文書が bfcache から戻ったら、読み込み中のまま止まらないよう、`createUnauthorizedRedirect()` が `location.reload()` で読み直す。
 
 typeが `/problems/tenant-mismatch` の403は、`QueryCache` と `MutationCache` の `onError` が、API を呼ばない `/tenant-changed` へ `location.assign` で移す（`@frontend/api/tenant-change-redirect` の `createTenantChangeRedirect()`）。
 別のタブがテナントを切り替えたことを表し、画面は全読み込みのリンク（`<a href="/">`）で文書を読み直させる。

@@ -1,11 +1,14 @@
 /* @vitest-environment jsdom */
 
 import { ApiProblemError } from "@frontend/api/api-error";
-import { createRootRoute, createRoute } from "@tanstack/react-router";
+import { getFindCurrentTenantQueryKey } from "@frontend/api/endpoints/tenancy/tenancy";
+import type { QueryClient } from "@tanstack/react-query";
+import { createRootRoute, createRootRouteWithContext, createRoute } from "@tanstack/react-router";
 import type { AnyRoute } from "@tanstack/react-router";
 import { screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
+import type { Mock } from "vite-plus/test";
 
 import { replaceTelemetryForTesting } from "@/lib/telemetry";
 import { routeTree } from "@/routeTree.gen";
@@ -25,10 +28,41 @@ const treeWithLoader = (loader: () => Promise<unknown>): AnyRoute => {
   ]);
 };
 
+/** / の loader が、queryClient 経由の API 呼び出しとして 401 を受ける木。 */
+const treeWithUnauthorizedQuery = (): AnyRoute => {
+  const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }>()();
+  return rootRoute.addChildren([
+    createRoute({
+      getParentRoute: () => rootRoute,
+      path: "/",
+      loader: ({ context }: { context: { queryClient: QueryClient } }) =>
+        context.queryClient.query({
+          queryKey: getFindCurrentTenantQueryKey(),
+          queryFn: () => Promise.reject(new ApiProblemError(401, undefined)),
+        }),
+      component: LoadedPage,
+    }),
+  ]);
+};
+
 // router と React は、想定した loader のエラーを console へ出す。
 const prepareLoaderFailure = (): void => {
   vi.spyOn(console, "warn").mockReturnValue();
   vi.spyOn(console, "error").mockReturnValue();
+};
+
+const prepareLoginRedirect = (): Mock<(url: string) => void> => {
+  prepareLoaderFailure();
+  const assign = vi.fn<(url: string) => void>();
+  vi.stubGlobal("location", {
+    assign,
+    href: "http://localhost/",
+    origin: "http://localhost",
+    pathname: "/",
+    search: "",
+    hash: "",
+  });
+  return assign;
 };
 
 describe("router の既定値", () => {
@@ -111,6 +145,28 @@ describe("router の既定値", () => {
     );
 
     await expect.poll(() => pushError).toHaveBeenCalledWith(error);
+  });
+
+  it("未ログインの 401 は、ログインへ遷移する間、エラーの画面を出さず、読み込み中を出す", async () => {
+    const assign = prepareLoginRedirect();
+    await renderRouter(treeWithUnauthorizedQuery(), "/", { locale: "en" });
+
+    await expect.poll(() => assign).toHaveBeenCalledExactlyOnceWith("/oauth2/authorization/web");
+    await expect(screen.findByRole("status")).resolves.toHaveProperty("textContent", "Loading…");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Something went wrong" })).toBeNull();
+  });
+
+  it("30 秒以内にログインへ遷移していて今回は遷移しない 401 は、エラーの画面と再試行を出す", async () => {
+    const assign = prepareLoginRedirect();
+    globalThis.sessionStorage.setItem("api.loginRedirectedAt", String(Date.now()));
+    await renderRouter(treeWithUnauthorizedQuery(), "/", { locale: "en" });
+
+    await expect(
+      screen.findByRole("heading", { name: "Something went wrong" }),
+    ).resolves.toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+    expect(assign).not.toHaveBeenCalled();
   });
 
   it("loader の実行中は、言語に合わせた読み込み中の表示を出す", async () => {

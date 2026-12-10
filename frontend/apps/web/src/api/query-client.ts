@@ -14,7 +14,7 @@ import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 export const createQueryClient = (
   page: Pick<Window, "addEventListener"> = globalThis,
 ): QueryClient => {
-  const redirect = createUnauthorizedRedirect();
+  const redirect = createUnauthorizedRedirect(page);
   const tenantChange = createTenantChangeRedirect(page);
   const onError = (error: unknown): void => {
     redirect.onError(error);
