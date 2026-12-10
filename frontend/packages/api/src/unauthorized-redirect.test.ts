@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import type { Mock } from "vite-plus/test";
 
 import type { ApiProblemError } from "./api-error";
+import type { createUnauthorizedRedirect } from "./unauthorized-redirect";
+
+type Redirect = ReturnType<typeof createUnauthorizedRedirect>;
 
 const loginPath = "/oauth2/authorization/web";
 
@@ -10,8 +13,9 @@ const prepareRedirect = async (
   page: EventTarget = new EventTarget(),
 ): Promise<{
   ApiProblemError: typeof ApiProblemError;
-  redirect: { onSuccess: () => void; onError: (error: unknown) => void };
-  isLeavingForLogin: (error: unknown) => boolean;
+  redirect: Redirect;
+  isLeavingOnUnauthorized: (error: unknown) => boolean;
+  nextDocument: () => Redirect;
   assign: Mock<(url: string) => void>;
   reload: Mock<() => void>;
 }> => {
@@ -31,11 +35,13 @@ const prepareRedirect = async (
   });
   vi.resetModules();
   const { ApiProblemError: problemError } = await import("./api-error");
-  const { createUnauthorizedRedirect, isLeavingForLogin } = await import("./unauthorized-redirect");
+  const { createUnauthorizedRedirect, isLeavingOnUnauthorized } =
+    await import("./unauthorized-redirect");
   return {
     ApiProblemError: problemError,
     redirect: createUnauthorizedRedirect(page),
-    isLeavingForLogin,
+    nextDocument: () => createUnauthorizedRedirect(new EventTarget()),
+    isLeavingOnUnauthorized,
     assign,
     reload,
   };
@@ -107,16 +113,16 @@ describe("createUnauthorizedRedirect", () => {
   });
 
   it("30 秒を過ぎた 401 では再び遷移する", async () => {
-    const { ApiProblemError, redirect, assign } = await prepareRedirect();
+    const { ApiProblemError, redirect, nextDocument, assign } = await prepareRedirect();
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2025-01-01T00:00:00Z"));
     const error = new ApiProblemError(401, undefined);
 
     redirect.onError(error);
     vi.setSystemTime(new Date("2025-01-01T00:00:29.999Z"));
-    redirect.onError(error);
+    nextDocument().onError(error);
     vi.setSystemTime(new Date("2025-01-01T00:00:30Z"));
-    redirect.onError(error);
+    nextDocument().onError(error);
 
     expect(assign).toHaveBeenCalledTimes(2);
   });
@@ -153,43 +159,59 @@ describe("createUnauthorizedRedirect", () => {
 
   describe("遷移が終わるまでの表示", () => {
     it("遷移を始めた 401 は、画面がエラーを出さないよう、遷移中として分かる", async () => {
-      const { ApiProblemError, redirect, isLeavingForLogin } = await prepareRedirect();
+      const { ApiProblemError, redirect, isLeavingOnUnauthorized } = await prepareRedirect();
       const error = new ApiProblemError(401, undefined);
 
-      expect(isLeavingForLogin(error)).toBeFalsy();
+      expect(isLeavingOnUnauthorized(error)).toBeFalsy();
       redirect.onError(error);
 
-      expect(isLeavingForLogin(error)).toBeTruthy();
+      expect(isLeavingOnUnauthorized(error)).toBeTruthy();
     });
 
-    it("30 秒以内の 2 回目の 401 は遷移しないので、遷移中として扱わず、エラーを出せるようにする", async () => {
-      const { ApiProblemError, redirect, isLeavingForLogin } = await prepareRedirect();
+    it("遷移を始めた文書の後続の 401 も、遷移を重ねず、遷移中として分かる", async () => {
+      const { ApiProblemError, redirect, isLeavingOnUnauthorized, assign } =
+        await prepareRedirect();
 
       redirect.onError(new ApiProblemError(401, undefined));
-      const second = new ApiProblemError(401, undefined);
-      redirect.onError(second);
+      const later = new ApiProblemError(401, undefined);
+      redirect.onError(later);
 
-      expect(isLeavingForLogin(second)).toBeFalsy();
+      expect(isLeavingOnUnauthorized(later)).toBeTruthy();
+      expect(redirect.isLeaving()).toBeTruthy();
+      expect(assign).toHaveBeenCalledOnce();
+    });
+
+    it("前の文書が 30 秒以内にログインへ遷移していて遷移しない 401 は、遷移中として扱わず、エラーを出せるようにする", async () => {
+      const { ApiProblemError, redirect, isLeavingOnUnauthorized, assign } =
+        await prepareRedirect();
+      globalThis.sessionStorage.setItem("api.loginRedirectedAt", String(Date.now()));
+      const error = new ApiProblemError(401, undefined);
+
+      redirect.onError(error);
+
+      expect(isLeavingOnUnauthorized(error)).toBeFalsy();
+      expect(redirect.isLeaving()).toBeFalsy();
+      expect(assign).not.toHaveBeenCalled();
     });
 
     it("有効期限切れの画面へ移る 401 も、遷移中として分かる", async () => {
-      const { ApiProblemError, redirect, isLeavingForLogin } = await prepareRedirect();
+      const { ApiProblemError, redirect, isLeavingOnUnauthorized } = await prepareRedirect();
       const error = new ApiProblemError(401, undefined);
       redirect.onSuccess();
 
       redirect.onError(error);
 
-      expect(isLeavingForLogin(error)).toBeTruthy();
+      expect(isLeavingOnUnauthorized(error)).toBeTruthy();
     });
 
     it("401 以外のエラーは、遷移中として扱わない", async () => {
-      const { ApiProblemError, redirect, isLeavingForLogin } = await prepareRedirect();
+      const { ApiProblemError, redirect, isLeavingOnUnauthorized } = await prepareRedirect();
       const error = new ApiProblemError(403, undefined);
 
       redirect.onError(error);
 
-      expect(isLeavingForLogin(error)).toBeFalsy();
-      expect(isLeavingForLogin(new TypeError("Failed to fetch"))).toBeFalsy();
+      expect(isLeavingOnUnauthorized(error)).toBeFalsy();
+      expect(isLeavingOnUnauthorized(new TypeError("Failed to fetch"))).toBeFalsy();
     });
 
     it("遷移を始めた文書が bfcache から戻ったら、遷移中の表示を残さず読み直す", async () => {
@@ -233,13 +255,14 @@ describe("createUnauthorizedRedirect", () => {
       expect(takeReturnTo()).toBe("/orders/new?a=1");
     });
 
-    it("401 は、30 秒以内にログインへ遷移していても有効期限切れの画面へ移る", async () => {
-      const { ApiProblemError, redirect, assign } = await prepareRedirect();
+    it("401 は、前の文書が 30 秒以内にログインへ遷移していても有効期限切れの画面へ移る", async () => {
+      const { ApiProblemError, redirect, nextDocument, assign } = await prepareRedirect();
       const error = new ApiProblemError(401, undefined);
       redirect.onError(error);
-      redirect.onSuccess();
+      const next = nextDocument();
+      next.onSuccess();
 
-      redirect.onError(error);
+      next.onError(error);
 
       expect(assign.mock.calls).toStrictEqual([[loginPath], ["/session-expired"]]);
     });

@@ -1,5 +1,5 @@
 import { ApiProblemError, isTenantMismatch, isTenantNotSelected } from "@frontend/api/api-error";
-import { isLeavingForLogin } from "@frontend/api/unauthorized-redirect";
+import { isLeavingOnUnauthorized } from "@frontend/api/unauthorized-redirect";
 import { buttonVariants } from "@frontend/ui/button";
 import { Link } from "@tanstack/react-router";
 import type { ErrorComponentProps } from "@tanstack/react-router";
@@ -15,7 +15,7 @@ export const RouteError = ({ error }: ErrorComponentProps): ReactElement => {
   const { t } = useTranslation();
 
   // ログインへの遷移は新しい文書が届くまでこの画面を描画し続ける。異常ではないので、エラーを出さず待つ。
-  if (isLeavingForLogin(error)) {
+  if (isLeavingOnUnauthorized(error)) {
     return <RoutePending />;
   }
 

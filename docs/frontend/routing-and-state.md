@@ -152,13 +152,18 @@ errorの表示はcatalogの文言を使い、`error.message` を画面に出さ�
 ログインの後に着く `/` と `/tenants` は保存しない。
 戻り先はその tab の sessionStorage にあり、`/` を開くか `/logged-out` を開くまで残る。別のテナントを選んだときは、その画面が存在しないことがある。
 テナントを複数持つ利用者は、テナントを選んだ後に文書を `/` で読み直すので、選んだ後の `/` が戻り先を読む。
-ログインへの遷移は、30秒以内の2回目は遷移せず、戻り先も書き換えず、queryは `RouteError`、mutationは呼び出したcomponentのerror状態に任せる。
+前の文書が30秒以内にログインへ遷移していたら、次の文書の最初の401は遷移せず、戻り先も書き換えず、queryは `RouteError`、mutationは呼び出したcomponentのerror状態に任せる。
 `/session-expired` への遷移には30秒の抑止を掛けない。
 この画面はAPIを呼ばず、次の文書は成功の記録なしで始まるためである。
-同じ文書で401が続くと `location.assign` を重ねて呼ぶが、最後の遷移が残るだけで害はない。
-`location.assign` は新しい文書が届くまで今の文書を描画し続けるので、遷移を始めた401は `isLeavingForLogin()` が真になり、`RouteError` はエラーの画面を出さず読み込み中（`RoutePending`）を出す。
-抑止で遷移しなかった401は真にならないので、`RouteError` がエラーと再試行を出す。
+文書が一度遷移を始めたら、同じ文書の後続の401は遷移を重ねない。
+`location.assign` は新しい文書が届くまで今の文書を描画し続けるので、遷移を始めた文書の401（後続も含む）は `isLeavingOnUnauthorized()` が真になり、`RouteError` はエラーの画面を出さず読み込み中（`RoutePending`）を出す。
+遷移を始めた文書では、mutationの後の全queryの再取得もしない。
+取り直しは401を重ねるだけである。
+前の文書の遷移の抑止で遷移しなかった401は真にならないので、`RouteError` がエラーと再試行を出す。
 遷移を始めた文書が bfcache から戻ったら、読み込み中のまま止まらないよう、`createUnauthorizedRedirect()` が `location.reload()` で読み直す。
+読み直した文書は成功の記録なしで始まるので、有効期限切れの画面からブラウザの戻る操作で戻ると、30秒を過ぎていてSSOのsessionが残っていれば、ログインし直す。
+遷移の途中で利用者が中止すると、その文書は読み込み中のまま残り、読み直すまで再試行の操作はない。
+mutationの失敗の通知（`failureNotice`）は、この判定を見ないので、遷移の間に一瞬出る。
 
 typeが `/problems/tenant-mismatch` の403は、`QueryCache` と `MutationCache` の `onError` が、API を呼ばない `/tenant-changed` へ `location.assign` で移す（`@frontend/api/tenant-change-redirect` の `createTenantChangeRedirect()`）。
 別のタブがテナントを切り替えたことを表し、画面は全読み込みのリンク（`<a href="/">`）で文書を読み直させる。

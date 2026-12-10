@@ -27,6 +27,8 @@ tags: [convention, frontend, file-role]
   上位の項目は、その match の `pathname` へのリンクにする。
   狭い画面（`md` 未満）では、上位の項目と区切りを隠し、現在の画面だけを出す。
 - **`route-pending.tsx`、`route-error.tsx`、`route-not-found.tsx`**：router の既定の Loading、Error、存在しない resource の表示。`router-defaults.ts` の `routerDefaults` に登録する（[状態表示の分担](../routing-and-state.md#状態表示の分担)）。
+- **`retry-button.tsx`**：`RouteError` の一般の失敗に出す再試行のボタン。
+  `useQueryErrorResetBoundary` の `reset()` を呼んでから `router.invalidate()` を呼ぶ。
 - **`problem-notice.tsx`**：[lib](lib.md) の `notice.ts` が作った `Notice` を live region に出す通知。
 - **`tenant-changed-notice.tsx`**：別のタブでテナントが切り替わったことを伝え、文書を読み直すリンクを出す通知。
   `/tenant-changed` の route（`placement="screen"`）と、`route-error.tsx` の不一致の分岐（`placement="shell"`）が使う。
@@ -60,7 +62,7 @@ feature の中のコードを components へ移す条件は[共有コード](../
 - 利用者向けの文言は `useTranslation` の `t` で catalog から出し、JSX に文字列を直接書かない（[フロントエンドの国際化](../i18n.md)）。
 - エラーの表示に `error.message` と Problem Details の `detail` を出さず、catalog の文言を出す。
   backend の `title` を出すときは、見出しの要素にそのまま出し、catalog の文言と連結しない（[分岐と文言](../update-conflicts.md#分岐と文言)）。
-- `RouteError` の再試行は、`useQueryErrorResetBoundary` の `reset()` を呼んでから `router.invalidate()` を呼ぶ。
+- `RouteError` の再試行は、`RetryButton` が `useQueryErrorResetBoundary` の `reset()` を呼んでから `router.invalidate()` を呼ぶ。
   テナントを選ぶ前の 403 は `isTenantNotSelected` で判定し、再試行の代わりにテナントを選ぶ画面へのリンクを出す。
   ほかの 403 は、権限がないことを伝え、再試行の代わりにトップへのリンクを出す。
 - 状態の変化を読み上げる領域は `<output>` にする（[UIの書き方](../ui-and-style.md#uiの書き方)）。
@@ -83,7 +85,7 @@ feature の中のコードを components へ移す条件は[共有コード](../
 
 `components` が参照できる `@frontend/api` の入口は、`api-error`、`csrf`、`unauthorized-redirect` だけである（[依存方向](../architecture.md#依存方向)）。
 `api-fetch`、`endpoints`、`models`、`zod` は lint が止める。
-今の `route-error.tsx` は `@frontend/api/api-error` を、`status-screen.tsx` は `@frontend/api/unauthorized-redirect` を import している。
+今の `route-error.tsx` は `@frontend/api/api-error` と `@frontend/api/unauthorized-redirect` を、`status-screen.tsx` は `@frontend/api/unauthorized-redirect` を import している。
 
 ## 最小の例と典型的な例
 
@@ -103,22 +105,28 @@ export const RoutePending = (): ReactElement => {
 ```
 
 典型的な例は、エラーの表示の `RouteError` である（`frontend/apps/web/src/components/route-error.tsx`）。
-`error.message` を出さず、テナントを選ぶ前の 403 はテナントを選ぶ画面へ案内し、ほかの 403 は権限がないことを伝えてトップへのリンクを出す。
+`error.message` を出さず、ログインへ遷移を始めた文書の 401 はエラーの代わりに読み込み中を出し、テナントを選ぶ前の 403 はテナントを選ぶ画面へ案内し、ほかの 403 は権限がないことを伝えてトップへのリンクを出す。
 
 ```tsx
 import { ApiProblemError, isTenantNotSelected } from "@frontend/api/api-error";
-import { Button, buttonVariants } from "@frontend/ui/button";
-import { useQueryErrorResetBoundary } from "@tanstack/react-query";
-import { Link, useRouter } from "@tanstack/react-router";
+import { isLeavingOnUnauthorized } from "@frontend/api/unauthorized-redirect";
+import { buttonVariants } from "@frontend/ui/button";
+import { Link } from "@tanstack/react-router";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
+import { RetryButton } from "./retry-button";
+import { RoutePending } from "./route-pending";
+
 // error.message は内部情報を含みうるため表示せず、カタログの文言だけを出す。
 export const RouteError = ({ error }: ErrorComponentProps): ReactElement => {
   const { t } = useTranslation();
-  const { reset } = useQueryErrorResetBoundary();
-  const router = useRouter();
+
+  // ログインへの遷移は新しい文書が届くまでこの画面を描画し続ける。異常ではないので、エラーを出さず待つ。
+  if (isLeavingOnUnauthorized(error)) {
+    return <RoutePending />;
+  }
 
   // 所属を外されたときなどは、再試行しても同じ 403 になるため、テナントを選び直す画面へ案内する。
   if (isTenantNotSelected(error)) {
@@ -151,16 +159,7 @@ export const RouteError = ({ error }: ErrorComponentProps): ReactElement => {
     <section className="flex flex-col items-start gap-4 px-6 py-16 sm:px-10" role="alert">
       <h1 className="text-2xl font-semibold">{t("errorHeading")}</h1>
       <p className="text-muted-foreground">{t("errorDescription")}</p>
-      <Button
-        type="button"
-        onClick={() => {
-          reset();
-          // loader の失敗は match の error 状態になり、invalidate の Promise は reject しない。
-          void router.invalidate();
-        }}
-      >
-        {t("retry")}
-      </Button>
+      <RetryButton />
     </section>
   );
 };
@@ -199,6 +198,7 @@ jsdom の component test で、role と label から要素を探し、利用者�
 
 - router の既定の表示は、`frontend/apps/web/src/router-defaults.test.tsx` が `renderRouter` で `routerDefaults` の router を作って確かめる。
   not found の見出しとリンク、loader の失敗で詳細を出さないことと再試行、403 で再試行を出さずホームへのリンクを出すこと、読み込み中の `status` を見る。
+  未ログインの 401 が、ログインへ遷移する間はエラーの画面でなく読み込み中を出し、前の文書の抑止で遷移しなかったときはエラーと再試行を出すことも見る。
 - アプリシェルは自身のテストファイルを持たず、`routes/_authenticated/-layout.test.tsx` が `renderRoute` で描画し、サイドバーの上部、メニュー、下部を確かめる。
 - パンくずは、`frontend/apps/web/src/components/app-breadcrumb.test.tsx` がテスト用の route の木で上位の項目のリンクと狭い画面で隠す項目を確かめ、`routes/_authenticated/-layout.test.tsx` が route ごとの名前を確かめる。
 - `StatusScreen` は自身のテストファイルを持たず、使う route のテスト（`routes/-logged-out.test.tsx`、`routes/-login-failed.test.tsx`、`routes/-session-expired.test.tsx`）が見出し、リンクの `href`、`<title>` を確かめる。
@@ -248,6 +248,6 @@ jsdom の component test で、role と label から要素を探し、利用者�
 - [ ] `@frontend/ui` の部品の見た目の class を `className` で上書きしない。［Oxlint で検査：shadcn/no-restyle］
 - [ ] 値から Tailwind の class 名を組み立てない。［Oxlint で検査：tailwind-classes/no-dynamic-class-name］
 - [ ] Effect を使わず、要素に結び付く処理を ref callback で書く。［Oxlint で検査：react-rules/no-effect］
-- [ ] `RouteError` の再試行は `reset()` の後に `router.invalidate()` を呼ぶ。［自分で点検］
+- [ ] `RetryButton` は `reset()` の後に `router.invalidate()` を呼ぶ。［自分で点検］
 - [ ] router の既定の表示を `routerDefaults` に登録する。［自分で点検］
 - [ ] 利用者から見える結果を jsdom の component test で確かめる。［自分で点検］

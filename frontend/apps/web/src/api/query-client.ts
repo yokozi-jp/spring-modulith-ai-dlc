@@ -45,8 +45,8 @@ export const createQueryClient = (
       // oxlint-disable-next-line eslint/max-params -- TanStack Query は mutation を onSettled の 5 番目の引数で渡す。
       onSettled: async (_data, error, _variables, _context, mutation) => {
         tenantChange.onSettled(mutation.meta, error);
-        // 文書を読み直す遷移を始めたら、前のテナントの query を取り直さない。
-        if (!tenantChange.isLeaving()) {
+        // 文書を読み直す遷移を始めたら、前のテナントの query を取り直さない。ログインへの遷移も、取り直しが 401 を重ねるだけなので同じにする。
+        if (!tenantChange.isLeaving() && !redirect.isLeaving()) {
           await queryClient.invalidateQueries();
         }
       },
