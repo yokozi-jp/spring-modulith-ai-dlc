@@ -105,10 +105,10 @@ git_email=$(git config --global --get user.email || true)
 # 共通ワークスペース
 sudo install -d -o "$(id -un)" -g "$(id -gn)" -m 755 /home/projects
 
-# 基本パッケージ。extrepo は mise の apt リポジトリの登録が使う。libnspr4、libnss3、libasound2t64 は Playwright の Chromium が使う
+# 基本パッケージ。extrepo は mise の apt リポジトリの登録が使う。libnspr4、libnss3、libasound2t64 は Playwright の Chromium が使う。fonts-noto-cjk は Chromium の日本語の文字化けを防ぐ
 sudo apt update
 sudo apt upgrade -y
-sudo apt install -y curl git wget unzip vim tree gnupg2 software-properties-common extrepo libnspr4 libnss3 libasound2t64
+sudo apt install -y curl git wget unzip vim tree gnupg2 software-properties-common extrepo libnspr4 libnss3 libasound2t64 fonts-noto-cjk
 
 # GitHub CLI の apt リポジトリ（公式の手順と同じ鍵と URL）
 out=$(mktemp)
@@ -141,6 +141,8 @@ git config --global alias.logs "log --pretty='format:%C(yellow)%h %C(green)%cd %
 - **libnspr4、libnss3、libasound2t64**：`task e2e` と `/verify-demo` が起動する Playwright の Chromium が、動的にリンクする OS のライブラリです。
   Playwright はブラウザ本体だけを入れるので、apt で入れます。
   Ubuntu 26.04 では `libasound2` が `libasound2t64` に変わっています。
+- **fonts-noto-cjk**：日本語のフォントです。
+  WSL の Ubuntu には日本語のフォントがないので、入れないと Playwright の Chromium が撮る screenshot の日本語が文字化けします。
 
 途中で失敗すると、そこでブロックが止まります。
 原因を直してから、同じブロックをもう一度貼り付けます（何度実行しても同じ結果になります）。
