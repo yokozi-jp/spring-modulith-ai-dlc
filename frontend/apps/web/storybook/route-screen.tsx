@@ -2,17 +2,17 @@ import { resetExpectedTenantForTesting } from "@frontend/api/expected-tenant";
 import { QueryClientProvider } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
+import type { AnyRouter } from "@tanstack/react-router";
 import { useState } from "react";
-import type { ComponentProps, ReactElement } from "react";
+import type { ReactElement } from "react";
 
 import { routerDefaults } from "@/router-defaults";
 import { routeTree } from "@/routeTree.gen";
 import { createTestQueryClient } from "@/testing/query-client";
 
 interface Screen {
-  path: string;
   queryClient: QueryClient;
-  router: ComponentProps<typeof RouterProvider>["router"];
+  router: AnyRouter;
 }
 
 const createScreen = (path: string): Screen => {
@@ -25,21 +25,19 @@ const createScreen = (path: string): Screen => {
     context: { queryClient },
     ...routerDefaults,
   });
-  return { path, queryClient, router };
+  return { queryClient, router };
 };
 
 // main.tsx とテストの renderRoute と同じ routeTree と routerDefaults で、path の画面を出す。
 // 失敗の状態を再試行の待ちなしで見せるため、QueryClient はテストと同じく再試行を外したものにする。
-// path が変わったときだけ、router と QueryClient を作り直す。
+// story の path は固定で、mount のあいだ同じ router と QueryClient を使う。
 export const RouteScreen = ({ path }: { path: string }): ReactElement => {
-  const [screen, setScreen] = useState(() => createScreen(path));
-  if (screen.path !== path) {
-    setScreen(createScreen(path));
-  }
+  // oxlint-disable-next-line react/hook-use-state -- 作り直さない値なので、setter を使わない。
+  const [{ queryClient, router }] = useState(() => createScreen(path));
 
   return (
-    <QueryClientProvider client={screen.queryClient}>
-      <RouterProvider router={screen.router} />
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
     </QueryClientProvider>
   );
 };

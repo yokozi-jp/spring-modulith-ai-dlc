@@ -28,7 +28,7 @@ React は cache を捨てることがあるので、参照の同一性を保証�
 
 `apps/web` の手書きのメモ化は、`apps/web/storybook/route-screen.tsx` の 2 か所の `useMemo` だけだった。
 どちらも同一性が目的で、`useState` の遅延初期化で書ける。
-`react/hook-use-state` が `[値, setter]` の組を求めるので、prop が変わったときの作り直しに setter を使って書く。
+`react/hook-use-state` が setter を求めるので、作り直さない値は理由を書いた disable で外す。
 `packages/ui` の `sidebar.tsx` は shadcn 由来で、上流の書き方のまま取り込んでいる。
 
 ## Decision

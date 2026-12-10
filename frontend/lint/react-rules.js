@@ -69,10 +69,6 @@ const reactImportBan = (names, message) => ({
   },
 });
 
-export const noEffect = reactImportBan(effectHooks, effectMessage);
-
-const noMemoization = reactImportBan(memoizers, memoizationMessage);
-
 const assertionTypes = new Set(["TSAsExpression", "TSSatisfiesExpression"]);
 
 /**
@@ -171,8 +167,8 @@ export const hookReturnsObject = {
 const reactRules = {
   meta: { name: "react-rules" },
   rules: {
-    "no-effect": noEffect,
-    "no-memoization": noMemoization,
+    "no-effect": reactImportBan(effectHooks, effectMessage),
+    "no-memoization": reactImportBan(memoizers, memoizationMessage),
     "no-hook-definition": noHookDefinition,
     "hook-returns-object": hookReturnsObject,
   },

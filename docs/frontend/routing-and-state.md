@@ -278,15 +278,17 @@ featureのHookは、状態と操作をobject literalで返す（`return { order,
 
 Hookはcomponentまたは別のcustom Hookのトップレベルから呼び、条件分岐、loop、event handler、通常の関数から呼ばない。
 
-React Compilerを有効にしているため、`useMemo`、`useCallback`、`React.memo` は書かない（[ADR-155](../adr/ADR-155-ban-hand-written-memoization-in-frontend.md)）。
-Oxlintの `react-rules/no-memoization` が検出し、`task fe-check` とCIで失敗にする（検出する形は[Lint設定](lint-config.md)）。
-`packages/ui` は、shadcnの部品が上流の書き方のままなので対象外である。
-自前の関数で包んだ呼び出しは検出しないため、reviewで確認する。
+### 手書きのメモ化の禁止
 
-参照の同一性を保つ必要がある値（router、QueryClientなど）は、`useState` の遅延初期化で持つ。
+React Compilerを有効にしているため、`useMemo`、`useCallback`、`React.memo` は書かない（[ADR-155](../adr/ADR-155-ban-hand-written-memoization-in-frontend.md)）。
+Oxlintの `react-rules/no-memoization` が検出し、`task fe-check` とCIで失敗にする（検出する形と限界は[Lint設定](lint-config.md)）。
+`packages/ui` は、shadcnの部品が上流の書き方のままなので対象外である。
+
+参照の同一性を保つ必要がある値（router、QueryClientなど）は、モジュールのscopeで作る（`main.tsx`）。
+componentごとに作る必要があるときだけ、`useState` の遅延初期化で持つ。
 `useMemo` はReactが値を捨てることがあるので、同一性を保証しない。
 `useRef` は、render中に `ref.current` を読むと `react/refs` が報告するので使えない。
-`react/hook-use-state` が `[値, setter]` の組を求めるので、propが変わったときの作り直しにsetterを使う（`apps/web/storybook/route-screen.tsx`）。
+`react/hook-use-state` はsetterを求めるので、作り直さない値は理由を書いて外す（`apps/web/storybook/route-screen.tsx`）。
 
 ### Effectの禁止
 
