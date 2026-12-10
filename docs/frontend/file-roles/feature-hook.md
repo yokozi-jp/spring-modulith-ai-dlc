@@ -1,7 +1,7 @@
 ---
 type: Convention
 title: ファイルの役割：feature の Hook
-description: features/<feature>/hooks/ に置く custom Hook（use-*.ts）の定義、置き場所と命名、mutation と通知と form の状態の持ち方、必須の記述、依存、例、テスト、アンチパターン、作成時のチェックリストを定める。画面や component から状態と操作を Hook に分けるとき、mutation の callback、409 の扱い、lockNo の送り方を書くときに読む。
+description: features/<feature>/hooks/ に置く custom Hook（use-*.ts）の定義、置き場所と命名、mutation と form の状態の持ち方、通知の callback の渡し方、必須の記述、依存、例、テスト、アンチパターン、作成時のチェックリストを定める。画面や component から状態と操作を Hook に分けるとき、mutation の callback、409 の扱い、lockNo の送り方を書くときに読む。
 tags: [convention, frontend, file-role]
 ---
 
@@ -93,26 +93,24 @@ export const useMemberActions = (
   const { mutate: changeRole, isPending: isChanging } = useChangeTenantMemberRole();
   const { mutate: removeMember, isPending: isRemoving } = useRemoveTenantMember();
 
-  const callbacks = (success: string): ReturnType<typeof noticeCallbacks> =>
-    noticeCallbacks(t, {
-      success,
-      notFound: t("tenancy.members.notice.notFound"),
-      conflict: t("tenancy.members.notice.conflict"),
-      unprocessable: t("tenancy.members.notice.lastAdmin"),
-    });
+  const failures = {
+    notFound: t("tenancy.members.notice.notFound"),
+    conflict: t("tenancy.members.notice.conflict"),
+    unprocessable: t("tenancy.members.notice.lastAdmin"),
+  };
 
   return {
     isPending: isChanging || isRemoving,
     handleChangeRole: (userId: string, role: string) => {
       changeRole(
         { userId, data: { role, lockNo }, headers: idempotencyKeyHeaders() },
-        callbacks(t("tenancy.members.notice.roleChanged")),
+        noticeCallbacks(t, { ...failures, success: t("tenancy.members.notice.roleChanged") }),
       );
     },
     handleRemove: (userId: string) => {
       removeMember(
         { userId, params: { lockNo }, headers: idempotencyKeyHeaders() },
-        callbacks(t("tenancy.members.notice.removed")),
+        noticeCallbacks(t, { ...failures, success: t("tenancy.members.notice.removed") }),
       );
     },
   };

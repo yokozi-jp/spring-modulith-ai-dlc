@@ -2,12 +2,16 @@
 
 import { getListTenantMembersMockHandler } from "@frontend/api/mocks/tenancy/tenancy.msw";
 import type { TenantMembersDetailsResponse } from "@frontend/api/models";
-import { screen, waitFor } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { server } from "@/testing/msw";
-import { findFailureNotice } from "@/testing/notice";
+import {
+  expectNoNoticeAfterMutations,
+  findFailureNotice,
+  findSuccessNotice,
+} from "@/testing/notice";
 import { problemResponse } from "@/testing/problem-response";
 import { renderRoute } from "@/testing/render-route";
 import { tenantNotSelected } from "@/testing/tenancy";
@@ -63,9 +67,7 @@ describe("所属の管理の画面", () => {
       "ADMIN",
     );
 
-    await expect(
-      screen.findByRole("dialog", { name: "役割を変更しました。" }),
-    ).resolves.toBeTruthy();
+    await expect(findSuccessNotice("役割を変更しました。")).resolves.toBeTruthy();
     expect(sent).toStrictEqual([{ role: "ADMIN", lockNo: 3 }]);
   });
 
@@ -82,7 +84,7 @@ describe("所属の管理の画面", () => {
 
     await user.click(await screen.findByRole("button", { name: `${memberId} の所属を外す` }));
 
-    await expect(screen.findByRole("dialog", { name: "所属を外しました。" })).resolves.toBeTruthy();
+    await expect(findSuccessNotice("所属を外しました。")).resolves.toBeTruthy();
     expect(lockNos).toStrictEqual(["3"]);
   });
 });
@@ -123,17 +125,13 @@ describe("所属の管理の画面の失敗", () => {
       getListTenantMembersMockHandler(members),
       http.delete(memberPath, () => problemResponse(401, "Unauthorized")),
     );
-    const { user } = await renderRoute("/members");
+    const { user, queryClient } = await renderRoute("/members");
     const remove = await screen.findByRole("button", { name: `${memberId} の所属を外す` });
 
     await user.click(remove);
 
     await expect.poll(() => assign.mock.calls).toStrictEqual([["/session-expired"]]);
-    // mutation が終わってから、通知が出ていないことを確かめる。
-    await waitFor(() => {
-      expect(remove).toHaveProperty("disabled", false);
-    });
-    expect(screen.queryByText("操作を完了できませんでした")).toBeNull();
+    await expectNoNoticeAfterMutations(queryClient);
   });
 
   it("すでに所属していない利用者への操作の 404 は、最新の一覧を表示していることを伝える", async () => {
@@ -205,9 +203,7 @@ describe("所属の管理の画面の失敗", () => {
       screen.getByRole("combobox", { name: `利用者 ${memberId} の役割` }),
       "ADMIN",
     );
-    await expect(
-      screen.findByRole("dialog", { name: "役割を変更しました。" }),
-    ).resolves.toBeTruthy();
+    await expect(findSuccessNotice("役割を変更しました。")).resolves.toBeTruthy();
 
     // Base UI の既定（5000 ms）より十分に長く進め、失敗の通知に時間の上限がないことを確かめる。
     await vi.advanceTimersByTimeAsync(60_000);

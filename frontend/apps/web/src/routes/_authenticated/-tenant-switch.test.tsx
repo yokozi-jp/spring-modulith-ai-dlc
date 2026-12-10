@@ -15,7 +15,7 @@ import type { Mock } from "vite-plus/test";
 
 import { createGate } from "@/testing/gate";
 import { server } from "@/testing/msw";
-import { findFailureNotice } from "@/testing/notice";
+import { expectNoNoticeAfterMutations, findFailureNotice } from "@/testing/notice";
 import { problemResponse } from "@/testing/problem-response";
 import { renderRoute } from "@/testing/render-route";
 import { goodsTenant, tradingTenant } from "@/testing/tenancy";
@@ -257,7 +257,7 @@ describe("別のタブでテナントが切り替わった後の古い画面", (
     expect(screen.queryByRole("button", { name: "再試行" })).toBeNull();
   });
 
-  it("所属の管理の更新が不一致の 403 になったら、テナントが切り替わった画面へ 1 回だけ移る", async () => {
+  it("所属の管理の更新が不一致の 403 になったら、失敗を通知せずに、テナントが切り替わった画面へ 1 回だけ移る", async () => {
     const assign = stubDocumentNavigation();
     const memberId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
     let isSwitched = false;
@@ -269,7 +269,7 @@ describe("別のタブでテナントが切り替わった後の古い画面", (
       ),
       http.delete(`*/api/v1/current-tenant/members/${memberId}`, tenantMismatch),
     );
-    const { user } = await renderRoute("/members");
+    const { user, queryClient } = await renderRoute("/members");
     const remove = await screen.findByRole("button", { name: `${memberId} の所属を外す` });
 
     // 更新の後の全無効化の再取得も、同じ不一致の 403 になる。
@@ -277,5 +277,6 @@ describe("別のタブでテナントが切り替わった後の古い画面", (
     await user.click(remove);
 
     await expect.poll(() => assign.mock.calls).toStrictEqual([[tenantChangedPath]]);
+    await expectNoNoticeAfterMutations(queryClient);
   });
 });

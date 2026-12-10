@@ -60,7 +60,7 @@ feature の中のコードを components へ移す条件は[共有コード](../
 
 - 利用者向けの文言は `useTranslation` の `t` で catalog から出し、JSX に文字列を直接書かない（[フロントエンドの国際化](../i18n.md)）。
 - エラーの表示に `error.message` と Problem Details の `detail` を出さず、catalog の文言を出す。
-  backend の `title` を出すときは、見出しの要素にそのまま出し、catalog の文言と連結しない（[分岐と文言](../update-conflicts.md#分岐と文言)）。
+  backend の `title` を出すときは、見出しの要素にそのまま出し、catalog の文言と連結しない（[Problem Details](../i18n.md#problem-details)）。
 - `RouteError` の再試行は、`RetryButton` が `useQueryErrorResetBoundary` の `reset()` を呼んでから `router.invalidate()` を呼ぶ。
   テナントを選ぶ前の 403 は `isTenantNotSelected` で判定し、再試行の代わりにテナントを選ぶ画面へのリンクを出す。
   ほかの 403 は、権限がないことを伝え、再試行の代わりにトップへのリンクを出す。

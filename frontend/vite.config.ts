@@ -520,18 +520,14 @@ export default defineConfig({
       // Toast の manager で通知を出す唯一のファイルと、Toaster を置くルート（ADR-154）。
       {
         files: ["apps/*/src/lib/notice.ts"],
-        rules: {
-          ...restrictedImports([
-            ...productionLayerPatterns.lib,
-            ...without(productionBaseline, toastImports),
-          ]),
-        },
+        rules: restrictedImports([
+          ...productionLayerPatterns.lib,
+          ...without(productionBaseline, toastImports),
+        ]),
       },
       {
         files: ["apps/*/src/routes/__root.tsx"],
-        rules: {
-          ...restrictedImports(without(appBaseImports, toastImports)),
-        },
+        rules: restrictedImports(without(appBaseImports, toastImports)),
       },
       {
         files: ["apps/*/src/features/**"],

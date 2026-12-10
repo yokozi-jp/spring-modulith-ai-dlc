@@ -152,7 +152,7 @@ errorの表示はcatalogの文言を使い、`error.message` を画面に出さ�
 ログインの後に着く `/` と `/tenants` は保存しない。
 戻り先はその tab の sessionStorage にあり、`/` を開くか `/logged-out` を開くまで残る。別のテナントを選んだときは、その画面が存在しないことがある。
 テナントを複数持つ利用者は、テナントを選んだ後に文書を `/` で読み直すので、選んだ後の `/` が戻り先を読む。
-前の文書が30秒以内にログインへ遷移していたら、次の文書の最初の401は遷移せず、戻り先も書き換えず、queryは `RouteError`、mutationは呼び出したcomponentのerror状態に任せる。
+前の文書が30秒以内にログインへ遷移していたら、次の文書の最初の401は遷移せず、戻り先も書き換えず、queryは `RouteError` に任せ、mutationは `noticeCallbacks` が一般の失敗として通知する。
 `/session-expired` への遷移には30秒の抑止を掛けない。
 この画面はAPIを呼ばず、次の文書は成功の記録なしで始まるためである。
 文書が一度遷移を始めたら、同じ文書の後続の401は遷移を重ねない。
@@ -211,17 +211,38 @@ mutationの後のcacheは次のとおりに扱う。
 ## 操作の結果の通知
 
 操作の成功と失敗は、`@/lib/notice` の `noticeCallbacks` で作ったcallbackを `mutate` に渡して通知する（[ADR-154](../adr/ADR-154-show-operation-notices-as-toasts.md)）。
-成功を通知しない操作は `success` を省く。
-400を入力欄の誤りに振り分けるなど、失敗を自分で扱う操作が出たら、callbackを自分で書き、同じファイルの `notifySuccess` と `notifyFailure` をexportして使う。
+`success` は省けず、成功を通知しない操作は明示して `undefined` を渡す。
 通知は `routes/__root.tsx` に1つだけ置いた `Toaster` にToastで出し、画面の中に通知の領域を置かない。
 画面とHookは `@frontend/ui/toast` をimportせず、importしてよいファイルは[ファイルの範囲ごとの制限](lint-config.md#ファイルの範囲ごとの制限)の「Toastのmanager」にある。
 
-- 失敗の通知は、`@/lib/notice` の `failureNotice` か[featureのmodule](file-roles/feature-module.md)の関数で作る。
-  見出しはなぜ失敗したか（backendの `title`）を、説明は次にすること（操作ごとのcatalogの文）を伝える。
+成功の後に画面を移る操作や、400を入力欄の誤りに振り分ける操作は、`noticeCallbacks` が返したcallbackを包んで呼ぶ。
+次の `navigate` と `showFieldErrors` は、その画面が持つ処理の例である。
+
+```ts
+const notices = noticeCallbacks(t, {
+  success: t("items.notice.created"),
+  conflict: t("items.notice.duplicated"),
+  unprocessable: t("items.notice.rejected"),
+});
+mutate(variables, {
+  onSuccess: () => {
+    notices.onSuccess();
+    void navigate({ to: "/items" });
+  },
+  onError: (error) => {
+    if (!showFieldErrors(error)) {
+      notices.onError(error);
+    }
+  },
+});
+```
+
+- 見出しはなぜ失敗したか（backendの `title`）を、説明は次にすること（操作ごとのcatalogの文）を伝える。
   見出しと説明は別の要素に出し、1つの文字列に連結しない。
   `problem` か `title` がないときと、5xxとネットワークの失敗は、見出しと説明をcatalogの一般の文にする。
   `detail` と `error.message` は出さない。
-  409の通知の文言の分け方は[更新の競合（409）の画面の扱い](update-conflicts.md#分岐と文言)にある。
+  更新の409と作成の409の説明の書き分けは[更新の競合（409）の画面の扱い](update-conflicts.md)にある。
+- 401で遷移する間と、テナントの不一致の403（[ADR-153](../adr/ADR-153-allow-tenant-reselection-and-verify-expected-tenant-header.md)）は、新しい文書が届くまで今の画面が残るので、`noticeCallbacks` は通知しない。
 - 失敗の通知は自動で閉じず、利用者が閉じるまで残る。
   成功の通知はBase UIの既定の時間（5秒）で閉じる。
 - 次の操作を送るときも、前の通知を閉じない。

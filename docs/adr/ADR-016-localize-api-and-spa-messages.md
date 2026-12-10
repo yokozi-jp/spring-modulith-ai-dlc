@@ -12,6 +12,7 @@ tags: [adr, i18n, api, frontend]
 Accepted
 
 Amended by [ADR-047](ADR-047-parse-api-datetimes-with-temporal.md)：日時の表示の方式（「日時は表示境界で `Intl.DateTimeFormat` を使う」）。
+Amended by [ADR-154](ADR-154-show-operation-notices-as-toasts.md)：操作の結果の通知には、業務固有の `detail` を出さないこと。
 
 ## Date
 

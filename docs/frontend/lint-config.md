@@ -130,7 +130,6 @@ Storybookの画面のstoryがMSWとテスト用のmockを使うためである�
 各禁止の中身は次のとおりである。
 
 - **共通の禁止**：Base UI、テスト用部品、テレメトリSDK、Toastのmanager（`vite.config.ts`の`productionBaseline`）。
-
 - **共有層**：`@/features/**`、`@/routes/**`、`@/routeTree.gen`。
 - **入口以外の`@frontend/api`**：`@frontend/api/**`のうち、`api-error`、`csrf`、`unauthorized-redirect`以外。
   `components`と`lib`が使える入口は、この3つだけである。

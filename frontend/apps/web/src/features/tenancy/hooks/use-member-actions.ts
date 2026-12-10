@@ -23,26 +23,24 @@ export const useMemberActions = (
   const { mutate: changeRole, isPending: isChanging } = useChangeTenantMemberRole();
   const { mutate: removeMember, isPending: isRemoving } = useRemoveTenantMember();
 
-  const callbacks = (success: string): ReturnType<typeof noticeCallbacks> =>
-    noticeCallbacks(t, {
-      success,
-      notFound: t("tenancy.members.notice.notFound"),
-      conflict: t("tenancy.members.notice.conflict"),
-      unprocessable: t("tenancy.members.notice.lastAdmin"),
-    });
+  const failures = {
+    notFound: t("tenancy.members.notice.notFound"),
+    conflict: t("tenancy.members.notice.conflict"),
+    unprocessable: t("tenancy.members.notice.lastAdmin"),
+  };
 
   return {
     isPending: isChanging || isRemoving,
     handleChangeRole: (userId: string, role: string) => {
       changeRole(
         { userId, data: { role, lockNo }, headers: idempotencyKeyHeaders() },
-        callbacks(t("tenancy.members.notice.roleChanged")),
+        noticeCallbacks(t, { ...failures, success: t("tenancy.members.notice.roleChanged") }),
       );
     },
     handleRemove: (userId: string) => {
       removeMember(
         { userId, params: { lockNo }, headers: idempotencyKeyHeaders() },
-        callbacks(t("tenancy.members.notice.removed")),
+        noticeCallbacks(t, { ...failures, success: t("tenancy.members.notice.removed") }),
       );
     },
   };

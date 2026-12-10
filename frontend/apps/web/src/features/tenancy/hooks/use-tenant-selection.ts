@@ -24,7 +24,11 @@ export const useTenantSelection = (): {
       mutate(
         { data: { tenantId } },
         // 選択は 409 と 404 を返さない。422 は所属のないテナントを選んだときに返る（OpenAPI の selectTenant）。
-        noticeCallbacks(t, { conflict: undefined, unprocessable: t("tenancy.chooseAnother") }),
+        noticeCallbacks(t, {
+          success: undefined,
+          conflict: undefined,
+          unprocessable: t("tenancy.chooseAnother"),
+        }),
       );
     },
   };
