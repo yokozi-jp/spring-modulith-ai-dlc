@@ -31,7 +31,7 @@ tags: [convention, frontend, file-role]
   最後の項目が現在の画面で、`aria-current="page"` を付け、リンクにしない。
   上位の項目は、その match の `pathname` へのリンクにする。
   狭い画面でも、上位の項目と区切りを隠さない。
-  隠すとホームへ戻る手段が無くなるので、項目は幅によらずすべて出し、入りきらないときは `BreadcrumbList` の `flex-wrap` で折り返す。
+  隠すとホームへ戻る手段が無くなるので、項目は幅によらずすべて出す。
 - **`route-pending.tsx`、`route-error.tsx`、`route-not-found.tsx`**：router の既定の Loading、Error、存在しない resource の表示。`router-defaults.ts` の `routerDefaults` に登録する（[状態表示の分担](../routing-and-state.md#状態表示の分担)）。
 - **`retry-button.tsx`**：`RouteError` の一般の失敗に出す再試行のボタン。
   `useQueryErrorResetBoundary` の `reset()` を呼んでから `router.invalidate()` を呼ぶ。
@@ -179,7 +179,7 @@ jsdom の component test で、role と label から要素を探し、利用者�
   not found の見出しとリンク、loader の失敗で詳細を出さないことと再試行、403 で再試行を出さずホームへのリンクを出すこと、読み込み中の `status` を見る。
   未ログインの 401 が、ログインへ遷移する間はエラーの画面でなく読み込み中を出し、前の文書の抑止で遷移しなかったときはエラーと再試行を出すことも見る。
 - アプリシェルは自身のテストファイルを持たず、`routes/_authenticated/-layout.test.tsx` が `renderRoute` で描画し、サイドバーの上部、メニュー、下部を確かめる。
-- パンくずは、`frontend/apps/web/src/components/app-breadcrumb.test.tsx` がテスト用の route の木で上位の項目のリンクと、狭い画面でも項目を隠さないことを確かめ、`routes/_authenticated/-layout.test.tsx` が route ごとの名前を確かめる。
+- パンくずは、`frontend/apps/web/src/components/app-breadcrumb.test.tsx` がテスト用の route の木で上位の項目のリンクを確かめ、`routes/_authenticated/-layout.test.tsx` が route ごとの名前を確かめ、`e2e/specs/mobile.spec.ts` が狭い幅でもアプリ名のリンクが見えることを確かめる。
 - `StatusScreen` は自身のテストファイルを持たず、使う route のテスト（`routes/-logged-out.test.tsx`、`routes/-login-failed.test.tsx`、`routes/-session-expired.test.tsx`）が見出し、リンクの `href`、`<title>` を確かめる。
 - 明暗の切替は、`frontend/apps/web/src/components/theme-toggle.test.tsx` が、押すと `<html>` の class とボタンの名前が変わることを確かめる。
   保存と再読み込みは `lib/theme.test.ts` と `theme.spec.ts` が確かめる。

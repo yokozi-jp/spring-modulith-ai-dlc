@@ -43,6 +43,16 @@ test.describe("横スクロールなしで使える", () => {
     await expectMembersTableFits(app);
   });
 
+  // 上位の項目を隠すと、メンバー管理からホームへ戻る手段が無くなる。
+  test("パンくずのアプリ名のリンクが、ホームへ戻る手段として見える", async ({ app }) => {
+    await openMembersTable(app);
+
+    const breadcrumb = app.page.getByRole("banner").getByRole("navigation", { name: "現在位置" });
+
+    await expect(breadcrumb.getByRole("link", { name: "デモアプリケーション" })).toBeVisible();
+    await expect(breadcrumb.getByText("メンバー管理")).toBeVisible();
+  });
+
   test.describe("ログアウトした後", () => {
     // 共有の storageState のセッションを終わらせないよう、専用の context でログインする。
     test.use({ storageState: { cookies: [], origins: [] } });

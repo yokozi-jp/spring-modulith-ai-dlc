@@ -57,25 +57,6 @@ describe("AppBreadcrumb", () => {
     expect(within(breadcrumb).getByText("メンバー管理")).toHaveAttribute("aria-current", "page");
   });
 
-  // jsdom は layout を計算しないので、hidden の class が付かないことを、画面の幅によらず出ることの代わりに確かめる。
-  it("狭い画面でも、上位の項目と区切りを隠さず、すべての項目を出す", async () => {
-    await prepareBreadcrumb(membersPath);
-
-    const breadcrumb = await screen.findByRole("navigation", { name: "現在位置" });
-    const items = within(breadcrumb).getAllByRole("listitem");
-    const separators = within(breadcrumb).getAllByRole("presentation", { hidden: true });
-
-    expect(items.map((item) => item.textContent)).toStrictEqual([
-      "デモアプリケーション",
-      "テナントを選ぶ",
-      "メンバー管理",
-    ]);
-    expect(separators).toHaveLength(2);
-    for (const element of [...items, ...separators]) {
-      expect(element.classList.contains("hidden")).toBeFalsy();
-    }
-  });
-
   it("上位の画面のリンクを押すと、その画面へ移り、その画面までの項目を出す", async () => {
     const user = await prepareBreadcrumb(membersPath);
 

@@ -35,7 +35,7 @@ node .kiro/skills/verify-demo/scripts/drive.mjs .kiro/skills/verify-demo/journey
 
 - **ホーム（`breadcrumb-current`）。**
   `banner` の中に縦の `separator` が 1 本あり、名前が「現在位置」の `navigation` で「デモアプリケーション」が `aria-current="page"` を持つ。
-  パンくずの中に、隠れたものを含めて、リンクも区切りもない。
+  パンくずの中に、リンクも区切りもない。
 - **メンバー管理（`breadcrumb-current`、`breadcrumb-app-link`、`breadcrumb-narrow`）。**
   `page.goto` で `/members` を開くと、現在の画面が「メンバー管理」になり、「デモアプリケーション」のリンク（`href` は `/`、`aria-current` なし）と区切りがそれぞれ 1 つある。
   一般の所属では本文が「権限がありません」の画面になるが、パンくずは残る。
