@@ -154,7 +154,7 @@ Java では `ResubmissionPoliciesTest` の `abandonAndDueFollowListenerLimit` �
 
 ## 同期の記録
 
-同期コミット：`02dd38d70823f652c5755ea7bc00f2095400e489`（main。#978 の土台）
+同期コミット：`ad407d4bec534ceb90fbce8a825149fbcc40393d`（main。#978 の土台）
 
 #942 の merge 後に、同期コミット以降の main の差分を読み直した。
 関わるファイルと、`shared/eventresubmission`、`shared/events`、`shared/locking` のコードは変わらず、`event_publication` と ShedLock の表の changeset は、改名と、消した参照業務機能のモジュールへの GRANT の削除だけである。
