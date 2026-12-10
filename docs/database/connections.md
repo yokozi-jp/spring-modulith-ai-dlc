@@ -121,14 +121,12 @@ Liquibase用アカウントには、DDL、Liquibase管理テーブルの更新�
 `WITH INHERIT FALSE, SET TRUE`はPostgreSQL 16で入った構文なので、PostgreSQL 16以上が要る。
 `<app>`は`DB_USERNAME`である。
 モジュールを足すときは、`docker/initdb/03-create-module-roles.sh`の`modules`と`ModuleRoles.MODULES`にも同じ名前を足す。
+`docker/initdb`はボリュームを作る初回起動時にしか実行されないので、変えたら[開発ワークフロー](../tooling/dev-workflow.md)に従ってローカルのボリュームを作り直す。
 
 ```sql
 CREATE ROLE <module>_module NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 GRANT <module>_module TO <app> WITH INHERIT FALSE, SET TRUE;
 ```
-
-`docker/initdb`は、ボリュームを作る初回起動時にだけ実行される。
-そのため、`docker/initdb`を変えたら`task compose-reset CONFIRM_RESET=yes`でボリュームを作り直す。
 
 ## 参照資料
 

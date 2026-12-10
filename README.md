@@ -12,9 +12,9 @@
 5. [ディレクトリ構成](#ディレクトリ構成)
 6. [開発環境構築](#開発環境構築)
 7. [開発コマンド](#開発コマンド)
-8. [Lint・テスト](#lintテスト)
-9. [設計判断の記録（ADR）](#設計判断の記録adr)
-10. [ドキュメント管理（iwe / OKF）](#ドキュメント管理iwe--okf)
+8. [設計判断の記録（ADR）](#設計判断の記録adr)
+9. [ドキュメント管理（iwe / OKF）](#ドキュメント管理iwe--okf)
+10. [コントリビューションとリリース](#コントリビューションとリリース)
 
 ## プロジェクトについて
 
@@ -47,7 +47,7 @@ harness は、変更が通る複数の関門と、規約の置き場で構成し
 - **Taskfile**：すべての検査とビルドを `task <タスク名>` で呼べる単一の入口にします（[ADR-010](docs/adr/ADR-010-adopt-task-as-project-task-runner.md)）。
   フック、CI、手元の実行が同じタスクを呼ぶため、結果が食い違いません。
 
-各ゲートの対応は [Lint・テストのリファレンス](docs/tooling/lint-and-test.md) にまとめています。
+各ゲートの対応は [Lintとテストのリファレンス](docs/tooling/lint-and-test.md) にまとめています。
 
 ## RGDD（README駆動 with Grill Driven Development）
 
@@ -149,22 +149,8 @@ task <タスク名>
 
 API の Controller や DTO を変えたときは `task api-gen` で OpenAPI 契約と Orval の生成物を再生成し、同じコミットに含めます（[API を変更する](docs/web-api/runbook-api-change.md)）。
 
-初回の起動、Docker Compose の操作、場面ごとのコマンドの順序は [開発ワークフロー](docs/tooling/dev-workflow.md) を参照してください。
-
-<p align="right">(<a href="#top">トップへ</a>)</p>
-
-## Lint・テスト
-
-静的解析、シークレットと脆弱性のスキャン、テストは、`task <タスク名>` で実行できます。
-各タスクの内容と、Git フックと CI での自動実行の対応は [Lint・テストのリファレンス](docs/tooling/lint-and-test.md) にまとめています。
-
-push 前に、変更した領域の入口タスクを実行します。
-
-- **バックエンド**：`task verify`
-- **フロントエンド**：`task fe-verify`
-- **API 契約**：`task api-gen`（[API を変更する](docs/web-api/runbook-api-change.md)）
-- **E2E**：`task e2e`（[E2E テストの方針と書き方](docs/e2e/testing-strategy.md)）
-- **docs**：`task okf-check`（[docs 文書の作成と変更](docs/knowledge/documentation-authoring.md)）
+初回の起動、Docker Compose の操作、push 前に流す検査の順序は [開発ワークフロー](docs/tooling/dev-workflow.md) を参照してください。
+各検査の内容と、Git フックと CI での自動実行の対応は [Lintとテストのリファレンス](docs/tooling/lint-and-test.md) を参照してください。
 
 <p align="right">(<a href="#top">トップへ</a>)</p>
 
@@ -177,9 +163,6 @@ push 前に、変更した領域の入口タスクを実行します。
 - ADR の一覧は [`docs/adr/index.md`](docs/adr/index.md) を参照してください。
   `docs/adr/` はワークフロー外と横断の判断を残す場所です。
 
-push 前には `task adr-check` が pre-push で走り、判断が絡む変更（依存、セキュリティ、DB、インフラ、ワークフロー、およびテストと E2E と lint の fixture を除くフロントエンド）に `docs/adr/` の更新が伴わないとき注意喚起します。
-既定は非ブロッキングで、該当しない場合は `ADR_ACK=1 git push` で抑制できます。
-
 <p align="right">(<a href="#top">トップへ</a>)</p>
 
 ## ドキュメント管理（iwe / OKF）
@@ -190,7 +173,7 @@ push 前には `task adr-check` が pre-push で走り、判断が絡む変更�
 
 - iwe は Markdown をナレッジグラフとして扱う CLI、LSP サーバー、MCP サーバーです。
   導入は [開発環境構築](docs/local-env-setup/setup.md) を参照してください。
-- `task okf-check` が、OKF 適合、リンク切れ、孤立文書、steering と docs の境界を検証します（[Lint・テストのリファレンス](docs/tooling/lint-and-test.md)）。
+- `task okf-check` が、OKF 適合、リンク切れ、孤立文書、steering と docs の境界を検証します（[Lintとテストのリファレンス](docs/tooling/lint-and-test.md)）。
 - 検証スキーマは `docs/.iwe/schemas/` に置き、`docs/index.md` を目次の起点としています。
   各領域の `docs/<領域>/index.md` は、どの文書をいつ読むかを示す入口です。
 - AI エージェント向けの作成規約は [`.kiro/steering/documentation-authoring.md`](.kiro/steering/documentation-authoring.md)、docs の読み方は [`.kiro/steering/docs-navigation.md`](.kiro/steering/docs-navigation.md) にあります。

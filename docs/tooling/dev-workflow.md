@@ -33,8 +33,12 @@ task fe-dev                # SPAを起動し、APIとOIDCを同一オリジン�
 
 `.env.example`に変数が増えたら、`.env`に同じ変数を足す。
 既存の`.env`と`.env.test`の値は上書きされない。
-Taskのテスト系タスクは、`.env.test`に足りない変数を`.env.test.example`の行のまま追記し、追記した変数名を出す。
-足りないままだと、`task compose-up`は`OTEL_SERVICE_NAMESPACE is required`のように変数名を出して止まり、バックエンドは`${...}`を解決できずに起動で失敗する。
+テスト系タスクは、`.env.test`に足りない変数を`.env.test.example`の行のまま追記し、追記した変数名を出す。
+
+`.env`に、既定値のない変数が足りないと、`task compose-up`は`OTEL_SERVICE_NAMESPACE is required`のように変数名を出して止まる。
+バックエンドも、`application.yaml`の`${...}`を解決できずに起動で失敗する。
+`AWS_`で始まる行は既定値があり、足りなくてもバックエンドは起動するが、メールのClientは本物のSESへ向かう（[メールの送信](../mail/sending.md)）。
+
 ローカルでは、失敗したイベント出版（`FAILED`）の定期の再投入が短い間隔で有効である。
 回数の上限まで自動で再投入され、そのたびにリスナーのERRORが出る（[ADR-079](../adr/ADR-079-resubmit-failed-event-publications-periodically-with-shedlock.md)）。
 
@@ -88,7 +92,8 @@ Dependabotの更新が`frontend/pnpm-lock.yaml`を変えずに来ると、CIの`
 
 ## 作業の途中にテストを流すとき
 
-作業の途中は、変えたクラスとファイルのテストだけを流す。バックエンドの全体のテストはpre-pushでは流れず、Backend CIが流す（[ADR-128](../adr/ADR-128-run-backend-tests-in-ci-not-in-pre-push.md)）。
+作業の途中は、変えたクラスとファイルのテストだけを流す。
+バックエンドの全体のテストはpre-pushでは流れず、Backend CIが流す（[ADR-128](../adr/ADR-128-run-backend-tests-in-ci-not-in-pre-push.md)）。
 `task be-test`のGradleの`test`は、テストのクラスパスが1バイトでも変わると全クラスを流し直す。
 コードを直すたびに`task be-test`を流すと、毎回約110秒かかる。
 build cacheが当たるのはバイトコードが変わらないときだけである。
@@ -107,10 +112,19 @@ cd frontend/apps/web && vp test related --run <ソース>
 `--tests`で流したときは、カバレッジの検証とOpenAPIの書き出しをしない。
 この2つは`task be-test`か`./gradlew check`で確かめる。
 
-変えたファイルが少ないときは、frontendは`vp test run <ファイル>`で足りる（`vp test related --run`は、package全体との差が小さい）。
+Kiro Web（8コア）で測った所要時間は次のとおりである（各3回）。
+
+- **backendの全体**（977ケース）：`task be-test`と同じGradleの呼び出しで109から122秒
+- **`@ApplicationModuleTest`の1クラス**：`./gradlew test --tests '*CommonColumnsListenerTraceTest'`で42から46秒（WSL、8コアで各4回）
+- **1モジュールのパッケージ**（15クラス、101ケース）：`./gradlew test --tests 'com.example.demo.tenancy.*'`で83から92秒（WSL、8コアで各4回）
+- **frontendの全体**：`task fe-coverage`で約24.5秒
+- **`apps/web`の1ファイル**：Node環境のunit testの1ファイルを`vp test run <ファイル>`で1.3秒
+
+`vp test related --run`は、測った例で18ファイル中10ファイルを5.9秒で流した。
+package全体の6.8秒と差が小さいので、ファイルが少ないときは`vp test run <ファイル>`で足りる。
 
 `task fe-verify`は、pushする前に一度流す。
-バックエンドの全体のテストは、pre-pushでは流れない。変えた範囲の外へ影響しうる変更（共通のクラス、DBのマイグレーション、設定）では、pushする前に`task verify`を流す。
+変えた範囲の外へ影響しうる変更（共通のクラス、DBのマイグレーション、設定）では、pushする前に`task verify`を流す。
 途中で流した範囲の外の回帰は、CIが見つける。
 
 ## git worktreeで作業するとき

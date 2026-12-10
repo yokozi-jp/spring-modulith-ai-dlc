@@ -9,7 +9,7 @@ tags: [runbook, observability, tracing, grafana, tempo, local]
 
 ローカルのトレースは、Compose の `otel-lgtm`（Grafana、Tempo、Loki、Prometheus が入った `grafana/otel-lgtm`）に溜まる。
 バックエンドは OTLP で Collector へ送り、Collector が `otel-lgtm` へ転送する（[可観測性データの規約](conventions.md)）。
-この文書は、ローカルでトレースを開く手順を定める。
+この文書は、ローカルでトレースを開く手順と、ブラウザの例外と API から SQL までの trace をローカルで確かめる手順を定める。
 本番の送り先は対象にしない（[ADR-043](../adr/ADR-043-send-production-telemetry-to-cloudwatch-via-otel-collector.md)）。
 
 ## Grafana を開く
@@ -87,7 +87,7 @@ Chromium は HTTP の `localhost` では報告を送らないので、`vp dev` �
 
 ブラウザの trace は送らないので、trace はバックエンドの受信から始まる（[ADR-068](../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md)）。
 
-1. `task compose-up` を実行し、`task dev` を起動する。
-2. ログインして画面を開き、開発者ツールの console で `fetch("/api/missing")` を実行する。
-3. Grafana の Explore で Tempo を選び、`{resource.service.name="demo-api"}` を検索して trace を開く。
-4. SQL を発行する `/api/**` を呼ぶと、同じ trace に `jooq.query` の span（名前は `READ` など）が入る（[ADR-070](../adr/ADR-070-record-sql-spans-with-jooq-execute-listener.md)）。
+1. `task dev` を起動する。
+2. ログインして画面を開き、開発者ツールの console で `fetch("/api/v1/memberships")` を実行する。
+3. [trace ID からトレースを開く](#trace-id-からトレースを開く)手順で、その呼び出しの trace を開く。
+4. 同じ trace に、受信の span と、SQL の `jooq.query` の span（名前は `READ` など）が入る（[ADR-070](../adr/ADR-070-record-sql-spans-with-jooq-execute-listener.md)）。

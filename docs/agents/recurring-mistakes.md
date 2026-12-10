@@ -14,7 +14,7 @@ tags: [reference, agents, continuous-improvement]
 - ファイルを移したのに、docs、スキル、steering が古い `backend/src/` のパスを指す：`DocsReferenceTest`
 - ファイルを移したのに、docs、スキル、検査が古い `e2e/` のパスを指す：`frontend/lint/docs-e2e-paths.test.js`
 - `frontend/apps/web/e2e/` の直下にファイルを置く、役割と違うディレクトリへ置く、逆向きに import する：`frontend/lint/e2e-layout.test.js`
-- docs の文を、句点の後に空白を挟んで（iwe create が作る形で、docs の全体）、または空白なしで続けて（このbranchが足した行だけ）、同じ行に書く：`task okf-check` の `sentence-per-line-check`
+- docs の文を、句点の後に空白を挟んで（iwe create が作る形で、docs の全体）、または空白なしで続けて（比較の起点から足した行だけ）、同じ行に書く：`task okf-check` の `sentence-per-line-check`
 - 削除した識別子が docs、スキル、steering、`AGENTS.md` に残る：`tooling/removed-names/check.sh`（消した名前は `names.txt` に足す）
 - `task okf-check` が通るのに、commit の markdownlint（表の列の幅、リストの前後の空行）で落ちる：`task okf-check` が `lint-md` を含む
 - ADR の番号の重複、索引の欠落：`task okf-check` の `adr-lint`
@@ -27,10 +27,10 @@ tags: [reference, agents, continuous-improvement]
 - workflow の `paths:` と `changed.sh` の引数が、job が呼ぶタスクの定義ファイル（`taskfile/*.yml`、ルートの `Taskfile.yml`）、job が直接実行するかタスクが実行する `tooling/` の下の道具、道具の版のファイルを入れ忘れ、そのファイルだけを変えた PR で検査が動かない：`task ci-gate-check`（job ごとに照合する）
 - docs のリンクが `docs/` の外の存在しないファイルを指す（宛先を改名、削除した Pull Request を含む）：`task okf-check` の `docs-links-check`（`static-analysis.yml` でも毎回動く）
 - 集約を保存する Repository を足したのに、`formal-verify-aggregate-write` の `covered-files.txt` へ足さない：`AggregateWriteSkillTest`
-- 検証スキルのモデルが写すコードを変えたのに、モデルを読み直さず同期の記録を古いまま残す（#842、#883）：`tooling/formal-verify/sync-check.sh`（各スキルの `covered-files.txt`、`task formal-verify-sync`、pre-push と CI の `check-gate` が流す）
+- 検証スキルのモデルが写すコードを変えたのに、モデルを読み直さず同期の記録を古いまま残す（#842、#883）：`tooling/formal-verify/sync-check.sh`（各スキルの `covered-files.txt` を使い、`task formal-verify-sync` が pre-push と CI の `check-gate` で流れる）
 - pass を期待する TLC の設定が、何も検査しないか、どの変異にも使われない：`tooling/formal-verify/check.sh` と `mutants.py` の `UNTESTED`（`task formal-verify`）
 - Web 専用の設定（`HttpSecurity` を要求する `SecurityConfig` など）が、Web のない起動（手での 1 回の再投入）で組み上がらない：［テスト で検査：ResubmitOnceStartupTest］
-- `apps/web` で、`packages/ui` の部品が持つ状態の class（`group-data-[state=collapsed]:*` など）を手書きして写す：`restrictedAppClasses`（`task fe-check`、行の部品は `SidebarIdentity`）
+- `apps/web` で、`packages/ui` の部品が持つ状態の class（`group-data-[state=collapsed]:*` など）を手書きして写す：`restrictedAppClasses`（`task fe-check` で検査し、行の部品は `SidebarIdentity`）
 - `apps/web` で、shadcn の部品がある素の要素（`input`、`select`、`label`、`fieldset`、表の要素）を書く：`ui-composition/no-raw-element`（`task fe-check`）
 - main の worktree で、ブランチを切る前にファイルを編集し、あとから `git switch -c` が拒否される：PreToolUse フック `block-main-worktree-writes`（`.kiro/hooks/block-main-worktree-writes.test.sh`）
 - フロントエンドの設定を変えたのに、`fe-knip` と `fe-storybook-build` が CI の `fe-verify` だけで落ちる：pre-push の `frontend-test-build`（`lefthook.yml`）が `task fe-knip` と `task fe-storybook-build` も流す

@@ -8,8 +8,7 @@
 実装、`/thermos`、`/thermos` の指摘の修正、Pull Request の作成を終えたら（利用者が作業の区切りを先に示したときは、その時点で）、セッションを消去する前に必ず `/correct` を実行する。
 `/correct` の扱いは `docs/agents/rgdd.md` の「振り返り」にある。
 
-繰り返した誤りと、それを止める検査の表は `docs/agents/recurring-mistakes.md` にある。
-誤りを直されたら、その表に行を足すか、既にある行の検査を上の層へ強める。
+誤りを直されたとき、検査を足すか強めるときは、`docs/agents/recurring-mistakes.md` を読む。
 
 ## テスト
 
@@ -43,15 +42,18 @@ Matt Pocock のスキルを使う前に `docs/agents/matt-pocock-skills/workflow
 
 ### Issue tracker
 
-Issueと仕様はGitHub Issuesで管理する。詳細は `docs/agents/issue-tracker.md` を参照する。
+Issueと仕様はGitHub Issuesで管理する。
+詳細は `docs/agents/issue-tracker.md` を参照する。
 
 ### Triage labels
 
-Triageでは5種類の標準ラベルを使う。詳細は `docs/agents/triage-labels.md` を参照する。
+Triageでは5種類の標準ラベルを使う。
+詳細は `docs/agents/triage-labels.md` を参照する。
 
 ### Domain docs
 
-ドメイン文書はsingle-context構成で管理する。詳細は `docs/agents/domain.md` を参照する。
+ドメイン文書はsingle-context構成で管理する。
+詳細は `docs/agents/domain.md` を参照する。
 
 ## Kiro Web
 
@@ -70,4 +72,3 @@ pushはその文書のとおりbackgroundで実行する。
 ### Commit messages
 
 コミットする前に `docs/repository/commit-messages.md` を読む。
-subjectは小文字始まりにし、末尾にピリオドを置かない。検査の正本は `commitlint.config.mjs` である。
