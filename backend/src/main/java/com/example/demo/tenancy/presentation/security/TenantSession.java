@@ -38,13 +38,20 @@ public class TenantSession {
   private final SecurityContextHolderStrategy holder =
       SecurityContextHolder.getContextHolderStrategy();
 
-  /** 所属のテナントを選ぶ。セッションの ID を作り直してから、所属の権限を足した認証をセッションに保存する。 */
+  /**
+   * 所属のテナントを選ぶ。前に選んだテナントの権限を、選んだテナントの所属の権限に置き換えた認証をセッションに保存する。
+   *
+   * <p>テナントを選んでいない状態からの選択でだけ、保存の前にセッションの ID を作り直す。選び直しでは作り直さない。他のタブで処理中の要求が終わってセッションを保存すると、作り直す前の
+   * ID を書き戻し、作り直した ID の Cookie が 401 になるためである（ADR-153）。
+   */
   public void select(
       final HttpServletRequest request,
       final HttpServletResponse response,
       final Authentication authentication,
       final MembershipSummary membership) {
-    request.changeSessionId();
+    if (selectedTenant(authentication).isEmpty()) {
+      request.changeSessionId();
+    }
     update(request, response, authentication, membership);
   }
 

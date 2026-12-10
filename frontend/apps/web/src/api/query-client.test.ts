@@ -121,12 +121,21 @@ const send = (
   }).mutate();
 };
 
-const prepareBrowserGlobals = (): { assign: Mock<(url: string) => void> } => {
+const prepareBrowserGlobals = (): {
+  assign: Mock<(url: string) => void>;
+  reload: Mock<() => void>;
+} => {
   const assign = vi.fn<(url: string) => void>();
+  const reload = vi.fn<() => void>();
   // POST の apiFetch が CSRF の Cookie を読むため、Node に document を置く。
   vi.stubGlobal("document", { cookie: "" });
-  // 更新系の apiFetch が送信先の origin を location と比べるため、Node に location を置く。
-  vi.stubGlobal("location", { href: "http://localhost/", origin: "http://localhost", assign });
+  // apiFetch が送信先の origin を location と比べるため、Node に location を置く。
+  vi.stubGlobal("location", {
+    href: "http://localhost/",
+    origin: "http://localhost",
+    assign,
+    reload,
+  });
   // ログインへの遷移の 30 秒の抑止は sessionStorage に記録するので、テストごとに空の storage にする。
   const items = new Map<string, string>();
   vi.stubGlobal("sessionStorage", {
@@ -134,7 +143,7 @@ const prepareBrowserGlobals = (): { assign: Mock<(url: string) => void> } => {
     setItem: (key: string, value: string) => items.set(key, value),
     removeItem: (key: string) => items.delete(key),
   });
-  return { assign };
+  return { assign, reload };
 };
 
 describe("createQueryClient", () => {
@@ -250,6 +259,7 @@ describe("createQueryClient の query の再取得の失敗", () => {
     ["403 なら、取得済みの data を消す", 403, undefined],
     ["403 以外の失敗なら、取得済みの data を残す", 500, { cached: true }],
   ] as const)("query の再取得の %s", async (_name, status, data) => {
+    prepareBrowserGlobals();
     server.use(http.get(itemsUrl, problem(status, "about:blank")));
     const queryClient = createTestQueryClient();
     queryClient.setQueryData([itemsUrl], { cached: true });
@@ -259,5 +269,23 @@ describe("createQueryClient の query の再取得の失敗", () => {
     ).rejects.toMatchObject({ status });
 
     expect(queryClient.getQueryData([itemsUrl])).toStrictEqual(data);
+  });
+});
+
+// 切り替えの状態の遷移は @frontend/api の tenant-change-redirect.test.ts が、画面からの切り替えは route の -tenant-switch.test.tsx が確かめる。
+describe("createQueryClient のテナントの選び直し", () => {
+  it("選び直しが成功したら、observer がなくても文書を / で読み直し、bfcache から戻ると渡した page の pageshow で読み直す", async () => {
+    const { assign, reload } = prepareBrowserGlobals();
+    server.use(http.put(itemsUrl, () => respondToUpdate(204)));
+    const page = new EventTarget();
+
+    await new MutationObserver(createTestQueryClient(page), {
+      mutationFn: () => apiFetch(itemsUrl, { method: "PUT" }),
+      meta: { switchesTenant: true },
+    }).mutate();
+    page.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+
+    expect(assign).toHaveBeenCalledExactlyOnceWith("/");
+    expect(reload).toHaveBeenCalledOnce();
   });
 });

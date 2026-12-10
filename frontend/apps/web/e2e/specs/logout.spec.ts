@@ -239,13 +239,15 @@ test("/collect が 503 を返しても、ログインとログアウトのフォ
 });
 
 // ログインし、Tab だけで利用者の欄へ focus を移す。
-// 広い画面では、サイドバーのメニューのリンクの次に、下部の利用者の欄が focus を受け取ることに依存する。
+// 広い画面では、サイドバー上部のテナントの切り替えと、メニューのリンクの次に、下部の利用者の欄が focus を受け取ることに依存する。
+// 利用者（test-user）は 2 つのテナントに所属するので、テナントの欄は切り替えのボタンになる。
 // サイドバーの利用者の欄より前に focus を受け取る要素を足したときは、Tab の回数を見直す。
 const prepareUserMenuFocus = async (page: Page): Promise<void> => {
   await logIn(page);
   await expect(homeHeading(page)).toBeVisible();
   // 利用者の欄は、ログインした利用者を読んでから出る。
   await expect(userMenuButton(page)).toBeVisible();
+  await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
 };

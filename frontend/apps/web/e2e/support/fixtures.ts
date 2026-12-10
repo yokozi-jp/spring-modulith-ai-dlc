@@ -2,6 +2,8 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+import { HomePage } from "../page-objects/home-page.ts";
+import { TenantChangedPage } from "../page-objects/tenant-changed-page.ts";
 import { TenantsPage } from "../page-objects/tenants-page.ts";
 import { test as base } from "./each-test.ts";
 
@@ -15,6 +17,8 @@ const axeTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-p
 export const test = base.extend<{
   storedTheme: "light" | "dark" | undefined;
   app: App;
+  homePage: HomePage;
+  tenantChangedPage: TenantChangedPage;
   tenantsPage: TenantsPage;
   makeAxeBuilder: () => AxeBuilder;
   // 今の画面の screenshot と、axe の結果の全体（incomplete を含む）を report に添付し、違反があれば失敗する。
@@ -30,6 +34,12 @@ export const test = base.extend<{
       }, storedTheme);
     }
     await provide(context);
+  },
+  homePage: async ({ page }, provide) => {
+    await provide(new HomePage(page));
+  },
+  tenantChangedPage: async ({ page }, provide) => {
+    await provide(new TenantChangedPage(page));
   },
   tenantsPage: async ({ page }, provide) => {
     await provide(new TenantsPage(page));

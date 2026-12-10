@@ -68,7 +68,7 @@ class CurrentTenantController {
   /**
    * 所属するテナントを選び、そのテナントで業務の API を使えるようにする。
    *
-   * <p>成功するとセッションの ID が変わる。所属していないテナントを指定したとき、またはすでにテナントを選んでいるときは 422 を返す。テナントを切り替えるには、ログインし直す。
+   * <p>選んだ後も、所属する別のテナントへ選び直せる。同じテナントでも 204 を返す。最初の選択でだけセッションの ID が変わる。所属のないテナントは 422 を返す。
    *
    * @param body 選ぶテナント
    * @param user ログインした利用者
@@ -91,11 +91,6 @@ class CurrentTenantController {
       final Authentication authentication,
       final HttpServletRequest request,
       final HttpServletResponse response) {
-    if (TenantSession.selectedTenant(authentication).isPresent()) {
-      throw new BusinessRuleViolationException(
-          TenantSelectionFailure.TENANT_ALREADY_SELECTED,
-          "tenant already selected; sign in again to switch");
-    }
     final MembershipSummary membership =
         tenancyQueries
             .membership(user.userId(), body.tenantId().toString())

@@ -1,5 +1,6 @@
 import { ApiProblemError } from "./api-error";
 import { csrfToken } from "./csrf";
+import { expectedTenant, expectedTenantHeader } from "./expected-tenant";
 import type { ProblemDetail } from "./generated/models";
 
 const readProblem = async (response: Response): Promise<ProblemDetail | undefined> => {
@@ -20,15 +21,25 @@ const csrfExemptMethods = new Set(["GET", "HEAD", "OPTIONS"]);
 /** CSRF token の検証に失敗した 403 の problem type。再送の対象はこの type の 403 だけにする（契約と合っているかは api-fetch.test.ts が確かめる）。 */
 const csrfTokenInvalidType = "/problems/csrf-token-invalid";
 
-/** 更新系の要求にだけ、CSRF の Cookie の値を X-XSRF-TOKEN で付けた header を返す。 */
+/** 同一 origin の /api/ への要求に、文書が最初に見たテナントの ID を expectedTenantHeader で付ける（ADR-153）。 */
+const setExpectedTenant = (headers: Headers, target: URL): void => {
+  const tenantId = expectedTenant();
+  if (tenantId !== undefined && target.pathname.startsWith("/api/")) {
+    headers.set(expectedTenantHeader, tenantId);
+  }
+};
+
+/** 同一 origin の要求に、画面が見ているテナントの ID と、更新系なら CSRF の Cookie の値を X-XSRF-TOKEN で付けた header を返す。 */
 const requestHeaders = (url: string, options: RequestInit): Headers => {
   const headers = new Headers(options.headers);
-  // 別の origin へ token を送らないよう、送信先を location の上で解決した origin が同じときだけ付ける。
+  // 別の origin へ token とテナントの ID を送らないよう、送信先を location の上で解決した origin が同じときだけ付ける。
+  const target = new URL(url, globalThis.location.href);
+  if (target.origin !== globalThis.location.origin) {
+    return headers;
+  }
+  setExpectedTenant(headers, target);
   // method を省いた要求は Fetch の既定どおり GET として扱う。
-  if (
-    !csrfExemptMethods.has((options.method ?? "GET").toUpperCase()) &&
-    new URL(url, globalThis.location.href).origin === globalThis.location.origin
-  ) {
+  if (!csrfExemptMethods.has((options.method ?? "GET").toUpperCase())) {
     // token は認証とログアウトの成功時に作り直されるため、要求のたびに Cookie から読む。マスクはしない（csrf.spa() は header の値を素のまま照合する）。
     const token = csrfToken();
     if (token !== undefined) {

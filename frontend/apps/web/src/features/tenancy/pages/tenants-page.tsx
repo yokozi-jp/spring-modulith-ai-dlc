@@ -1,21 +1,15 @@
-import { ApiProblemError } from "@frontend/api/api-error";
-import {
-  useListMembershipsSuspense,
-  useSelectTenant,
-} from "@frontend/api/endpoints/tenancy/tenancy";
+import { useListMembershipsSuspense } from "@frontend/api/endpoints/tenancy/tenancy";
 import { Button } from "@frontend/ui/button";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
+
+import { useTenantSelection } from "@/features/tenancy/hooks/use-tenant-selection";
 
 export const TenantsPage = (): ReactElement => {
   const { t } = useTranslation();
   const { data } = useListMembershipsSuspense();
   const { items } = data.data;
-  // テナントの選択は Idempotency-Key を送らない操作なので、自動で再試行しない（ADR-126）。
-  const selectTenant = useSelectTenant({ mutation: { retry: false } });
-  const problemTitle =
-    selectTenant.error instanceof ApiProblemError ? selectTenant.error.problem?.title : undefined;
-  const failure = selectTenant.isError ? (problemTitle ?? t("tenancy.selectFailed")) : undefined;
+  const { isPending, failure, handleSelect } = useTenantSelection();
 
   if (items.length === 0) {
     return (
@@ -47,17 +41,9 @@ export const TenantsPage = (): ReactElement => {
             <Button
               type="button"
               className="h-auto min-h-8 max-w-full text-left wrap-anywhere whitespace-normal"
-              disabled={selectTenant.isPending}
+              disabled={isPending}
               onClick={() => {
-                selectTenant.mutate(
-                  { data: { tenantId } },
-                  {
-                    // 選ぶ前に読んだ画面の状態を持ち越さず、focus も文書の先頭に戻すため、文書を読み直す。
-                    onSuccess: () => {
-                      globalThis.location.assign("/");
-                    },
-                  },
-                );
+                handleSelect(tenantId);
               }}
             >
               <span className="py-1">{tenantName}</span>

@@ -1,10 +1,12 @@
-import { ApiProblemError, isTenantNotSelected } from "@frontend/api/api-error";
+import { ApiProblemError, isTenantMismatch, isTenantNotSelected } from "@frontend/api/api-error";
 import { Button, buttonVariants } from "@frontend/ui/button";
 import { useQueryErrorResetBoundary } from "@tanstack/react-query";
 import { Link, useRouter } from "@tanstack/react-router";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
+
+import { TenantChangedNotice } from "./tenant-changed-notice";
 
 // error.message は内部情報を含みうるため表示せず、カタログの文言だけを出す。
 export const RouteError = ({ error }: ErrorComponentProps): ReactElement => {
@@ -25,7 +27,12 @@ export const RouteError = ({ error }: ErrorComponentProps): ReactElement => {
     );
   }
 
-  // テナントを選ぶ前の 403 は上の分岐で扱うので、ここに残る 403 は再試行しても変わらない。
+  // 別のタブがテナントを切り替えた後の 403。cache の onError が /tenant-changed へ移すので、移るまでのあいだに出る（ADR-153）。
+  if (isTenantMismatch(error)) {
+    return <TenantChangedNotice placement="shell" />;
+  }
+
+  // テナントを選ぶ前の 403 と、テナントの不一致の 403 は上の分岐で扱うので、ここに残る 403 は権限不足で、再試行しても変わらない。
   // 役割の構成が変わりうるため、必要な役割は書かない。
   if (error instanceof ApiProblemError && error.status === 403) {
     return (

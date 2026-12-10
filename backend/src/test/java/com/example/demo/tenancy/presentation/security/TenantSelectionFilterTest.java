@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.demo.shared.security.AppUserPrincipal;
+import com.example.demo.shared.security.TenantMismatchException;
 import com.example.demo.shared.tenancy.TenantContext;
 import com.example.demo.shared.tenancy.TenantId;
 import com.example.demo.tenancy.MembershipSummary;
@@ -16,12 +17,17 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.slf4j.MDC;
 import org.springframework.http.server.observation.ServerRequestObservationContext;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -31,7 +37,10 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.ServerHttpObservationFilter;
 
-/** {@link TenantSelectionFilter} が、選んだテナントを残りの処理の間だけ束縛し、下流の例外をそのまま戻すことを検証する（ADR-105）。 */
+/**
+ * {@link TenantSelectionFilter}
+ * が、選んだテナントを残りの処理の間だけ束縛し、下流の例外をそのまま戻すことと（ADR-105）、画面が申告したテナントを束縛の前に照合することを検証する（ADR-153）。
+ */
 class TenantSelectionFilterTest {
 
   /** 選ぶテナントの ID。 */
@@ -39,6 +48,9 @@ class TenantSelectionFilterTest {
 
   /** リクエストの HTTP メソッド。 */
   private static final String GET = "GET";
+
+  /** 選んだテナントと別のテナントの ID。 */
+  private static final String OTHER_TENANT = "9a7b6c5d-4e3f-4a2b-8c1d-0e9f8a7b6c5d";
 
   /** テナントを選んでいる必要がある API のパス。 */
   private static final String LEDGERS = "/api/v1/ledgers";
@@ -189,6 +201,85 @@ class TenantSelectionFilterTest {
               throw failure;
             }))
         .isSameAs(failure);
+  }
+
+  @ParameterizedTest(name = "{0} {1}")
+  @MethodSource("mismatchedExpectedTenants")
+  @DisplayName("申告したテナントが選んだテナントと違う、空、UUID でない、2 行以上、または更新系の要求に header がないとき、拒否して残りの処理を呼ばず、束縛しない")
+  void mismatchedExpectedTenantIsRejectedBeforeBinding(
+      final String method, final List<String> expected) {
+    final MockHttpServletRequest request = new MockHttpServletRequest(method, LEDGERS);
+    expected.forEach(value -> request.addHeader(TenantMismatchException.HEADER, value));
+    final List<TenantId> seen = new ArrayList<>();
+
+    assertThatThrownBy(() ->
+            filter.doFilter(
+                request,
+                new MockHttpServletResponse(),
+                (chainRequest, chainResponse) -> seen.add(TenantContext.current())))
+        .isInstanceOf(TenantMismatchException.class);
+
+    assertThat(seen).as("残りの処理で束縛したテナント").isEmpty();
+    assertThat(MDC.get(TENANT_ID_KEY)).as("拒否した後の tenant.id").isNull();
+  }
+
+  private static Stream<Arguments> mismatchedExpectedTenants() {
+    return Stream.of(
+        Arguments.of("POST", List.of()),
+        Arguments.of("DELETE", List.of()),
+        Arguments.of("POST", List.of(OTHER_TENANT)),
+        Arguments.of(GET, List.of(OTHER_TENANT)),
+        Arguments.of("POST", List.of("")),
+        Arguments.of(GET, List.of("")),
+        Arguments.of("POST", List.of("not-a-uuid")),
+        Arguments.of("POST", List.of(TENANT, TENANT)),
+        Arguments.of("POST", List.of(TENANT + "," + TENANT)));
+  }
+
+  @ParameterizedTest(name = "{0} {1}")
+  @MethodSource("acceptedExpectedTenants")
+  @DisplayName(
+      "申告したテナントが選んだテナントと大文字と小文字を除いて同じとき、または読み取りに header がないとき、束縛するのは認証の権限のテナントで、header の値ではない")
+  void matchingExpectedTenantBindsTheAuthorityTenant(
+      final String method, final List<String> expected) throws IOException, ServletException {
+    final MockHttpServletRequest request = new MockHttpServletRequest(method, LEDGERS);
+    expected.forEach(value -> request.addHeader(TenantMismatchException.HEADER, value));
+    final List<String> seen = new ArrayList<>();
+
+    filter.doFilter(
+        request,
+        new MockHttpServletResponse(),
+        (chainRequest, chainResponse) -> seen.add(TenantContext.current().toString()));
+
+    assertThat(seen).as("残りの処理で束縛したテナント").containsExactly(TENANT);
+  }
+
+  private static Stream<Arguments> acceptedExpectedTenants() {
+    final String upperCase = TENANT.toUpperCase(Locale.ROOT);
+    return Stream.of(
+        Arguments.of(GET, List.of()),
+        Arguments.of("HEAD", List.of()),
+        Arguments.of("OPTIONS", List.of()),
+        Arguments.of(GET, List.of(TENANT)),
+        Arguments.of("POST", List.of(TENANT)),
+        Arguments.of("POST", List.of(upperCase)),
+        Arguments.of("DELETE", List.of(upperCase)));
+  }
+
+  @Test
+  @DisplayName("古い画面のタブからも選び直せるよう、テナントを選ぶ API は申告したテナントを照合しない")
+  void tenantSelectionIsNotVerified() throws IOException, ServletException {
+    final MockHttpServletRequest request =
+        new MockHttpServletRequest("PUT", "/api/v1/current-tenant");
+    request.addHeader(TenantMismatchException.HEADER, OTHER_TENANT);
+    final List<String> seen = new ArrayList<>();
+
+    filter.doFilter(
+        request,
+        new MockHttpServletResponse(),
+        (chainRequest, chainResponse) -> seen.add(TenantContext.current().toString()));
+
+    assertThat(seen).as("残りの処理で束縛したテナント").containsExactly(TENANT);
   }
 
   /** リクエストに、受信の observation を持たせて返す。 */

@@ -247,3 +247,5 @@ watchPageShow	-
 submitLogout	-
 logoutStarted	-
 sidebarMenuButtonClassName	-
+TENANT_ALREADY_SELECTED	-
+tenant-already-selected	-

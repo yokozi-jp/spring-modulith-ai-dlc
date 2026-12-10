@@ -44,6 +44,9 @@ MockMvcでログインした利用者として呼ぶテストは、`testkit`の`
 別のテナントや役割で呼ぶときは、`AppUsers.inTenant(<テナントのID>, <役割>)`を使う。
 バックエンドはリクエストのたびに所属を引き直し、所属のない権限を外すため、どちらもリクエストを送る前にDBへ利用者、テナント、所属の行を入れる（[ADR-101](../adr/ADR-101-keep-tenants-and-roles-in-app-database.md)）。
 `Authentication`の権限に`ROLE_MEMBER`などを手で足しても、テナントを選んだ状態にはならず、業務のAPIは403になる。
+`AppUsers.oidcLogin()`と`AppUsers.inTenant`は、リクエストに`X-Expected-Tenant-Id`を選んだテナントで付ける。
+要求がすでにこのheaderを持つときは、書き換えない。
+別の値や形式の誤った値を送って照合の拒否を確かめるテストは、要求の builder でheaderを書く（[ADR-153](../adr/ADR-153-allow-tenant-reselection-and-verify-expected-tenant-header.md)）。
 
 リクエストもリスナーも通らずに、テナントを持つイベントを発行するCommandHandlerを直接呼ぶテストは、テストクラスに`testkit`の`BindTestTenantExtension`を付け、`AsTenant.TENANT`を束縛して呼ぶ。
 別のテナントで呼ぶテストは、`BindTestTenantExtension`を付けず、`TenantContext.call`でそのテナントを束縛して呼ぶ。

@@ -1,5 +1,5 @@
 # DAST の前提確認（ADR-056）。task scan-dast と task scan-dast-active がスキャンの前に実行する。
-# ログイン（GET /api/missing が 404）と CSRF script（POST /api/missing が 404、403 なら失敗）を確かめる。
+# ログイン（GET /api/missing が 404）と CSRF script とテナントの申告（POST /api/missing が 404、403 なら失敗）を確かめる。
 # requestor は応答コードの不一致を警告として扱うため、failOnWarning: true で plan を失敗させる。
 # env は preflight.yaml、passive.yaml、active.yaml で同じ内容にそろえる（failOnWarning だけが違う）。
 env:
@@ -51,6 +51,15 @@ jobs:
       name: carry-host-cookies.js
       file: /zap/plans/scripts/httpsender/carry-host-cookies.js
 
+  # 更新系の要求に、選んだテナントの X-Expected-Tenant-Id を付ける（ADR-153）。
+  - type: script
+    parameters:
+      action: add
+      type: httpsender
+      engine: "ECMAScript : Graal.js"
+      name: valid-inputs.js
+      file: /zap/plans/scripts/httpsender/valid-inputs.js
+
   - type: requestor
     parameters:
       user: test-admin
@@ -58,6 +67,10 @@ jobs:
       - url: http://localhost:4173/api/missing
         method: GET
         responseCode: 404
+      # valid-inputs.js が、応答から更新系の要求で申告するテナントを保存する。
+      - url: http://localhost:4173/api/v1/current-tenant
+        method: GET
+        responseCode: 200
       - url: http://localhost:4173/api/missing
         method: POST
         headers:

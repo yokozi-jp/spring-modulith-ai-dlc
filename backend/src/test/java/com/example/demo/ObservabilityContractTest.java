@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.example.demo.harness.HarnessModule;
+import com.example.demo.shared.security.TenantMismatchException;
 import com.example.demo.testkit.AppUsers;
 import com.example.demo.testkit.CapturedLogRecords;
 import com.example.demo.testkit.CapturedSpans;
@@ -297,6 +298,23 @@ class ObservabilityContractTest {
         .andExpect(MockMvcResultMatchers.jsonPath("$.type").value("/problems/tenant-not-selected"));
 
     assertDenialLogCarriesTypeAndUserAndLeavesNoMdc(path, "/problems/tenant-not-selected");
+  }
+
+  @Test
+  @DisplayName(
+      "画面が申告したテナントと選んだテナントの食い違いの拒否のログは、その problem.type と user.id を持ち、拒否が束縛の前なので tenant.id を持たない")
+  void tenantMismatchLogCarriesUserWithoutTenant() throws Exception {
+    final String path = LEDGERS_PATH + UUID.randomUUID();
+
+    mockMvc
+        .perform(
+            MockMvcRequestBuilders.get(path)
+                .header(TenantMismatchException.HEADER, UUID.randomUUID().toString())
+                .with(AppUsers.oidcLogin()))
+        .andExpect(MockMvcResultMatchers.status().isForbidden())
+        .andExpect(MockMvcResultMatchers.jsonPath("$.type").value("/problems/tenant-mismatch"));
+
+    assertDenialLogCarriesTypeAndUserAndLeavesNoMdc(path, "/problems/tenant-mismatch");
   }
 
   @Test

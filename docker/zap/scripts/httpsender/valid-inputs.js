@@ -4,12 +4,16 @@
 // 攻撃の入力は変数名と一致しないので、置き換えずに送る。
 // 更新系の要求は Idempotency-Key が必須で、同じキーの再送は本文が違うと 400 になる（ADR-126）。
 // そのため、キーが無いか形式の正しいキーのときは、要求ごとに新しいキーを付ける。
+// テナントを選んだ後の /api/ への更新系の要求は、SPA と同じく、画面が見ているテナントの ID を X-Expected-Tenant-Id で申告する必要がある（ADR-153）。
+// GET /api/v1/current-tenant の応答からテナントの ID を保存し、header が無い更新系の要求に付ける。
 var ScriptVars = Java.type("org.zaproxy.zap.extension.script.ScriptVars");
 var UUID = Java.type("java.util.UUID");
 var TARGET_HOST = "localhost";
 var TARGET_PORT = 4173;
 var SAFE_METHODS = ["GET", "HEAD", "TRACE", "OPTIONS"];
 var QUOTED_UUID = /^"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"$/;
+var CURRENT_TENANT = "/api/v1/current-tenant";
+var EXPECTED_TENANT_HEADER = "X-Expected-Tenant-Id";
 // 変数名ごとの、実在の ID を取る一覧の API と、一覧の行から ID を選ぶ方法。
 // userId は MEMBER だけを選び、test-admin と唯一の ADMIN を所属の削除と変更の対象にしない。
 // ponytail: 保存する ID は変数名ごとに 1 件で、更新系の要求がその対象を消すと、一覧を再取得するまで消えた ID を送る（404 や 422 になる）。
@@ -28,8 +32,35 @@ function realId(value) {
   return (ID_SOURCES.hasOwnProperty(value) && ScriptVars.getGlobalVar("id-" + value)) || value;
 }
 
+// /api/ への更新系の要求に、header が無ければ、保存したテナントの ID を申告する。
+function addExpectedTenant(header) {
+  var uri = header.getURI();
+  var tenant = ScriptVars.getGlobalVar("expected-tenant");
+  if (!tenant || !isTarget(uri) || String(uri.getEscapedPath()).indexOf("/api/") !== 0) return;
+  if (SAFE_METHODS.indexOf(String(header.getMethod())) >= 0) return;
+  if (header.getHeader(EXPECTED_TENANT_HEADER) !== null) return;
+  header.setHeader(EXPECTED_TENANT_HEADER, tenant);
+}
+
+// GET /api/v1/current-tenant の応答から、選んだテナントの ID を保存する。
+function rememberExpectedTenant(msg) {
+  var header = msg.getRequestHeader();
+  var uri = header.getURI();
+  if (String(header.getMethod()) !== "GET" || !isTarget(uri)) return;
+  if (String(uri.getEscapedPath()) !== CURRENT_TENANT) return;
+  if (msg.getResponseHeader().getStatusCode() !== 200) return;
+  var tenantId;
+  try {
+    tenantId = JSON.parse(String(msg.getResponseBody().toString())).tenantId;
+  } catch (e) {
+    return;
+  }
+  if (typeof tenantId === "string") ScriptVars.setGlobalVar("expected-tenant", tenantId);
+}
+
 function sendingRequest(msg, initiator, helper) {
   var header = msg.getRequestHeader();
+  addExpectedTenant(header);
   var uri = header.getURI();
   var path = String(uri.getEscapedPath());
   if (!isTarget(uri) || path.indexOf("/api/v1/") !== 0) return;
@@ -51,6 +82,7 @@ function sendingRequest(msg, initiator, helper) {
 }
 
 function responseReceived(msg, initiator, helper) {
+  rememberExpectedTenant(msg);
   var header = msg.getRequestHeader();
   if (String(header.getMethod()) !== "GET" || !isTarget(header.getURI())) return;
   if (msg.getResponseHeader().getStatusCode() !== 200) return;

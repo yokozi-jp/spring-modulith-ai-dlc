@@ -6,6 +6,7 @@ import com.example.demo.shared.failure.BusinessRuleViolationException;
 import com.example.demo.shared.failure.NotFoundException;
 import com.example.demo.shared.idempotency.IdempotencyKeyException;
 import com.example.demo.shared.security.CrossOriginRequestRejectedException;
+import com.example.demo.shared.security.TenantMismatchException;
 import com.example.demo.shared.security.TenantNotSelectedException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -81,6 +82,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     }
     if (exception instanceof TenantNotSelectedException) {
       return problem(exception, CommonProblem.TENANT_NOT_SELECTED, request);
+    }
+    if (exception instanceof TenantMismatchException) {
+      return problem(exception, CommonProblem.TENANT_MISMATCH, request);
     }
     return problem(exception, HttpStatus.FORBIDDEN, request);
   }

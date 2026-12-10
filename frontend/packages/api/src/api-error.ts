@@ -25,6 +25,18 @@ export const isTenantNotSelected = (error: unknown): error is ApiProblemError =>
   error.status === 403 &&
   error.problem?.type === tenantNotSelectedType;
 
+/** 画面が見ているテナントと選択中のテナントが違う 403 の problem type（ADR-153。契約と合っているかは api-error.test.ts が確かめる）。 */
+const tenantMismatchType = "/problems/tenant-mismatch";
+
+/**
+ * 別のタブがテナントを切り替えた後に、古い画面が API を呼んだ 403 なら true を返す。
+ * @public
+ */
+export const isTenantMismatch = (error: unknown): error is ApiProblemError =>
+  error instanceof ApiProblemError &&
+  error.status === 403 &&
+  error.problem?.type === tenantMismatchType;
+
 /** 同じ Idempotency-Key の要求をサーバーが処理している 409 の problem type（ADR-126）。 */
 const idempotencyKeyInProgressType = "/problems/idempotency-key-in-progress";
 

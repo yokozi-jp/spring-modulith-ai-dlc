@@ -139,11 +139,14 @@ grep -rn "TenantContext.call\|TenantContext\.<" backend/src/main/java --include=
 
 ## 同期の記録
 
-同期コミット：`7173924803cdbd881094f0f4c408718767969dcc`（main。ログインした利用者の API を足す Pull Request の土台）
+同期コミット：`5edd263f4e66728606e34bc9ee8db3fde5e7b077`（main。テナントの選び直しと、画面が見ているテナントの照合を足す Pull Request の土台）
 
-ログインした利用者の API を足す変更の `TenantSelectionFilter` の差分を読んだ。
-テナントを選ぶ前にも通す API の一覧（`REQUIRES_TENANT`）に `GET` の `TenancyPaths.CURRENT_USER` を足しただけで、`doFilterInTenant` が `TenantContext.call` を呼ぶ形（例外の包みと戻し方）は変わらない。
-この一覧は、テナントを選んでいないリクエストに `TenantNotSelectedException` を投げるかだけを決め、束縛に関わらない。
+テナントの選び直しと、画面が見ているテナントの照合を足す変更（ADR-153）の `TenantSelectionFilter` の差分を読んだ。
+足したのは、`recheckedTenant` の戻り値を `X-Expected-Tenant-Id` の header と照合し、食い違えば `TenantMismatchException` を投げる `verifyExpectedTenant` だけである。
+テナントの決まっている必要がある API か（`REQUIRES_TENANT`）は `doFilterInSelectedTenant` が一度だけ判定し、`TenantNotSelectedException` を投げるかと照合するかの両方を決める。
+照合は `doFilterInTenant` を呼ぶ前で、`TenantContext.call` の外で投げるので、束縛も MDC の `tenant.id` も入らない。
+束縛するのは照合と同じ `recheckedTenant` の戻り値で、header の値は束縛に渡らない。
+`doFilterInTenant` が `TenantContext.call` を呼ぶ形（例外の包みと戻し方）は変わらない。
 `TenantContext.call` の本番の呼び出し元は `TenantSelectionFilter`、`TenantListenerAspect`、`IdempotencyKeyPurge` のままである。
 `check.sh` は通った。
 `TenantContext.java` は変わらないため、`mutants.py` は流していない。
