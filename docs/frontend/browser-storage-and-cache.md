@@ -18,6 +18,7 @@ API responseはTanStack Queryのmemory上のcacheだけで保持し、ブラウ�
 - **memory**：URLに出せない値、構造が複雑な一時的な値、API responseのcache。React stateとTanStack Queryで保持し、reloadで消える。
 - **sessionStorage**：tabの中だけで有効な一時的な値。tabを閉じると消える。用途は、ログインへ遷移する間の戻り先（`login-return-to.ts`）と、ログインへの遷移の間隔の記録（`api.loginRedirectedAt`）。戻り先は1回読んだら消し、`/logged-out`でも消す。ブラウザのテレメトリのSDKも匿名のsessionを`com.grafana.faro.session`に置く（[法務の確認の資料](../observability/browser-telemetry-legal-review.md#端末に保存する識別子)）。
 - **localStorage**：利用者の表示設定のように、ブラウザを閉じても残す軽い値。同じoriginの全tabで共有される。
+  用途は、配色の選択（`theme`、[ダークモード](dark-mode.md)）。
 - **IndexedDB**：オフライン対応で使う構造化データ。使う条件は[オフライン対応](offline-pwa.md)に従う。
 
 URLの構成は[フロントエンドのURL設計](url-design.md)、状態の置き場所は[フロントエンドのルーティングと状態管理](routing-and-state.md)に従う。
@@ -29,6 +30,7 @@ URLの構成は[フロントエンドのURL設計](url-design.md)、状態の置
 - 認証情報、個人情報、業務上秘匿するデータをWeb Storageに保存しない。
 - 認証はsession cookieだけで行い、tokenをブラウザのstorageへ保存しない（[ADR-007](../adr/ADR-007-session-based-auth-with-oidc-pkce.md)）。
 - logoutの際は、アプリケーションがWeb Storageへ保存した利用者ごとの値を削除する。
+  配色の選択（localStorageの`theme`）は、利用者ごとではなくブラウザごとの表示設定なので削除しない。
 
 ## API responseのcache
 

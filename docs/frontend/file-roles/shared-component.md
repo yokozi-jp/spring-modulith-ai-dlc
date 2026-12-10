@@ -8,7 +8,7 @@ tags: [convention, frontend, file-role]
 # ファイルの役割：アプリの共有component
 
 アプリの共有componentは、特定の feature の業務語彙に属さない画面の部品であり、`frontend/apps/web/src/components/` の直下に 1 ファイル 1 component で置く。
-今あるのは、アプリシェルとそのパンくず、router の既定の pending、error、not found の表示、操作の結果の通知、アプリシェルの外の状態の画面である。
+今あるのは、アプリシェルとそのパンくずと明暗の切替、router の既定の pending、error、not found の表示、操作の結果の通知、アプリシェルの外の状態の画面である。
 文言は catalog から出し、feature と route を import しない。
 置き場所の決定理由は [ADR-032](../../adr/ADR-032-organize-frontend-by-business-feature.md) に示す。
 
@@ -18,7 +18,7 @@ tags: [convention, frontend, file-role]
 **アプリの共有component**は、それらを描画する component であり、アプリの中の複数の route か feature から使う。
 今のファイルと役割は次のとおりである。
 
-- **`app-shell.tsx`**：サイドバー、header（開閉ボタン、縦線、パンくず）、`<Outlet />`、footer を持つアプリシェル。
+- **`app-shell.tsx`**：サイドバー、header（開閉ボタン、縦線、パンくず、明暗の切替）、`<Outlet />`、footer を持つアプリシェル。
   サイドバーの上部、メニュー、下部は slot（`sidebarHeader`、`sidebarContent`、`sidebarFooter`）で受け取り、業務のcomponentを import しない。
   `routes/_authenticated/route.tsx` の component にする（[認証が要る画面とアプリシェル](../routing-and-state.md#認証が要る画面とアプリシェル)）。
 - **`app-breadcrumb.tsx`**：アプリシェルの header に、route の `staticData` から作るパンくずを出す（[画面の名前とパンくず](../routing-and-state.md#画面の名前とパンくず)）。
@@ -31,6 +31,8 @@ tags: [convention, frontend, file-role]
 - **`status-screen.tsx`**：アプリシェルの外で、`@frontend/ui/empty` の `Empty` を使い、見出し（`level={1}`）、説明、もう一度ログインするリンクを出す画面。
   リンクはページ全体を遷移して `@frontend/api/unauthorized-redirect` の `loginPath` を開く。
   `/logged-out`、`/login-failed`、`/session-expired` の route の component が使う。
+- **`theme-toggle.tsx`**：アプリシェルの header の右端で、今の明暗の逆を選ぶアイコンのボタン。
+  名前とアイコンは押すと切り替わる先を表し、[lib](lib.md) の `theme.ts` を `useSyncExternalStore` で読む（[ダークモード](../dark-mode.md)）。
 
 アプリの共有componentは [UI primitive](ui-primitive.md) ではない。
 UI primitive は catalog の文言、router、API の型を扱わず、`packages/ui` に置く。
@@ -197,6 +199,7 @@ jsdom の component test で、role と label から要素を探し、利用者�
 - アプリシェルは自身のテストファイルを持たず、`routes/_authenticated/-layout.test.tsx` が `renderRoute` で描画し、サイドバーの上部、メニュー、下部を確かめる。
 - パンくずは、`frontend/apps/web/src/components/app-breadcrumb.test.tsx` がテスト用の route の木で上位の項目のリンクと狭い画面で隠す項目を確かめ、`routes/_authenticated/-layout.test.tsx` が route ごとの名前を確かめる。
 - `StatusScreen` は自身のテストファイルを持たず、使う route のテスト（`routes/-logged-out.test.tsx`、`routes/-login-failed.test.tsx`、`routes/-session-expired.test.tsx`）が見出し、リンクの `href`、`<title>` を確かめる。
+- 明暗の切替は、`frontend/apps/web/src/components/theme-toggle.test.tsx` が、押すと `<html>` の class とボタンの名前が変わり、次に開いた文書でも選んだ値になることを確かめる。
 - `ProblemNotice` は自身のテストファイルを持たず、使う画面のテスト（`features/tenancy/pages/tenant-members-page.test.tsx` など）が通知の文言を読む。
 
 次は `frontend/apps/web/src/router-defaults.test.tsx` の not found のテストである。

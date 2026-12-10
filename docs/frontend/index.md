@@ -18,7 +18,7 @@
 - [ブラウザに保持するデータとキャッシュ](browser-storage-and-cache.md)：ブラウザに値を保存するとき、TanStack Query の cache 設定を変えるとき
 - [対応ブラウザとWeb機能の採用基準](browser-support.md)：対応ブラウザを決めるとき、新しい HTML、CSS、JavaScript の機能を使うか判断するとき
 - [画面サイズとレスポンシブ対応](screen-size-and-responsive.md)：画面の layout を設計するとき、breakpoint や responsive な style を追加するとき
-- [ダークモード](dark-mode.md)：配色や theme を変えるとき、ダークモードの切替を追加するとき
+- [ダークモード](dark-mode.md)：配色や theme を変えるとき、ダークモードの切替を変えるとき
 - [画像とアイコン](images-and-icons.md)：画像、アイコン、ファビコン、OGP を追加または変更するとき
 - [テスト観点の割り当て](test-strategy.md)：テスト計画を立てるとき、ある観点をどのテストと道具で書くか決めるとき、custom Hook のテストを書くとき
 - [オフライン対応](offline-pwa.md)：オフラインで使える機能や PWA を検討するとき
