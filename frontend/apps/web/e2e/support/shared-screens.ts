@@ -45,6 +45,13 @@ export const loginFailedHeading = (page: Page): Locator =>
 export const sessionExpiredHeading = (page: Page): Locator =>
   page.getByRole("heading", { level: 1, name: "ログインの有効期限が切れました" });
 
+// 文書の配色と背景色。<html> と <body> は role で取れないので、locator でなく文書から読む。
+export const appearanceOf = (page: Page): Promise<{ scheme: string; background: string }> =>
+  page.evaluate(() => ({
+    scheme: getComputedStyle(document.documentElement).colorScheme,
+    background: getComputedStyle(document.body).backgroundColor,
+  }));
+
 // 見出しは読み込み時の認証の結果にすぎない。今もセッションが有効なことは、/api/missing が 404（401 でない）で確かめる。
 export const expectAuthenticatedHome = async (page: Page): Promise<void> => {
   await expect(page).toHaveURL(`${webOrigin}/`);
