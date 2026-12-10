@@ -42,14 +42,14 @@ cell の中の入力は、列を作り直しても作り直されず、focus と
 
 ## page の search parameter
 
-route は、生成の query parameter の schema から `page` だけを取り出して `validateSearch` に渡す。
+route は、生成の query parameter の schema から `page` だけを取り出して int32 の上限を足した schema を、`withDefaultsOnInvalid` で包んで `validateSearch` に渡す。
 既定値の `page` は、`stripSearchParams` で URL から外す（[フロントエンドのURL設計](url-design.md#search-parameter)）。
 loader と画面が同じ query key を作るよう、`page` と `limit` を組む関数を [feature の module](file-roles/feature-module.md) に置く。
 
 ```tsx
 export const Route = createFileRoute("/_authenticated/_tenant/members")({
   staticData: { breadcrumb: "tenancy.manageMembers" },
-  validateSearch: ListTenantMembersQueryParams.pick({ page: true }),
+  validateSearch: withDefaultsOnInvalid(listTenantMembersSearch),
   search: { middlewares: [stripSearchParams({ page: listTenantMembersQueryPageDefault })] },
   loaderDeps: ({ search: { page } }) => ({ page }),
   loader: ({ context, deps: { page } }) =>
@@ -62,7 +62,9 @@ export const Route = createFileRoute("/_authenticated/_tenant/members")({
 ```
 
 画面は `routeApi.useLoaderDeps()` で `page` を読み、`use<Operation>Suspense(listTenantMembersParams(page))` で一覧を読む。
-1 未満の `page` と数でない `page` は、`validateSearch` が失敗し、`RouteError` の一般のエラーになる。
+1 未満、数でない、整数でない、int32 の上限（2147483647）を超える `page` は、1 ページ目として読み、URL から `page` を外す（[不正な値](url-design.md#不正な値)）。
+int32 の上限は、生成の schema にないので、feature の module の `listTenantMembersSearch` が足す。
+Orval が契約の `format: int32` から上限を作らず、契約に `maximum` を足すと oasdiff が破壊的変更と判定するためである。
 
 ## ページを切り替えたときの表示
 

@@ -55,6 +55,18 @@ search parameterはrouteの `validateSearch` で型と既定値を検証する�
 外さないと、同じ画面が `/members` と `/members?page=1` の二つのURLで表され、routerが開いたURLを書き換えてloaderをもう一度呼ぶ。
 componentから `URLSearchParams` で直接読み書きせず、直列化はTanStack Routerの既定に従う。
 
+### 不正な値
+
+URLは手で書き換えられ、ブックマークや共有で古い値も残る。
+検査に通らない値でエラー画面を出しても、再試行では直らないので、既定値へ戻して画面を表示する（`?page=abc` は1ページ目）。
+`validateSearch` は、schemaを `withDefaultsOnInvalid`（`apps/web/src/lib/search-params.ts`）で包む。
+包むと、検査に通らないkeyだけを捨て、schemaの既定値を使う。
+ほかのkeyの値は残る。
+既定値のないkeyが通らないときは、検査の失敗のまま `RouteError` になる。
+zodの `.catch` で個別に書かない。
+値の範囲は、生成のschemaの `minimum` と `maximum` に従う。
+int32の `format` は上限にならないので、必要なrouteがschemaへ足す。
+
 ## URLに含めない値
 
 - session ID、ID token、access tokenを含めない。認証はsession cookieで行う（[ADR-007](../adr/ADR-007-session-based-auth-with-oidc-pkce.md)）。
