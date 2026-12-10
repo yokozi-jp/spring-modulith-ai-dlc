@@ -157,13 +157,13 @@ errorの表示はcatalogの文言を使い、`error.message` を画面に出さ�
 この画面はAPIを呼ばず、次の文書は成功の記録なしで始まるためである。
 文書が一度遷移を始めたら、同じ文書の後続の401は遷移を重ねない。
 `location.assign` は新しい文書が届くまで今の文書を描画し続けるので、遷移を始めた文書の401（後続も含む）は `isLeavingOnUnauthorized()` が真になり、`RouteError` はエラーの画面を出さず読み込み中（`RoutePending`）を出す。
+mutationの失敗を画面に出す呼び出し側も、`isLeavingOnUnauthorized()` が真なら出さず遷移を待つ。
 遷移を始めた文書では、mutationの後の全queryの再取得もしない。
 取り直しは401を重ねるだけである。
 前の文書の遷移の抑止で遷移しなかった401は真にならないので、`RouteError` がエラーと再試行を出す。
 遷移を始めた文書が bfcache から戻ったら、読み込み中のまま止まらないよう、`createUnauthorizedRedirect()` が `location.reload()` で読み直す。
 読み直した文書は成功の記録なしで始まるので、有効期限切れの画面からブラウザの戻る操作で戻ると、30秒を過ぎていてSSOのsessionが残っていれば、ログインし直す。
 遷移の途中で利用者が中止すると、その文書は読み込み中のまま残り、読み直すまで再試行の操作はない。
-mutationの失敗の通知（`failureNotice`）は、この判定を見ないので、遷移の間に一瞬出る。
 
 typeが `/problems/tenant-mismatch` の403は、`QueryCache` と `MutationCache` の `onError` が、API を呼ばない `/tenant-changed` へ `location.assign` で移す（`@frontend/api/tenant-change-redirect` の `createTenantChangeRedirect()`）。
 別のタブがテナントを切り替えたことを表し、画面は全読み込みのリンク（`<a href="/">`）で文書を読み直させる。

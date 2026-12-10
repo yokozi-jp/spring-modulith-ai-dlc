@@ -2,9 +2,9 @@
 
 import { getListTenantMembersMockHandler } from "@frontend/api/mocks/tenancy/tenancy.msw";
 import type { TenantMembersDetailsResponse } from "@frontend/api/models";
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { server } from "@/testing/msw";
 import { problemResponse } from "@/testing/problem-response";
@@ -106,6 +106,30 @@ describe("所属の管理の画面の失敗", () => {
     await expect(screen.findByText("ほかの操作が先に更新しました")).resolves.toBeTruthy();
     expect(screen.getByText(/ほかの操作で所属が更新されました/u)).toBeTruthy();
     expect(requests).toBe(1);
+  });
+
+  it("401 で有効期限切れの画面へ遷移する間は、失敗の通知を出さない", async () => {
+    const assign = vi.fn<(url: string) => void>();
+    vi.stubGlobal("location", {
+      href: globalThis.location.href,
+      origin: globalThis.location.origin,
+      assign,
+    });
+    server.use(
+      getListTenantMembersMockHandler(members),
+      http.delete(memberPath, () => problemResponse(401, "Unauthorized")),
+    );
+    const { user } = await renderRoute("/members");
+    const remove = await screen.findByRole("button", { name: `${memberId} の所属を外す` });
+
+    await user.click(remove);
+
+    await expect.poll(() => assign.mock.calls).toStrictEqual([["/session-expired"]]);
+    // mutation が終わってから、通知が出ていないことを確かめる。
+    await waitFor(() => {
+      expect(remove).toHaveProperty("disabled", false);
+    });
+    expect(screen.queryByText("操作を完了できませんでした")).toBeNull();
   });
 
   it("すでに所属していない利用者への操作の 404 は、最新の一覧を表示していることを伝える", async () => {
