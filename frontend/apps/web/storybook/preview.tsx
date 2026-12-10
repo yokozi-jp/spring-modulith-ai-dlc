@@ -9,7 +9,6 @@ import "@/style.css";
 
 import { worker } from "./worker";
 
-// main.tsx と同じく、配色の class を <html> に付ける。付けないと、OS がダークのときに dark: の variant が効かない。
 initTheme();
 
 const localeTitles: Record<(typeof supportedLocales)[number], string> = {

@@ -1,10 +1,8 @@
-// 配色を <html> の class（light か dark）で決め、利用者の選択を localStorage に保存する（docs/frontend/dark-mode.md）。
 type Theme = "light" | "dark";
 
 const storageKey = "theme";
 const darkQuery = "(prefers-color-scheme: dark)";
 
-// 利用者の選択。undefined の間は OS の設定に従う。storage が使えなくても、この文書の間はこの値で選択を保つ。
 // oxlint-disable-next-line eslint/init-declarations -- 選ぶまでは undefined のままにする。
 let choice: Theme | undefined;
 let current: Theme = "light";
@@ -53,7 +51,6 @@ export const chooseTheme = (theme: Theme): void => {
   applyTheme(theme);
 };
 
-/** useSyncExternalStore に渡す購読と今の配色。 */
 export const subscribeTheme = (listener: () => void): (() => void) => {
   listeners.add(listener);
   return () => {

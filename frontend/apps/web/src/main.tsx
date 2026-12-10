@@ -13,7 +13,6 @@ import { initTheme } from "./lib/theme";
 import { routerDefaults } from "./router-defaults";
 import { routeTree } from "./routeTree.gen";
 
-// 最初の描画より前に、配色の class を <html> に付ける（docs/frontend/dark-mode.md）。
 initTheme();
 
 // SDK は動的 import で読み、描画を待たせない。

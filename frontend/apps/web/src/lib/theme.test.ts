@@ -5,18 +5,13 @@ import { chooseTheme, initTheme } from "./theme";
 
 const darkQuery = "(prefers-color-scheme: dark)";
 
-const noop = (): void => {
-  // 古い形の listener は使わない。
-};
-
-// OS の配色を答え、その変化を起こせる matchMedia に置き換える。
 const emulateOs = (dark: boolean): { changeTo: (dark: boolean) => void } => {
   const media = Object.assign(new EventTarget(), {
     matches: dark,
     media: darkQuery,
     onchange: null,
-    addListener: noop,
-    removeListener: noop,
+    addListener: vi.fn<MediaQueryList["addListener"]>(),
+    removeListener: vi.fn<MediaQueryList["removeListener"]>(),
   });
   vi.stubGlobal("matchMedia", (query: string): MediaQueryList => {
     if (query !== darkQuery) {
@@ -66,7 +61,6 @@ describe("配色", () => {
     os.changeTo(true);
 
     expect(rootClasses()).toStrictEqual(["light"]);
-    // 次に開いた文書でも同じ選択になる。
     initTheme();
     expect(rootClasses()).toStrictEqual(["light"]);
   });

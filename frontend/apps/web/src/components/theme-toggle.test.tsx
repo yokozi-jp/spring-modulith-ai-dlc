@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { UserEvent } from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { i18n } from "@/i18n";
 import { initTheme } from "@/lib/theme";
@@ -13,9 +13,9 @@ import { ThemeToggle } from "./theme-toggle";
 
 const rootClasses = (): string[] => [...document.documentElement.classList];
 
-/** 選択のない文書で切替を描画する。setup の matchMedia は、OS をライトとして答える。 */
 const prepareToggle = async (): Promise<UserEvent> => {
   await i18n.changeLanguage("ja");
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn<() => void>() }));
   initTheme();
   const user = userEvent.setup();
   render(
@@ -35,7 +35,6 @@ describe("配色の切替", () => {
     expect(rootClasses()).toStrictEqual(["dark"]);
     expect(screen.getByRole("button", { name: "ライトモードに切り替える" })).toBeVisible();
 
-    // 次に開いた文書でも、OS の設定でなく選んだダークになる。
     initTheme();
     expect(rootClasses()).toStrictEqual(["dark"]);
 

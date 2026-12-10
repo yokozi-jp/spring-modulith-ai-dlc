@@ -13,8 +13,7 @@ export interface App {
 const axeTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
 
 export const test = base.extend<{
-  // 利用者が選んだ配色。test.use で渡すと、各文書の読み込みの前に localStorage へ保存する（docs/frontend/dark-mode.md）。
-  theme: "light" | "dark" | undefined;
+  storedTheme: "light" | "dark" | undefined;
   app: App;
   tenantsPage: TenantsPage;
   makeAxeBuilder: () => AxeBuilder;
@@ -23,12 +22,12 @@ export const test = base.extend<{
   // ページ全体が横にあふれないことを確かめる（WCAG 2.2 SC 1.4.10）。
   expectNoHorizontalScroll: (name: string) => Promise<void>;
 }>({
-  theme: [undefined, { option: true }],
-  context: async ({ context, theme }, provide) => {
-    if (theme !== undefined) {
+  storedTheme: [undefined, { option: true }],
+  context: async ({ context, storedTheme }, provide) => {
+    if (storedTheme !== undefined) {
       await context.addInitScript((value) => {
         localStorage.setItem("theme", value);
-      }, theme);
+      }, storedTheme);
     }
     await provide(context);
   },

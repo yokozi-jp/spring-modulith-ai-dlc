@@ -45,7 +45,6 @@ export const loginFailedHeading = (page: Page): Locator =>
 export const sessionExpiredHeading = (page: Page): Locator =>
   page.getByRole("heading", { level: 1, name: "ログインの有効期限が切れました" });
 
-// 文書の配色と背景色。<html> と <body> は role で取れないので、locator でなく文書から読む。
 export const appearanceOf = (page: Page): Promise<{ scheme: string; background: string }> =>
   page.evaluate(() => ({
     scheme: getComputedStyle(document.documentElement).colorScheme,

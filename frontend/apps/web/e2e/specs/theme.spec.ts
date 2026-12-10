@@ -9,7 +9,6 @@ const openHome = async (page: Page): Promise<Awaited<ReturnType<typeof appearanc
   return appearanceOf(page);
 };
 
-// OS の設定は Playwright の既定の colorScheme（light）のままにする。
 test("ヘッダーの切替でダークを選ぶと、OS がライトのままでも、開き直した後もダークを保つ", async ({
   page,
 }) => {
