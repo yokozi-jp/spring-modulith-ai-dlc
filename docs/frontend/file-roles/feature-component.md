@@ -103,13 +103,14 @@ export const MembersTable = ({
     {
       id: "userId",
       header: t("tenancy.members.userId"),
-      renderCell: (member) => <code>{member.userId}</code>,
+      renderCell: (member) => <code className="break-all whitespace-normal">{member.userId}</code>,
     },
     {
       id: "role",
       header: t("tenancy.members.roleColumn"),
       renderCell: (member) => (
         <NativeSelect
+          className="min-w-max"
           aria-label={t("tenancy.members.roleOf", { userId: member.userId })}
           value={member.role}
           disabled={isPending}

@@ -74,26 +74,39 @@ export const openMembersTable = async ({ page }: App): Promise<void> => {
 // メンバーの表は 3 列だけなので、スマホの幅でも表の領域の中でスクロールさせず、折り返しで収める（docs/frontend/screen-size-and-responsive.md）。
 // 役割の選択は、表が収まっても文字の幅が残らないことがあるので、選んだ項目の文字の幅が入ることも確かめる。
 export const expectMembersTableFits = async ({ page }: App): Promise<void> => {
-  const { overflow, clipped } = await page.evaluate(() => {
-    const container = document.querySelector("[data-slot=table-container]");
-    const context = document.createElement("canvas").getContext("2d");
-    const clippedRoles = [...document.querySelectorAll("select")].filter((select) => {
-      const style = getComputedStyle(select);
-      if (context !== null) {
-        context.font = style.font;
-      }
-      const available =
-        select.clientWidth -
-        Number(style.paddingLeft.slice(0, -2)) -
-        Number(style.paddingRight.slice(0, -2));
-      return available < (context?.measureText(select.selectedOptions[0]?.text ?? "").width ?? 0);
-    });
-    return {
-      overflow: container === null ? Number.NaN : container.scrollWidth - container.clientWidth,
-      clipped: clippedRoles.map((select) => select.getAttribute("aria-label")),
-    };
+  const table = page.getByRole("table");
+  const overflow = await table.evaluate((element) => {
+    const container = element.parentElement;
+    if (container === null) {
+      throw new Error("表の領域がありません");
+    }
+    return container.scrollWidth - container.clientWidth;
   });
   expect(overflow, "表の領域の横にあふれた幅").toBe(0);
+
+  const clipped = await table.getByRole("combobox").evaluateAll((selects) => {
+    const context = document.createElement("canvas").getContext("2d");
+    if (context === null) {
+      throw new Error("canvas の 2d context を取れません");
+    }
+    return selects
+      .filter((select) => {
+        if (!(select instanceof HTMLSelectElement) || select.selectedIndex < 0) {
+          throw new TypeError("選んだ項目のある select ではありません");
+        }
+        const style = getComputedStyle(select);
+        context.font = style.font;
+        // 計算済みの長さは "10px" の形で返る。Number("10px") は NaN なので、単位を外す。
+        const available =
+          select.clientWidth -
+          Number(style.paddingLeft.replace("px", "")) -
+          Number(style.paddingRight.replace("px", ""));
+        return (
+          available < context.measureText(select.options[select.selectedIndex]?.text ?? "").width
+        );
+      })
+      .map((select) => select.getAttribute("aria-label"));
+  });
   expect(clipped, "選んだ役割の文字が入らない選択").toStrictEqual([]);
 };
 

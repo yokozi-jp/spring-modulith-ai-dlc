@@ -71,13 +71,13 @@ export const MembersTable = ({
           type="button"
           variant="destructive"
           size="sm"
-          aria-label={t("tenancy.members.remove", { userId: member.userId })}
+          aria-label={t("tenancy.members.removeOf", { userId: member.userId })}
           disabled={isPending}
           onClick={() => {
             onRemove(member.userId);
           }}
         >
-          {t("tenancy.members.removeLabel")}
+          {t("tenancy.members.remove")}
         </Button>
       ),
     },

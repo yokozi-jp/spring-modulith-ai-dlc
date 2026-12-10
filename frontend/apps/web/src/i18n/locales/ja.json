@@ -63,8 +63,8 @@
       "roleColumn": "役割",
       "actionColumn": "操作",
       "roleOf": "利用者 {{userId}} の役割",
-      "remove": "{{userId}} の所属を外す",
-      "removeLabel": "外す",
+      "removeOf": "{{userId}} の所属を外す",
+      "remove": "外す",
       "role": {
         "admin": "管理者",
         "member": "一般"

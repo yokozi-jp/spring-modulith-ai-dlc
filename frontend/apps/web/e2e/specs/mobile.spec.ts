@@ -3,8 +3,8 @@ import {
   currentTenant,
   expectMembersTableFits,
   loggedOutScreens,
-  openMembersTable,
   openHomeWithLongTenantName,
+  openMembersTable,
   screens,
 } from "../support/screens";
 
