@@ -26,4 +26,8 @@ const AuthenticatedLayout = (): ReactElement => {
 };
 
 // テナントを選ぶ画面もログインが要るため、テナントの確認は配下の _tenant の beforeLoad に置く。
-export const Route = createFileRoute("/_authenticated")({ component: AuthenticatedLayout });
+// パンくずの先頭は、ログインが要る画面すべての上位にあるアプリ名で、ホーム（/）では現在の画面になる。
+export const Route = createFileRoute("/_authenticated")({
+  staticData: { breadcrumb: "title" },
+  component: AuthenticatedLayout,
+});
