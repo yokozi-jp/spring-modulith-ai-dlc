@@ -43,10 +43,20 @@ expect "失敗は ID_SOURCES に足すことを示す" 1 "ID_SOURCES に orderId
 expect "ID_SOURCES から変数を消すと失敗する" 1 "userId" "$contract" "$no_id_source" "$no_exclusions"
 printf 'orderId\t作成した直後の ID で、一覧の API が無い\n' > "$tmp/orderId.tsv"
 expect "理由つきの除外に足した変数は通る" 0 "ID_SOURCES か除外の一覧にあります" "$with_order" "$script" "$tmp/orderId.tsv"
+printf 'userId\t既に ID_SOURCES にある\n' > "$tmp/stale-source.tsv"
+expect "ID_SOURCES にある変数の除外は失敗する" 1 "除外の userId は ID_SOURCES にあります" "$contract" "$script" "$tmp/stale-source.tsv"
+printf 'orderId\t契約から消えた\n' > "$tmp/stale-gone.tsv"
+expect "契約にない変数の除外は失敗する" 1 "除外の orderId は契約の path 変数にありません" "$contract" "$script" "$tmp/stale-gone.tsv"
 printf 'orderId\n' > "$tmp/no-reason.tsv"
 expect "理由のない除外は失敗する" 1 "理由のない行" "$with_order" "$script" "$tmp/no-reason.tsv"
 expect "path 変数が 1 つも読めない契約は失敗する" 1 "path 変数が 1 つもありません" "$no_variable" "$script" "$no_exclusions"
 printf 'var other = {};\n' > "$tmp/no-block.js"
-expect "ID_SOURCES が読めない script は失敗する" 1 "ID_SOURCES" "$contract" "$tmp/no-block.js" "$no_exclusions"
+expect "ID_SOURCES が読めない script は失敗する" 1 "が見つかりません" "$contract" "$tmp/no-block.js" "$no_exclusions"
+
+# ID_SOURCES の外の 2 字下げのキーと、ID_SOURCES の中の list、pick は、ID の取り先の変数名に数えない。
+{ cat "$no_id_source"; printf 'var other = {\n  userId: {},\n};\n'; } > "$tmp/key-outside-block.js"
+expect "ID_SOURCES の外のキーは数えない" 1 "path 変数 userId" "$contract" "$tmp/key-outside-block.js" "$no_exclusions"
+sed 's|^paths:$|paths:\n  /api/v1/lists/{list}: {}|' "$contract" > "$tmp/with-list.yaml"
+expect "ID_SOURCES の中の list は変数名に数えない" 1 "path 変数 list" "$tmp/with-list.yaml" "$script" "$no_exclusions"
 
 [ "$failures" -eq 0 ] || { echo "$failures 件失敗"; exit 1; }

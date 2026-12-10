@@ -162,10 +162,8 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
 - **`task scan-depscan-frontend`**：フロントエンドのロックファイルをdep-scanで検査し、レポートを`build/depscan/frontend/`に出す。
 - **`task scan-dast`**：slotを取り、隔離した依存を起動してマイグレーションを適用し、backend、`vp preview`を起動して、OWASP ZAPで認証付きのpassive scanを実行して片付ける。
 - **`task scan-dast-active`**：同じ環境でactive scanを実行する。
-- **`task dast-valid-inputs-check`**：契約（`openapi/openapi.yaml`）のpath変数の名前が、ZAPの`docker/zap/scripts/httpsender/valid-inputs.js`の`ID_SOURCES`にないと失敗する。
-  ないと、ZAPは変数名の文字列をそのまま送り、要求は業務の規則に届かず400か404になる。
-  APIに`{xxxId}`を足すときは、`ID_SOURCES`に一覧のAPIとIDの選び方も足す。
-  一覧のAPIがない変数は、`tooling/dast-valid-inputs-check/excluded.tsv`に理由つきで足す。
+- **`task dast-valid-inputs-check`**：契約のpath変数の名前が、ZAPの`valid-inputs.js`の`ID_SOURCES`にも、`tooling/dast-valid-inputs-check/excluded.tsv`にもないと失敗する。
+  足りない変数名と直し方は、失敗のメッセージと[APIを変更する](../web-api/runbook-api-change.md)に書いてある。
   自己検査は`tooling/dast-valid-inputs-check/test.sh`で、本検査の前に流れる。
 - **`task lint-actions`**：GitHub Actionsワークフローをactionlintで検査する。
 - **`task lint-actions-security`**：GitHub Actionsのワークフローとcomposite action（`.github/actions/`）をzizmorで検査する。zizmorは`mise.toml`の版で動き、Dockerを使わない。設定は`.github/zizmor.yml`である。

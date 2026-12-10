@@ -13,6 +13,7 @@ import yaml
 
 PATH_VARIABLE = re.compile(r"\{([^}]+)\}")
 ID_SOURCES_BLOCK = re.compile(r"^var ID_SOURCES = \{\n(.*?)^\};", re.M | re.S)
+# ponytail: ID_SOURCES のキーは 2 字下げの `名前: {` で拾う。ブロックコメントの中のキーも数える。JS を実行して読む案は、Node と Java.type の代用が要るので採らなかった。
 ID_SOURCES_KEY = re.compile(r"^  ([A-Za-z_]\w*): \{", re.M)
 
 
@@ -44,19 +45,26 @@ def main():
     here = Path(__file__).parent
     contract = Path(sys.argv[1] if len(sys.argv) > 1 else "openapi/openapi.yaml")
     script = Path(sys.argv[2] if len(sys.argv) > 2 else "docker/zap/scripts/httpsender/valid-inputs.js")
-    excluded = read_excluded(Path(sys.argv[3]) if len(sys.argv) > 3 else here / "excluded.tsv")
+    excluded_path = Path(sys.argv[3]) if len(sys.argv) > 3 else here / "excluded.tsv"
+    excluded = read_excluded(excluded_path)
     variables = contract_variables(contract)
     if not variables:
         raise SystemExit(f"{contract}: path 変数が 1 つもありません。契約の paths を読めていません。")
-    missing = sorted(variables - id_source_names(script) - excluded.keys())
-    for name in missing:
-        print(
-            f"契約の path 変数 {name} が {script} の ID_SOURCES にありません。"
-            f"ID_SOURCES に {name} の一覧の API と ID の選び方を足してください。"
-            f"一覧の API が無い変数は {here / 'excluded.tsv'} に理由つきで足します。",
-            file=sys.stderr,
-        )
-    if missing:
+    sources = id_source_names(script)
+    errors = [
+        f"契約の path 変数 {name} が {script} の ID_SOURCES にありません。"
+        f"ID_SOURCES に {name} の一覧の API と ID の選び方を足してください。"
+        f"一覧の API が無い変数は {excluded_path} に理由つきで足します。"
+        for name in sorted(variables - sources - excluded.keys())
+    ]
+    for name in sorted(excluded):
+        if name not in variables:
+            errors.append(f"除外の {name} は契約の path 変数にありません。{excluded_path} から消してください。")
+        elif name in sources:
+            errors.append(f"除外の {name} は ID_SOURCES にあります。{excluded_path} から消してください。")
+    for error in errors:
+        print(error, file=sys.stderr)
+    if errors:
         raise SystemExit(1)
     print(f"契約の path 変数 {len(variables)} 件は、ID_SOURCES か除外の一覧にあります。")
 
