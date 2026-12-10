@@ -47,17 +47,17 @@ describe("所属の管理の画面のページ", () => {
   it.each(["0", "abc", "1.5", "2147483648"])(
     "/members?page=%s は 1 から数える int32 のページの番号でないので、1 ページ目を要求し、URL から page を外す",
     async (page) => {
-      const sent: string[] = [];
+      const sent: Record<string, string>[] = [];
       server.use(
         http.get("*/api/v1/current-tenant/members", ({ request }) => {
-          sent.push(new URL(request.url).search);
+          sent.push(Object.fromEntries(new URL(request.url).searchParams));
           return HttpResponse.json(pageOf(1, 3));
         }),
       );
       const { router } = await renderRoute(`/members?page=${page}`);
 
       await expect(screen.findByText(firstPageUser)).resolves.toBeTruthy();
-      expect(sent).toStrictEqual(["?page=1&limit=20"]);
+      expect(sent).toStrictEqual([{ page: "1", limit: "20" }]);
       expect(router.state.location.href).toBe("/members");
     },
   );

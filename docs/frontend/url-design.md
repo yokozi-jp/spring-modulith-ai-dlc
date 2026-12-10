@@ -60,12 +60,13 @@ componentから `URLSearchParams` で直接読み書きせず、直列化はTanS
 URLは手で書き換えられ、ブックマークや共有で古い値も残る。
 検査に通らない値でエラー画面を出しても、再試行では直らないので、既定値へ戻して画面を表示する（`?page=abc` は1ページ目）。
 `validateSearch` は、schemaを `withDefaultsOnInvalid`（`apps/web/src/lib/search-params.ts`）で包む。
-包むと、検査に通らないkeyだけを捨て、schemaの既定値を使う。
+包むと、`.default()` を持つkeyの値がそのkeyの検査で落ちたときだけ、その値を捨ててschemaの既定値を使う。
 ほかのkeyの値は残る。
-既定値のないkeyが通らないときは、検査の失敗のまま `RouteError` になる。
-zodの `.catch` で個別に書かない。
+既定値のないkey、keyを指さない検査（objectの `refine` など）、入れ子の値は戻さず、検査の失敗のまま `RouteError` になる。
+`.catch` を個別に書かない。
+既定値を一つのschemaに持たせ、包む関数が方針を一か所で保つためである。
 値の範囲は、生成のschemaの `minimum` と `maximum` に従う。
-int32の `format` は上限にならないので、必要なrouteがschemaへ足す。
+int32の `format` は上限にならないので、一覧の `features/<feature>/` の module がschemaへ足す。
 
 ## URLに含めない値
 

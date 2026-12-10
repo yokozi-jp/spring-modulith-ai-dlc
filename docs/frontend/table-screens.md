@@ -42,7 +42,7 @@ cell の中の入力は、列を作り直しても作り直されず、focus と
 
 ## page の search parameter
 
-route は、生成の query parameter の schema から `page` だけを取り出して int32 の上限を足した schema を、`withDefaultsOnInvalid` で包んで `validateSearch` に渡す。
+route は、[feature の module](file-roles/feature-module.md) の `listTenantMembersSearch`（生成の `page` に int32 の上限を足した schema）を、`withDefaultsOnInvalid` で包んで `validateSearch` に渡す。
 既定値の `page` は、`stripSearchParams` で URL から外す（[フロントエンドのURL設計](url-design.md#search-parameter)）。
 loader と画面が同じ query key を作るよう、`page` と `limit` を組む関数を [feature の module](file-roles/feature-module.md) に置く。
 
