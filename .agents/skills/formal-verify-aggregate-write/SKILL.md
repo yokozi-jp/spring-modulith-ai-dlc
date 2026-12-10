@@ -146,7 +146,7 @@ git diff --name-only --diff-filter=A "$(sed -n 's/^同期コミット：`\([0-9a
 足したのは `TenantMismatchException` を `/problems/tenant-mismatch` の 403 にする分岐だけで、更新の競合の 409 と 422 の対応は変わらない。
 モデルと設定は変えていない。
 
-同期コミット：`6b4a862f044de4a6d1bb023621f471524ddf81e2`（main。#942 を merge した後）
+同期コミット：`8e9c58041eff5db843ab4bdf7ad09167a257a928`（#961 の Pull Request の土台にした main）
 
 #942 の merge 後に、同期コミット以降の main の差分を読み直した。
 関わるファイルで変わったのは #942 が読んだ `ApiExceptionHandler` だけで、`TableWriter.update` の呼び出し元と `m_tenant`、`m_membership`、`h_membership` を変える changeset は増えていない。
@@ -166,5 +166,9 @@ changeset の名前を UTC の日時の接頭辞にした改名は、id と、�
 テスト専用の harness の `JooqLedgerRepository` は `TableWriter.insert` だけを呼び、`update` を呼ばないので、範囲に入れない。
 `docs/database/postgresql-concurrency-control.md` の差分は、UPDATE の例の表を `m_tenant` に替えたもので、`lock_no` を比べて 1 進める一文は変わらず、モデルと設定は変えていない。
 読んだのはこのリポジトリのコードで、PostgreSQL の振る舞いはモデルの冒頭の注記に並べた前提である。
+
+#961 で `ApiExceptionHandler.logFailure` の差分を読んだ。
+変えたのは 401 と 403 のログの event 名と属性だけで、例外から HTTP のステータスへの対応と、更新の競合の 409 と 422 の対応は変わらない。
+モデルと設定は変えていない。
 
 これより前の同期の記録は、#912 を merge する前の git の履歴にある。
