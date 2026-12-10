@@ -61,15 +61,16 @@ URLは手で書き換えられ、ブックマークや共有で古い値も残�
 再試行しても直らないエラー画面を出さず、検査に通らない値は既定値へ戻して画面を表示する（`?page=abc` は1ページ目）。
 TanStack Routerも、不正なsearch parameterにはfallbackを用意するよう勧めている（[Search Params](https://tanstack.com/router/latest/docs/framework/react/guide/search-params)）。
 
-既定値を持つkeyのschemaに、`.default(既定値)`、`.catch(既定値)` をこの順に付ける。
-`.catch` だけではlinkの `search` が必須になる。
+テーブル画面の一覧の `page` は、`apps/web/src/lib/page-search.ts` の `pageSearch` に生成のschemaの `page` を渡して作る。
+`pageSearch` は、検査に通らない `page` を1ページ目にし、Orvalが作らないint32の上限を足す。
 schemaはroute fileに書かず、feature の module に置く。
-`.catch` は、lintの `promise/prefer-await-to-then` と `unicorn/prefer-top-level-await` に当たる。
-`.catch` の行に、理由つきの `oxlint-disable-next-line` を書く。
 
+ほかのsearch parameterは、既定値を持つkeyのschemaに、`.default(既定値)`、`.catch(既定値)` をこの順に付ける。
+`.catch` だけではlinkの `search` が必須になる。
+`.catch` は、lintの `promise/prefer-await-to-then` に当たるので、行に理由つきの `oxlint-disable-next-line` を書く。
+`.catch` を含む連鎖が複数行になると、`unicorn/prefer-top-level-await` も当たるので、`.catch` の前で変数に分ける。
 戻すと別のデータを見せてしまうkey（絞り込みなど）は、`.default` だけにして、エラー画面を出す。
 値の範囲は、生成のschemaの `minimum` と `maximum` に従う。
-Orvalは `format: int32` を上限にしないので、int32の値は、schemaに上限を足す。
 
 ## URLに含めない値
 
