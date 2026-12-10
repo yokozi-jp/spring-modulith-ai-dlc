@@ -94,7 +94,8 @@ FQNやcustom resolverで衝突を回避せず、Javaの型名自体を一意に�
 ## 例
 
 選んだテナントの所属のControllerの例を示す（`backend/src/main/java/com/example/demo/tenancy/presentation/web/CurrentTenantMemberController.java`。
-依存とメソッドの本体は省く）。
+依存、メソッドの本体、`page`と`limit`の引数のアノテーションは省く。
+引数の受け方は[クエリパラメータ](query-parameters.md#controllerでの受け方)にある）。
 
 ```java
 /**
@@ -118,9 +119,7 @@ class CurrentTenantMemberController {
    */
   @Operation(operationId = "listTenantMembers")
   @GetMapping
-  /* package */ TenantMembersDetailsResponse search(
-      @RequestParam(defaultValue = Paging.DEFAULT_PAGE) @Min(1) final int page,
-      @RequestParam(defaultValue = Paging.DEFAULT_LIMIT) @Min(1) @Max(Paging.MAX_LIMIT) final int limit) {
+  /* package */ TenantMembersDetailsResponse search(final int page, final int limit) {
     // TenancyQueries を呼び、TenantMembersDetailsResponse.from(...) を返す。
   }
 

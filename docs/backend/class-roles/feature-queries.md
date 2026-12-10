@@ -97,14 +97,13 @@ public interface TenancyQueries {
 ```
 
 典型的な例は、自モジュールの Controller が `TenancyQueries` を使う場面である。
+`page` と `limit` の引数のアノテーションは省く（受け方は[クエリパラメータ](../../web-api/query-parameters.md#controllerでの受け方)）。
 
 ```java
 // com.example.demo.tenancy.presentation.web.CurrentTenantMemberController（抜粋）
 @Operation(operationId = "listTenantMembers")
 @GetMapping
-/* package */ TenantMembersDetailsResponse search(
-    @RequestParam(defaultValue = Paging.DEFAULT_PAGE) @Min(1) final int page,
-    @RequestParam(defaultValue = Paging.DEFAULT_LIMIT) @Min(1) @Max(Paging.MAX_LIMIT) final int limit) {
+/* package */ TenantMembersDetailsResponse search(final int page, final int limit) {
   final String tenantId = TenantContext.current().toString();
   // TenantSelectionFilter が所属を確かめた後なので、選んだテナントは必ずある。なければ実装の不備として 500 にする。
   return tenancyQueries

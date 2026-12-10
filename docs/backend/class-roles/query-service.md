@@ -104,25 +104,12 @@ private static String itemNameOf(final <Aggregate>SortKey key) {
 
 集約の子（`Tenant` の所属）のページは、Repository で集約を 1 回読み、子の一覧を `Page.slice` で切り出す。
 QueryService は SQL を書かず、Repository は集約ルートだけを返すので、子のページを読む SQL をどちらにも置かない。
-ロック番号、ページの行、`totalItems` が同じ 1 回の読み取りから決まるので、一覧の SQL と件数の SQL が READ COMMITTED で別の時点を読む食い違いが起きない。
-この読み方は、要求のたびに集約の子をすべて読む。
+この読み方を選んだ理由と、要求のたびに集約の子をすべて読む欠点は、[ADR-155](../../adr/ADR-155-use-page-and-limit-for-table-screen-lists.md#集約の子のページ) に示す。
 上限と次の手は、`TenancyQueryService` の `ponytail:` のコメントに書いてある。
 
 集約ルートの一覧のページを読む Repository のメソッド（`OFFSET`、`LIMIT`、件数の SQL）は、まだない。
 最初にそのような一覧を作るときに、Repository のメソッドの形を決める。
 そのときも、QueryService は読んだ行と件数から `new Page<>(items, totalItems)` を作り、参照の結果に写す。
-
-```java
-// com.example.demo.tenancy.application.TenancyQueryService（抜粋）
-private static TenantMembersDetails toMembersDetails(final Tenant tenant, final Paging paging) {
-  final Page<TenantMembersDetails.Member> members =
-      Page.slice(tenant.members(), paging)
-          .map(member ->
-              new TenantMembersDetails.Member(
-                  member.userId().value().toString(), member.role().name()));
-  return new TenantMembersDetails(tenant.lockNo(), members.items(), members.totalItems());
-}
-```
 
 ## 依存してよい型、してはいけない型
 

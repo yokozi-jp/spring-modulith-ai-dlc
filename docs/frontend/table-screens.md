@@ -14,7 +14,7 @@ tags: [convention, frontend, table, pagination]
 
 ## DataTable
 
-`DataTable`（`frontend/packages/ui/src/data-table.tsx`）は、サーバーが切り出した 1 ページの行と、最初、前、次、最後のページへ移るボタンと、「2 / 5 ページ」の位置を出す。
+`DataTable`（`frontend/packages/ui/src/data-table.tsx`）は、サーバーが切り出した 1 ページの行と、最初、前、次、最後のページへ移るボタンと、画面が `labels.pageStatus` で渡す文言（「2 / 5 ページ」など）でページの位置を出す。
 TanStack Table を `manualPagination: true` にし、`rowPaginationFeature` を登録し、`totalItems` を `rowCount` に渡している。
 `pageIndex = page - 1` と `page = pageIndex + 1` の変換は `DataTable` の中だけにあり、画面は API と同じ 1 から数える `page` だけを扱う。
 
@@ -69,7 +69,8 @@ TanStack Query の `placeholderData: keepPreviousData` と suspense なしの `u
   router の `pendingMs`（既定は 1 秒）を過ぎても終わらなければ、画面の全体が `RoutePending` に替わり、届くと新しいページを出す。
   `tenant-members-page-paging.test.tsx` が、読み終えるまで前の行が見えることを確かめる。
 - **一度開いたページ**：cache の行をすぐに出し、古ければ行を出したまま裏で取り直す。
-  更新の後に無効化したページも、行をすぐに出してから取り直す。
+  更新の後に無効化したページは、`preloadQuery` が `staleTime` を 0 にするので、loader が取り直しを待つ。
+  その間は初めて開くページと同じく今の画面の行が残り、`pendingMs` を過ぎると `RoutePending` に替わる。
   suspense の Hook は `staleTime` を 1 秒より短くしないので、loader が入れた直後の cache は mount で取り直さない。
 - **失敗**：初めて開くページの取得の失敗は、loader が投げて `RouteError` に届き、再試行を出す。
 

@@ -14,7 +14,7 @@ Accepted
 Amended by [ADR-117](ADR-117-add-trace-id-and-omit-instance-in-problem-details.md)：span があるすべての Problem Details に `traceId` を付け、`instance` を設定しないこと。
 Amended by [ADR-126](ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md)：冪等性に関する記述（「冪等性」の節、Alternative 3、保持期間を操作ごとに決める記述、冪等性ストアを今は持たない記述）を改め、GET と HEAD 以外のすべての業務の API に `Idempotency-Key` を必須にすること。
 Amended by [ADR-138](ADR-138-introduce-api-v1-with-spring-api-versioning.md)：「API バージョニング」の節の、SPA だけが利用する間は API バージョンを導入しないという記述を改め、外部の利用者が現れる前に `/api/v1/...` を導入すること。
-Amended by [ADR-155](ADR-155-use-page-and-limit-for-table-screen-lists.md)：「成功応答とページング」の節の、既定方式が cursor であること、総件数を返さないこと、ページ番号への直接移動が確認された画面だけが offset 方式を使えるという記述を改め、テーブル画面の一覧に `page` と `limit` と `totalItems` を使い、ページ応答を components の共通の schema にせず API ごとの応答の schema に持たせること。
+Amended by [ADR-155](ADR-155-use-page-and-limit-for-table-screen-lists.md)：「成功応答とページング」の節の、既定方式が cursor であること、総件数を返さないこと、ページ番号への直接移動が確認された画面だけが offset 方式を使えるという記述と、「OpenAPI と契約検査」の節の、ページ応答を components から参照するという記述を改め、テーブル画面の一覧に `page` と `limit` と `totalItems` を使い、ページ応答を API ごとの応答の schema に持たせること。
 
 ## Date
 
@@ -63,7 +63,7 @@ JSON API は `/api` 配下へ置き、次の契約を適用する。
 
 ### 成功応答とページング
 
-次の三つの記述は、[ADR-155](ADR-155-use-page-and-limit-for-table-screen-lists.md) がテーブル画面の一覧について改めた。
+この節の次の記述と、「OpenAPI と契約検査」の節のページ応答を components から参照する記述は、[ADR-155](ADR-155-use-page-and-limit-for-table-screen-lists.md) がテーブル画面の一覧について改めた。
 既定方式が cursor であること、総件数を返さないこと、ページ番号への直接移動が確認された画面だけが offset 方式を使えることである。
 
 - 単一リソースの成功応答を共通 envelope で包まない。
@@ -100,6 +100,7 @@ JSON API は `/api` 配下へ置き、次の契約を適用する。
   現時点では、ツール対応を優先して OpenAPI 3.2 へ上げない。
 - すべての操作に一意で安定した `operationId`、認証要件、要求スキーマ、成功応答、想定するエラー応答を記述する。
 - 共通の Problem Details、検証エラー、ページ応答、CSRF header、対象操作の `Idempotency-Key` は components から参照する。
+  ページ応答は [ADR-155](ADR-155-use-page-and-limit-for-table-screen-lists.md) が改め、API ごとの応答の schema に持たせる。
 - Spectral は既定の OpenAPI ruleset とリポジトリ固有 ruleset を使い、構文だけでなく前項の必須要素を CI で検査する。
 - Spectral の CLI は実装時点の検証済みバージョンへ固定する。
 - Spectral は破壊的変更を検出する道具ではない。

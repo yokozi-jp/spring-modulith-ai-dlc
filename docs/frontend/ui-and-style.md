@@ -97,8 +97,7 @@ feature固有styleは対象componentの近くへ置く。
   `--diff` で上流と比べるときは、これらの差を残す。
 - **データテーブル**：`DataTable`（`data-table.tsx`）は shadcn の registry の部品ではなく、shadcn の Data Table の手順（`Table` と TanStack Table の組み合わせ）に沿って `packages/ui` に書いた部品である。
   `shadcn add` では足せず、`--diff` で上流と比べる対象もない。
-  上流の手順と違い、列の cell を TanStack Table の `flexRender` で描かず、列の `renderCell` を関数として呼ぶ。
-  `flexRender` は cell の関数を component として描くので、描画のたびに作り直した関数では cell の中身が作り直され、入力の focus が外れる。
+  上流の手順と違い、列の cell を TanStack Table の `flexRender` で描かず、列の `renderCell` を関数として呼ぶ（理由は [ADR-155](../adr/ADR-155-use-page-and-limit-for-table-screen-lists.md#共通の部品)）。
   文言は `packages/ui` に持てないので、ページ送りの領域とボタンの名前、位置の文言を、呼び出し側が `labels` で渡す。
   使い方は[テーブル画面のページング](table-screens.md)に従う。
 - **Toast**：`Toast` は、上流から `ToastAction` を削り、`Toaster` と `toast` だけを export する。

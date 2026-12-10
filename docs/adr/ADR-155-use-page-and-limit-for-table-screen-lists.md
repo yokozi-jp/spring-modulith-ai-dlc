@@ -32,10 +32,7 @@ cursor のままでは、前のページへ戻るための cursor の履歴、�
 この ADR を起こした時点では、ページングする API と画面はなかった。
 `cursor` と `nextCursor` は docs にだけあり、改める実装もなかった。
 
-Proposed の間に、実在する唯一の一覧であるメンバー一覧（`listTenantMembers`、[#969](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/969)）を最初の利用者にして、Decision を書き直した。
-最初に書いた Decision は、ページングの共通の型を最初の一覧 API が実在してから決めるとしていた。
-この Issue では、二つ目からの一覧 API とテーブル画面が同じ部品をそのまま使えることも求められた。
-書き直したのは、共通の部品、集約の子のページの読み方、ページを切り替えたときの前の行の残し方、契約の版の四点である。
+Proposed の間に、メンバー一覧（`listTenantMembers`）を最初の利用者にし、二つ目からの一覧も使う共通の部品を一緒に作るよう求めた [#969](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/969) に合わせて、Decision を書き直した。
 
 ## Decision
 
@@ -58,11 +55,13 @@ Proposed の間に、実在する唯一の一覧であるメンバー一覧（`l
 一つの一覧に二つの方式を同時には持たせない。
 テーブル画面の一覧が使う API は `page` 方式だけにし、無限スクロールの一覧が使う API は `cursor` 方式だけにする。
 
-ADR-013 の「成功応答とページング」の、次の記述を改める。
+ADR-013 の次の記述を改める。
 
-- 既定方式は不透明なカーソルであること。
-- 総件数は既定で返さないこと。
-- ページ番号への直接移動が確認された画面だけが、理由と上限を OpenAPI に記録して offset 方式を使えること。
+- 「成功応答とページング」の、既定方式は不透明なカーソルであること。
+- 同じ節の、総件数は既定で返さないこと。
+- 同じ節の、ページ番号への直接移動が確認された画面だけが、理由と上限を OpenAPI に記録して offset 方式を使えること。
+- 「OpenAPI と契約検査」の、ページ応答を components から参照すること。
+  ページ応答は、API ごとの応答の schema に持たせる（[共通の部品](#共通の部品)の応答の record）。
 
 ADR-013 の `limit` の既定値と上限、並び順の tie-breaker、カーソルを並び順と検索条件へ結び付けること、クライアントがカーソルの内容を解釈しないことは、そのまま残す。
 Link ヘッダー（RFC 8288）で次のページの位置を返すかは、この ADR では決めず、[#964](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/964) で扱う。
@@ -79,7 +78,7 @@ Link ヘッダー（RFC 8288）で次のページの位置を返すかは、こ�
   `Page` は `items` と `totalItems` を持ち、読み込んだ全件から切り出す `slice` と、行を写す `map` を持つ。
 - **frontend**：`@frontend/ui` に `DataTable` を置く。
   TanStack Table を `manualPagination: true` にし、`rowPaginationFeature` を登録し、`totalItems` を `rowCount` に渡す。
-  `pageIndex = page - 1` の変換、最初、前、次、最後のページへのボタン、「2 / 5 ページ」の表示を持つ。
+  `pageIndex = page - 1` の変換、最初、前、次、最後のページへのボタン、呼び出し側が渡す文言（`labels.pageStatus`）でのページの位置の表示を持つ。
   cell は列の `renderCell` を関数として呼び、TanStack Table の `flexRender` で描かない。
   `flexRender` は cell の関数を component として描くので、描画のたびに作り直した関数では cell の中身が作り直され、入力の focus が外れる（Vitest で確かめた）。
 
@@ -132,7 +131,7 @@ oasdiff が落ちないので、`api-breaking-approved` ラベルは要らない
 
 ### Positive
 
-- ページ番号への移動、最初と最後のボタン、「Page 1 of 10」の表示が、TanStack Table の `manualPagination` と `rowCount` だけで作れる。
+- 最初、前、次、最後のページへのボタンと、「2 / 5 ページ」のような位置の表示が、TanStack Table の `manualPagination` と `rowCount` だけで作れる。
 - 前のページへ戻るための cursor の履歴を、画面ごとに持たなくてよい。
 - ページングの方式が、画面の形（テーブルか無限スクロールか）から決まる。
 - 二つ目からの一覧 API とテーブル画面は、`Paging`、`Page`、`DataTable` を変えずに使い、`limit` の既定値と上限と `pageIndex` の変換を書き直さない。
@@ -152,8 +151,6 @@ oasdiff が落ちないので、`api-breaking-approved` ラベルは要らない
 
 ### Neutral
 
-- ADR-013 は、ページ応答を OpenAPI の components の共通の schema から参照するとしていた。
-  この ADR は、共通のページ応答の schema を作らず、API ごとの応答の schema に `items` と `totalItems` を持たせる。
 - 集約ルートの一覧のページを読む Repository のメソッドの形は、最初の利用者で決める。
 - 無限スクロールの一覧は、今のところ予定がない。
   必要になったとき、ADR-013 の `cursor` の規則を使う。

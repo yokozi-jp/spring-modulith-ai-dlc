@@ -41,7 +41,7 @@ DBのテーブル構造をそのまま応答にしない。
 }
 ```
 
-最後のページより後ろの`page`は、空の`items`と同じ`totalItems`を返す。
+最後のページより後ろの`page`の応答の例を示す（規則は[クエリパラメータ](query-parameters.md#共通の語彙)）。
 
 ```json
 { "items": [], "totalItems": 42 }

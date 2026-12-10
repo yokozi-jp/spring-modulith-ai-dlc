@@ -44,7 +44,6 @@ tags: [architecture, backend, spring-modulith, shared-module]
 - メールアドレスの形式の制約 `MailAddress` を `shared.validation` に置き、このパッケージも `@NamedInterface("validation")` で公開する（[メールアドレスの扱い](../mail/email-address.md#形式の検査)）。
 - テーブル画面の一覧のページングの語彙を `shared.paging` に置き、このパッケージも `@NamedInterface("paging")` で公開する（[ADR-155](../adr/ADR-155-use-page-and-limit-for-table-screen-lists.md)）。
   置く型は、読むページの `Paging`（`page`、`limit`、`long` の `offset()`、Controller の既定値と上限の定数）と、そのページの行と全件の数の `Page`（全件から切り出す `slice` と、行を写す `map`）である。
-  Controller が定数を、QueryService が `Paging` と `Page` を使う。
   モジュールルートの型は標準型だけを持つので、`Paging` と `Page` を参照のインタフェース、参照の結果、検索条件に持たせない（[QueryService](class-roles/query-service.md#ページの切り出し)）。
 - `Idempotency-Key` の値 `IdempotencyKey`、それを持つ Command の印 `IdempotentCommand`、CommandHandler が呼ぶ入口 `Idempotency`、クライアントの誤りの例外 `IdempotencyKeyException` を `shared.idempotency` に置き、このパッケージも `@NamedInterface("idempotency")` で公開する（[ADR-126](../adr/ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md)）。
   同じキーの処理中は、`shared.concurrency` の `ConflictException` の種類 `IDEMPOTENCY_IN_PROGRESS` で表す。
