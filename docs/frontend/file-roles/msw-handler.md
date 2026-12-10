@@ -17,7 +17,11 @@ API を使う component test は、HTTP の境界を MSW で置き換え、Orval
 **MSW の handler と fixture** は、その置き換えのために複数のテストが共有する server、応答の値、handler を足す関数である。
 1 つのテストファイルだけが使う fixture と handler は、そのテストファイルに書く（`features/tenancy/pages/tenant-members-page.test.tsx` の `members`）。
 
-- `apps/web/src/testing/msw.ts`：`apps/web` の全テストが共有する server。選んだテナントの API（`GET /api/v1/current-tenant`）だけを既定で応える
+- `apps/web/src/testing/msw.ts`：`apps/web` の全テストが共有する server。
+  既定の応答は `default-handlers.ts` の組を渡す
+- `apps/web/src/testing/default-handlers.ts`：アプリの枠（サイドバー、ヘッダー）と、そこから移る画面が呼ぶ API の既定の応答の組。
+  Vitest の server と Storybook の Service Worker が同じ組を使う。
+  MSW の server にも Vitest にも依存しない
 - `packages/api/src/testing/msw.ts`：`@frontend/api` の全テストが共有する server。既定の handler を持たない
 - `apps/web/src/testing/problem-response.ts`：backend と同じ `application/problem+json` の失敗の応答を作る関数
 - `apps/web/src/testing/tenancy.ts`：テナントの画面のテストが共有する固定の値と、テナントを選ぶ前の 403 の応答
@@ -35,6 +39,7 @@ Orval が生成する MSW handler（`packages/api/src/generated/mocks/<tag>/<tag
   `apps/web` と `packages/api` は、それぞれ自分の `src/testing/msw.ts` を持つ。
 - 業務機能の fixture と handler は `apps/web/src/testing/<feature>.ts` に置き、ファイル名を `features/` の feature の名前と同じにする（`tenancy.ts`）。
   Storybook も同じ値を使うときは、固定の値と応答の値を作る関数を、MSW の server と Vitest に依存しないファイル（`<feature>-fixtures.ts`）に分ける。
+  Vitest の server と Storybook が同じ既定の応答を使うときは、その組を `default-handlers.ts` に一つだけ書き、`msw.ts` と `storybook/worker.ts` へ手で写さない。
   `serve` で始まる handler を足す関数は server に依存するので `<feature>.ts` に残す（[Storybook](../storybook.md#画面の-story)）。
 - 手書きの server、fixture、handler を `src/generated/` に置かない。
   Orval の `clean` が生成先を消して作り直す。
@@ -71,22 +76,20 @@ production source は `msw`、`@frontend/api/mocks/**`、`@/testing/**` を impo
 
 ## 最小の例と典型的な例
 
-最小の例は、`apps/web` の server の `apps/web/src/testing/msw.ts` である。
+最小の例は、`apps/web` の既定の応答の `apps/web/src/testing/default-handlers.ts` である（抜粋）。
+`msw.ts` と `storybook/worker.ts` は、この組を `setupServer` と `setupWorker` に渡すだけである。
 
 ```ts
-import { getFindCurrentTenantMockHandler } from "@frontend/api/mocks/tenancy/tenancy.msw";
-import { setupServer } from "msw/node";
-
-import { tradingTenant } from "./tenancy";
-
-/**
- * 全テストが共有する MSW の server。起動と後片付けは each-test.ts が行い、handler はテストごとに server.use() で足す。
- * 業務の画面はテナントを選んだ後に出すため、選んだテナントの API だけは既定で応える。
- */
-export const server = setupServer(getFindCurrentTenantMockHandler(tradingTenant));
+// 業務の画面はテナントを選んだ後に出す。サイドバーは利用者と所属の一覧を読み、そのメニューはメンバーの管理へ移る。
+export const defaultHandlers: RequestHandler[] = [
+  getFindCurrentTenantMockHandler(tradingTenant),
+  getFindCurrentUserMockHandler(signedInUser),
+  getListMembershipsMockHandler({ items: [tradingTenant, goodsTenant] }),
+  // ...
+];
 ```
 
-`tradingTenant` は `apps/web/src/testing/tenancy.ts` の固定の値である（抜粋）。
+`tradingTenant` は、`apps/web/src/testing/tenancy.ts` の固定の値である（抜粋）。
 
 ```ts
 // テナントの画面のテストが共有する固定の値（生成された MSW handler に渡す）。

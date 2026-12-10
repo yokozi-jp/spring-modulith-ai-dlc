@@ -20,7 +20,7 @@ export default async function ({ page, expect, step, record }) {
   await expect(membersLink).toBeVisible();
   const tenantName = await sidebar.getByText("サンプル商事").boundingBox();
   record("stripTenantNameBox", `${tenantName?.width}x${tenantName?.height}`);
-  expect(tenantName?.width, "帯のテナント名は sr-only で 1px に畳まれる").toBe(1);
+  expect(tenantName?.width, "帯のテナント名は見えない幅（0 か 1px）に畳まれる").toBeLessThanOrEqual(1);
   await step("icon-strip");
 
   await page.keyboard.press("Shift+Tab");

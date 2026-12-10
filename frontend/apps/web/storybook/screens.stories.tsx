@@ -1,11 +1,6 @@
 import type { Meta } from "@storybook/react-vite";
 
-import {
-  loadFailedHandlers,
-  memberHandlers,
-  membershipHandlers,
-  noMembershipHandlers,
-} from "./fixtures";
+import { loadFailedHandlers, noMembershipHandlers } from "./fixtures";
 import { RouteScreen } from "./route-screen";
 import { routeStory } from "./route-story";
 
@@ -17,8 +12,8 @@ const meta = {
 export default meta;
 
 export const Home = { ...routeStory("/", []), name: "ホーム" };
-export const Members = { ...routeStory("/members", memberHandlers), name: "メンバーの管理" };
-export const Tenants = { ...routeStory("/tenants", membershipHandlers), name: "テナントの選択" };
+export const Members = { ...routeStory("/members", []), name: "メンバーの管理" };
+export const Tenants = { ...routeStory("/tenants", []), name: "テナントの選択" };
 export const TenantsWaiting = {
   ...routeStory("/tenants", noMembershipHandlers),
   name: "テナントの選択（所属なし）",

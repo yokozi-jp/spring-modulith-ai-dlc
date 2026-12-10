@@ -139,7 +139,7 @@ grep -rn "TenantContext.call\|TenantContext\.<" backend/src/main/java --include=
 
 ## 同期の記録
 
-同期コミット：`f5329a380711c7330d6d8b9b1b4189137449d14b`（main。テナントの選択と引き直しを `TenantSession` へまとめる Pull Request の土台）
+同期コミット：`8910dc5ed6d6efdf311043d01717c20cc9a93b70`（main。テナントの選択と引き直しを `TenantSession` へまとめる Pull Request の土台）
 
 `TenantSession` が所属を引いて選択を保存する変更で、`TenantSelectionFilter` の差分を読んだ。
 フィルターは、`TenantSession.refreshSelection` の戻り値（残っているテナント）を `X-Expected-Tenant-Id` の header と照合し、同じ戻り値を束縛する。

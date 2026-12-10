@@ -46,7 +46,7 @@ Preconditions:
 - 選んだテナントは backend のセッションに残り、DB の行を変えない。
   `drive.mjs` は実行ごとに新しいブラウザでログインし直すので、前の実行の選択を引き継がない。
   この journey は最後にサンプル物産へ切り替えるが、次の実行は新しいブラウザでログインし直すので、サンプル商事から始まる。
-- テナントを選ぶ操作は、成功すると文書を読み直して `/` へ移る（`frontend/apps/web/src/features/tenancy/pages/tenants-page.tsx`）。
+- テナントを選ぶ操作は、成功すると文書を読み直して `/` へ移る（`frontend/apps/web/src/features/tenancy/hooks/use-tenant-selection.ts` の `switchesTenant` を、`frontend/packages/api/src/tenant-change-redirect.ts` が受ける）。
   押した直後の画面ではなく、`/` の画面を証拠にする。
 - 所属の表と役割の変更は、管理者でログインしないと画面に出ない。
   E2E は一覧の API を置き換えて表を検査する（`frontend/apps/web/e2e/support/screens.ts` の「メンバーの表」）。

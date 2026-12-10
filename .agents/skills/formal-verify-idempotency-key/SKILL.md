@@ -162,7 +162,11 @@ grep -rn "idempotency.execute(" backend/src/main/java --include=*.java
 足したのは Status の下の `Amended by` の 1 行だけで、キーの扱いの Decision は変わらない。
 モデルと設定は変えていない。
 
-同期コミット：`5edd263f4e66728606e34bc9ee8db3fde5e7b077`（main。#932 の土台）
+同期コミット：`6b4a862f044de4a6d1bb023621f471524ddf81e2`（main。#942 を merge した後）
+
+#942 の merge 後に、同期コミット以降の main の差分を読み直した。
+関わるファイルは変わらず、`idempotency.execute` の呼び出しはテナントの CommandHandler の `handle` の中の 2 か所だけで、キーの表を変える changeset は増えていない。
+モデルと設定は変えていない。
 
 参照業務機能を消す変更（ADR-151）の、関わるファイルの差分を読んだ。
 `JooqIdempotency` と `IdempotencyKeyPurge` は、キーの表を jOOQ の生成したカタログからでなく、Bean の `ModuleRoles` のスキーマから引く。

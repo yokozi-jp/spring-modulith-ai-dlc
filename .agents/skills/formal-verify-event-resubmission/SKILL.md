@@ -154,7 +154,11 @@ Java では `ResubmissionPoliciesTest` の `abandonAndDueFollowListenerLimit` �
 
 ## 同期の記録
 
-同期コミット：`883edd43e8b42c274adb1aff221fdb1412812852`（main。参照業務機能を消す #912 の土台）
+同期コミット：`6b4a862f044de4a6d1bb023621f471524ddf81e2`（main。#942 を merge した後）
+
+#942 の merge 後に、同期コミット以降の main の差分を読み直した。
+関わるファイルと、`shared/eventresubmission`、`shared/events`、`shared/locking` のコードは変わらず、`event_publication` と ShedLock の表の changeset は、改名と、消した参照業務機能のモジュールへの GRANT の削除だけである。
+モデルと設定は変えていない。
 
 参照業務機能を消す変更（ADR-151）の `application.yaml` の `event-publication.resubmission` の差分を読んだ。
 消したのは参照業務機能のリスナーの方針で、値（`multiplier` が 2、`max-wait` が PT1H、`abandon-after-attempts` なし）は `default` と同じだった。
