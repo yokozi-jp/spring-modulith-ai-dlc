@@ -1,6 +1,3 @@
-// ponytail: react から import した名前と、その default import の名前（React など）だけを追う。
-// 自前の関数で包んだ Effect は見逃す。見逃しが起きたら、型情報を使う規則に移す。
-// Oxlint の JS plugin API は alpha である。
 const effectHooks = new Set([
   "useEffect",
   "useLayoutEffect",
@@ -8,15 +5,28 @@ const effectHooks = new Set([
   "useEffectEvent",
 ]);
 
-const message =
+const memoizers = new Set(["memo", "useMemo", "useCallback"]);
+
+const effectMessage =
   "Do not use Effects (ADR-088). Compute in render, handle in an event handler, use a ref callback, or useSyncExternalStore.";
+
+const memoizationMessage =
+  "Do not memoize by hand (ADR-156). React Compiler memoizes. Hold a value whose identity must stay the same with useState(() => ...).";
 
 const isReactSource = (node) => node?.source?.value === "react";
 
 const nameOf = (node) => String(node?.name ?? node?.value);
 
-export const noEffect = {
-  meta: { messages: { effect: message }, schema: [] },
+/**
+ * react から import した、names にある名前の参照（名前付き import、再 export、React.<name>、分割代入）を報告する規則を作る。
+ * ponytail: react から import した名前と、その default import の名前（React など）だけを追う。
+ * 自前の関数で包んだ呼び出しは見逃す。見逃しが起きたら、型情報を使う規則に移す。
+ * Oxlint の JS plugin API は alpha である。
+ * @param {Set<string>} names 禁じる名前
+ * @param {string} message 報告の文言
+ */
+const reactImportBan = (names, message) => ({
+  meta: { messages: { banned: message }, schema: [] },
   create(context) {
     const reactBindings = new Set();
     const isReactBinding = (node) => node?.type === "Identifier" && reactBindings.has(node.name);
@@ -27,22 +37,22 @@ export const noEffect = {
         }
       },
       ImportSpecifier(node) {
-        if (isReactSource(node.parent) && effectHooks.has(nameOf(node.imported))) {
-          context.report({ node, messageId: "effect" });
+        if (isReactSource(node.parent) && names.has(nameOf(node.imported))) {
+          context.report({ node, messageId: "banned" });
         }
       },
       ExportSpecifier(node) {
-        if (isReactSource(node.parent) && effectHooks.has(nameOf(node.local))) {
-          context.report({ node, messageId: "effect" });
+        if (isReactSource(node.parent) && names.has(nameOf(node.local))) {
+          context.report({ node, messageId: "banned" });
         }
       },
       MemberExpression(node) {
         if (
           isReactBinding(node.object) &&
           node.computed !== true &&
-          effectHooks.has(nameOf(node.property))
+          names.has(nameOf(node.property))
         ) {
-          context.report({ node, messageId: "effect" });
+          context.report({ node, messageId: "banned" });
         }
       },
       VariableDeclarator(node) {
@@ -50,14 +60,14 @@ export const noEffect = {
           return;
         }
         for (const property of node.id.properties) {
-          if (property.type === "Property" && effectHooks.has(nameOf(property.key))) {
-            context.report({ node: property, messageId: "effect" });
+          if (property.type === "Property" && names.has(nameOf(property.key))) {
+            context.report({ node: property, messageId: "banned" });
           }
         }
       },
     };
   },
-};
+});
 
 const assertionTypes = new Set(["TSAsExpression", "TSSatisfiesExpression"]);
 
@@ -157,7 +167,8 @@ export const hookReturnsObject = {
 const reactRules = {
   meta: { name: "react-rules" },
   rules: {
-    "no-effect": noEffect,
+    "no-effect": reactImportBan(effectHooks, effectMessage),
+    "no-memoization": reactImportBan(memoizers, memoizationMessage),
     "no-hook-definition": noHookDefinition,
     "hook-returns-object": hookReturnsObject,
   },

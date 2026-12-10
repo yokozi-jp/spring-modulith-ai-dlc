@@ -379,6 +379,7 @@ export default defineConfig({
       "ui-composition/no-button-in-link": "error",
       "function-style/arrow-only": "error",
       "react-rules/no-effect": "error",
+      "react-rules/no-memoization": "error",
       "component-props/no-props-parameter": "error",
       "component-props/boolean-prop-name": "error",
       "component-props/inline-props-type": "error",
@@ -579,6 +580,8 @@ export default defineConfig({
           "component-props/boolean-prop-name": "off",
           // shadcn の部品は、Table と TableRow のように、1 つの file に組みの部品を並べる。
           "react/no-multi-comp": "off",
+          // shadcn の部品は上流の書き方（useMemo、useCallback）のまま取り込む。
+          "react-rules/no-memoization": "off",
         },
       },
       // fetch と XMLHttpRequest を使える唯一の package（ADR-092）。
@@ -623,6 +626,11 @@ export default defineConfig({
         rules: {
           "react/only-export-components": "off",
         },
+      },
+      // この規則は Provider の value を useMemo で包めと指示する。手書きのメモ化は禁じている（ADR-156）。
+      {
+        files: ["apps/**"],
+        rules: { "react/jsx-no-constructed-context-values": "off" },
       },
       // zod の schema の型は入れ子が深く書き下せない。推論なら生成した契約の変更に追随する。
       {

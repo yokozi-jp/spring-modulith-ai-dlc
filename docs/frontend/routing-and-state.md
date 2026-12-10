@@ -1,7 +1,7 @@
 ---
 type: Convention
 title: フロントエンドのルーティングと状態管理
-description: TanStack Router の route file の責務と形、認証が要る画面の layout、画面の名前とパンくず、loader による server state の preload、生成 Hook による data の読み書き、状態表示の分担、mutation の後の cache の無効化と書き換えの範囲、操作の結果の通知、状態の置き場所、custom Hook を作る条件と置き場所と名前と戻り値、Effect の禁止と代わりの書き方を定める。route、loader、mutation、state、Hook、Effect を追加または変更するときに読む。
+description: TanStack Router の route file の責務と形、認証が要る画面の layout、画面の名前とパンくず、loader による server state の preload、生成 Hook による data の読み書き、状態表示の分担、mutation の後の cache の無効化と書き換えの範囲、操作の結果の通知、状態の置き場所、custom Hook を作る条件と置き場所と名前と戻り値、Effect と手書きのメモ化の禁止と代わりの書き方を定める。route、loader、mutation、state、Hook、Effect を追加または変更するときに読む。
 tags: [convention, frontend, routing, state, react]
 ---
 
@@ -278,7 +278,17 @@ featureのHookは、状態と操作をobject literalで返す（`return { order,
 
 Hookはcomponentまたは別のcustom Hookのトップレベルから呼び、条件分岐、loop、event handler、通常の関数から呼ばない。
 
-React Compilerを有効にしているため、参照同一性が契約になる場合や計測で効果を確認した場合を除き、`useMemo` と `useCallback` を先回りして追加しない。
+### 手書きのメモ化の禁止
+
+React Compilerを有効にしているため、`useMemo`、`useCallback`、`React.memo` は書かない（[ADR-156](../adr/ADR-156-ban-hand-written-memoization-in-frontend.md)）。
+Oxlintの `react-rules/no-memoization` が検出し、`task fe-check` とCIで失敗にする（検出する形と限界は[Lint設定](lint-config.md)）。
+`packages/ui` は、shadcnの部品が上流の書き方のままなので対象外である。
+
+参照の同一性を保つ必要がある値（router、QueryClientなど）は、モジュールのscopeで作る（`main.tsx`）。
+componentごとに作る必要があるときだけ、`useState` の遅延初期化で持つ。
+`useMemo` はReactが値を捨てることがあるので、同一性を保証しない。
+`useRef` は、render中に `ref.current` を読むと `react/refs` が報告するので使えない。
+`react/hook-use-state` はsetterを求めるので、作り直さない値は理由を書いて外す（`apps/web/storybook/route-screen.tsx`）。
 
 ### Effectの禁止
 
@@ -291,7 +301,6 @@ Effectの代わりに、次の形で書く。
 - **画面のtitle**：componentの中に `<title>` を描画する。
 - **そのcomponentが描画する要素に結び付く処理**：ref callbackを使い、後始末はcleanup関数で返す。
   ref callbackは関数の同一性が変わるたびに再実行されるため、本体は何度呼んでも同じ結果になる形にする。
-  React Compilerが関数を安定させる前提なので、`useMemo` や `useCallback` を足さない。
 - **要素に結び付かない外部のstoreの購読**：`useSyncExternalStore` を使う。
 - **propsやstateから計算できる値**：stateで持たず、render中に計算する。
 - **利用者の操作に応じた処理**：送信や通知は、その操作のevent handlerで行う。

@@ -155,3 +155,4 @@
 - [ADR-153: テナントの選び直しを許し、画面が見ているテナントの ID を要求に添えさせて、サーバーが選択中のテナントと照合する](ADR-153-allow-tenant-reselection-and-verify-expected-tenant-header.md)（Proposed, 2026-12-10）
 - [ADR-154: 操作の結果の通知を、画面の中の live region から Toast に移す](ADR-154-show-operation-notices-as-toasts.md)（Proposed, 2026-12-10）
 - [ADR-155: テーブル画面の一覧は page と limit でページングし、無限スクロールの一覧は cursor を使う](ADR-155-use-page-and-limit-for-table-screen-lists.md)（Proposed, 2026-12-10）
+- [ADR-156: フロントエンドで手書きのメモ化を禁止し、Oxlint で止める](ADR-156-ban-hand-written-memoization-in-frontend.md)（Proposed, 2026-12-10）
