@@ -9,7 +9,7 @@ tags: [convention, frontend, optimistic-locking, problem-details, accessibility]
 
 409 の要求を自動で再送せず、入力中の値を捨てず、最新の `lockNo` を黙って差し込まない。
 競合したら最新の値を取り直して Toast で通知し（[ADR-154](../adr/ADR-154-show-operation-notices-as-toasts.md)）、form があれば「変更を捨てて最新を表示する」と「最新の版に変更を適用し直す」を利用者に選ばせる。
-通知の見出しは backend の `title`、説明と選択肢の文言は操作ごとの catalog に置く。
+通知の見出しはなぜ失敗したかを示す backend の `title` にし、次にすることを示す説明と選択肢の文言は操作ごとの catalog に置く。
 
 ## バックエンドが返す 409
 
@@ -33,7 +33,7 @@ tags: [convention, frontend, optimistic-locking, problem-details, accessibility]
 
 ## 通知と選択肢
 
-- 競合したら最新の値を取り直し、`@/lib/notice` の `notifyFailure` で通知する。
+- 競合したら最新の値を取り直して通知する（[操作の結果の通知](routing-and-state.md#操作の結果の通知)）。
   最新の値は、mutation の後の全 query の無効化が取り直す（[mutation の後の cache](routing-and-state.md#mutationの後のcache)）。
 - form があれば「変更を捨てて最新を表示する」と「最新の版に変更を適用し直す」を利用者に選ばせる。
   2 つの button は通知に入れず、画面の form のそばに置く。
@@ -47,7 +47,7 @@ tags: [convention, frontend, optimistic-locking, problem-details, accessibility]
 - 分岐は Problem Details の `type` と status で行い、`detail` と `title` の文字列で分岐しない。
 - 知らない `type` の 409 は、一般の競合として上と同じに扱う。
 - backend の `title` は、通知の見出しとして独立した要素にそのまま表示する。
-- 何が起きたかの説明と選択肢の button の文言は、操作ごとに frontend の catalog に置く。
+- 次にすることの説明と選択肢の button の文言は、操作ごとに frontend の catalog に置く。
 - `title` と catalog の文言を 1 つの文字列に連結しない。
 - `problem` か `title` がなければ、catalog の一般の文言を見出しにする。
 - `type` を catalog の key に写像しない（[フロントエンドの国際化](i18n.md#problem-details)）。

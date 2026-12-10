@@ -1,14 +1,14 @@
 ---
 type: Convention
 title: ファイルの役割：アプリの共有component
-description: frontend/apps/web/src/components に置くアプリの共有component（アプリシェル、router の既定の状態表示、操作の結果の通知）の定義、置き場所と命名、必須の記述、依存、例、テスト、アンチパターン、作成時のチェックリストを定める。アプリシェルや router の既定の表示を変えるとき、複数の feature が使う component を components に置くか決めるときに読む。
+description: frontend/apps/web/src/components に置くアプリの共有component（アプリシェル、router の既定の状態表示）の定義、置き場所と命名、必須の記述、依存、例、テスト、アンチパターン、作成時のチェックリストを定める。アプリシェルや router の既定の表示を変えるとき、複数の feature が使う component を components に置くか決めるときに読む。
 tags: [convention, frontend, file-role]
 ---
 
 # ファイルの役割：アプリの共有component
 
 アプリの共有componentは、特定の feature の業務語彙に属さない画面の部品であり、`frontend/apps/web/src/components/` の直下に 1 ファイル 1 component で置く。
-今あるのは、アプリシェルとそのパンくずと明暗の切替、router の既定の pending、error、not found の表示、操作の結果の通知、アプリシェルの外の状態の画面である。
+今あるのは、アプリシェルとそのパンくずと明暗の切替、router の既定の pending、error、not found の表示、アプリシェルの外の状態の画面である。
 文言は catalog から出し、feature と route を import しない。
 置き場所の決定理由は [ADR-032](../../adr/ADR-032-organize-frontend-by-business-feature.md) に示す。
 
@@ -65,7 +65,7 @@ feature の中のコードを components へ移す条件は[共有コード](../
   テナントを選ぶ前の 403 は `isTenantNotSelected` で判定し、再試行の代わりにテナントを選ぶ画面へのリンクを出す。
   ほかの 403 は、権限がないことを伝え、再試行の代わりにトップへのリンクを出す。
 - 状態の変化を読み上げる領域は `<output>` にする（[UIの書き方](../ui-and-style.md#uiの書き方)）。
-- 操作の結果の通知は components に置かず、[lib](lib.md) の `notice.ts` の関数でルートの `Toaster` に出す（[ADR-154](../../adr/ADR-154-show-operation-notices-as-toasts.md)）。
+- 操作の結果の通知は components に置かない（[操作の結果の通知](../routing-and-state.md#操作の結果の通知)）。
 - button の見た目の link は `<Link className={buttonVariants(...)}>` で書く。
 - アプリシェルは `<Outlet />` を描画する。
 - Effect を使わない。

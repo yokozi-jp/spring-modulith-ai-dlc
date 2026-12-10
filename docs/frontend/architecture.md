@@ -278,7 +278,7 @@ OxlintのJS plugin APIはalphaである。
 ## 共有コード
 
 アプリシェル（header、layout）と、routerの既定のpending、error、not foundの表示と、複数のfeatureが使う操作の結果の通知（通知を作って出す `lib/notice.ts`）は `components/` と `lib/` の直下に置く。
-通知を出す `Toaster` は、すべての画面の外の `routes/__root.tsx` に1つだけ置く（[ADR-154](../adr/ADR-154-show-operation-notices-as-toasts.md)）。
+通知の出し方は[操作の結果の通知](routing-and-state.md#操作の結果の通知)にある。
 shadcnのprimitiveと `cn` は、アプリの外の `packages/ui`（`@frontend/ui`）に置く。
 
 複数featureから使うという理由だけで、トップレベルに汎用的な `shared` ディレクトリを作らない。

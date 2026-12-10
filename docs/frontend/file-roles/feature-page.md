@@ -38,9 +38,9 @@ Loading、Error、存在しない resource の表示は、画面ではなく rou
 - 画面の中に `<title>` を描画する（[Effectの禁止](../routing-and-state.md#effectの禁止)）。
 - `<h1>` に id を付け、画面を包む `<section>` の `aria-labelledby` で指す。
 - 文言は `useTranslation` の `t` で catalog から引く（[フロントエンドの国際化](../i18n.md)）。
-- 操作の結果の通知は画面に置かず、`mutate` に渡す callback から `@/lib/notice` の `notifySuccess` と `notifyFailure` で出す（[ADR-154](../../adr/ADR-154-show-operation-notices-as-toasts.md)）。
 - form は `noValidate` を付け、`onSubmit` で `event.preventDefault()` を呼んでから `void form.handleSubmit()` を呼ぶ（[フォームの入力検証](../form-validation.md#送信buttonとhtmlの制約属性)、[Lintを通る書き方](../lint-config.md#lintを通る書き方)）。
 - mutation の後の画面遷移と通知は、`mutate` に渡す callback に置く（[mutationの後のcache](../routing-and-state.md#mutationの後のcache)）。
+  通知は画面に置かない（[操作の結果の通知](../routing-and-state.md#操作の結果の通知)）。
 
 ## 依存してよいもの、してはいけないもの
 

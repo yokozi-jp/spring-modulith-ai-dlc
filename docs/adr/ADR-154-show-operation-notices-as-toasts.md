@@ -40,11 +40,15 @@ base-nova の shadcn は、Sonner ではなく Base UI Toast の上に作った 
 - `packages/ui` に `toast.tsx` を足し、`Toaster` をアプリのルートに 1 つ置く。
 - 通知は各 `mutate` の callback から、`apps/web/src/lib/notice.ts` の `notifySuccess` と `notifyFailure` で出す。
   global の callback では出さない。
-- 失敗の通知は、見出しを backend の `title`、説明を操作ごとの catalog の文にし、`detail` と `error.message` は出さない。
-  5xx とネットワークの失敗は一般の文にする。
+- 失敗の通知は、なぜ失敗したかを見出しに、次にすることを説明に持つ。
+  見出しは backend の `title`、説明は操作ごとの catalog の文にし、`detail` と `error.message` は出さない。
+  5xx とネットワークの失敗は、見出しを一般の文にする。
+  説明も一般の文にするが、次にすることが操作で決まるとき（テナントの選択）は操作ごとの文にする。
 - 失敗の通知は自動で閉じず（`timeout: 0`）、`priority: "high"` で読み上げる。
-  成功の通知は Base UI の既定の時間で閉じる。
-  置き場所と重なり方は Base UI の既定に従う。
+  成功の通知は Base UI の既定の時間（5 秒）で閉じる。
+  次の操作を送るときも、前の通知を閉じない（Base UI の既定）。
+- 置き場所と重ね方の見た目は、shadcn の `ToastViewport` と `Toast` の class に従う（狭い画面は下端の中央、`sm` 以上は右下）。
+  同時に見せる数の上限（`limit`）は、Base UI の既定の 3 に従う。
 - 画面を読み込めなかったこと（`RouteError`）、入力欄の誤り、状態だけを出す画面は、通知にしない。
 - テナントの選択の成功は通知しない。
   成功すると文書を `/` で読み直し、Toast が消えるためである。
@@ -63,6 +67,11 @@ base-nova の shadcn は、Sonner ではなく Base UI Toast の上に作った 
 
 - 通知が画面の外の層に出るため、どの操作の結果かを、文の中身で伝える必要がある。
 - 失敗の通知は利用者が閉じるまで残り、続けて失敗すると積み重なる。
+- Base UI は、上限の 3 を超えた古い通知に `data-limited` を付けて inert にし、shadcn の class（`data-limited:opacity-0`）がそれを見えなくする。
+  4 つ目の通知が出ると最も古い通知が隠れるので、開いたままの失敗の通知も、新しい通知が閉じるまで隠れうる。
+- Base UI は、通知の領域に focus がない間だけ、優先度の高い通知の読み上げの写しを領域の外に置く。
+  キーボードの focus が領域から出ると写しを作り直すので、開いたままの失敗の通知がもう一度読み上げられうる。
+  これは Base UI のソースを読んで判断したことで、スクリーンリーダーでは確かめていない。
 - `toast` の manager は module の singleton なので、テストは通知を `Toaster` を描画して読む。
 
 ### Neutral
@@ -96,7 +105,7 @@ base-nova の shadcn は、Sonner ではなく Base UI Toast の上に作った 
 ## References
 
 - [Refine の Notifications](https://refine.dev/core/docs/guides-concepts/notifications/)
-- [shadcn の Toast（Base UI）](https://ui.shadcn.com/docs/components/base/sonner)
+- [shadcn の Toast（Base UI）](https://ui.shadcn.com/docs/components/base/toast)
 - [Base UI の Toast](https://base-ui.com/react/components/toast)
 - [WCAG 2.2 の 2.2.1 Timing Adjustable](https://www.w3.org/TR/WCAG22/#timing-adjustable)
 - [ADR-127](ADR-127-derive-problem-types-from-failure-reasons.md)

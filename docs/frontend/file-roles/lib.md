@@ -18,9 +18,8 @@ feature によらず使う処理には、描画を持たないものがある。
 **lib** は、その処理を React の state を使わない通常の関数と型にして置く場所である。
 今のファイルと役割は次のとおりである。
 
-- **`notice.ts`**：失敗の通知の型 `Notice`、`ApiProblemError` から通知を作る `failureNotice`、`problemNotice`、`problemStatus`と、通知を Toast で出す `notifySuccess` と `notifyFailure`（[ADR-154](../../adr/ADR-154-show-operation-notices-as-toasts.md)）。
-  複数の feature の Hook が、`mutate` に渡す callback から呼ぶ。
-  失敗の通知は自動で閉じず、成功の通知は Base UI の既定の時間で閉じる。
+- **`notice.ts`**：失敗の通知の型 `Notice`、`ApiProblemError` から通知を作る `failureNotice`、`problemNotice`、`problemStatus`と、通知を Toast で出す `notifySuccess` と `notifyFailure`。
+  使い方は[操作の結果の通知](../routing-and-state.md#操作の結果の通知)にある。
 - **`telemetry.ts`**：Faro Web SDK を呼ぶ唯一のファイル。
   初期化の `initTelemetry`、画面遷移の `bindRouterTelemetry`、例外の `reportCaughtError`、ログアウトの前の `resetTelemetrySession` を持つ。
 - **`telemetry-sanitize.ts`**：SDK に依存しない `beforeSend` の縮約。
@@ -57,8 +56,7 @@ feature の中のコードを lib へ移す条件は[共有コード](../archite
 
 - **依存してよいもの**：同じ lib のファイル、ブラウザの標準の API、型としての i18next の `TFunction`。
   `lib/telemetry.ts` だけは `@grafana/faro-web-sdk` に依存してよい。
-  `lib/notice.ts` だけは `@frontend/ui/toast` に依存してよい。
-- **依存してはいけないもの**：`@/components/**`、`@/features/**`、`@/routes/**`、`@/routeTree.gen`、`@base-ui/**`、テスト用部品、`lib/telemetry.ts` の外からの `@grafana/*`、`lib/notice.ts` の外からの `@frontend/ui/toast`、global の `fetch` と `XMLHttpRequest`。
+- **依存してはいけないもの**：`@/components/**`、`@/features/**`、`@/routes/**`、`@/routeTree.gen`、`@base-ui/**`、テスト用部品、`lib/telemetry.ts` の外からの `@grafana/*`、global の `fetch` と `XMLHttpRequest`。
 
 ファイルの範囲ごとの禁止の一覧は[ファイルの範囲ごとの制限](../lint-config.md#ファイルの範囲ごとの制限)にある。
 テストファイルと `src/testing/` では、テスト用部品と層の import の禁止が外れる。
@@ -141,8 +139,8 @@ Node 環境の unit test を対象と同じディレクトリに置く。
 - catalog の文言が要るテストは、`src/testing/catalog-i18n.ts` の `t` を使う。
   `@/i18n` は `document` を使うため、Node のテストでは catalog だけを読んだ instance を使う。
 - `notice.test.ts` は、status ごとに通知の見出しと説明を確かめ、500 の `detail` を出さないことと、`conflict` の渡し忘れが型エラーになること（`@ts-expect-error`）も確かめる。
-- `notifySuccess` と `notifyFailure` は、Toast を出すので Node のテストを持たない。
-  ルートの `Toaster` まで描画する画面のテスト（`features/tenancy/pages/tenant-members-page.test.tsx`）が、失敗の通知が時間で閉じないことと、成功の通知が閉じることを確かめる。
+- `notifySuccess` と `notifyFailure` は Node のテストを持たない。
+  ルートの `Toaster` まで描画する画面のテスト（`features/tenancy/pages/tenant-members-page.test.tsx`）が、`src/testing/notice.ts` の `findFailureNotice` で見える通知を読む。
 - テレメトリのテストは、`replaceTelemetryForTesting` で SDK の送り先を差し替え、`vi.mock` を使わない。
 - `theme.test.ts` は `document` と `localStorage` を使うので jsdom で流し、`matchMedia` を `vi.stubGlobal` で差し替えて OS の設定の変化を起こす。
 
