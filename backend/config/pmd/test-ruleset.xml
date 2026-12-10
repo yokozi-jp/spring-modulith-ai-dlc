@@ -18,6 +18,8 @@
         <exclude name="SignatureDeclareThrowsException"/>
         <!-- テストは並行の再現と割り込みの確認にスレッドを使うため。テストの固定時間の sleep は TestConventionsArchTest が止める -->
         <exclude name="DoNotUseThreads"/>
+        <!-- PMD 7.30.0 の規則。テストは網羅の列挙、期待値の計算の三項演算子、並行の後始末の try-finally、ロールバックを確かめる throw に分岐を使い、規則が勧めるパラメータ化に置き換えると検査の意図が変わるため。規則は本番のコードを見ないので、ruleset.xml には書かない -->
+        <exclude name="ControlFlowInTest"/>
     </rule>
 
     <rule name="UseComposedDatabaseTestAnnotation"

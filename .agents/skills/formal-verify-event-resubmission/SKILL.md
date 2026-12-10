@@ -154,7 +154,7 @@ Java では `ResubmissionPoliciesTest` の `abandonAndDueFollowListenerLimit` �
 
 ## 同期の記録
 
-同期コミット：`6b4a862f044de4a6d1bb023621f471524ddf81e2`（main。#942 を merge した後）
+同期コミット：`ad407d4bec534ceb90fbce8a825149fbcc40393d`（main。#978 の土台）
 
 #942 の merge 後に、同期コミット以降の main の差分を読み直した。
 関わるファイルと、`shared/eventresubmission`、`shared/events`、`shared/locking` のコードは変わらず、`event_publication` と ShedLock の表の changeset は、改名と、消した参照業務機能のモジュールへの GRANT の削除だけである。
@@ -171,8 +171,15 @@ Java では `ResubmissionPoliciesTest` の `abandonAndDueFollowListenerLimit` �
 モデルが写すライブラリのクラスは、次の版のソースで読んだ。
 
 - Spring Modulith 2.2.0：`DefaultEventPublicationRegistry`（`markStalePublicationsFailed`、`markFailed(Status, Staleness)`、`processFailedPublications`、`markFailedOrAbandoned`）、`Staleness`、`StalenessProperties`、`StalenessMonitorConfiguration`、`EventPublicationAutoConfiguration`（`abandonPolicies`）、`AbandonPolicies`、`ResubmissionProperties`、`ResubmissionOptions`、`DefaultEventPublication`、`CompletionRegisteringAdvisor`、`PersistentApplicationEventMulticaster`、`JdbcEventPublicationRepositoryV2`（`findByStatus`、`markFailed`、`markResubmitted`、`markAbandoned`、型を読めないイベントの行を落とす読み出し）
-- ShedLock 7.11.0：`DefaultLockingTaskExecutor`、`JooqStorageAccessor`
+- ShedLock 7.12.0：`DefaultLockingTaskExecutor`、`JooqStorageAccessor`
 - Spring Framework 7.1.0：`SimpleAsyncTaskScheduler`
 - Spring Boot 4.2.0：`DefaultTaskSchedulerConfiguration`、`TaskSchedulingConfigurations`
+
+#978 で ShedLock を 7.11.0 から 7.12.0 に上げた。
+`backend/build.gradle` の関わる行の差分は、ShedLock の版だけである（`springModulithVersion` と Spring Boot の版は変わらない）。
+7.11.0 と 7.12.0 のタグで、`DefaultLockingTaskExecutor` と `JooqStorageAccessor`（および `StorageBasedLockProvider`、`KeepAliveLockProvider`、`LockExtender`、`SimpleLock`）のソースを比べると、すべて同一だった。
+7.12.0 の `.java` の変更は、新しい Kubernetes の Lease のプロバイダー（`LeasesLockProvider`）の追加だけで、モデルは使わない。
+同期コミット以降の関わるファイルは、`build.gradle` のほかは変わっていない。
+モデルと設定は変えていない。
 
 これより前の同期の記録は、#912 を merge する前の git の履歴にある。
