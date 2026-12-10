@@ -40,13 +40,14 @@ export const MembersTable = ({
     {
       id: "userId",
       header: t("tenancy.members.userId"),
-      renderCell: (member) => <code>{member.userId}</code>,
+      renderCell: (member) => <code className="break-all whitespace-normal">{member.userId}</code>,
     },
     {
       id: "role",
       header: t("tenancy.members.roleColumn"),
       renderCell: (member) => (
         <NativeSelect
+          className="min-w-max"
           aria-label={t("tenancy.members.roleOf", { userId: member.userId })}
           value={member.role}
           disabled={isPending}
@@ -70,12 +71,13 @@ export const MembersTable = ({
           type="button"
           variant="destructive"
           size="sm"
+          aria-label={t("tenancy.members.remove", { userId: member.userId })}
           disabled={isPending}
           onClick={() => {
             onRemove(member.userId);
           }}
         >
-          {t("tenancy.members.remove", { userId: member.userId })}
+          {t("tenancy.members.removeLabel")}
         </Button>
       ),
     },

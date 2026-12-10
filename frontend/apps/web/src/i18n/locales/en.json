@@ -64,6 +64,7 @@
       "actionColumn": "Action",
       "roleOf": "Role of user {{userId}}",
       "remove": "Remove {{userId}}",
+      "removeLabel": "Remove",
       "role": {
         "admin": "Administrator",
         "member": "Member"

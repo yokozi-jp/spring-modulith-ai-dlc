@@ -65,6 +65,38 @@ export const openHomeWithLongTenantName = async ({ page }: App): Promise<void> =
   await expect(homeHeading(page)).toBeVisible();
 };
 
+export const openMembersTable = async ({ page }: App): Promise<void> => {
+  await page.route(isMembersList, fulfillJson(members));
+  await page.goto("/members");
+  await expect(membersHeading(page)).toBeVisible();
+};
+
+// メンバーの表は 3 列だけなので、スマホの幅でも表の領域の中でスクロールさせず、折り返しで収める（docs/frontend/screen-size-and-responsive.md）。
+// 役割の選択は、表が収まっても文字の幅が残らないことがあるので、選んだ項目の文字の幅が入ることも確かめる。
+export const expectMembersTableFits = async ({ page }: App): Promise<void> => {
+  const { overflow, clipped } = await page.evaluate(() => {
+    const container = document.querySelector("[data-slot=table-container]");
+    const context = document.createElement("canvas").getContext("2d");
+    const clippedRoles = [...document.querySelectorAll("select")].filter((select) => {
+      const style = getComputedStyle(select);
+      if (context !== null) {
+        context.font = style.font;
+      }
+      const available =
+        select.clientWidth -
+        Number(style.paddingLeft.slice(0, -2)) -
+        Number(style.paddingRight.slice(0, -2));
+      return available < (context?.measureText(select.selectedOptions[0]?.text ?? "").width ?? 0);
+    });
+    return {
+      overflow: container === null ? Number.NaN : container.scrollWidth - container.clientWidth,
+      clipped: clippedRoles.map((select) => select.getAttribute("aria-label")),
+    };
+  });
+  expect(overflow, "表の領域の横にあふれた幅").toBe(0);
+  expect(clipped, "選んだ役割の文字が入らない選択").toStrictEqual([]);
+};
+
 // open は画面を開き、開き終えるまで待つ。検査はその後に流す（a11y.spec.ts、mobile.spec.ts）。
 export const screens: { name: string; open: (app: App) => Promise<void> }[] = [
   {
@@ -86,11 +118,7 @@ export const screens: { name: string; open: (app: App) => Promise<void> }[] = [
     // 表を検査するため、一覧の API を管理者の応答に置き換える。test-user は管理者でないので、実際の API では表を出せない。
     // 置き換えた画面は a11y.spec.ts と mobile.spec.ts の両方が流す。置き換えてよい場面は docs/e2e/testing-strategy.md の「自分の API の置き換え」にある。
     name: "メンバーの表",
-    open: async ({ page }) => {
-      await page.route(isMembersList, fulfillJson(members));
-      await page.goto("/members");
-      await expect(membersHeading(page)).toBeVisible();
-    },
+    open: openMembersTable,
   },
   {
     name: "テナントの選択",
