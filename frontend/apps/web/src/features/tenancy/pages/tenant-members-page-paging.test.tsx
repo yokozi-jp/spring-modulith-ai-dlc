@@ -44,24 +44,38 @@ describe("所属の管理の画面のページ", () => {
     expect(sent).toContainEqual({ page: "2", limit: "20" });
   });
 
-  it.each(["/members?page=0", "/members?page=abc"])(
-    "%s は 1 から数えるページの番号でないので、一覧を要求せず一般のエラーを出す",
-    async (path) => {
-      let reads = 0;
+  it.each(["0", "abc", "1.5", "2147483648"])(
+    "/members?page=%s は 1 から数える int32 のページの番号でないので、1 ページ目を要求し、URL から page を外す",
+    async (page) => {
+      const sent: Record<string, string>[] = [];
       server.use(
-        http.get("*/api/v1/current-tenant/members", () => {
-          reads += 1;
+        http.get("*/api/v1/current-tenant/members", ({ request }) => {
+          sent.push(Object.fromEntries(new URL(request.url).searchParams));
           return HttpResponse.json(pageOf(1, 3));
         }),
       );
-      await renderRoute(path);
+      const { router } = await renderRoute(`/members?page=${page}`);
 
-      await expect(
-        screen.findByRole("heading", { level: 1, name: "問題が発生しました" }),
-      ).resolves.toBeTruthy();
-      expect(reads).toBe(0);
+      await expect(screen.findByText(firstPageUser)).resolves.toBeTruthy();
+      expect(sent).toStrictEqual([{ page: "1", limit: "20" }]);
+      expect(router.state.location.href).toBe("/members");
     },
   );
+
+  it("int32 の上限の 2147483647 は、ページの番号として使う", async () => {
+    const sent: Record<string, string>[] = [];
+    server.use(
+      http.get("*/api/v1/current-tenant/members", ({ request }) => {
+        sent.push(Object.fromEntries(new URL(request.url).searchParams));
+        return HttpResponse.json({ lockNo: 3, items: [], totalItems: 21 });
+      }),
+    );
+    const { router } = await renderRoute("/members?page=2147483647");
+
+    await expect(screen.findByRole("button", { name: "最初のページ" })).resolves.toBeTruthy();
+    expect(sent).toContainEqual({ page: "2147483647", limit: "20" });
+    expect(router.state.location.href).toBe("/members?page=2147483647");
+  });
 
   it("次のページへ移ると URL の page が変わり、そのページの行と位置を出す。最初のページへ戻ると URL から page を外す", async () => {
     server.use(

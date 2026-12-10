@@ -61,25 +61,22 @@ URL の path を増やさずに、配下の route に `beforeLoad` と layout �
 ## 最小の例と典型的な例
 
 最小の例は、所属の管理の画面を接続する `routes/_authenticated/_tenant/members.tsx` である。
-`validateSearch` が生成の schema で search parameter の `page` を検証し、loader が `loaderDeps` の `page` のページを cache に入れる。
+`validateSearch` が feature の module の schema で search parameter の `page` を検証し（通らない値は 1 ページ目へ戻す）、loader が `loaderDeps` の `page` のページを cache に入れる。
 `TenantMembersPage` は、同じ引数の `useListTenantMembersSuspense(listTenantMembersParams(page))` で読む。
 `page` の扱いは[テーブル画面のページング](../table-screens.md#page-の-search-parameter)に従う。
 
 ```tsx
 import { getListTenantMembersSuspenseQueryOptions } from "@frontend/api/endpoints/tenancy/tenancy";
-import {
-  ListTenantMembersQueryParams,
-  listTenantMembersQueryPageDefault,
-} from "@frontend/api/zod/tenancy/tenancy.zod";
+import { listTenantMembersQueryPageDefault } from "@frontend/api/zod/tenancy/tenancy.zod";
 import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
 
 import { preloadQuery } from "@/api/preload-query";
-import { listTenantMembersParams } from "@/features/tenancy/member-list";
+import { listTenantMembersParams, listTenantMembersSearch } from "@/features/tenancy/member-list";
 import { TenantMembersPage } from "@/features/tenancy/pages/tenant-members-page";
 
 export const Route = createFileRoute("/_authenticated/_tenant/members")({
   staticData: { breadcrumb: "tenancy.manageMembers" },
-  validateSearch: ListTenantMembersQueryParams.pick({ page: true }),
+  validateSearch: listTenantMembersSearch,
   // 最初のページは /members だけで表し、/members?page=1 という別の URL を作らない（docs/frontend/url-design.md）。
   search: { middlewares: [stripSearchParams({ page: listTenantMembersQueryPageDefault })] },
   loaderDeps: ({ search: { page } }) => ({ page }),

@@ -55,6 +55,20 @@ search parameterはrouteの `validateSearch` で型と既定値を検証する�
 外さないと、同じ画面が `/members` と `/members?page=1` の二つのURLで表され、routerが開いたURLを書き換えてloaderをもう一度呼ぶ。
 componentから `URLSearchParams` で直接読み書きせず、直列化はTanStack Routerの既定に従う。
 
+### 不正な値
+
+URLは手で書き換えられ、ブックマークや共有で古い値も残る。
+検査に通らない値でエラー画面を出しても、再試行では直らないので、既定値へ戻して画面を表示する（`?page=abc` は1ページ目）。
+TanStack Routerも、不正なsearch parameterには妥当なfallbackを用意するよう勧めている。
+zodの `.catch(既定値)` を、既定値を持つkeyに書く。
+`.catch` だけではlinkの `search` が必須になるので、先に `.default(既定値)` を付ける。
+`.catch` はPromiseの `catch` ではないが、lintの `promise/prefer-await-to-then` と `unicorn/prefer-top-level-await` が検出する。
+その行に `oxlint-disable-next-line` と理由を書く。
+`.catch` の行は、feature の module の search parameter の schema に一か所だけ置く。
+エラー画面を出したいkey（戻すと別のデータを見せてしまう絞り込みなど）には `.catch` を書かず、`.default` だけにする。
+値の範囲は、生成のschemaの `minimum` と `maximum` に従う。
+int32の `format` は上限にならないので、一覧の `features/<feature>/` の module がschemaへ足す。
+
 ## URLに含めない値
 
 - session ID、ID token、access tokenを含めない。認証はsession cookieで行う（[ADR-007](../adr/ADR-007-session-based-auth-with-oidc-pkce.md)）。
