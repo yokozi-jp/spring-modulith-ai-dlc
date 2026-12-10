@@ -1,6 +1,7 @@
 import { resetExpectedTenantForTesting } from "@frontend/api/expected-tenant";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
+// oxlint-disable-next-line react-rules/no-memoization -- router の同一性が契約で、作り直すと router の状態を失い、テナントの記憶も消える。Compiler の memo は保証ではない。
 import { useMemo } from "react";
 import type { ReactElement } from "react";
 

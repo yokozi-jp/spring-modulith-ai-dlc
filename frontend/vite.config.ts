@@ -379,6 +379,7 @@ export default defineConfig({
       "ui-composition/no-button-in-link": "error",
       "function-style/arrow-only": "error",
       "react-rules/no-effect": "error",
+      "react-rules/no-memoization": "error",
       "component-props/no-props-parameter": "error",
       "component-props/boolean-prop-name": "error",
       "component-props/inline-props-type": "error",
@@ -623,6 +624,11 @@ export default defineConfig({
         rules: {
           "react/only-export-components": "off",
         },
+      },
+      // shadcn の部品は上流の書き方（useMemo、useCallback）のまま取り込むので、手書きのメモ化を許す。
+      {
+        files: ["packages/ui/**"],
+        rules: { "react-rules/no-memoization": "off" },
       },
       // zod の schema の型は入れ子が深く書き下せない。推論なら生成した契約の変更に追随する。
       {

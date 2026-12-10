@@ -1,7 +1,7 @@
 ---
 type: Convention
 title: フロントエンドのルーティングと状態管理
-description: TanStack Router の route file の責務と形、認証が要る画面の layout、画面の名前とパンくず、loader による server state の preload、生成 Hook による data の読み書き、状態表示の分担、mutation の後の cache の無効化と書き換えの範囲、操作の結果の通知、状態の置き場所、custom Hook を作る条件と置き場所と名前と戻り値、Effect の禁止と代わりの書き方を定める。route、loader、mutation、state、Hook、Effect を追加または変更するときに読む。
+description: TanStack Router の route file の責務と形、認証が要る画面の layout、画面の名前とパンくず、loader による server state の preload、生成 Hook による data の読み書き、状態表示の分担、mutation の後の cache の無効化と書き換えの範囲、操作の結果の通知、状態の置き場所、custom Hook を作る条件と置き場所と名前と戻り値、Effect と手書きのメモ化の禁止と代わりの書き方を定める。route、loader、mutation、state、Hook、Effect を追加または変更するときに読む。
 tags: [convention, frontend, routing, state, react]
 ---
 
@@ -278,7 +278,10 @@ featureのHookは、状態と操作をobject literalで返す（`return { order,
 
 Hookはcomponentまたは別のcustom Hookのトップレベルから呼び、条件分岐、loop、event handler、通常の関数から呼ばない。
 
-React Compilerを有効にしているため、参照同一性が契約になる場合や計測で効果を確認した場合を除き、`useMemo` と `useCallback` を先回りして追加しない。
+React Compilerを有効にしているため、`useMemo`、`useCallback`、`React.memo` は書かない（[ADR-026](../adr/ADR-026-enable-react-compiler-with-oxc.md)）。
+Oxlintの `react-rules/no-memoization`（`frontend/lint/react-rules.js`）が、`react` からの名前付きimport、再export、default importの名前（`React.memo`）の参照、分割代入を検出し、`task fe-check` とCIで失敗にする。
+`packages/ui` は、shadcnの部品が上流の書き方のままなので対象外である。
+参照同一性が契約になる場合は、`oxlint-disable-next-line react-rules/no-memoization -- <理由>` で理由を書いて外す（例：`apps/web/storybook/route-screen.tsx` の router）。
 
 ### Effectの禁止
 
