@@ -1,3 +1,4 @@
+import { resetExpectedTenant } from "@frontend/api/expected-tenant";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { useMemo } from "react";
@@ -11,16 +12,16 @@ import { createTestQueryClient } from "@/testing/query-client";
 // 失敗の状態を再試行の待ちなしで見せるため、QueryClient はテストと同じく再試行を外したものにする。
 export const RouteScreen = ({ path }: { path: string }): ReactElement => {
   const queryClient = useMemo(() => createTestQueryClient(), []);
-  const router = useMemo(
-    () =>
-      createRouter({
-        history: createMemoryHistory({ initialEntries: [path] }),
-        routeTree,
-        context: { queryClient },
-        ...routerDefaults,
-      }),
-    [path, queryClient],
-  );
+  const router = useMemo(() => {
+    // 新しい router は、新しい文書と同じく、まだテナントを見ていない状態から始める。
+    resetExpectedTenant();
+    return createRouter({
+      history: createMemoryHistory({ initialEntries: [path] }),
+      routeTree,
+      context: { queryClient },
+      ...routerDefaults,
+    });
+  }, [path, queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>

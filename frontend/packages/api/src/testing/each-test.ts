@@ -1,4 +1,4 @@
-import { resetExpectedTenantForTesting } from "@frontend/api/expected-tenant";
+import { resetExpectedTenant } from "@frontend/api/expected-tenant";
 import { afterAll, afterEach, beforeAll, vi } from "vite-plus/test";
 
 import { server } from "./msw";
@@ -14,7 +14,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   vi.useRealTimers();
-  resetExpectedTenantForTesting();
+  resetExpectedTenant();
 });
 
 afterAll(() => {

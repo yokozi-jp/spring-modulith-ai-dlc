@@ -3,7 +3,7 @@
 import "temporal-polyfill/global";
 // oxlint-disable-next-line import/no-unassigned-import -- toHaveFocus などの matcher を expect へ登録する副作用だけの import である。
 import "@testing-library/jest-dom/vitest";
-import { resetExpectedTenantForTesting } from "@frontend/api/expected-tenant";
+import { resetExpectedTenant } from "@frontend/api/expected-tenant";
 import { cleanup, configure } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, inject, vi } from "vite-plus/test";
 
@@ -53,7 +53,7 @@ afterEach(async () => {
   vi.unstubAllEnvs();
   vi.useRealTimers();
   replaceTelemetryForTesting();
-  resetExpectedTenantForTesting();
+  resetExpectedTenant();
   await resetJsdom();
 });
 

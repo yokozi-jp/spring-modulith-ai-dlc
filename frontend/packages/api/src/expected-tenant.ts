@@ -17,7 +17,7 @@ export const pinExpectedTenant = (tenantId: string): void => {
 /** 覚えたテナントの ID。まだ覚えていなければ undefined を返す。 */
 export const expectedTenant = (): string | undefined => pinnedTenantId;
 
-/** 覚えた ID を消し、まだ何も覚えていない文書に戻す。テストの setupFiles（each-test.ts）が、テストごとに呼ぶ。 */
-export const resetExpectedTenantForTesting = (): void => {
+/** 覚えた ID を消し、まだ何も覚えていない文書に戻す。テストごと、story の router ごとに呼ぶ。本番の画面は呼ばない（ADR-153 は文書ごとに 1 回で、書き換えない）。 */
+export const resetExpectedTenant = (): void => {
   pinnedTenantId = undefined;
 };

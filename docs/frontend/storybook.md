@@ -42,6 +42,9 @@ story は `{ ...routeStory(path, handlers), name: "日本語の名前" }` で書
   Vitest の server（`src/testing/msw.ts`）も同じ組を使う。
   story は `routeStory` の第 2 引数に、既定にない API の handler だけを足す（既定で足りる画面は `[]` を渡す）。
   handler にない API は `onUnhandledRequest: "error"` で失敗にする。
+- `RouteScreen` は、router を作るたびに `resetExpectedTenant` で文書が最初に見たテナントの ID（`@frontend/api/expected-tenant`）を外す。
+  Storybook は story を切り替えても文書を読み直さないため、外さないと別のテナントを返す story で前の story のテナントの ID が要求に付く。
+  ツールバーの言語を切り替えても router は作り直さないので、固定したテナントの ID は残る。
 - データは `src/testing/tenancy.ts` の固定の値を、テストと共有する。
   story 専用の固定の値を別に持たない。
   これらは MSW の server や Vitest に依存してはならない（Storybook はブラウザで動く）。
