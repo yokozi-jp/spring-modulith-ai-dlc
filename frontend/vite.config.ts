@@ -181,9 +181,19 @@ const storybookRules = Object.fromEntries(
 const pageObjectMessage =
   "A page object must not assert. Return a Locator and call expect in the spec (docs/e2e/testing-strategy.md#ページオブジェクト).";
 
-const productionBaseline = [baseUiImports, testOnlyImports, telemetrySdkImports];
+// 通知は lib/notice.ts の関数から出し、Toast の manager を画面から直接呼ばない（ADR-154）。
+const toastImports = {
+  group: ["@frontend/ui/toast"],
+  message:
+    "Raise notices with notifySuccess and notifyFailure from @/lib/notice. Only src/lib/notice.ts and src/routes/__root.tsx (the Toaster) import @frontend/ui/toast (ADR-154).",
+};
+
+const productionBaseline = [baseUiImports, testOnlyImports, telemetrySdkImports, toastImports];
+/** 1 つのファイルにだけ許す禁止を、productionBaseline から外す。 */
+const productionBaselineAllowing = (allowed: ImportPattern): ImportPattern[] =>
+  productionBaseline.filter((pattern) => pattern !== allowed);
 // 領域の制限を、テストにも戻すために分けて持つ。テスト用部品はテストなので許す。
-const testBaseline = [baseUiImports, telemetrySdkImports];
+const testBaseline = [baseUiImports, telemetrySdkImports, toastImports];
 // apps/*/src の本番のコードが共通に持つ禁止。層ごとの override は、これに層の禁止を足す。
 const appBaseImports = [...dataAccessImports, ...productionBaseline];
 // option は override ごとに置き換わるので、領域の制限と共通の制限を一緒に渡す。
@@ -503,12 +513,25 @@ export default defineConfig({
       // テレメトリの SDK を呼ぶ唯一のファイル（ADR-068）。
       {
         files: ["apps/*/src/lib/telemetry.ts"],
-        rules: {
-          "no-restricted-imports": [
-            "error",
-            { patterns: [...productionLayerPatterns.lib, baseUiImports, testOnlyImports] },
-          ],
-        },
+        rules: restrictedImports([
+          ...productionLayerPatterns.lib,
+          ...productionBaselineAllowing(telemetrySdkImports),
+        ]),
+      },
+      // Toast の manager で通知を出す唯一のファイルと、Toaster を置くルート（ADR-154）。
+      {
+        files: ["apps/*/src/lib/notice.ts"],
+        rules: restrictedImports([
+          ...productionLayerPatterns.lib,
+          ...productionBaselineAllowing(toastImports),
+        ]),
+      },
+      {
+        files: ["apps/*/src/routes/__root.tsx"],
+        rules: restrictedImports([
+          ...dataAccessImports,
+          ...productionBaselineAllowing(toastImports),
+        ]),
       },
       {
         files: ["apps/*/src/features/**"],

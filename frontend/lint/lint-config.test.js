@@ -224,6 +224,14 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
       expect(codesIn("lib/telemetry.ts")).toStrictEqual([]);
     });
 
+    it("Toast の manager の import を lib/notice.ts と routes/__root.tsx だけに許可し、通知の関数を使うよう案内する", () => {
+      expect(codesIn("lib/notice.ts")).toStrictEqual([]);
+      expect(codesIn("routes/__root.tsx")).toStrictEqual([]);
+      expect(messagesIn("components/toast-import.ts")).toStrictEqual([
+        expect.stringContaining("notifySuccess and notifyFailure from @/lib/notice"),
+      ]);
+    });
+
     // 相対パスで package の外へ出る import は pnpm の解決を通らないので、依存の宣言では止まらない。import/no-relative-parent-imports が止める。
     it("ui からアプリ、api から ui、アプリから別のアプリへの相対パスの import を禁止する", () => {
       expect(

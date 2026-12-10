@@ -51,6 +51,7 @@ feature固有styleは対象componentの近くへ置く。
   表に無い素の要素（`textarea`など）で部品が要るときは、先に`packages/ui`へ追加し、表に載せる。
 - **通知**：操作の結果の通知は、`routes/__root.tsx` に1つだけ置いた `Toaster` に、`@/lib/notice` の `notifySuccess` と `notifyFailure` で出す（[ADR-154](../adr/ADR-154-show-operation-notices-as-toasts.md)）。
   画面の中に通知の領域を置かない。
+  `@frontend/ui/toast` を import できるのは `src/lib/notice.ts` と `src/routes/__root.tsx` だけで、Oxlint の `no-restricted-imports` が検査する（[フロントエンドのLint設定](lint-config.md#ファイルの範囲ごとの制限)）。
   画面を読み込めなかったこと（`RouteError`）、入力欄の誤り、状態だけを出す画面は通知にしない。
 - **遷移のリンクの選択中の表示**：状態の絞り込みのようなリンクは、`buttonVariants`の`variant`と太字で選択中を表す（状態の絞り込みのlinkの並び）。
 - **空状態、確認dialog、skeleton**：shadcnの `Empty`、`AlertDialog`、`Skeleton` を、最初に使う時点でregistryから `packages/ui` へ追加する。

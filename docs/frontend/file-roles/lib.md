@@ -58,7 +58,7 @@ feature の中のコードを lib へ移す条件は[共有コード](../archite
 - **依存してよいもの**：同じ lib のファイル、ブラウザの標準の API、型としての i18next の `TFunction`。
   `lib/telemetry.ts` だけは `@grafana/faro-web-sdk` に依存してよい。
   `lib/notice.ts` だけは `@frontend/ui/toast` に依存してよい。
-- **依存してはいけないもの**：`@/components/**`、`@/features/**`、`@/routes/**`、`@/routeTree.gen`、`@base-ui/**`、テスト用部品、`lib/telemetry.ts` の外からの `@grafana/*`、global の `fetch` と `XMLHttpRequest`。
+- **依存してはいけないもの**：`@/components/**`、`@/features/**`、`@/routes/**`、`@/routeTree.gen`、`@base-ui/**`、テスト用部品、`lib/telemetry.ts` の外からの `@grafana/*`、`lib/notice.ts` の外からの `@frontend/ui/toast`、global の `fetch` と `XMLHttpRequest`。
 
 ファイルの範囲ごとの禁止の一覧は[ファイルの範囲ごとの制限](../lint-config.md#ファイルの範囲ごとの制限)にある。
 テストファイルと `src/testing/` では、テスト用部品と層の import の禁止が外れる。
