@@ -1,18 +1,23 @@
 import { ApiProblemError, isTenantMismatch, isTenantNotSelected } from "@frontend/api/api-error";
-import { Button, buttonVariants } from "@frontend/ui/button";
-import { useQueryErrorResetBoundary } from "@tanstack/react-query";
-import { Link, useRouter } from "@tanstack/react-router";
+import { isLeavingOnUnauthorized } from "@frontend/api/unauthorized-redirect";
+import { buttonVariants } from "@frontend/ui/button";
+import { Link } from "@tanstack/react-router";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
+import { RetryButton } from "./retry-button";
+import { RoutePending } from "./route-pending";
 import { TenantChangedNotice } from "./tenant-changed-notice";
 
 // error.message は内部情報を含みうるため表示せず、カタログの文言だけを出す。
 export const RouteError = ({ error }: ErrorComponentProps): ReactElement => {
   const { t } = useTranslation();
-  const { reset } = useQueryErrorResetBoundary();
-  const router = useRouter();
+
+  // ログインへの遷移は新しい文書が届くまでこの画面を描画し続ける。異常ではないので、エラーを出さず待つ。
+  if (isLeavingOnUnauthorized(error)) {
+    return <RoutePending />;
+  }
 
   // 所属を外されたときなどは、再試行しても同じ 403 になるため、テナントを選び直す画面へ案内する。
   if (isTenantNotSelected(error)) {
@@ -50,16 +55,7 @@ export const RouteError = ({ error }: ErrorComponentProps): ReactElement => {
     <section className="flex flex-col items-start gap-4 px-6 py-16 sm:px-10" role="alert">
       <h1 className="text-2xl font-semibold">{t("errorHeading")}</h1>
       <p className="text-muted-foreground">{t("errorDescription")}</p>
-      <Button
-        type="button"
-        onClick={() => {
-          reset();
-          // loader の失敗は match の error 状態になり、invalidate の Promise は reject しない。
-          void router.invalidate();
-        }}
-      >
-        {t("retry")}
-      </Button>
+      <RetryButton />
     </section>
   );
 };

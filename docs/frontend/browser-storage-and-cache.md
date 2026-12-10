@@ -36,6 +36,7 @@ URLの構成は[フロントエンドのURL設計](url-design.md)、状態の置
 
 - API responseはTanStack Queryのmemory上のcacheだけで保持し、Web StorageとIndexedDBへ永続化しない。
 - logoutを始めた文書がbfcacheから戻ったら（`pageshow`の`persisted`がtrue）、文書を読み直してmemoryのcacheを捨てる（サイドバーの利用者の欄の`SidebarCurrentUser`）。
+  401でログインか有効期限切れの画面へ遷移を始めた文書も同じように読み直す（`createUnauthorizedRedirect()`）。
   別の文書やtabでのlogoutと、idleによるsessionの終了の後にbfcacheから戻った画面は、次のAPIの呼び出しが401を返すまで古いデータを表示する。
 - queryの `staleTime` は既定値のまま使い、画面の表示ごとに再取得させる。
 - 古い値を許容でき、呼び出し回数が多いデータ（マスタデータなど）に限り、そのquery optionsで `staleTime` を延ばす。

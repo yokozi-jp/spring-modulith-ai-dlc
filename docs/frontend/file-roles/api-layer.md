@@ -20,7 +20,7 @@ API 層は、画面とバックエンドの HTTP API のあいだに置くファ
 - **`packages/api/src/generated/**`**：`openapi/openapi.yaml` から Orval が生成した endpoint、query options、Hook、型、Zod の schema、MSW の handler（[生成API境界](../api-client-orval.md#生成api境界)）。
 - **`packages/api/src/api-fetch.ts`**：生成した関数が呼ぶ custom mutator の `apiFetch`。
 - **`packages/api/src/api-error.ts`**：非 2xx を表す `ApiProblemError`、エラーの判定、再試行の判定。
-- **`packages/api/src/unauthorized-redirect.ts`**：401 の遷移を決める `createUnauthorizedRedirect` と、ログインの入口の `loginPath`（[状態表示の分担](../routing-and-state.md#状態表示の分担)）。
+- **`packages/api/src/unauthorized-redirect.ts`**：401 の遷移を決める `createUnauthorizedRedirect`、遷移を始めた文書の 401 かを `RouteError` に伝える `isLeavingOnUnauthorized`、ログインの入口の `loginPath`（[状態表示の分担](../routing-and-state.md#状態表示の分担)）。
 - **`packages/api/src/csrf.ts`**：CSRF の Cookie の値を読む `csrfToken` と、form に入れる値を作る `maskedCsrfToken`。
 - **`packages/api/src/idempotency-key.ts`**：利用者の操作ごとに新しい `Idempotency-Key` のヘッダーを作る `idempotencyKeyHeaders`。
 - **`packages/api/src/testing/`**：この package のテストが共有する MSW の server と setup。
@@ -109,17 +109,18 @@ import { createUnauthorizedRedirect } from "@frontend/api/unauthorized-redirect"
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 
 /** 本番とテストが同じ設定で使う QueryClient を作る。 */
-export const createQueryClient = (): QueryClient => {
-  const redirect = createUnauthorizedRedirect();
+export const createQueryClient = (page: Pick<Window, "addEventListener"> = globalThis): QueryClient => {
+  const redirect = createUnauthorizedRedirect(page);
   const queryClient: QueryClient = new QueryClient({
-    queryCache: new QueryCache(redirect),
+    queryCache: new QueryCache({ onSuccess: redirect.onSuccess, onError: redirect.onError }),
     mutationCache: new MutationCache({
-      ...redirect,
+      onSuccess: redirect.onSuccess,
+      onError: redirect.onError,
       // ponytail: 成功でも失敗（409 を含む）でも、描画中の関係のない query まで全部取り直す。
       // 再取得が性能の問題になったら、mutationKey か meta で絞るか、Orval の mutationInvalidates へ移る（docs/frontend/routing-and-state.md）。
       // Promise を返すので、mutation は再取得が終わるまで pending のままになり、関係のない query が 5xx を返すと再試行と backoff（最大 3 回）の分だけ遅れる。
       // 遅れが画面で問題になったら、refetchType か mutationKey で無効化の範囲を絞る。
-      onSettled: () => queryClient.invalidateQueries(),
+      onSettled: () => (redirect.isLeaving() ? undefined : queryClient.invalidateQueries()),
     }),
     defaultOptions: {
       queries: { retry: retryUnlessClientError },
