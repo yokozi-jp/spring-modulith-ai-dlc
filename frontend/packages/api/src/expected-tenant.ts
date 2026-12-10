@@ -17,7 +17,7 @@ export const pinExpectedTenant = (tenantId: string): void => {
 /** 覚えたテナントの ID。まだ覚えていなければ undefined を返す。 */
 export const expectedTenant = (): string | undefined => pinnedTenantId;
 
-/** 覚えた ID を消し、まだ何も覚えていない文書に戻す。テストの setupFiles（each-test.ts）が、テストごとに呼ぶ。 */
+/** 覚えた ID を消し、まだ何も覚えていない文書に戻す。テストの setupFiles（each-test.ts）が、テストごとに呼ぶ。Storybook の RouteScreen も、router を作るたびに呼ぶ。 */
 export const resetExpectedTenantForTesting = (): void => {
   pinnedTenantId = undefined;
 };
