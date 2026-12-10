@@ -157,6 +157,7 @@ errorの表示はcatalogの文言を使い、`error.message` を画面に出さ�
 この画面はAPIを呼ばず、次の文書は成功の記録なしで始まるためである。
 文書が一度遷移を始めたら、同じ文書の後続の401は遷移を重ねない。
 `location.assign` は新しい文書が届くまで今の文書を描画し続けるので、遷移を始めた文書の401（後続も含む）は `isLeavingOnUnauthorized()` が真になり、`RouteError` はエラーの画面を出さず読み込み中（`RoutePending`）を出す。
+mutationの失敗を通知にする呼び出し側（`useMemberActions`、`useTenantSelection`）も、`isLeavingOnUnauthorized()` が真なら通知を出さず遷移を待つ。
 遷移を始めた文書では、mutationの後の全queryの再取得もしない。
 取り直しは401を重ねるだけである。
 前の文書の遷移の抑止で遷移しなかった401は真にならないので、`RouteError` がエラーと再試行を出す。

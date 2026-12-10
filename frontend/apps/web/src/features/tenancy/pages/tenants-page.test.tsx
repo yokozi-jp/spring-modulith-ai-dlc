@@ -4,7 +4,7 @@ import {
   getListMembershipsMockHandler,
   getSelectTenantMockHandler,
 } from "@frontend/api/mocks/tenancy/tenancy.msw";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -84,6 +84,30 @@ describe("テナントを選ぶ画面", () => {
 
     await expect(screen.findByText("テナントに所属していません")).resolves.toBeTruthy();
     expect(router.state.location.pathname).toBe("/tenants");
+  });
+
+  it("401 でログインへ遷移する間は、失敗の文言を出さない", async () => {
+    const assign = vi.fn<(url: string) => void>();
+    vi.stubGlobal("location", {
+      href: globalThis.location.href,
+      origin: globalThis.location.origin,
+      assign,
+    });
+    server.use(
+      getListMembershipsMockHandler({ items: [tradingTenant] }),
+      http.put("*/api/v1/current-tenant", () => problemResponse(401, "Unauthorized")),
+    );
+    const { user } = await renderRoute("/tenants");
+    const select = await screen.findByRole("button", { name: "サンプル商事" });
+
+    await user.click(select);
+
+    await expect.poll(() => assign.mock.calls).toStrictEqual([["/session-expired"]]);
+    await waitFor(() => {
+      expect(select).toHaveProperty("disabled", false);
+    });
+    expect(screen.queryByText("Unauthorized")).toBeNull();
+    expect(screen.queryByText("テナントを選べませんでした。")).toBeNull();
   });
 
   it("problem でない失敗では、カタログの文言を出す", async () => {

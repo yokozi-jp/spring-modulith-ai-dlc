@@ -1,10 +1,12 @@
 import { ApiProblemError } from "@frontend/api/api-error";
 import { useSelectTenant } from "@frontend/api/endpoints/tenancy/tenancy";
+import { isLeavingOnUnauthorized } from "@frontend/api/unauthorized-redirect";
 import { useTranslation } from "react-i18next";
 
 /**
  * テナントを選ぶ。最初の選択と、選んだ後の選び直しで同じ扱いにする。
  * 失敗したら backend の title を、title がなければカタログの文言を failure に入れる。
+ * 401 の遷移の間は、新しい文書が届くまでこの画面が残るので、failure を入れずに遷移を待つ。
  */
 export const useTenantSelection = (): {
   isPending: boolean;
@@ -21,7 +23,10 @@ export const useTenantSelection = (): {
 
   return {
     isPending,
-    failure: isError ? (problemTitle ?? t("tenancy.selectFailed")) : undefined,
+    failure:
+      isError && !isLeavingOnUnauthorized(error)
+        ? (problemTitle ?? t("tenancy.selectFailed"))
+        : undefined,
     handleSelect: (tenantId: string) => {
       mutate({ data: { tenantId } });
     },
