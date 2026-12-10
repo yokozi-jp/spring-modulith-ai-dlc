@@ -15,6 +15,8 @@ Amended by [ADR-132](ADR-132-add-corp-and-coop-to-delivered-security-headers.md)
 
 Amended by [ADR-148](ADR-148-deliver-frontend-with-s3-and-cloudfront.md)：入口と Vite の proxy が `/error` をバックエンドへ振り分けず、`/logout` の下のパスも振り分けること。
 
+Amended by [ADR-157](ADR-157-store-files-in-s3-and-deliver-from-a-separate-origin.md)：ファイルのアップロードの機能で、CSP の `img-src` に `blob:` と配信のドメインを、`connect-src` に保存先の origin を足すこと。
+
 ## Date
 
 2026-09-14

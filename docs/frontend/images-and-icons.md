@@ -27,6 +27,7 @@ tags: [convention, frontend, image, accessibility, future-arch-guidelines]
 - `<img>` の `alt` には、画像の内容または機能を簡潔に書く。
 - 装飾だけで情報を持たない画像は `alt=""` にし、支援技術に読み飛ばさせる。
 - 別のoriginから画像を読む場合は、CSPの `img-src` への追加を[ADR-014](../adr/ADR-014-use-same-origin-spa-security-boundary.md)に従って判断する。
+  利用者のファイルの画像は、[ADR-157](../adr/ADR-157-store-files-in-s3-and-deliver-from-a-separate-origin.md)が決めたoriginだけを足す。
 
 ## ファビコン
 

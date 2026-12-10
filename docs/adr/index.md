@@ -15,7 +15,7 @@
 - [ADR-011: モジュール所有のデータベーススキーマを使う](ADR-011-use-module-owned-database-schemas.md)（Proposed, 2026-09-14）
 - [ADR-012: プロパティベーステストとミューテーションテストを採用する](ADR-012-adopt-property-based-and-mutation-testing.md)（Proposed, 2026-09-14）
 - [ADR-013: HTTP API 契約を標準化する](ADR-013-standardize-http-api-contracts.md)（Accepted, Amended by ADR-117, Amended by ADR-126, Amended by ADR-138, Amended by ADR-155, 2026-09-14）
-- [ADR-014: SPA とバックエンドを同一オリジンで公開する](ADR-014-use-same-origin-spa-security-boundary.md)（Accepted, Amended by ADR-132, Amended by ADR-148, 2026-09-14）
+- [ADR-014: SPA とバックエンドを同一オリジンで公開する](ADR-014-use-same-origin-spa-security-boundary.md)（Accepted, Amended by ADR-132, Amended by ADR-148, Amended by ADR-157, 2026-09-14）
 - [ADR-015: 可観測性データを構造化し保護する](ADR-015-structure-and-protect-observability-data.md)（Accepted, Amended by ADR-110, Amended by ADR-140, 2026-09-15）
 - [ADR-016: API と SPA のメッセージをローカライズする](ADR-016-localize-api-and-spa-messages.md)（Accepted, Amended by ADR-047, Amended by ADR-154, 2026-09-15）
 - [ADR-017: トランクベース開発とリポジトリ保護を採用する](ADR-017-adopt-trunk-based-repository-governance.md)（Proposed, 2026-09-15）
@@ -156,3 +156,4 @@
 - [ADR-154: 操作の結果の通知を、画面の中の live region から Toast に移す](ADR-154-show-operation-notices-as-toasts.md)（Proposed, 2026-12-10）
 - [ADR-155: テーブル画面の一覧は page と limit でページングし、無限スクロールの一覧は cursor を使う](ADR-155-use-page-and-limit-for-table-screen-lists.md)（Accepted, 2026-12-10）
 - [ADR-156: フロントエンドで手書きのメモ化を禁止し、Oxlint で止める](ADR-156-ban-hand-written-memoization-in-frontend.md)（Proposed, 2026-12-10）
+- [ADR-157: ファイルを S3 に置き、署名付き URL で直接送り、Cookie の届かない別のドメインの CloudFront から返す](ADR-157-store-files-in-s3-and-deliver-from-a-separate-origin.md)（Proposed, 2026-12-10）
