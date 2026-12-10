@@ -30,11 +30,14 @@ export default async function ({ page, expect, step, screensOf, openSidebar, rec
 
   // サイドバー上部の今のテナントを押し、切り替え先を選ぶ。成功すると文書を `/` で読み直す（tenancy.switchTenant）。
   await page.goto(webOrigin);
+  await openSidebar();
   await page.getByRole("button", { name: "サンプル商事" }).click();
   await expect(page.getByRole("menuitem", { name: "サンプル物産" })).toBeVisible();
   await step("tenant-menu");
   await page.getByRole("menuitem", { name: "サンプル物産" }).click();
   await expect(page).toHaveURL(`${webOrigin}/`);
+  // 文書を読み直すと、狭い幅のシートは閉じた状態に戻る。
+  await openSidebar();
   // メニューの項目も「サンプル物産」と読めるので、読み直した後にだけ現れる、今のテナントのボタンを待つ。
   await expect(page.getByRole("button", { name: "サンプル物産" })).toBeVisible();
   const switched = await currentTenantName(page);
