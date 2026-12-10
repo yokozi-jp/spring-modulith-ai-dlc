@@ -94,7 +94,11 @@ export const SidebarCurrentUser = (): ReactElement | undefined => {
           <input type="hidden" name="_csrf" />
         </form>
         <DropdownMenu>
-          <DropdownMenuTrigger render={(props) => <SidebarMenuButton size="lg" {...props} />}>
+          <DropdownMenuTrigger
+            render={(props) => (
+              <SidebarMenuButton size="lg" tooltip={name ?? email ?? ""} {...props} />
+            )}
+          >
             {avatar}
             {/* ボタンの高さは決まっているので、長い名前は省略し、メニューの中で全体を出す。 */}
             <span className="grid min-w-0 flex-1 leading-tight">

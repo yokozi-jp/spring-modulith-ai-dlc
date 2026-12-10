@@ -81,7 +81,12 @@ describe("ログイン後のアプリシェルのサイドバー", () => {
     const sidebar = screen.getByRole("complementary", { name: "メニュー" });
 
     expect(within(sidebar).queryByText("山田 太郎")).toBeNull();
-    expect(within(sidebar).queryByRole("button")).toBeNull();
+    // 利用者のメニューを開くボタンは出ず、縁のボタンだけが残る。
+    expect(
+      within(sidebar)
+        .getAllByRole("button")
+        .map((button) => button.getAttribute("aria-label")),
+    ).toStrictEqual(["メニューの幅を切り替える"]);
     expect(within(sidebar).getByRole("link", { name: "メンバー管理" })).toBeTruthy();
   });
 

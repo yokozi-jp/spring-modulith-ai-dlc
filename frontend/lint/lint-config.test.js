@@ -300,16 +300,16 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
         expect(codesIn("features/order/static-class.tsx")).toStrictEqual([]);
       });
 
-      it("アプリでは、variant と負の値を含めて space-x-*、space-y-*、z-*、animate-pulse を禁止する", () => {
+      it("アプリでは、variant と負の値を含めて space-x-*、space-y-*、z-*、animate-pulse、サイドバーの開閉の状態の variant を禁止する", () => {
         expect(
           countIn(
             "features/order/restricted-class.tsx",
             "better-tailwindcss(no-restricted-classes)",
           ),
-        ).toBe(7);
+        ).toBe(9);
       });
 
-      it("アプリの flex と gap、ほかの animate-*、size-* と、@frontend/ui の z-*、animate-pulse、space-y-* を許可する", () => {
+      it("アプリの flex と gap、ほかの animate-*、size-*、group-hover と、@frontend/ui の z-*、animate-pulse、space-y-*、サイドバーの開閉の状態の variant を許可する", () => {
         expect(codesIn("features/order/stack-class.tsx")).toStrictEqual([]);
         expect(codesIn("restricted-class.tsx", uiDirectory)).toStrictEqual([]);
       });
