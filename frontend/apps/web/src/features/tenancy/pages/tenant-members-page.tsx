@@ -1,13 +1,19 @@
 import { useListTenantMembersSuspense } from "@frontend/api/endpoints/tenancy/tenancy";
+import { getRouteApi } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 import { MembersTable } from "@/features/tenancy/components/members-table";
 import { useMemberActions } from "@/features/tenancy/hooks/use-member-actions";
+import { listTenantMembersParams, memberListLimit } from "@/features/tenancy/member-list";
+
+const routeApi = getRouteApi("/_authenticated/_tenant/members");
 
 export const TenantMembersPage = (): ReactElement => {
   const { t } = useTranslation();
-  const { data } = useListTenantMembersSuspense();
+  const { page } = routeApi.useLoaderDeps();
+  const navigate = routeApi.useNavigate();
+  const { data } = useListTenantMembersSuspense(listTenantMembersParams(page));
   const { isPending, handleChangeRole, handleRemove } = useMemberActions(data.data.lockNo);
 
   return (
@@ -21,6 +27,12 @@ export const TenantMembersPage = (): ReactElement => {
       </div>
       <MembersTable
         items={data.data.items}
+        page={page}
+        limit={memberListLimit}
+        totalItems={data.data.totalItems}
+        onPageChange={(next) => {
+          void navigate({ search: { page: next } });
+        }}
         isPending={isPending}
         onChangeRole={handleChangeRole}
         onRemove={handleRemove}

@@ -785,6 +785,7 @@ export default defineConfig({
           BreadcrumbSeparator: "li",
           Card: "div",
           CardContent: "div",
+          DataTable: "div",
           DropdownMenu: "div",
           DropdownMenuContent: "div",
           DropdownMenuGroup: "div",
