@@ -99,7 +99,7 @@ const logOutToNewSession = async (
 // もう一度ログインし、その前に届いていた payload の数を返す。
 const logInAgain = async (page: Page, payloads: string[]): Promise<number> => {
   const startIndex = payloads.length;
-  await page.getByRole("link", { name: "もう一度ログイン" }).click();
+  await page.getByRole("link", { name: "ログイン画面へ" }).click();
   await signInAndChooseTenant(page);
   await expectAuthenticatedHome(page);
   return startIndex;
@@ -156,7 +156,7 @@ test("ログアウト後はアプリと SSO のセッションが終わり、も
   await expectApplicationSessionEnded(context, request, oldSession);
 
   // Keycloak の SSO セッションが終わっていれば、資格情報の入力を求められる。
-  await page.getByRole("link", { name: "もう一度ログイン" }).click();
+  await page.getByRole("link", { name: "ログイン画面へ" }).click();
   await expect(page.getByLabel("Username or email")).toBeVisible();
   await signInAndChooseTenant(page);
 

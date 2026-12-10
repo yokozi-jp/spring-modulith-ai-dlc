@@ -13,7 +13,7 @@ describe("ログアウト後の画面", () => {
     await expect(
       screen.findByRole("heading", { level: 1, name: "You have been logged out" }),
     ).resolves.toBeTruthy();
-    expect(screen.getByRole("link", { name: "Log in again" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "Go to the login page" }).getAttribute("href")).toBe(
       "/oauth2/authorization/web",
     );
     expectStandaloneFrame("en");
