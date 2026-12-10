@@ -18,7 +18,10 @@ ID_SOURCES_KEY = re.compile(r"^  ([A-Za-z_]\w*): \{", re.M)
 
 
 def contract_variables(path):
-    paths = yaml.safe_load(path.read_text(encoding="utf-8"))["paths"]
+    doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+    paths = doc.get("paths") if isinstance(doc, dict) else None
+    if not isinstance(paths, dict):
+        raise SystemExit(f"{path}: トップレベルの paths が読めません。契約の YAML を確かめてください。")
     return {name for template in paths for name in PATH_VARIABLE.findall(template)}
 
 

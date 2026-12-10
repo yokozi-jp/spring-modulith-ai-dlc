@@ -50,6 +50,10 @@ expect "契約にない変数の除外は失敗する" 1 "除外の orderId は�
 printf 'orderId\n' > "$tmp/no-reason.tsv"
 expect "理由のない除外は失敗する" 1 "理由のない行" "$with_order" "$script" "$tmp/no-reason.tsv"
 expect "path 変数が 1 つも読めない契約は失敗する" 1 "path 変数が 1 つもありません" "$no_variable" "$script" "$no_exclusions"
+printf 'openapi: 3.1.0\n' > "$tmp/no-paths.yaml"
+expect "paths のない契約は失敗する" 1 "paths が読めません" "$tmp/no-paths.yaml" "$script" "$no_exclusions"
+: > "$tmp/empty.yaml"
+expect "空の契約は失敗する" 1 "paths が読めません" "$tmp/empty.yaml" "$script" "$no_exclusions"
 printf 'var other = {};\n' > "$tmp/no-block.js"
 expect "ID_SOURCES が読めない script は失敗する" 1 "が見つかりません" "$contract" "$tmp/no-block.js" "$no_exclusions"
 
