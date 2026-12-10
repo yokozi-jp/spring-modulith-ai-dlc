@@ -126,34 +126,8 @@ export const Route = createFileRoute("/_authenticated/_tenant")({
 `beforeLoad` の移動は `features/tenancy/pages/tenants-page.test.tsx` が確かめている。
 app shell の中の not found は `components/route-not-found.test.tsx` が確かめている。
 
-業務機能に属さない route は、route の近くに `-` で始まるテストを置く（`routes/-logged-out.test.tsx`）。
-
-```tsx
-/* @vitest-environment jsdom */
-
-import { screen, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vite-plus/test";
-
-import { expectStandaloneFrame } from "@/testing/expect-standalone-frame";
-import { renderRoute } from "@/testing/render-route";
-
-describe("ログアウト後の画面", () => {
-  it("サイドバーなしのヘッダーとフッターと共に、ログアウトしたことと、ページ全体の遷移でログインし直すリンクを出す", async () => {
-    await renderRoute("/logged-out", { locale: "en" });
-
-    await expect(
-      screen.findByRole("heading", { level: 1, name: "You have been logged out" }),
-    ).resolves.toBeTruthy();
-    expect(screen.getByRole("link", { name: "Log in again" }).getAttribute("href")).toBe(
-      "/oauth2/authorization/web",
-    );
-    expectStandaloneFrame("en");
-    await waitFor(() => {
-      expect(document.title).toBe("Demo application");
-    });
-  });
-});
-```
+業務機能に属さない route は、route の近くに `-` で始まるテストを置く。
+書き方は実在する `routes/-logged-out.test.tsx` を読む。
 
 ## アンチパターン
 
