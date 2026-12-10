@@ -78,6 +78,8 @@ feature固有styleは対象componentの近くへ置く。
   `SidebarMenuButton` の `size` は `default` と `lg` だけを持ち、`variant` は持たない。
   狭い画面のシートの中の `SidebarMenuButton` は、押すとシートを閉じる。
   ポップアップを開くボタン（`aria-haspopup` を持つもの）は、シートを閉じるとシートの中のポップアップも消えるので、閉じない。
+  ポップアップの項目から操作を送るときは、送る前に `useSidebar` の `setIsOpenMobile(false)` でシートを閉じる（`features/tenancy/components/tenant-switcher.tsx`）。
+  modal のシートは、開いた時点にあった失敗の通知の読み上げの写しを、閉じるまで `aria-hidden` にするためである。
   `--diff` で上流と比べるときは、これらの差を残す。
   必要になった部品は、そのときに上流から足す。
 - **ドロップダウンメニュー**：`DropdownMenu` は、Base UI の Menu の Root、Trigger、Content（portal、positioner、popup）、Group、Label、Item だけを残している。
