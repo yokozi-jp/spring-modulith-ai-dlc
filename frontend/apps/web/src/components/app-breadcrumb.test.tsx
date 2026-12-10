@@ -57,30 +57,22 @@ describe("AppBreadcrumb", () => {
     expect(within(breadcrumb).getByText("メンバー管理")).toHaveAttribute("aria-current", "page");
   });
 
-  // jsdom は layout を計算しないので、hidden と md: の class の組を、画面の幅ごとの見え方の代わりに確かめる。
-  it("狭い画面では、上位の項目と区切りを隠し、現在の画面だけを出す", async () => {
+  // jsdom は layout を計算しないので、hidden の class が付かないことを、画面の幅によらず出ることの代わりに確かめる。
+  it("狭い画面でも、上位の項目と区切りを隠さず、すべての項目を出す", async () => {
     await prepareBreadcrumb(membersPath);
 
     const breadcrumb = await screen.findByRole("navigation", { name: "現在位置" });
-    const items = within(breadcrumb)
-      .getAllByRole("listitem")
-      .filter((item) => item.getAttribute("role") !== "presentation")
-      .map((item) => ({
-        text: item.textContent,
-        isShownBelowMd: !item.classList.contains("hidden"),
-        isShownFromMd:
-          !item.classList.contains("hidden") || item.classList.contains("md:inline-flex"),
-      }));
-
-    expect(items).toStrictEqual([
-      { text: "デモアプリケーション", isShownBelowMd: false, isShownFromMd: true },
-      { text: "テナントを選ぶ", isShownBelowMd: false, isShownFromMd: true },
-      { text: "メンバー管理", isShownBelowMd: true, isShownFromMd: true },
-    ]);
+    const items = within(breadcrumb).getAllByRole("listitem");
     const separators = within(breadcrumb).getAllByRole("presentation", { hidden: true });
+
+    expect(items.map((item) => item.textContent)).toStrictEqual([
+      "デモアプリケーション",
+      "テナントを選ぶ",
+      "メンバー管理",
+    ]);
     expect(separators).toHaveLength(2);
-    for (const separator of separators) {
-      expect(separator).toHaveClass("hidden", "md:block");
+    for (const element of [...items, ...separators]) {
+      expect(element.classList.contains("hidden")).toBeFalsy();
     }
   });
 

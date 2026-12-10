@@ -3,13 +3,13 @@
 認証済みの画面のヘッダーは、開閉ボタンの右に縦線とパンくずを出す。
 パンくずは「アプリ名 > 画面の名前」の形で、アプリ名はホーム（`/`）へのリンク、画面の名前は現在の画面（`aria-current="page"`、リンクにしない）である。
 ホームは、アプリ名だけが現在の画面になる。
-狭い画面では、アプリ名と区切りを隠し、現在の画面だけを出す。
+狭い画面でも、アプリ名と区切りを隠さず、広い画面と同じ項目を出す。
 
 ## Sub-features
 
 - `breadcrumb-current`：ホーム（`/`）、メンバー管理（`/members`）、テナントの選択（`/tenants`）で、現在の画面の名前が出る。
-- `breadcrumb-app-link`：広い画面で、アプリ名がホームへのリンクとして出て、押すとホームへ移る。
-- `breadcrumb-narrow`：狭い画面（`viewport=390x844`）で、アプリ名のリンクが隠れ、現在の画面だけが出る。ヘッダーは横にあふれない。
+- `breadcrumb-app-link`：アプリ名がホームへのリンクとして出て、押すとホームへ移る。
+- `breadcrumb-narrow`：狭い画面（`viewport=390x844`）でも、アプリ名のリンクと区切りが見える。ヘッダーは横にあふれない。
 
 ## How to get to it (user POV)
 
@@ -26,7 +26,7 @@ Preconditions:
 
 次の 2 つを実行する。
 1 つ目は広い画面（既定の 1280x900）、2 つ目は狭い画面である。
-journey は viewport の幅を読み、アプリ名のリンクと区切りが、広い画面では見え、狭い画面では隠れることを確かめる。
+journey はどちらの幅でも、アプリ名のリンクと区切りが見え、ヘッダーが横にあふれないことを確かめる。
 
 ```bash
 node .kiro/skills/verify-demo/scripts/drive.mjs .kiro/skills/verify-demo/journeys/breadcrumb.mjs
@@ -40,7 +40,7 @@ node .kiro/skills/verify-demo/scripts/drive.mjs .kiro/skills/verify-demo/journey
   `page.goto` で `/members` を開くと、現在の画面が「メンバー管理」になり、「デモアプリケーション」のリンク（`href` は `/`、`aria-current` なし）と区切りがそれぞれ 1 つある。
   一般の所属では本文が「権限がありません」の画面になるが、パンくずは残る。
   ヘッダーは横にあふれない（`scrollWidth` が `clientWidth` を超えない）。
-- **アプリ名のリンク（`breadcrumb-app-link`、広い画面だけ）。**
+- **アプリ名のリンク（`breadcrumb-app-link`）。**
   リンクを押すと、`webOrigin` の `/` へ移り、アプリ名だけが現在の画面になる。
 - **テナントの選択（`breadcrumb-current`）。**
   `screensOf(page).tenants` の `goto()` で `/tenants` を開くと、現在の画面が「テナントを選ぶ」になり、メンバー管理と同じ形でアプリ名のリンクがある。
