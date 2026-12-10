@@ -8,7 +8,7 @@ tags: [convention, web-api, http, future-arch-guidelines]
 # クエリパラメータ
 
 クエリパラメータはGETとHEADの検索条件だけに使い、秘密情報と個人情報を載せない。
-共通の語彙として`q`、`sort`、`fields`、`limit`、`cursor`を使う。
+共通の語彙として`q`、`sort`、`fields`、`page`、`limit`、`cursor`を使う。
 ソート条件と複数キーは、一つのパラメータにカンマ区切りで指定する。
 
 ## 使うメソッド
@@ -29,8 +29,17 @@ URLに載せられない値を検索条件にする場合は、[HTTPメソッド
 - **q**：自由入力の検索キーワード。プルダウンやチェックボックスで選ぶ条件には、条件ごとに別のパラメータを使う。
 - **sort**：ソート条件。形式は後述する。
 - **fields**：取得する項目の絞り込み。導入の条件は後述する。
-- **limit**：最大取得件数。既定値と上限は[ADR-013](../adr/ADR-013-standardize-http-api-contracts.md)に従う。
-- **cursor**：次のページの位置。形式と扱いはADR-013に従う。
+- **page**：テーブル画面の一覧で読むページ番号。
+  1から数える。
+- **limit**：最大取得件数。
+  既定値と上限は[ADR-013](../adr/ADR-013-standardize-http-api-contracts.md)に従う。
+- **cursor**：無限スクロールの一覧で読む、次のページの位置。
+  形式と扱いはADR-013に従う。
+
+ページ番号と総件数を見せるテーブル画面の一覧は`page`と`limit`を使い、見せない無限スクロールの一覧は`cursor`と`limit`を使う（[ADR-155](../adr/ADR-155-use-page-and-limit-for-table-screen-lists.md)）。
+一つの一覧で`page`と`cursor`を両方受けない。
+`page`が1未満、`limit`が1未満または100超の要求は、400の`/problems/validation-error`で拒否する。
+最後のページより後ろの`page`は、400にせず、空の`items`と`totalItems`を返す（[レスポンスボディの形式](response-body.md#一覧の包み方)）。
 
 その他のパラメータには、DBの列が表す概念と同じ語を使い、対応付けの手間を減らす。
 
@@ -58,7 +67,7 @@ sort=status:asc,releasedAt:desc
 - 昇順と降順を`+`と`-`で表さない。URLでは`+`が空白として扱われるためである。
 - 項目名と昇順降順を別のパラメータ（`sort`と`order_by`など）に分けない。二つのパラメータの要素数が一致することをOpenAPIで検証できないためである。
 
-カーソルページングの並び順と一意なtie-breakerはADR-013に従う。
+ページングの並び順と一意なtie-breakerは、ADR-013と[ADR-155](../adr/ADR-155-use-page-and-limit-for-table-screen-lists.md)に従う。
 
 ## 複数キーの指定
 

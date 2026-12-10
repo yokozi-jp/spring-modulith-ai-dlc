@@ -12,6 +12,7 @@
 - [フロントエンドに利用者向け機能を追加する](runbook-add-feature.md)：新しい画面や業務機能を追加する手順を確認するとき
 - [フロントエンドのURL設計](url-design.md)：route を追加するとき、画面間で値を受け渡す方法を決めるとき
 - [componentの命名と設計](component-design.md)：component を追加するとき、component を分割するか判断するとき
+- [テーブル画面のページング](table-screens.md)：一覧 API を TanStack Table と shadcn のデータテーブルで見せる画面を作るとき、ページ番号で切り替える一覧の取得を書くとき
 - [フォームの入力検証](form-validation.md)：業務フォームを追加するとき、入力検証やエラー表示を変えるとき
 - [更新の競合（409）の画面の扱い](update-conflicts.md)：楽観的ロックの競合や一意制約の違反で 409 が返る画面を作るとき
 - [画面の認可制御](authorization-ui.md)：権限によって画面や component の表示を変えるとき、権限が必要な route を追加するとき
