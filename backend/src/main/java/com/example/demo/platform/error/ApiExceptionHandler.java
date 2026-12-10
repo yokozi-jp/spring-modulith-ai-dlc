@@ -13,6 +13,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.ConstraintViolationException;
 import java.net.URI;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -50,8 +51,14 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   /** 409 の種類のログの属性名（version、lock、unique）。 */
   private static final String CONFLICT_KIND = "conflict.kind";
 
-  /** 403、404、409、422 のログの属性名。応答の type と同じ値を入れる（ADR-127、ADR-136）。 */
+  /** 401、403、404、409、422 のログの属性名。応答の type と同じ値を入れる（ADR-127、ADR-136）。 */
   private static final String PROBLEM_TYPE = "problem.type";
+
+  /** 認証と認可の失敗の status ごとのログの event 名。 */
+  private static final Map<Integer, String> SECURITY_EVENTS =
+      Map.of(
+          HttpStatus.UNAUTHORIZED.value(), "API authentication required",
+          HttpStatus.FORBIDDEN.value(), "API access denied");
 
   /** Problem Details の共通フィールドを生成する。 */
   private final ApiProblemDetails problemDetails;
@@ -242,6 +249,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
   private static void logFailure(
       final Exception ex, final HttpStatusCode status, final @Nullable Object body) {
+    final @Nullable String securityEvent = SECURITY_EVENTS.get(status.value());
     if (status.is5xxServerError()) {
       log.atError()
           .setCause(ex)
@@ -268,12 +276,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         || ex instanceof HandlerMethodValidationException
         || ex instanceof ConstraintViolationException) {
       log.atWarn().addKeyValue(STATUS_CODE, status.value()).log("API validation failed");
-    } else if (ex instanceof AccessDeniedException) {
+    } else if (securityEvent != null) {
+      // 認証と認可の失敗だけを数えられるよう、例外の型でなく status で分け、どの経路の 401 と 403 も同じ event 名にする。
       // 403 の原因（CSRF の失敗、別のオリジンからの更新、テナントを選ぶ前など）を type で見分ける（ADR-136）。
       log.atInfo()
           .addKeyValue(STATUS_CODE, status.value())
           .addKeyValue(PROBLEM_TYPE, problemType(body))
-          .log("API client error");
+          .log(securityEvent);
     } else {
       log.atInfo().addKeyValue(STATUS_CODE, status.value()).log("API client error");
     }

@@ -36,6 +36,7 @@ event 名の書き方は[ログメッセージと属性の書き方](log-message
 
 - **event 名**：ログの message に出力する静的な文字列。
 - **レベル**：`WARN` または `ERROR`。
+  運用定義を書くと決めた `INFO` の event（[API エラーのログイベント](runbook-api-errors.md)の 401 と 403）は `INFO`。
 - **事象**：何が起きたかを一文で書く。
 - **属性**：event に付ける key-value 属性の名前。値は書かない。
 - **利用者への表示**：利用者に返す Problem Details の `type` と message key。利用者へ返さない場合は省く。
