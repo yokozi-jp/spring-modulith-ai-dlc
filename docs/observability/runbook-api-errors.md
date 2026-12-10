@@ -11,7 +11,8 @@ API の例外処理は、5xx を `ERROR`、入力検証の 400 を `WARN`、そ�
 `INFO` の 4xx のうち 401 と 403 は、ほかの 4xx と別の event 名で記録する。
 security の entry point と access denied handler は、例外を例外処理が扱わなかったときに `WARN` で記録する。
 この文書は `WARN` 以上の event と 401 と 403 の event の運用定義で、項目は[運用者が対応するログイベントの管理](log-operational-events.md)に従う。
-`INFO` の event は運用定義を要求しないが、401 と 403 の event は認証と認可の失敗を数え、不正なアクセスを見つける規則に使うため書く。
+`INFO` の event は運用定義を要求しないが、401 と 403 の event は認証と認可の失敗を数えたり、不正なアクセスを見つける規則を作ったりできるよう、別の event 名にして書く。
+この 2 つの event は `INFO` なので通知されず、運用者が調査のために読む。
 ほかの 4xx の `API client error`（`INFO`）は運用定義を要求しないため書かない。
 
 ## Unhandled API exception
@@ -39,7 +40,7 @@ security の entry point と access denied handler は、例外を例外処理�
 - **event 名**：`API authentication required`
 - **レベル**：`INFO`
 - **事象**：認証されていない（セッションがないか期限が切れた）API の request に 401 を返した。
-- **属性**：`http.response.status_code`、`problem.type`
+- **属性**：`http.response.status_code`、`problem.type`、MDC の `user.id`、`tenant.id`（束縛していれば）
 - **利用者への表示**：`type` は `about:blank`、message key は `problem.title.401`
 - **発生原因**：セッションの期限切れ、ログインしていない利用者の操作、SPA のログインへの遷移の不具合、セッションを持たないクライアントによる API の探索。
 - **対応**：SPA は 401 でログインへ遷移するため、セッションの期限切れによる 401 は散発的に出るだけで、対応は要らない。
@@ -51,7 +52,7 @@ security の entry point と access denied handler は、例外を例外処理�
 - **event 名**：`API access denied`
 - **レベル**：`INFO`
 - **事象**：API の request（`/logout` を含む）を拒否し、403 を返した。
-- **属性**：`http.response.status_code`、`problem.type`
+- **属性**：`http.response.status_code`、`problem.type`、MDC の `user.id`、`tenant.id`（束縛していれば）
 - **利用者への表示**：認可の拒否は `type` が `about:blank` で message key が `problem.title.403`、それ以外は `type` が原因ごとの `/problems/<kebab-case>` で message key が `problem.title.<kebab-case>`
 - **発生原因**：認可の規則（`hasRole("ADMIN")` など）の拒否、テナントの選択と照合（`TenantSelectionFilter`）の拒否、別のオリジンからの更新の拒否（`CrossOriginRequestFilter`）、CSRF のトークンの照合の失敗。
   どの経路でも同じ event 名になり、`problem.type` で経路を見分ける（[ADR-136](../adr/ADR-136-reject-cross-origin-updates-by-origin-and-fetch-metadata.md)）。
@@ -62,7 +63,7 @@ security の entry point と access denied handler は、例外を例外処理�
   - `/problems/tenant-not-selected`：テナントを選ぶ前に、テナントの決まっている必要がある API を呼んだ。
     所属が消えてテナントの選択が外れた利用者でも出る。
     多くの利用者で続くときは、SPA がテナントを選ぶ前に業務の API を呼んでいないかを調べる。
-  - `/problems/tenant-mismatch`：要求の `X-Expected-Tenant-Id` が、選んでいるテナントと違うか、更新系の要求に付いていない（[ADR-153](../adr/ADR-153-allow-tenant-reselection-and-verify-expected-tenant-header.md)）。
+  - `/problems/tenant-mismatch`：要求の `X-Expected-Tenant-Id` が、選んでいるテナントと違うか、更新系の要求で付いていない、空、UUID でない、2 行以上のどれかである（[ADR-153](../adr/ADR-153-allow-tenant-reselection-and-verify-expected-tenant-header.md)）。
     別のタブでテナントを選び直した後の古い画面の操作でも出る。
     header のない更新系の要求が続くときは、SPA の不具合か、SPA を通らない呼び出しかを調べる。
   - `/problems/csrf-token-invalid`：CSRF のトークンがないか一致しない。

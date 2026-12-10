@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.example.demo.harness.HarnessModule;
+import com.example.demo.platform.error.ApiExceptionHandler;
 import com.example.demo.shared.security.TenantMismatchException;
 import com.example.demo.testkit.AppUsers;
 import com.example.demo.testkit.CapturedLogRecords;
@@ -365,7 +366,7 @@ class ObservabilityContractTest {
         .perform(MockMvcRequestBuilders.get(path))
         .andExpect(MockMvcResultMatchers.status().isUnauthorized());
 
-    final Attributes attributes = requestLogAttributes(path, "API authentication required");
+    final Attributes attributes = handlerLogAttributes(path, "API authentication required");
     assertEquals(401L, attributes.get(STATUS_CODE), attributes::toString);
     assertEquals("about:blank", attributes.get(PROBLEM_TYPE), attributes::toString);
     assertNull(attributes.get(USER_ID), attributes::toString);
@@ -378,7 +379,7 @@ class ObservabilityContractTest {
    */
   private void assertDenialLogCarriesTypeAndUserAndLeavesNoMdc(
       final String path, final String problemType) {
-    final Attributes attributes = requestLogAttributes(path, "API access denied");
+    final Attributes attributes = handlerLogAttributes(path, "API access denied");
     assertEquals(403L, attributes.get(STATUS_CODE), attributes::toString);
     assertEquals(problemType, attributes.get(PROBLEM_TYPE), attributes::toString);
     assertEquals(AppUsers.USER_ID, attributes.get(USER_ID), attributes::toString);
@@ -387,30 +388,27 @@ class ObservabilityContractTest {
   }
 
   /**
-   * {@code path} の要求の受信の span と同じ trace の、{@code ApiExceptionHandler} の INFO の {@code event}
-   * のログの属性を返す。
+   * {@code path} の要求の受信の span と同じ trace に、{@code ApiExceptionHandler} が INFO の {@code event} のログをただ
+   * 1 件残したことを確かめ、その属性を返す。
    *
-   * <p>ほかの 4xx と分けて数えられるよう、同じ要求が API client error を残さないことも確かめる。
+   * <p>ほかの 4xx と分けて数えられるよう、同じ要求がほかの event を重ねて残さないことも確かめる。
    */
-  private Attributes requestLogAttributes(final String path, final String event) {
+  private Attributes handlerLogAttributes(final String path, final String event) {
     final List<String> traceIds =
         capturedSpans.withAttribute(URL_PATH, path).stream()
             .filter(span -> span.getKind() == SpanKind.SERVER)
             .map(SpanData::getTraceId)
             .toList();
     assertEquals(1, traceIds.size(), () -> path + " の受信の span の trace: " + traceIds);
-    final String traceId = traceIds.getFirst();
     final List<LogRecordData> records =
-        capturedLogRecords.withBody(event).stream()
-            .filter(record -> traceId.equals(record.getSpanContext().getTraceId()))
+        capturedLogRecords.withScope(ApiExceptionHandler.class.getName()).stream()
+            .filter(record -> traceIds.getFirst().equals(record.getSpanContext().getTraceId()))
             .toList();
-    assertEquals(1, records.size(), () -> path + " の " + event + ": " + records);
-    assertEquals(Severity.INFO, records.getFirst().getSeverity(), () -> path + " の " + event);
-    assertTrue(
-        capturedLogRecords.withBody("API client error").stream()
-            .noneMatch(record -> traceId.equals(record.getSpanContext().getTraceId())),
-        () -> path + " の要求の API client error");
-    return records.getFirst().getAttributes();
+    assertEquals(1, records.size(), () -> path + " の ApiExceptionHandler のログ: " + records);
+    final LogRecordData record = records.getFirst();
+    assertEquals(event, record.getBodyValue().asString(), () -> path + " の event 名");
+    assertEquals(Severity.INFO, record.getSeverity(), () -> path + " の " + event);
+    return record.getAttributes();
   }
 
   /** 本文が {@code event} のただ 1 つの LogRecord の属性。 */

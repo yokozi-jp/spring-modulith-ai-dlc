@@ -268,18 +268,17 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         || ex instanceof HandlerMethodValidationException
         || ex instanceof ConstraintViolationException) {
       log.atWarn().addKeyValue(STATUS_CODE, status.value()).log("API validation failed");
-    } else if (status.isSameCodeAs(HttpStatus.UNAUTHORIZED)) {
+    } else if (status.isSameCodeAs(HttpStatus.UNAUTHORIZED)
+        || status.isSameCodeAs(HttpStatus.FORBIDDEN)) {
       // 認証と認可の失敗だけを数えられるよう、例外の型でなく status で分け、どの経路の 401 と 403 も同じ event 名にする。
-      log.atInfo()
-          .addKeyValue(STATUS_CODE, status.value())
-          .addKeyValue(PROBLEM_TYPE, problemType(body))
-          .log("API authentication required");
-    } else if (status.isSameCodeAs(HttpStatus.FORBIDDEN)) {
       // 403 の原因（CSRF の失敗、別のオリジンからの更新、テナントを選ぶ前など）を type で見分ける（ADR-136）。
       log.atInfo()
           .addKeyValue(STATUS_CODE, status.value())
           .addKeyValue(PROBLEM_TYPE, problemType(body))
-          .log("API access denied");
+          .log(
+              status.isSameCodeAs(HttpStatus.UNAUTHORIZED)
+                  ? "API authentication required"
+                  : "API access denied");
     } else {
       log.atInfo().addKeyValue(STATUS_CODE, status.value()).log("API client error");
     }
