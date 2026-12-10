@@ -3,6 +3,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
+import { expectStandaloneFrame } from "@/testing/expect-standalone-frame";
 import { renderRoute } from "@/testing/render-route";
 
 describe("ログインの失敗の画面", () => {
@@ -22,7 +23,7 @@ describe("ログインの失敗の画面", () => {
       title: "Demo application",
     },
   ])(
-    "$locale：アプリシェルの外に、失敗したことと、ページ全体の遷移でログインし直すリンクを出す",
+    "$locale：サイドバーなしのヘッダーとフッターと共に、失敗したことと、ページ全体の遷移でログインし直すリンクを出す",
     async ({ locale, heading, description, link, title }) => {
       await renderRoute("/login-failed", { locale });
 
@@ -31,7 +32,7 @@ describe("ログインの失敗の画面", () => {
       expect(screen.getByRole("link", { name: link }).getAttribute("href")).toBe(
         "/oauth2/authorization/web",
       );
-      expect(screen.queryByRole("banner")).toBeNull();
+      expectStandaloneFrame();
       await waitFor(() => {
         expect(document.title).toBe(title);
       });

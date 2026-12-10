@@ -8,7 +8,7 @@ tags: [convention, frontend, file-role]
 # ファイルの役割：アプリの共有component
 
 アプリの共有componentは、特定の feature の業務語彙に属さない画面の部品であり、`frontend/apps/web/src/components/` の直下に 1 ファイル 1 component で置く。
-今あるのは、アプリシェルとそのパンくずと明暗の切替、router の既定の pending、error、not found の表示、操作の結果の通知、アプリシェルの外の状態の画面である。
+今あるのは、アプリシェルとそのパンくずと明暗の切替、router の既定の pending、error、not found の表示、操作の結果の通知、アプリシェルの外の枠と状態の画面である。
 文言は catalog から出し、feature と route を import しない。
 置き場所の決定理由は [ADR-032](../../adr/ADR-032-organize-frontend-by-business-feature.md) に示す。
 
@@ -21,6 +21,11 @@ tags: [convention, frontend, file-role]
 - **`app-shell.tsx`**：サイドバー、header（開閉ボタン、縦線、パンくず、明暗の切替）、`<Outlet />`、footer を持つアプリシェル。
   サイドバーの上部、メニュー、下部は slot（`sidebarHeader`、`sidebarContent`、`sidebarFooter`）で受け取り、業務のcomponentを import しない。
   `routes/_authenticated/route.tsx` の component にする（[認証が要る画面とアプリシェル](../routing-and-state.md#認証が要る画面とアプリシェル)）。
+- **`app-footer.tsx`**：著作権表示の footer。
+  アプリシェルと `standalone-frame.tsx` が使う。
+- **`standalone-frame.tsx`**：アプリシェルの外の画面に、アプリ名と明暗の切替の header、`<main>`、`app-footer.tsx` の footer を付ける枠。
+  サイドバーとパンくずは、ログインとテナントが要るので持たない。
+  `status-screen.tsx` と、どの route にも一致しない URL の `route-not-found.tsx` が使う。
 - **`app-breadcrumb.tsx`**：アプリシェルの header に、route の `staticData` から作るパンくずを出す（[画面の名前とパンくず](../routing-and-state.md#画面の名前とパンくず)）。
   `useMatches` の match のうち `breadcrumb` を持つものを、route の木の上から順に 1 項目ずつ並べる。
   最後の項目が現在の画面で、`aria-current="page"` を付け、リンクにしない。
@@ -32,7 +37,7 @@ tags: [convention, frontend, file-role]
 - **`problem-notice.tsx`**：[lib](lib.md) の `notice.ts` が作った `Notice` を live region に出す通知。
 - **`tenant-changed-notice.tsx`**：別のタブでテナントが切り替わったことを伝え、文書を読み直すリンクを出す通知。
   `/tenant-changed` の route（`placement="screen"`）と、`route-error.tsx` の不一致の分岐（`placement="shell"`）が使う。
-- **`status-screen.tsx`**：アプリシェルの外で、`@frontend/ui/empty` の `Empty` を使い、見出し（`level={1}`）、説明、もう一度ログインするリンクを出す画面。
+- **`status-screen.tsx`**：アプリシェルの外で、`standalone-frame.tsx` の枠の中に、`@frontend/ui/empty` の `Empty` を使い、見出し（`level={1}`）、説明、もう一度ログインするリンクを出す画面。
   リンクはページ全体を遷移して `@frontend/api/unauthorized-redirect` の `loginPath` を開く。
   `/logged-out`、`/login-failed`、`/session-expired` の route の component が使う。
 - **`theme-toggle.tsx`**：今の明暗の逆を選ぶアイコンのボタン。

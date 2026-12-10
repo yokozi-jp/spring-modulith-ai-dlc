@@ -14,6 +14,7 @@ import type { ReactElement, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AppBreadcrumb } from "@/components/app-breadcrumb";
+import { AppFooter } from "@/components/app-footer";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 // テナントやログインした利用者など、業務の層に属するサイドバーの中身は、route が組んで渡す（docs/frontend/architecture.md）。
@@ -46,9 +47,7 @@ export const AppShell = ({
         <main className="flex-1">
           <Outlet />
         </main>
-        <footer className="border-t px-4 py-3 text-center text-xs text-muted-foreground">
-          {t("copyright")}
-        </footer>
+        <AppFooter />
       </SidebarInset>
     </SidebarProvider>
   );
