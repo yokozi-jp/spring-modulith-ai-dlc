@@ -22,7 +22,32 @@ DBのテーブル構造をそのまま応答にしない。
 
 一覧は配列をトップレベルにせず、`items`属性に配列を持つオブジェクトで返す。
 件数やページングの情報を後から追加できるようにするためである。
-ページングの項目と、単一リソースを共通のenvelopeで包まないことは、[ADR-013](../adr/ADR-013-standardize-http-api-contracts.md)に従う。
+ページングの項目は、一覧の使い方で二つに分かれる。
+
+- **テーブル画面の一覧**：`items`と、検索条件に合う全件の数`totalItems`を返す。
+- **無限スクロールの一覧**：`items`と、省略可能な`nextCursor`を返す。
+
+使い分けの決定は[ADR-155](../adr/ADR-155-use-page-and-limit-for-table-screen-lists.md)、単一リソースを共通のenvelopeで包まないことは[ADR-013](../adr/ADR-013-standardize-http-api-contracts.md)に従う。
+
+テーブル画面の一覧（`page=1&limit=2`）の例を示す。
+
+```json
+{
+  "items": [
+    { "id": "0b6c8f6e-2f4a-4c1e-9d3b-7a1e5c2d4f60", "name": "Item 1" },
+    { "id": "5f0c2a8e-7d1b-4c3a-9e6f-1a2b3c4d5e6f", "name": "Item 2" }
+  ],
+  "totalItems": 42
+}
+```
+
+最後のページより後ろの`page`は、空の`items`と同じ`totalItems`を返す。
+
+```json
+{ "items": [], "totalItems": 42 }
+```
+
+無限スクロールの一覧の例を示す。
 
 ```json
 {

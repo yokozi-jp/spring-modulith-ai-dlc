@@ -9,7 +9,7 @@ tags: [convention, backend, class-role]
 
 検索条件は、[参照のインタフェース](feature-queries.md)の `search` に渡すモジュールルートの record である。
 名前は機能名に `SearchCriteria` を付け、条件は Java の標準型で表す。
-ページングする一覧では、[ADR-013](../../adr/ADR-013-standardize-http-api-contracts.md) の `cursor` と `limit` を条件に持たせる。
+ページングする一覧では、[クエリパラメータ](../../web-api/query-parameters.md)のページングの項目（`page` と `limit`、または `cursor` と `limit`）を条件に持たせる。
 役割の決定理由は [ADR-050](../../adr/ADR-050-define-backend-class-roles-and-naming.md) に示す。
 
 ## 定義
@@ -26,8 +26,8 @@ tags: [convention, backend, class-role]
 - モジュールルート `com.example.demo.<feature>` に置く。
 - 名前は機能名に `SearchCriteria` を付ける（`<Feature>SearchCriteria`）。
 - component の名前は、絞り込む業務の項目の名前にする（`userId`）。
-- ページングする一覧では、component に `cursor` と `limit` を加える。
-  `limit` の既定値と上限は ADR-013 に、クエリパラメータの語彙は[クエリパラメータ](../../web-api/query-parameters.md)に従う。
+- ページングする一覧では、component にクエリパラメータのページングの項目を加える。
+  どの項目を使うかと `limit` の既定値と上限は、[クエリパラメータ](../../web-api/query-parameters.md)に従う。
 - 並べ替えできる一覧では、component に `sort`（`List<String>`）を加え、クエリパラメータの要素（`confirmedAt:desc`）をそのまま入れる。
   要素を Domain の並び順に直すのは [QueryService](query-service.md#並び順の変換) である。
 
@@ -82,7 +82,7 @@ ArchUnit が形を検査し、この record を使う側のテストが中身を
 - [ ] component は Java の標準型と同じルートの型だけにする。［ArchUnit で検査：PackageByFeatureOnionArchitectureTest.moduleApiDoesNotExposeInternalTypes］
 - [ ] 名前を `<Feature>SearchCriteria` にする。［自分で点検］
 - [ ] component の名前は業務の項目の名前にする。［自分で点検］
-- [ ] ページングする一覧では `cursor` と `limit` を持たせる。［自分で点検］
+- [ ] ページングする一覧では、クエリパラメータのページングの項目を持たせる。［自分で点検］
 - [ ] 検索条件の中で値を検査しない。［自分で点検］
 - [ ] record に Javadoc を書く。［自分で点検］
 - [ ] ルートのパッケージに `@NullMarked` の `package-info.java` がある。［Error Prone で検査：RequireExplicitNullMarking］

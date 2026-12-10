@@ -14,6 +14,7 @@ Accepted
 Amended by [ADR-117](ADR-117-add-trace-id-and-omit-instance-in-problem-details.md)：span があるすべての Problem Details に `traceId` を付け、`instance` を設定しないこと。
 Amended by [ADR-126](ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md)：冪等性に関する記述（「冪等性」の節、Alternative 3、保持期間を操作ごとに決める記述、冪等性ストアを今は持たない記述）を改め、GET と HEAD 以外のすべての業務の API に `Idempotency-Key` を必須にすること。
 Amended by [ADR-138](ADR-138-introduce-api-v1-with-spring-api-versioning.md)：「API バージョニング」の節の、SPA だけが利用する間は API バージョンを導入しないという記述を改め、外部の利用者が現れる前に `/api/v1/...` を導入すること。
+Amended by [ADR-155](ADR-155-use-page-and-limit-for-table-screen-lists.md)：「成功応答とページング」の節の、既定方式が cursor であること、総件数を返さないこと、ページ番号への直接移動が確認された画面だけが offset 方式を使えるという記述を改め、テーブル画面の一覧に `page` と `limit` と `totalItems` を使うこと。
 
 ## Date
 
@@ -61,6 +62,9 @@ JSON API は `/api` 配下へ置き、次の契約を適用する。
   各要素は `pointer` と `detail` を持ち、`pointer` は可能な限り JSON Pointer で入力位置を示す。
 
 ### 成功応答とページング
+
+次の三つの記述は、[ADR-155](ADR-155-use-page-and-limit-for-table-screen-lists.md) がテーブル画面の一覧について改めた。
+既定方式が cursor であること、総件数を返さないこと、ページ番号への直接移動が確認された画面だけが offset 方式を使えることである。
 
 - 単一リソースの成功応答を共通 envelope で包まない。
 - 件数が数百件を超える可能性がある一覧はページングを必須とする。

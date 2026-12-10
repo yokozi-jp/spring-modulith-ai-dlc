@@ -14,7 +14,7 @@
 - [ADR-010: プロジェクトのタスクランナーに Task を採用する](ADR-010-adopt-task-as-project-task-runner.md)（Proposed, 2026-09-13）
 - [ADR-011: モジュール所有のデータベーススキーマを使う](ADR-011-use-module-owned-database-schemas.md)（Proposed, 2026-09-14）
 - [ADR-012: プロパティベーステストとミューテーションテストを採用する](ADR-012-adopt-property-based-and-mutation-testing.md)（Proposed, 2026-09-14）
-- [ADR-013: HTTP API 契約を標準化する](ADR-013-standardize-http-api-contracts.md)（Accepted, Amended by ADR-117, Amended by ADR-126, Amended by ADR-138, 2026-09-14）
+- [ADR-013: HTTP API 契約を標準化する](ADR-013-standardize-http-api-contracts.md)（Accepted, Amended by ADR-117, Amended by ADR-126, Amended by ADR-138, Amended by ADR-155, 2026-09-14）
 - [ADR-014: SPA とバックエンドを同一オリジンで公開する](ADR-014-use-same-origin-spa-security-boundary.md)（Accepted, Amended by ADR-132, Amended by ADR-148, 2026-09-14）
 - [ADR-015: 可観測性データを構造化し保護する](ADR-015-structure-and-protect-observability-data.md)（Accepted, Amended by ADR-110, Amended by ADR-140, 2026-09-15）
 - [ADR-016: API と SPA のメッセージをローカライズする](ADR-016-localize-api-and-spa-messages.md)（Accepted, Amended by ADR-047, Amended by ADR-154, 2026-09-15）
@@ -154,3 +154,4 @@
 - [ADR-152: Liquibase の changeset の名前を UTC の日時の接頭辞にし、main の最後の changeset より後に並べる](ADR-152-name-liquibase-changesets-with-utc-timestamps.md)（Proposed, 2026-12-09）
 - [ADR-153: テナントの選び直しを許し、画面が見ているテナントの ID を要求に添えさせて、サーバーが選択中のテナントと照合する](ADR-153-allow-tenant-reselection-and-verify-expected-tenant-header.md)（Proposed, 2026-12-10）
 - [ADR-154: 操作の結果の通知を、画面の中の live region から Toast に移す](ADR-154-show-operation-notices-as-toasts.md)（Proposed, 2026-12-10）
+- [ADR-155: テーブル画面の一覧は page と limit でページングし、無限スクロールの一覧は cursor を使う](ADR-155-use-page-and-limit-for-table-screen-lists.md)（Proposed, 2026-12-10）
