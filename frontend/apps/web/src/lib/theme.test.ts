@@ -1,7 +1,7 @@
 /* @vitest-environment jsdom */
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { chooseTheme, initTheme } from "./theme";
+import { chooseTheme, getTheme, initTheme, subscribeTheme } from "./theme";
 
 const darkQuery = "(prefers-color-scheme: dark)";
 
@@ -61,8 +61,32 @@ describe("配色", () => {
     os.changeTo(true);
 
     expect(rootClasses()).toStrictEqual(["light"]);
+    expect(globalThis.localStorage.getItem("theme")).toBe("light");
+  });
+
+  it("別の tab が保存した選択に追従する", () => {
+    emulateOs(false);
     initTheme();
-    expect(rootClasses()).toStrictEqual(["light"]);
+
+    globalThis.localStorage.setItem("theme", "dark");
+    globalThis.dispatchEvent(new StorageEvent("storage", { key: "theme", newValue: "dark" }));
+
+    expect(rootClasses()).toStrictEqual(["dark"]);
+  });
+
+  it("配色が変わると購読者へ知らせる", () => {
+    const os = emulateOs(false);
+    initTheme();
+    const listener = vi.fn<() => void>();
+    const unsubscribe = subscribeTheme(listener);
+
+    os.changeTo(true);
+    expect(listener).toHaveBeenCalledOnce();
+    expect(getTheme()).toBe("dark");
+
+    unsubscribe();
+    chooseTheme("light");
+    expect(listener).toHaveBeenCalledOnce();
   });
 
   it("storage が例外を投げても、この文書の間は選んだ値を保つ", () => {

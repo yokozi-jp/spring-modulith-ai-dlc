@@ -5,11 +5,7 @@ const darkQuery = "(prefers-color-scheme: dark)";
 
 // oxlint-disable-next-line eslint/init-declarations -- 選ぶまでは undefined のままにする。
 let choice: Theme | undefined;
-let current: Theme = "light";
 const listeners = new Set<() => void>();
-
-const resolveTheme = (stored: Theme | undefined, prefersDark: boolean): Theme =>
-  stored ?? (prefersDark ? "dark" : "light");
 
 const readChoice = (): Theme | undefined => {
   try {
@@ -21,24 +17,26 @@ const readChoice = (): Theme | undefined => {
   }
 };
 
-const applyTheme = (theme: Theme): void => {
-  current = theme;
-  document.documentElement.classList.toggle("light", theme === "light");
-  document.documentElement.classList.toggle("dark", theme === "dark");
+const apply = (): void => {
+  const dark = (choice ?? (globalThis.matchMedia(darkQuery).matches ? "dark" : "light")) === "dark";
+  document.documentElement.classList.toggle("light", !dark);
+  document.documentElement.classList.toggle("dark", dark);
   for (const listener of listeners) {
     listener();
   }
 };
 
-/** 最初の描画より前に呼ぶ。選択がない間は、OS の設定の変化にも追従する。 */
-export const initTheme = (): void => {
-  const media = globalThis.matchMedia(darkQuery);
+const followOtherTab = (): void => {
   choice = readChoice();
-  const follow = (): void => {
-    applyTheme(resolveTheme(choice, media.matches));
-  };
-  follow();
-  media.addEventListener("change", follow);
+  apply();
+};
+
+/** 最初の描画より前に呼ぶ。選択がない間は、OS の設定の変化と、別の tab の選択にも追従する。 */
+export const initTheme = (): void => {
+  choice = readChoice();
+  apply();
+  globalThis.matchMedia(darkQuery).addEventListener("change", apply);
+  globalThis.addEventListener("storage", followOtherTab);
 };
 
 export const chooseTheme = (theme: Theme): void => {
@@ -48,9 +46,10 @@ export const chooseTheme = (theme: Theme): void => {
   } catch {
     // 保存できない browser では、この文書の間だけ memory の選択で続ける。
   }
-  applyTheme(theme);
+  apply();
 };
 
+/** useSyncExternalStore に渡す購読と今の配色。 */
 export const subscribeTheme = (listener: () => void): (() => void) => {
   listeners.add(listener);
   return () => {
@@ -58,4 +57,5 @@ export const subscribeTheme = (listener: () => void): (() => void) => {
   };
 };
 
-export const getTheme = (): Theme => current;
+export const getTheme = (): Theme =>
+  document.documentElement.classList.contains("dark") ? "dark" : "light";

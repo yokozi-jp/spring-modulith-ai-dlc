@@ -56,7 +56,7 @@ E2E テストは、複数画面にまたがる主要な利用者の流れだけ�
 - `telemetry.ts`：`/collect` へ送られたテレメトリの本文を読み、待つ補助。
 - `screens.ts`：`a11y.spec.ts` と `mobile.spec.ts` が共有する画面の表 `screens` と、ログアウト後の画面の表 `loggedOutScreens`。
 - `fixtures.ts`：画面のクラスの fixture（`tenantsPage`）と、axe で画面を検査する `makeAxeBuilder` と `expectNoA11yViolations`（[アクセシビリティの検査](#アクセシビリティの検査)）。
-  option の `theme` を `test.use` で渡すと、各文書の読み込みの前に localStorage の `theme` へ保存する。
+  option の `storedTheme` を `test.use` で渡すと、各文書の読み込みの前に localStorage の `theme` へ保存する。
   テストが自分のデータを作る fixture も、ここに足す（[テストデータ](#テストデータ)）。
 - `each-test.ts`：全テストの前後の処理（[準備と後片付け](#準備と後片付け)）。
 
@@ -174,7 +174,7 @@ Playwright では次のとおりである。
 
 - 規則は、タグ `wcag2a`、`wcag2aa`、`wcag21a`、`wcag21aa`、`wcag22aa`、`best-practice` で選ぶ。`fixtures.ts` の `makeAxeBuilder` がこのタグの `AxeBuilder` を返す。
 - テストは、`support/screens.ts` の画面の表 `screens` と `a11y.spec.ts` の配色の表 `variants` の組ごとにできる。
-  `variants` は、OS の設定（Playwright の `colorScheme`）と、利用者が選んで保存した配色（`fixtures.ts` の option の `theme`）の組を持つ。
+  `variants` は、OS の設定（Playwright の `colorScheme`）と、利用者が選んで保存した配色（`fixtures.ts` の option の `storedTheme`）の組を持つ。
   各テストは、axe の前に、画面の配色（`<html>` の `color-scheme`）が組のとおりであることを確かめる。
   画面を足すときは、`screens` に、`app` の fixture を受けて画面を開き見出しを待つ `open` を 1 行足す。`mobile.spec.ts` も同じ表を使うので、足した画面は幅の検査にも入る。ログアウト後の画面は `loggedOutScreens` に足し、空の `storageState` の describe の中で使う（使わないと `prepareLoggedOut` が失敗にする）。配色の組を足すときは、`variants` に 1 行足す。
 - Keycloak のログインの画面は、この repo の画面ではないので含めない。

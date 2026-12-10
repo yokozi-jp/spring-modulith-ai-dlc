@@ -31,7 +31,8 @@ tags: [convention, frontend, file-role]
 - **`status-screen.tsx`**：アプリシェルの外で、`@frontend/ui/empty` の `Empty` を使い、見出し（`level={1}`）、説明、もう一度ログインするリンクを出す画面。
   リンクはページ全体を遷移して `@frontend/api/unauthorized-redirect` の `loginPath` を開く。
   `/logged-out`、`/login-failed`、`/session-expired` の route の component が使う。
-- **`theme-toggle.tsx`**：アプリシェルの header の右端で、今の明暗の逆を選ぶアイコンのボタン。
+- **`theme-toggle.tsx`**：今の明暗の逆を選ぶアイコンのボタン。
+  置く場所は呼び出し元（アプリシェルの header の右端）が `className` で決める。
   名前とアイコンは押すと切り替わる先を表し、[lib](lib.md) の `theme.ts` を `useSyncExternalStore` で読む（[ダークモード](../dark-mode.md)）。
 
 アプリの共有componentは [UI primitive](ui-primitive.md) ではない。
@@ -199,7 +200,8 @@ jsdom の component test で、role と label から要素を探し、利用者�
 - アプリシェルは自身のテストファイルを持たず、`routes/_authenticated/-layout.test.tsx` が `renderRoute` で描画し、サイドバーの上部、メニュー、下部を確かめる。
 - パンくずは、`frontend/apps/web/src/components/app-breadcrumb.test.tsx` がテスト用の route の木で上位の項目のリンクと狭い画面で隠す項目を確かめ、`routes/_authenticated/-layout.test.tsx` が route ごとの名前を確かめる。
 - `StatusScreen` は自身のテストファイルを持たず、使う route のテスト（`routes/-logged-out.test.tsx`、`routes/-login-failed.test.tsx`、`routes/-session-expired.test.tsx`）が見出し、リンクの `href`、`<title>` を確かめる。
-- 明暗の切替は、`frontend/apps/web/src/components/theme-toggle.test.tsx` が、押すと `<html>` の class とボタンの名前が変わり、次に開いた文書でも選んだ値になることを確かめる。
+- 明暗の切替は、`frontend/apps/web/src/components/theme-toggle.test.tsx` が、押すと `<html>` の class とボタンの名前が変わることを確かめる。
+  保存と再読み込みは `lib/theme.test.ts` と `theme.spec.ts` が確かめる。
 - `ProblemNotice` は自身のテストファイルを持たず、使う画面のテスト（`features/tenancy/pages/tenant-members-page.test.tsx` など）が通知の文言を読む。
 
 次は `frontend/apps/web/src/router-defaults.test.tsx` の not found のテストである。

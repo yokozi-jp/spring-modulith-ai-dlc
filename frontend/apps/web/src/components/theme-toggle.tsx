@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import { chooseTheme, getTheme, subscribeTheme } from "@/lib/theme";
 
-export const ThemeToggle = (): ReactElement => {
+export const ThemeToggle = ({ className }: { className?: string }): ReactElement => {
   const { t } = useTranslation();
   const theme = useSyncExternalStore(subscribeTheme, getTheme);
   const next = theme === "dark" ? "light" : "dark";
@@ -15,7 +15,7 @@ export const ThemeToggle = (): ReactElement => {
     <Button
       variant="ghost"
       size="icon-sm"
-      className="ml-auto"
+      className={className}
       aria-label={next === "dark" ? t("theme.toDark") : t("theme.toLight")}
       onClick={() => {
         chooseTheme(next);

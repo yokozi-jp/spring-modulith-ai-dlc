@@ -41,7 +41,7 @@ export const AppShell = ({
           <SidebarTrigger aria-label={t("nav.toggle")} />
           <Separator orientation="vertical" className="data-vertical:h-4 data-vertical:self-auto" />
           <AppBreadcrumb />
-          <ThemeToggle />
+          <ThemeToggle className="ml-auto" />
         </header>
         <main className="flex-1">
           <Outlet />

@@ -36,7 +36,7 @@ tags: [convention, frontend, ui, theme, accessibility, future-arch-guidelines]
 - 選んだ値はlocalStorageの `theme` に `light` か `dark` で保存し、使えない場合はmemoryへfallbackする（[ブラウザに保持するデータとキャッシュ](browser-storage-and-cache.md)）。
   ほかの値は、選んだ値がないものとして扱う。
   読み書きは `lib/theme.ts` だけが行い、componentは `localStorage` を呼ばない。
-- 開いている別のtabは、読み込み直すまで前の配色のままである。
+- 開いている別のtabは、`storage` eventで選択を読み直し、配色を合わせる。
 - 配色は利用者ごとではなくブラウザごとの表示設定なので、logoutで消さない。
 - 別のブラウザ、別のデバイス、別のdomainと設定を共有する要件がある場合だけ、設定をサーバーに保存する。
 - サーバーが配色ごとに応答を変える必要がある場合だけ、設定をCookieで送る。
