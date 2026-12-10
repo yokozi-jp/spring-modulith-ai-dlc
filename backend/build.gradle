@@ -170,7 +170,7 @@ dependencies {
     }
     testImplementation "net.sourceforge.pmd:pmd-java:${pmdVersion}"
     // 開発用の代表データの生成値（#114）。シーダーだけが使う。Spring BOM の管理外のため版を明示する。
-    testImplementation 'net.datafaker:datafaker:2.7.0'
+    testImplementation 'net.datafaker:datafaker:3.0.0'
     // 外部システムの Client の結合テストの偽物（HarnessGatewayClientTest）。standalone は Jetty を shade 済みで Spring Boot の依存と衝突しない。
     // 版は docker/compose-test.yml の WireMock のイメージの tag から読み、jar とイメージを同じ版にする。Spring BOM の管理外。
     if (wiremockMatch != null) {
