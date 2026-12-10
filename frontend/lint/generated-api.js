@@ -19,17 +19,22 @@ const generatedImports = (names) => ({
  * @param {Set<string>} names
  * @returns {boolean}
  */
+const isGeneratedCall = (node, names) =>
+  node?.type === "CallExpression" &&
+  node.callee.type === "Identifier" &&
+  names.has(String(node.callee.name));
+
+/**
+ * @param {Set<string>} names
+ * @returns {boolean}
+ */
 const isInGeneratedCall = (property, names) => {
   let current = property;
   while (current.parent?.type === "ObjectExpression" || current.parent?.type === "Property") {
     current = current.parent;
   }
-  const call = current.parent;
   return (
-    call?.type === "CallExpression" &&
-    call.callee.type === "Identifier" &&
-    names.has(String(call.callee.name)) &&
-    call.arguments.includes(current) === true
+    isGeneratedCall(current.parent, names) && current.parent.arguments.includes(current) === true
   );
 };
 
@@ -119,31 +124,22 @@ export const noMutationCallbacksInOptions = {
 };
 
 /**
- * @param {Set<string>} names
+ * @param {Set<string>} mutateNames
+ * @param {Set<string>} hookResults
  * @returns {boolean}
  */
-const isGeneratedCall = (node, names) =>
-  node?.type === "CallExpression" &&
-  node.callee.type === "Identifier" &&
-  names.has(String(node.callee.name));
-
-/**
- * @param {Set<string>} mutates
- * @param {Set<string>} mutations
- * @returns {boolean}
- */
-const isMutateCallee = (callee, mutates, mutations) =>
+const isMutateCallee = (callee, mutateNames, hookResults) =>
   callee.type === "Identifier"
-    ? mutates.has(String(callee.name))
+    ? mutateNames.has(String(callee.name))
     : callee.type === "MemberExpression" &&
       callee.computed === false &&
       callee.object.type === "Identifier" &&
-      mutations.has(String(callee.object.name)) &&
+      hookResults.has(String(callee.object.name)) &&
       callee.property.name === "mutate";
 
-// ponytail: mutate を取り出した名前と、Hook の戻り値を入れた名前を、ファイルの中で名前だけで見分ける。
-// 同じ名前の別の変数や、mutate を別の変数へ渡し直した呼び出しは見分けない。
-// mutateAsync は対象にしない。呼び出し側が reject を自分で扱うので、通知の callback を渡す形が定まらない。
+// ponytail: 第 2 引数の中身は見ない（{} も通る）。Hook の呼び出しより上に書いた関数の中の呼び出しは見逃す。
+// useX().mutate(...)、型の assertion で包んだ Hook、namespace import した Hook も見逃す。
+// 理由と範囲は docs/frontend/lint-config.md の generated-api/require-mutation-notice にある。
 export const requireMutationNotice = {
   meta: {
     messages: {
@@ -156,9 +152,9 @@ export const requireMutationNotice = {
     /** @type {Set<string>} */
     const generated = new Set();
     /** @type {Set<string>} */
-    const mutates = new Set();
+    const mutateNames = new Set();
     /** @type {Set<string>} */
-    const mutations = new Set();
+    const hookResults = new Set();
     return {
       ...generatedImports(generated),
       VariableDeclarator(node) {
@@ -166,21 +162,23 @@ export const requireMutationNotice = {
           return;
         }
         if (node.id.type === "Identifier") {
-          mutations.add(String(node.id.name));
+          hookResults.add(String(node.id.name));
         } else if (node.id.type === "ObjectPattern") {
           for (const property of node.id.properties) {
+            const local =
+              property.value?.type === "AssignmentPattern" ? property.value.left : property.value;
             if (
               property.type === "Property" &&
               keyOf(property) === "mutate" &&
-              property.value.type === "Identifier"
+              local.type === "Identifier"
             ) {
-              mutates.add(String(property.value.name));
+              mutateNames.add(String(local.name));
             }
           }
         }
       },
       CallExpression(node) {
-        if (isMutateCallee(node.callee, mutates, mutations) && node.arguments.length < 2) {
+        if (isMutateCallee(node.callee, mutateNames, hookResults) && node.arguments.length < 2) {
           context.report({ node, messageId: "notice" });
         }
       },

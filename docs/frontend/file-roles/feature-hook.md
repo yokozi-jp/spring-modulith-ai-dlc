@@ -171,7 +171,7 @@ Hook は、Hook を使う画面の component test で確かめ、Hook ごとの�
 - [ ] data を生成の `use<Operation>Suspense()` で読み、mutation を生成の `use<Operation>()` で送る。［TanStack Query の取得と mutation の Hook の import は Oxlint で検査：no-restricted-imports］
 - [ ] 画面遷移と通知を `mutate` の callback に置く。［Oxlint で検査：generated-api/no-mutation-callbacks-in-options］
 - [ ] 操作のたびに `idempotencyKeyHeaders()` で新しい `Idempotency-Key` を採る。［型検査で検査：生成した変数の型の必須の `headers`（値の採り方は自分で点検）］
-- [ ] 通知を[操作の結果の通知](../routing-and-state.md#操作の結果の通知)に従って出す。［渡し忘れは Oxlint で検査：generated-api/require-mutation-notice（通知の中身は自分で点検）］
+- [ ] 通知を[操作の結果の通知](../routing-and-state.md#操作の結果の通知)に従って出す。［Oxlint で検査：generated-api/require-mutation-notice（渡し忘れだけを検査する）］
 - [ ] 表示中の `lockNo` を送り、409 を自動で再送しない。［自分で点検］
 - [ ] 送信中の 2 回目を送らない。［自分で点検］
 - [ ] cache を書き換えず、`useQueryClient` で読むだけにする。［Oxlint で検査：no-restricted-properties］

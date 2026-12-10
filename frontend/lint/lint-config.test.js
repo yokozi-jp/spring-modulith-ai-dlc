@@ -543,7 +543,7 @@ describe("fixture に適用したプロジェクトの lint 設定", () => {
           "features/order/hooks/use-mutation-notice.ts",
           "generated-api(require-mutation-notice)",
         ),
-      ).toBe(3);
+      ).toBe(4);
     });
   });
 
