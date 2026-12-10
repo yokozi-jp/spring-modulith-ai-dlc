@@ -27,15 +27,19 @@ import {
 // tenant_name の上限は 100 字。折り返せる名前と、折り返す位置のない名前で、幅の狭い画面があふれるかを確かめる。
 const longTenantNames = ["あ".repeat(100), "x".repeat(100)];
 
-// UUID の長い userId を持つ行。幅の狭い画面で表があふれるかを確かめるため、役割は ADMIN と MEMBER の両方にする。
+// UUID の長い userId を持つ 1 ページ（画面の 1 ページの件数の 20 行）。幅の狭い画面で表があふれるかを確かめるため、役割は ADMIN と MEMBER の両方にする。
+// totalItems を 1 ページより多くし、押せるページ送りのボタンも検査に入れる。
 const members: TenantMembersDetailsResponse = {
   lockNo: 1,
-  items: [
-    { userId: "0b6f2c1e-4d3a-4e5f-8a7b-9c0d1e2f3a4b", role: "ADMIN" },
-    { userId: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d", role: "MEMBER" },
-  ],
-  totalItems: 2,
+  items: [...Array.from({ length: 20 }).keys()].map((index) => ({
+    userId: `0b6f2c1e-4d3a-4e5f-8a7b-${String(index).padStart(12, "0")}`,
+    role: index === 0 ? "ADMIN" : "MEMBER",
+  })),
+  totalItems: 45,
 };
+
+// URL の glob は query string まで照合し、?page=1&limit=20 に当たらないので、一覧の要求はパスで照合する。
+const isMembersList = (url: URL): boolean => url.pathname === "/api/v1/current-tenant/members";
 
 const memberships: MembershipListResponse = {
   items: longTenantNames.map((tenantName, index) => ({
@@ -83,7 +87,7 @@ export const screens: { name: string; open: (app: App) => Promise<void> }[] = [
     // 置き換えた画面は a11y.spec.ts と mobile.spec.ts の両方が流す。置き換えてよい場面は docs/e2e/testing-strategy.md の「自分の API の置き換え」にある。
     name: "メンバーの表",
     open: async ({ page }) => {
-      await page.route("**/api/v1/current-tenant/members", fulfillJson(members));
+      await page.route(isMembersList, fulfillJson(members));
       await page.goto("/members");
       await expect(membersHeading(page)).toBeVisible();
     },
