@@ -49,7 +49,9 @@ feature固有styleは対象componentの近くへ置く。
 - **素の要素**：`input`、`select`、`label`、`fieldset`、`table`系は、`@frontend/ui`の`Input`、`NativeSelect`、`Label`、`FieldSet`、`Table`系で書く。
   Oxlintの `ui-composition/no-raw-element` が、表に載せた12の要素を検査する（[フロントエンドのLint設定](lint-config.md#ファイルの範囲ごとの制限)）。
   表に無い素の要素（`textarea`など）で部品が要るときは、先に`packages/ui`へ追加し、表に載せる。
-- **通知**：`<output>`の中身は文章の要素（`strong`と`span`）に限るので、`ProblemNotice`は`Alert`にしない。`Alert`の部品は`div`で、`output`に入れると内容モデルに反する。
+- **通知**：操作の結果の通知は、`routes/__root.tsx` に1つだけ置いた `Toaster` に、`@/lib/notice` の `notifySuccess` と `notifyFailure` で出す（[ADR-154](../adr/ADR-154-show-operation-notices-as-toasts.md)）。
+  画面の中に通知の領域を置かない。
+  画面を読み込めなかったこと（`RouteError`）、入力欄の誤り、状態だけを出す画面は通知にしない。
 - **遷移のリンクの選択中の表示**：状態の絞り込みのようなリンクは、`buttonVariants`の`variant`と太字で選択中を表す（状態の絞り込みのlinkの並び）。
 - **空状態、確認dialog、skeleton**：shadcnの `Empty`、`AlertDialog`、`Skeleton` を、最初に使う時点でregistryから `packages/ui` へ追加する。
   `Empty` は追加済みで、上流から1点変えている。

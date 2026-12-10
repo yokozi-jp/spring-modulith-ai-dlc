@@ -69,12 +69,13 @@ describe("テナントを選ぶ画面", () => {
     await expect(screen.findByRole("menuitem", { name: "ログアウト" })).resolves.toBeTruthy();
   });
 
-  it("選べなかったときは、backend の title を出して画面に残る", async () => {
+  it("所属のないテナントを選んだ 422 は、backend の title と選べなかったことを通知し、detail を出さずに画面に残る", async () => {
     server.use(
       getListMembershipsMockHandler({ items: [tradingTenant] }),
       http.put("*/api/v1/current-tenant", () =>
         problemResponse(422, "テナントに所属していません", {
           type: "/problems/tenancy/not-tenant-member",
+          detail: "user is not a member of tenant 42",
         }),
       ),
     );
@@ -82,20 +83,25 @@ describe("テナントを選ぶ画面", () => {
 
     await user.click(await screen.findByRole("button", { name: "サンプル商事" }));
 
-    await expect(screen.findByText("テナントに所属していません")).resolves.toBeTruthy();
+    const notice = await screen.findByRole("alert");
+    expect(notice).toHaveTextContent("テナントに所属していません");
+    expect(notice).toHaveTextContent("テナントを選べませんでした。");
+    expect(screen.queryByText(/tenant 42/u)).toBeNull();
     expect(router.state.location.pathname).toBe("/tenants");
   });
 
-  it("problem でない失敗では、カタログの文言を出す", async () => {
+  it("problem でない失敗では、一般の見出しと説明を通知する", async () => {
     await selectTenantFailingWith502();
 
-    await expect(screen.findByText("テナントを選べませんでした。")).resolves.toBeTruthy();
+    const notice = await screen.findByRole("alert");
+    expect(notice).toHaveTextContent("操作を完了できませんでした");
+    expect(notice).toHaveTextContent("時間をおいてもう一度お試しください。");
   });
 
   it("Idempotency-Key のない選択は、502 でも自動で再送しない", async () => {
     const requests = await selectTenantFailingWith502();
 
-    await expect(screen.findByText("テナントを選べませんでした。")).resolves.toBeTruthy();
+    await expect(screen.findByRole("alert")).resolves.toBeTruthy();
     expect(requests()).toBe(1);
   });
 });

@@ -200,6 +200,7 @@ mutationの後のcacheは次のとおりに扱う。
 - query keyは生成された `get<Operation>QueryKey()` を使い、配列のkeyを手書きしない。OrvalのkeyはURLの文字列を先頭に持つので、手書きのkeyは一致しない。`src/api` の外で `queryKey` に配列を書くと、Oxlintの `generated-api/no-handwritten-query-key` が報告する。
 - `router.invalidate()` は呼ばない。例外は、mutationの結果が `beforeLoad` やloaderの戻り値（`useLoaderData` で読む値）を変える場合である。
 - 画面遷移と通知は `mutate` に渡すcallbackに置き、生成Hookの `mutation` のoptionsやglobalのcallbackに置かない。`mutate` のcallbackは再取得が終わった後に呼ばれるので、最新のcacheを読める。生成Hookの `mutation` のoptionsに書いた `onSuccess`、`onError`、`onSettled` は、Oxlintの `generated-api/no-mutation-callbacks-in-options` が報告する。
+  通知は `@/lib/notice` の `notifySuccess` と `notifyFailure` で出す（[ADR-154](../adr/ADR-154-show-operation-notices-as-toasts.md)）。
 - `src/api` で応答を `setQueryData` でcacheに書くときは、cacheの形（`{ data, status, headers }`）と型をqueryの型に合わせる。
 - mutationの結果が非同期のListenerで後から決まるとき（確定の後に別のモジュールが記録する結果）は、無効化の再取得だけでは結果を拾えない。
   queryの `refetchInterval` を関数にし、結果がない間だけ読み直し、期間か回数の上限を名前付きの定数で置き、失敗したら止める。

@@ -1,13 +1,22 @@
 import { ApiProblemError, isIdempotencyKeyInProgress } from "@frontend/api/api-error";
+import { toast } from "@frontend/ui/toast";
 import type { TFunction } from "i18next";
 
-/** 画面の live region に出す通知。heading は見出し、description は説明の段落。 */
+/** 操作の失敗の通知。heading は見出し、description は説明の段落。 */
 export interface Notice {
   heading: string;
   description?: string;
-  /** 入力欄に写せなかったサーバーの検証の detail。 */
-  details?: readonly string[];
 }
+
+/** 操作の成功を通知する。Base UI の既定の時間で閉じる（ADR-154）。 */
+export const notifySuccess = (heading: string): void => {
+  toast.add({ title: heading, type: "success" });
+};
+
+/** 操作の失敗を通知する。読む前に消えないよう自動では閉じず、読み上げを割り込ませる（ADR-154）。 */
+export const notifyFailure = ({ heading, description }: Notice): void => {
+  toast.add({ title: heading, description, type: "error", timeout: 0, priority: "high" });
+};
 
 /** backend の title を見出しに、操作ごとの catalog の文を説明にする（docs/frontend/update-conflicts.md）。 */
 const problemNotice = (t: TFunction, error: unknown, description: string): Notice => {
@@ -22,7 +31,7 @@ const problemStatus = (error: unknown): number | undefined =>
  * 404 と 409 と 422 は操作ごとの説明を、それ以外は一般の失敗を通知にする。
  * 同じ Idempotency-Key の処理中の 409 は、自動の再試行を使い切った後に届くので、操作によらない説明にする（ADR-126）。
  * 入力検証の 400 は扱わないので、form のある画面では、入力欄の誤りに振り分ける feature の関数を使う。
- * conflict は省略できない。409 を呼び出し側で先に扱う場合だけ、明示して undefined を渡す。
+ * conflict は省略できない。409 を返さない操作と、409 を呼び出し側で先に扱う場合だけ、明示して undefined を渡す。
  * 404 を操作の失敗として扱う画面だけ、notFound を渡す。
  */
 export const failureNotice = (

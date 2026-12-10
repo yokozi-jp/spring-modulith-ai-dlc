@@ -38,7 +38,7 @@ Loading、Error、存在しない resource の表示は、画面ではなく rou
 - 画面の中に `<title>` を描画する（[Effectの禁止](../routing-and-state.md#effectの禁止)）。
 - `<h1>` に id を付け、画面を包む `<section>` の `aria-labelledby` で指す。
 - 文言は `useTranslation` の `t` で catalog から引く（[フロントエンドの国際化](../i18n.md)）。
-- 操作の結果の通知は `@/components/problem-notice` の `ProblemNotice` に渡す。
+- 操作の結果の通知は画面に置かず、`mutate` に渡す callback から `@/lib/notice` の `notifySuccess` と `notifyFailure` で出す（[ADR-154](../../adr/ADR-154-show-operation-notices-as-toasts.md)）。
 - form は `noValidate` を付け、`onSubmit` で `event.preventDefault()` を呼んでから `void form.handleSubmit()` を呼ぶ（[フォームの入力検証](../form-validation.md#送信buttonとhtmlの制約属性)、[Lintを通る書き方](../lint-config.md#lintを通る書き方)）。
 - mutation の後の画面遷移と通知は、`mutate` に渡す callback に置く（[mutationの後のcache](../routing-and-state.md#mutationの後のcache)）。
 
@@ -54,23 +54,16 @@ loader と同じ引数（引数なし）で一覧を読み、操作は `useMembe
 
 ```tsx
 import { useListTenantMembersSuspense } from "@frontend/api/endpoints/tenancy/tenancy";
-import { useState } from "react";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
-import { ProblemNotice } from "@/components/problem-notice";
 import { MembersTable } from "@/features/tenancy/components/members-table";
 import { useMemberActions } from "@/features/tenancy/hooks/use-member-actions";
-import type { Notice } from "@/lib/notice";
 
 export const TenantMembersPage = (): ReactElement => {
   const { t } = useTranslation();
   const { data } = useListTenantMembersSuspense();
-  const [notice, setNotice] = useState<Notice | undefined>();
-  const { isPending, handleChangeRole, handleRemove } = useMemberActions(
-    data.data.lockNo,
-    setNotice,
-  );
+  const { isPending, handleChangeRole, handleRemove } = useMemberActions(data.data.lockNo);
 
   return (
     <section className="flex flex-col gap-6 px-6 py-10 sm:px-10" aria-labelledby="members-heading">
@@ -87,7 +80,6 @@ export const TenantMembersPage = (): ReactElement => {
         onChangeRole={handleChangeRole}
         onRemove={handleRemove}
       />
-      <ProblemNotice notice={notice} />
     </section>
   );
 };
@@ -139,7 +131,6 @@ export const TenantMembersPage = (): ReactElement => {
           </li>
         ))}
       </ul>
-      <output className="block">{failure}</output>
     </section>
   );
 ```

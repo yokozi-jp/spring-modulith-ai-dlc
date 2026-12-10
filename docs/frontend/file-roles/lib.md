@@ -9,7 +9,7 @@ tags: [convention, frontend, file-role]
 
 lib は、アプリの依存の最下層に置く、component を持たない feature 非依存の関数と型であり、`frontend/apps/web/src/lib/` に置く。
 lib は components、feature、route を import せず、テレメトリの SDK は `lib/telemetry.ts` だけが呼ぶ。
-今あるのは、操作の結果の通知を作る `notice.ts`、テレメトリの `telemetry.ts` と `telemetry-sanitize.ts`、配色の `theme.ts` である。
+今あるのは、操作の結果の通知を作って出す `notice.ts`、テレメトリの `telemetry.ts` と `telemetry-sanitize.ts`、配色の `theme.ts` である。
 置き場所の決定理由は [ADR-032](../../adr/ADR-032-organize-frontend-by-business-feature.md) に、テレメトリの決定は [ADR-068](../../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md) に示す。
 
 ## 定義
@@ -18,8 +18,9 @@ feature によらず使う処理には、描画を持たないものがある。
 **lib** は、その処理を React の state を使わない通常の関数と型にして置く場所である。
 今のファイルと役割は次のとおりである。
 
-- **`notice.ts`**：画面の live region に出す通知の型 `Notice` と、`ApiProblemError` から通知を作る `failureNotice`、`problemNotice`、`problemStatus`。
-  複数の feature が使い、[アプリの共有component](shared-component.md)の `ProblemNotice` が描画する。
+- **`notice.ts`**：失敗の通知の型 `Notice`、`ApiProblemError` から通知を作る `failureNotice`、`problemNotice`、`problemStatus`と、通知を Toast で出す `notifySuccess` と `notifyFailure`（[ADR-154](../../adr/ADR-154-show-operation-notices-as-toasts.md)）。
+  複数の feature の Hook が、`mutate` に渡す callback から呼ぶ。
+  失敗の通知は自動で閉じず、成功の通知は Base UI の既定の時間で閉じる。
 - **`telemetry.ts`**：Faro Web SDK を呼ぶ唯一のファイル。
   初期化の `initTelemetry`、画面遷移の `bindRouterTelemetry`、例外の `reportCaughtError`、ログアウトの前の `resetTelemetrySession` を持つ。
 - **`telemetry-sanitize.ts`**：SDK に依存しない `beforeSend` の縮約。
@@ -56,6 +57,7 @@ feature の中のコードを lib へ移す条件は[共有コード](../archite
 
 - **依存してよいもの**：同じ lib のファイル、ブラウザの標準の API、型としての i18next の `TFunction`。
   `lib/telemetry.ts` だけは `@grafana/faro-web-sdk` に依存してよい。
+  `lib/notice.ts` だけは `@frontend/ui/toast` に依存してよい。
 - **依存してはいけないもの**：`@/components/**`、`@/features/**`、`@/routes/**`、`@/routeTree.gen`、`@base-ui/**`、テスト用部品、`lib/telemetry.ts` の外からの `@grafana/*`、global の `fetch` と `XMLHttpRequest`。
 
 ファイルの範囲ごとの禁止の一覧は[ファイルの範囲ごとの制限](../lint-config.md#ファイルの範囲ごとの制限)にある。
@@ -81,7 +83,7 @@ const problemStatus = (error: unknown): number | undefined =>
  * 404 と 409 と 422 は操作ごとの説明を、それ以外は一般の失敗を通知にする。
  * 同じ Idempotency-Key の処理中の 409 は、自動の再試行を使い切った後に届くので、操作によらない説明にする（ADR-126）。
  * 入力検証の 400 は扱わないので、form のある画面では、入力欄の誤りに振り分ける feature の関数を使う。
- * conflict は省略できない。409 を呼び出し側で先に扱う場合だけ、明示して undefined を渡す。
+ * conflict は省略できない。409 を返さない操作と、409 を呼び出し側で先に扱う場合だけ、明示して undefined を渡す。
  * 404 を操作の失敗として扱う画面だけ、notFound を渡す。
  */
 export const failureNotice = (
@@ -133,6 +135,8 @@ Node 環境の unit test を対象と同じディレクトリに置く。
 - catalog の文言が要るテストは、`src/testing/catalog-i18n.ts` の `t` を使う。
   `@/i18n` は `document` を使うため、Node のテストでは catalog だけを読んだ instance を使う。
 - `notice.test.ts` は、status ごとに通知の見出しと説明を確かめ、500 の `detail` を出さないことと、`conflict` の渡し忘れが型エラーになること（`@ts-expect-error`）も確かめる。
+- `notifySuccess` と `notifyFailure` は、Toast を出すので Node のテストを持たない。
+  ルートの `Toaster` まで描画する画面のテスト（`features/tenancy/pages/tenant-members-page.test.tsx`）が、失敗の通知が時間で閉じないことと、成功の通知が閉じることを確かめる。
 - テレメトリのテストは、`replaceTelemetryForTesting` で SDK の送り先を差し替え、`vi.mock` を使わない。
 - `theme.test.ts` は `document` と `localStorage` を使うので jsdom で流し、`matchMedia` を `vi.stubGlobal` で差し替えて OS の設定の変化を起こす。
 

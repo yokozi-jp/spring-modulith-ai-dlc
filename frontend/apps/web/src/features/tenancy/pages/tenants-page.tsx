@@ -9,7 +9,7 @@ export const TenantsPage = (): ReactElement => {
   const { t } = useTranslation();
   const { data } = useListMembershipsSuspense();
   const { items } = data.data;
-  const { isPending, failure, handleSelect } = useTenantSelection();
+  const { isPending, handleSelect } = useTenantSelection();
 
   if (items.length === 0) {
     return (
@@ -51,7 +51,6 @@ export const TenantsPage = (): ReactElement => {
           </li>
         ))}
       </ul>
-      <output className="block">{failure}</output>
     </section>
   );
 };

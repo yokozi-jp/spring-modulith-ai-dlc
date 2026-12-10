@@ -8,7 +8,7 @@ tags: [convention, frontend, optimistic-locking, problem-details, accessibility]
 # 更新の競合（409）の画面の扱い
 
 409 の要求を自動で再送せず、入力中の値を捨てず、最新の `lockNo` を黙って差し込まない。
-競合したら最新の値を取り直して live region で通知し、form があれば「変更を捨てて最新を表示する」と「最新の版に変更を適用し直す」を利用者に選ばせる。
+競合したら最新の値を取り直して Toast で通知し（[ADR-154](../adr/ADR-154-show-operation-notices-as-toasts.md)）、form があれば「変更を捨てて最新を表示する」と「最新の版に変更を適用し直す」を利用者に選ばせる。
 通知の見出しは backend の `title`、説明と選択肢の文言は操作ごとの catalog に置く。
 
 ## バックエンドが返す 409
@@ -33,8 +33,10 @@ tags: [convention, frontend, optimistic-locking, problem-details, accessibility]
 
 ## 通知と選択肢
 
-- 競合したら最新の値を取り直し（mutation の後の全 query の無効化が取り直す。[mutation の後の cache](routing-and-state.md#mutationの後のcache)）、live region（`<output>`）で通知する。
-- form があれば「変更を捨てて最新を表示する」と「最新の版に変更を適用し直す」を利用者に選ばせる。2 つの button は `<output>` の外（直後）に置き、読み上げに button の名前を混ぜない。
+- 競合したら最新の値を取り直し、`@/lib/notice` の `notifyFailure` で通知する。
+  最新の値は、mutation の後の全 query の無効化が取り直す（[mutation の後の cache](routing-and-state.md#mutationの後のcache)）。
+- form があれば「変更を捨てて最新を表示する」と「最新の版に変更を適用し直す」を利用者に選ばせる。
+  2 つの button は通知に入れず、画面の form のそばに置く。
 - 「適用し直す」は、利用者の操作を受けてから、form の今の値と最新の `lockNo` で 1 回だけ送る。
 - 最新の値を取り直せなかったら、読み込めなかったことを通知し、2 つの button を出さず、form の値と版を変えない。
 - form のない操作（確定、取消など）の 409 は、通知して詳細または一覧を取り直す。

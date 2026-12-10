@@ -26,7 +26,7 @@ export const TenantSwitcher = ({
   children: ReactNode;
 }): ReactElement => {
   const { t } = useTranslation();
-  const { isPending, failure, handleSelect } = useTenantSelection();
+  const { isPending, handleSelect } = useTenantSelection();
   // メニューを body の直下でなくサイドバーの中へ描画し、landmark の中に置く（axe の region）。
   const menuContainer = useRef<HTMLLIElement>(null);
 
@@ -61,7 +61,6 @@ export const TenantSwitcher = ({
             </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
-        <output className="block px-2 text-xs">{failure}</output>
       </SidebarMenuItem>
     </SidebarMenu>
   );

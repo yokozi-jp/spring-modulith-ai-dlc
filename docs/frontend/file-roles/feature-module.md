@@ -77,7 +77,7 @@ export const listItemsParams = (status: ItemStatus | undefined): ListItemsParams
 ```
 
 典型的な例は、失敗を振り分ける `notice.ts` である。
-入力検証の 400 は入力欄の誤りと通知の詳細に分け、それ以外は `@/lib/notice` の `failureNotice` に任せる。
+入力検証の 400 は入力欄の誤りに分け、それ以外は `@/lib/notice` の `failureNotice` に任せる。
 判定は `ApiProblemError` の `status` と Problem Details の `type` で行い、`ValidationProblem` の `errors` の `pointer` を入力欄の名前に対応づける。
 
 ## 対応するテスト
