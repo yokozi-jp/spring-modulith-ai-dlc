@@ -1,5 +1,45 @@
 # Changelog
 
+## [2.0.0](https://github.com/yokozi-jp/spring-modulith-ai-dlc/compare/v1.5.0...v2.0.0) (2026-12-11)
+
+
+### ⚠ BREAKING CHANGES
+
+* **api:** page the tenant member list with page and limit ([#972](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/972))
+* 参照業務機能（注文、決済、商品）を消し、検査を harness モジュールで続ける ([#912](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/912))
+
+### Features
+
+* **api:** page the tenant member list with page and limit ([#972](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/972)) ([54b6925](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/54b6925f9cbb3f2e2fe3c768dd3e57e7018fb9c6)), closes [#969](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/969)
+* **api:** 要求の本文に大きさの上限を設ける ([#983](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/983)) ([6f76bad](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/6f76bad9c4a2f7f041a84b80b7859fd20261213c)), closes [#963](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/963)
+* **frontend:** add a breadcrumb to the app header ([#934](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/934)) ([32c40a0](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/32c40a06f567331a1d84c3fff7997a58ec9f3da7)), closes [#931](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/931)
+* **frontend:** add a manual light and dark toggle ([#948](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/948)) ([f5329a3](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/f5329a380711c7330d6d8b9b1b4189137449d14b))
+* **frontend:** add header and footer to screens outside the app shell ([#959](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/959)) ([3aabf2f](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/3aabf2f7c157bda305c4163ff8462e090b698055))
+* **frontend:** collapse the sidebar to an icon strip ([#935](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/935)) ([b381c82](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/b381c823dc0422c12dfdfa8cc7050c9a91bed6bd)), closes [#929](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/929)
+* **frontend:** decide file upload storage, CSP and delivery origin ([#985](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/985)) ([918df8e](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/918df8e7f991d78c890fb728d95a328015017035)), closes [#975](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/975)
+* **frontend:** put the app name first in the header breadcrumb ([#941](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/941)) ([9cf63be](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/9cf63beacaf1f5a00816e10115583029cc5dc984))
+* **frontend:** read an invalid members page as the first page ([#988](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/988)) ([35c4dcd](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/35c4dcde6ad2852b0f70806cfce4ac153de0e118)), closes [#974](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/974)
+* **frontend:** rebuild the app shell with a sidebar, header and footer ([#926](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/926)) ([44414eb](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/44414ebe8ad2d559d0285e717e7903dc538ec9ae))
+* **frontend:** replace the vite template home with a docs link ([#924](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/924)) ([7173924](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/7173924803cdbd881094f0f4c408718767969dcc))
+* **frontend:** reword the status screens for enterprise users ([#965](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/965)) ([c3e7fa3](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/c3e7fa39e4a25c7db54ccda76bf0a1efef11d341))
+* **frontend:** show every screen in storybook and require a story per route ([#922](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/922)) ([4b6abf8](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/4b6abf87a9d3a622cb3fd6377362b49a72e89086))
+* **frontend:** サイドバー下部の利用者の欄をドロップダウンにし、ログアウトを移す ([#933](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/933)) ([14a7b0f](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/14a7b0f0d77e425e18817dcd7007e960e183f210)), closes [#930](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/930)
+* **observability:** 401 と 403 のログを決まった event 名で残す ([#970](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/970)) ([fa10b8b](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/fa10b8b613814bdc50f6e543d7bdb7a1e58b817d)), closes [#961](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/961)
+* **tenancy:** add the signed-in user api ([#925](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/925)) ([b528427](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/b52842750ee676cf5b3ced6555621e733f8f7dcc))
+* **tenancy:** サイドバーからテナントを切り替え、古い画面の更新を止める ([#942](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/942)) ([dad0e7e](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/dad0e7e979f139f0d529dd342f7cf3c6eafab105)), closes [#932](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/932)
+* **tenancy:** ページングする一覧の応答に Link ヘッダーを付ける ([#986](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/986)) ([3975900](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/397590085722ccec958fe623e6297b48fb471ac3)), closes [#964](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/964)
+* 参照業務機能（注文、決済、商品）を消し、検査を harness モジュールで続ける ([#912](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/912)) ([69b1545](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/69b154594aa561c0127f359b38855fea34fb6da5))
+
+
+### Bug Fixes
+
+* **frontend:** 401 で遷移する間は mutation の失敗通知を出さない ([#957](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/957)) ([89addf7](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/89addf7ba4764278a84818a5cafb306069853dc2)), closes [#953](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/953)
+* **frontend:** answer the members api by default in storybook ([#928](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/928)) ([ee1fd42](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/ee1fd421150311ec71223c16a753f0a450406c9a))
+* **frontend:** fit the members table in the phone width ([#981](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/981)) ([eb846d1](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/eb846d1d4eda00a66ba1a0cc530ef8197b3bcd35)), closes [#973](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/973)
+* **frontend:** reset the pinned tenant when storybook builds a new router ([#955](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/955)) ([0ac1703](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/0ac17034e133fcabe1a5dbe6cdd928602357499a))
+* **frontend:** show every breadcrumb item on narrow screens ([#987](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/987)) ([0021df1](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/0021df11562609d539a32c5a290ee30b5c96e10a))
+* **frontend:** ログインへ遷移する間にエラー画面を出さない ([#954](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/954)) ([cbc03cf](https://github.com/yokozi-jp/spring-modulith-ai-dlc/commit/cbc03cf1aaa60ad9253b0bc78ff923eb0b723dfa))
+
 ## [1.5.0](https://github.com/yokozi-jp/spring-modulith-ai-dlc/compare/v1.4.2...v1.5.0) (2026-12-08)
 
 
