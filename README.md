@@ -7,7 +7,7 @@
 
 1. [プロジェクトについて](#プロジェクトについて)
 2. [AI harnessの構成](#ai-harnessの構成)
-3. [RGDD](#rgddreadme駆動-with-grill-driven-development)
+3. [pstack/thermos with Grill Driven Development](#pstackthermos-with-grill-driven-development)
 4. [技術スタック](#技術スタック)
 5. [ディレクトリ構成](#ディレクトリ構成)
 6. [開発環境構築](#開発環境構築)
@@ -49,13 +49,14 @@ harness は、変更が通る複数の関門と、規約の置き場で構成し
 
 各ゲートの対応は [Lintとテストのリファレンス](docs/tooling/lint-and-test.md) にまとめています。
 
-## RGDD（README駆動 with Grill Driven Development）
+## pstack/thermos with Grill Driven Development
 
-エージェントが読む文書（README、`GLOSSARY.md`、ADR）をコードより先に置き、エージェントにそれらを読ませながら開発します。
+README、`GLOSSARY.md`、ADR をコードより先に置き、`/grill-with-docs` の質問で固めながら開発します。
+Kiro は README を自動では読まないため、開発者が最初のメッセージで README を指定して読ませます。
 README、`/grill-with-docs`、`/poteto-mode`、`/thermos`、`/create-verification-skill` の5つのフェーズで進め、各フェーズが前のフェーズの文書を読み、書き足すか、確かめて直します。
 `/grill-with-docs` は [Matt Pocock のスキル](https://github.com/mattpocock/skills)、`/poteto-mode` は [pstack](https://github.com/cursor/plugins/tree/main/pstack)、`/thermos` は [thermos](https://github.com/cursor/plugins/tree/main/thermos) のスキルです。
 
-手順は [RGDD の開発フロー](docs/agents/rgdd.md)、導入の判断は [ADR-084](docs/adr/ADR-084-adopt-rgdd-with-pstack-and-thermos.md) にあります。
+手順は [Grill Driven Development の開発フロー](docs/agents/grill-driven-development.md)、導入の判断は [ADR-084](docs/adr/ADR-084-adopt-pstack-thermos-with-grill-driven-development.md) にあります。
 clone したら、[スキルの取得元と更新](docs/agents/skill-sources.md)の「Kiro の権限の雛形を置く」に従い、Kiro の権限の雛形を置いてください。
 
 ## 技術スタック

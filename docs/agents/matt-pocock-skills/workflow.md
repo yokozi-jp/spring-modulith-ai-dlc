@@ -1,7 +1,7 @@
 ---
 type: Runbook
 title: Matt Pocock スキル運用
-description: RGDD のフェーズ2に乗らない作業で Matt Pocock のスキルを使う入口と、初回設定、文書の扱い、使わない検証スクリプトを定める Runbook。Matt Pocock のスキルを使う前に読む。
+description: Grill Driven Development のフェーズ2に乗らない作業で Matt Pocock のスキルを使う入口と、初回設定、文書の扱い、使わない検証スクリプトを定める Runbook。Matt Pocock のスキルを使う前に読む。
 tags: [runbook, workflow, agent-skills, matt-pocock]
 ---
 
@@ -9,7 +9,8 @@ tags: [runbook, workflow, agent-skills, matt-pocock]
 
 ## 要約
 
-- この文書は、残している Matt Pocock のスキルに固有の扱いだけを定める。開発の流れ、同じセッションを保つ範囲、振り返りは [RGDD の開発フロー](../rgdd.md) にある。
+- この文書は、残している Matt Pocock のスキルに固有の扱いだけを定める。
+  開発の流れ、同じセッションを保つ範囲、振り返りは [Grill Driven Development の開発フロー](../grill-driven-development.md) にある。
 - 用語は `GLOSSARY.md` に記録し、ADR は `docs/adr/conventions.md` の書式で書く。
 - 上流とは、スキルの取得元である `mattpocock/skills` リポジトリを指す。取得元と更新の手順は [スキルの取得元と更新](../skill-sources.md) にある。
 - `/grilling` の各推奨（➡）には、[grilling の推奨に添える根拠](../grilling-recommendations.md)の4行を添える。呼び出し元が `/grill-with-docs`、`/triage`、`/wayfinder` のどれでも同じである。

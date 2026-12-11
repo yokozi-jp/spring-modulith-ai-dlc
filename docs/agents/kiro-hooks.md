@@ -78,7 +78,9 @@ shell のツールが `git commit` か `git push` を直接実行しようとす
 - `task agent-commit` と `task agent-push` が内部で呼ぶ git は、ツールの呼び出しではないので、フックは見ない。
 - ツールの呼び出しが動くディレクトリは見ない。このリポジトリの外の checkout で `git commit` をしても拒否する。
 - STDIN がない、JSON として読めない、`jq` がない（`mise install --locked` で入る）、コマンドの項目がない、のいずれかのときは許可する。
-- `task agent-push` が行うのは通常の push だけで、force push の手順はない。`.kiro/kiro-permissions.yaml` も `git push *--force*` を拒否する。外から入れたスキルの playbook に `git push --force-with-lease` を指示する記述（`.kiro/skills/poteto-mode/playbooks/shipping.md` など）があるが、履歴の書き換えが要る場面では止めて利用者に報告する（[RGDD の開発フロー](rgdd.md)）。
+- `task agent-push` が行うのは通常の push だけで、force push の手順はない。
+  `.kiro/kiro-permissions.yaml` も `git push *--force*` を拒否する。
+  外から入れたスキルの playbook に `git push --force-with-lease` を指示する記述（`.kiro/skills/poteto-mode/playbooks/shipping.md` など）があるが、履歴の書き換えが要る場面では止めて利用者に報告する（[Grill Driven Development の開発フロー](grill-driven-development.md)）。
 
 ## block-main-worktree-git
 

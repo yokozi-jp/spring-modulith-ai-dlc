@@ -1,7 +1,7 @@
 ---
 type: ADR
 title: 'ADR-039: Matt Pocock のスキルフローを導入する'
-description: Matt Pocock のスキルのうち RGDD のフェーズ2と pstack にない用途で使うものを固定リビジョンから導入して skills-lock.json に記録し、このリポジトリで書く取得元のないスキルも同じ記録に載せる決定。
+description: Matt Pocock のスキルのうち Grill Driven Development のフェーズ2と pstack にない用途で使うものを固定リビジョンから導入して skills-lock.json に記録し、このリポジトリで書く取得元のないスキルも同じ記録に載せる決定。
 tags: [adr, workflow, agent-skills, matt-pocock]
 ---
 
@@ -24,17 +24,17 @@ Proposed
 上流の更新を無条件に取り込むと、プロジェクトの規約や権限境界が変わる可能性がある。
 また、[ADR-038](ADR-038-route-steering-to-docs-knowledge.md) は、プロジェクトの繰り返し手順を docs の Runbook に置くと定めている。
 
-Proposed の間に、[ADR-084](ADR-084-adopt-rgdd-with-pstack-and-thermos.md) が開発の流れを RGDD の5つのフェーズへ移し、実装とレビューを pstack と thermos に任せることにした。
+Proposed の間に、[ADR-084](ADR-084-adopt-pstack-thermos-with-grill-driven-development.md) が開発の流れを Grill Driven Development の5つのフェーズへ移し、実装とレビューを pstack と thermos に任せることにした。
 そこで、Decision を次の点で書き直した。
 
-- 導入するスキルを、RGDD のフェーズ2と、pstack にない用途で使うものに絞った。
+- 導入するスキルを、Grill Driven Development のフェーズ2と、pstack にない用途で使うものに絞った。
   外すスキルとその理由は ADR-084 にある。
 - 取得と更新の手順の正文を、[スキルの取得元と更新](../agents/skill-sources.md)へ移した。
 - このリポジトリで書く取得元のないスキルの記録の規則を、ADR-084 からこの ADR へ移した。
 
 ## Decision
 
-Matt Pocock のスキルを、RGDD のフェーズ2と、pstack にない用途で使う。
+Matt Pocock のスキルを、Grill Driven Development のフェーズ2と、pstack にない用途で使う。
 使い方は [Matt Pocock スキル運用 Runbook](../agents/matt-pocock-skills/workflow.md)、取得と更新の手順は [スキルの取得元と更新](../agents/skill-sources.md)を正文とする。
 
 次の13スキルを導入する。
@@ -111,4 +111,4 @@ Matt Pocock のスキルを、RGDD のフェーズ2と、pstack にない用途�
 - [ADR-038: steering をナビゲーションに限定し、規約の正文を docs/ に置く](ADR-038-route-steering-to-docs-knowledge.md)
 - [Matt Pocock skills](https://github.com/mattpocock/skills/tree/5863806dd4e15c63174bee4e7515a4256792ecfa)
 - [ADR-082: retro を導入し、タスクの振り返りは correct で行う](ADR-082-adopt-retro-and-run-it-at-task-boundaries.md)（`retro` と `writing-for-agents` を導入する）
-- [ADR-084: pstack と thermos を導入し、RGDD の5つのフェーズで開発する](ADR-084-adopt-rgdd-with-pstack-and-thermos.md)（開発の流れと、外す Matt Pocock のスキル）
+- [ADR-084: pstack と thermos を導入し、Grill Driven Development の5つのフェーズで開発する](ADR-084-adopt-pstack-thermos-with-grill-driven-development.md)（開発の流れと、外す Matt Pocock のスキル）

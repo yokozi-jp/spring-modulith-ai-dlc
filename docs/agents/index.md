@@ -1,6 +1,6 @@
 # エージェント設定
 
-- [RGDD の開発フロー](rgdd.md)：機能を作り始めるとき、pstack と thermos を使うとき、Pull Request を作ったあとに /correct を実行するとき
+- [Grill Driven Development の開発フロー](grill-driven-development.md)：機能を作り始めるとき、pstack と thermos を使うとき、Pull Request を作ったあとに /correct を実行するとき
 - [繰り返した誤りと、それを止める検査](recurring-mistakes.md)：エージェントが誤りを直されたとき、`/correct` を実行するとき、検査を足すか強めるとき
 - [スキルの取得元と更新](skill-sources.md)：外部スキルを導入、更新するとき、clone して Kiro の権限の雛形を置くとき、`task skills-check` が失敗したとき
 - [grilling の推奨に添える根拠](grilling-recommendations.md)：`/grill-with-docs` や `/grilling` で推奨の答え（➡）を書くとき、推奨の根拠を点検するとき

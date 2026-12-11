@@ -119,7 +119,7 @@ Kiro Web はリポジトリの clone を終える前に MCP サーバーを起�
 
 ## レビューを実行する
 
-Kiro Web のセッションには `invoke_sub_agent` が無く、[RGDD の開発フロー](../agents/rgdd.md)のフェーズ4の `/thermos` はサブエージェントを起動できない。
+Kiro Web のセッションには `invoke_sub_agent` が無く、[Grill Driven Development の開発フロー](../agents/grill-driven-development.md)のフェーズ4の `/thermos` はサブエージェントを起動できない。
 代わりに `run_workflow` で `bundled://semantic-review-multi-model` を起動する。
 この recipe は、異なるモデルの2人の reviewer を並列に動かし、`<workdir>/.agents/reviews/` に1つの指摘一覧を書く。
 

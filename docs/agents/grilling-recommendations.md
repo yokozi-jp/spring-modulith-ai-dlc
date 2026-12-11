@@ -17,7 +17,7 @@ grilling の質問に推奨の答え（➡）を付けるときは、毎回、�
 
 `/grill-with-docs` と `/grilling` が、利用者への質問に推奨の答えを付けるときに適用する。
 `/triage`、`/wayfinder`、`/improve-codebase-architecture`、`/to-questionnaire` が `/grilling` を呼ぶときも同じである。
-入口は [Matt Pocock スキル運用](matt-pocock-skills/workflow.md) と [RGDD の開発フロー](rgdd.md) のフェーズ2にある。
+入口は [Matt Pocock スキル運用](matt-pocock-skills/workflow.md) と [Grill Driven Development の開発フロー](grill-driven-development.md) のフェーズ2にある。
 [上流の設計対話リファレンス](matt-pocock-skills/grilling.md)は固定した上流版の翻訳なので、この規則はそこへ書かず、ここに置く。
 
 ## 推奨に添える4行
