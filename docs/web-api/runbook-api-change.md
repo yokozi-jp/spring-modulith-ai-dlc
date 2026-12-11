@@ -53,6 +53,7 @@ ControllerやDTOを変えたら`task api-gen`を実行し、`openapi/openapi.yam
    ```
 
    `task api-breaking`は`origin/main`の契約と比べ、破壊的変更があれば失敗する。
+   契約を変えたのに`info.version`が`origin/main`と同じときも失敗する。
    `task api-docs`は`build/api-docs/index.html`を作る。
    このHTMLはRedocのscriptをCDNから読むため、表示にはインターネット接続が要る。
 

@@ -113,14 +113,17 @@ class CurrentTenantMemberController {
    *
    * <p>所属した順に items で包み、全件の数を totalItems で返す。lockNo は変更の操作で送り返す。管理者以外には 403 を返す。
    *
+   * @param request {@code Link} の URL を作る元の要求
    * @param page 読むページの番号。1 から数える。最後のページより後ろは、空の items を返す
    * @param limit 1 ページの件数
    * @return 所属の一覧の 1 ページ
    */
   @Operation(operationId = "listTenantMembers")
+  @ApiResponse(responseCode = "200", headers = @Header(name = HttpHeaders.LINK, schema = @Schema(type = "string")))
   @GetMapping
-  /* package */ TenantMembersDetailsResponse search(final int page, final int limit) {
-    // TenancyQueries を呼び、TenantMembersDetailsResponse.from(...) を返す。
+  /* package */ ResponseEntity<TenantMembersDetailsResponse> search(
+      final HttpServletRequest request, final int page, final int limit) {
+    // TenancyQueries を呼び、PageLinks.header(...) の値を Link ヘッダーに付けて返す。
   }
 
   /**
@@ -204,6 +207,7 @@ springdocやtherapiの版を上げてこのテストが失敗したら、この�
 - [ ] `@Operation(operationId = "...")`を明示する。［Spectralで検査：operation-id-naming（形だけ。明示は自分で点検）］
 - [ ] 404、409、422を起きるoperationにだけ`ref`で書く。［Spectralで検査：error-response-problem-detail（参照の形だけ。付け忘れは自分で点検）］
 - [ ] `@ApiResponse`を書いたハンドラに成功応答（200、201、204）も書く。［Spectralで検査：operation-success-response］
+- [ ] `page`を受けるGETの200は`Link`ヘッダーを持つ。［Spectralで検査：paged-list-link-header］
 - [ ] 201は`Location`ヘッダー、204は本文なしにし、200を残さない。［Spectralで検査：created-location-header（204の本文と200の残りは自分で点検）］
 - [ ] `@Operation(summary, description)`、`@Schema(description)`、`///`を使わない。［自分で点検］
 - [ ] クエリパラメータを`@ParameterObject`や`@ModelAttribute`でまとめて受けない。POST、PUT、PATCH、`lockNo`以外のDELETEは`in: query`を使わない（GETとHEADだけで使う）。［Spectralで検査：query-parameter-get-only（まとめて受けないことは自分で点検）］

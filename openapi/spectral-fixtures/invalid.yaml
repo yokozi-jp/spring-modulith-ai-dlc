@@ -229,6 +229,24 @@ paths:
       responses:
         default:
           description: サンプルメモの一覧
+  # paged-list-link-header（page を受ける 200 に Link ヘッダーがない）。security は文書の既定がないので operation-security も報告される
+  /api/v1/sample-pages:
+    get:
+      tags:
+        - sample-order
+      summary: サンプルをページに分けて一覧する。
+      description: サンプルをページに分けて一覧する。<p>新しい順に返す。
+      operationId: listSamplePages
+      parameters:
+        - name: page
+          in: query
+          description: 読むページの番号。1 から数える
+          schema:
+            type: integer
+            format: int32
+      responses:
+        "200":
+          description: サンプルの 1 ページ
   # path-api-version（/api/ の次の区間がバージョンでない）。security は文書の既定がないので operation-security も報告される
   /api/sample-unversioned:
     get:

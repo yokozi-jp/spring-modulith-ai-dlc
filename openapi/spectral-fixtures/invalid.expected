@@ -30,12 +30,14 @@ operation-security|paths./api/v1/sample-orders.get
 operation-security|paths./api/v1/sample-orders.post
 operation-security|paths./api/v1/sample-orders/{code}.delete
 operation-security|paths./api/v1/sample-orders/{sampleOrderId}.get
+operation-security|paths./api/v1/sample-pages.get
 operation-security|paths./api/v1/sampleTags.get
 operation-security|paths./api/v1/sample_items.get
 operation-singular-tag|paths./api/v1/sample-orders.get.tags
 operation-success-response|paths./api/v1/sample-memos.get.responses
 operation-tag-defined|paths./api/v1/sample-payments.get.tags[0]
 operation-tags|paths./api/v1/sample-labels.get
+paged-list-link-header|paths./api/v1/sample-pages.get.responses[200]
 path-api-version|paths./api/sample-unversioned
 path-kebab-case-resource|paths./api/v1/sampleTags
 path-kebab-case|paths./api/v1/sample_items

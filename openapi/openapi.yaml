@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   description: Demo アプリケーションの HTTP API
   title: Demo API
-  version: 3.0.0
+  version: 3.1.0
 servers:
 - description: 現在のオリジン
   url: /
@@ -62,8 +62,9 @@ paths:
       x-idempotency-key: none
   /api/v1/current-tenant/members:
     get:
-      description: 所属した順に items で包み、全件の数を totalItems で返す。lockNo は変更の操作で送り返す。管理者以外には
-        403 を返す。
+      description: |-
+        所属した順に items で包み、全件の数を totalItems で返す。lockNo は変更の操作で送り返す。管理者以外には 403 を返す。前後のページがあるときは、Link
+         ヘッダーで first、prev、next、last の URL も返す。
       operationId: listTenantMembers
       parameters:
       - description: 読むページの番号。1 から数える。最後のページより後ろは、空の items を返す
@@ -92,6 +93,13 @@ paths:
               schema:
                 $ref: "#/components/schemas/TenantMembersDetailsResponse"
           description: 所属の一覧の 1 ページ
+          headers:
+            Link:
+              description: ほかのページの URL（RFC 8288）。rel は first、prev、next、last。該当するものだけ付き、page
+                が 1 で 1 ページに収まる一覧では付かない
+              schema:
+                type: string
+              style: simple
         "400":
           $ref: "#/components/responses/BadRequestProblem"
         "401":
