@@ -46,6 +46,10 @@ const htmlSinkProperties = [
   ...restrictedHtmlProperties,
   { object: "document", property: "write", message: "Do not write HTML directly." },
   { object: "document", property: "writeln", message: "Do not write HTML directly." },
+  {
+    property: "getAsString",
+    message: "Do not read the string value of a DataTransferItem. Read dataTransfer.files only.",
+  },
 ];
 const networkProperties = [
   { object: "window", property: "fetch", message: apiMessage },
@@ -372,6 +376,7 @@ export default defineConfig({
       "no-restricted-globals": ["error", ...htmlSinkGlobals, ...networkGlobals],
       "no-restricted-properties": ["error", ...htmlSinkProperties, ...networkProperties],
       "local-security/no-jsx-srcdoc": "error",
+      "local-security/no-data-transfer-html": "error",
       "disable-reason/require-disable-reason": "error",
       "feature-boundaries/no-cross-feature-import": "error",
       // 型だけの import も循環に数える。既定は型を無視する。
