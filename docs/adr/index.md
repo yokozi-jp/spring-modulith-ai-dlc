@@ -85,7 +85,7 @@
 - [ADR-081: 一覧 API の sort を domain.model の enum で受け、default のない switch 式で項目名と列に写す](ADR-081-map-list-sort-via-domain-enum-and-exhaustive-switch.md)（Proposed, 2026-10-14）
 - [ADR-082: retro を導入し、タスクの振り返りは correct で行う](ADR-082-adopt-retro-and-run-it-at-task-boundaries.md)（Proposed, 2026-10-21）
 - [ADR-083: CodeQL を advanced setup で管理し、build-mode を明示する](ADR-083-manage-codeql-as-advanced-setup-with-explicit-build-mode.md)（Proposed, 2026-10-22）
-- [ADR-084: pstack と thermos を導入し、RGDD の5つのフェーズで開発する](ADR-084-adopt-rgdd-with-pstack-and-thermos.md)（Proposed, 2026-11-16）
+- [ADR-084: pstack と thermos を導入し、Grill Driven Development の5つのフェーズで開発する](ADR-084-adopt-pstack-thermos-with-grill-driven-development.md)（Proposed, 2026-11-16）
 - [ADR-085: バックエンドのテストの依存を Testcontainers で fork ごとに起動し、テストを並列に実行する](ADR-085-start-test-dependencies-per-fork-with-testcontainers.md)（Proposed, 2026-11-16）
 - [ADR-086: main の保護を 1 人とエージェントの運用に合わせ、人が読む Pull Request を条件で決める](ADR-086-align-main-protection-with-solo-and-agent-operation.md)（Proposed, 2026-11-17）
 - [ADR-087: 必須チェックを集約ジョブ CI gate を中心にまとめる](ADR-087-gate-required-checks-with-single-aggregate-job.md)（Accepted, Amended by ADR-150, 2026-11-17）

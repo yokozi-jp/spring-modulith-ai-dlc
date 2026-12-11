@@ -34,7 +34,8 @@ docs は読まれ、正しく解釈されたときだけ効き、人のレビュ
 
 作業で得た学びは、その作業の中で、アーキテクチャ、型と静的検査、振る舞いのテスト、エージェント向けの docs、人のレビューの 5 つの層へ還元する。
 還元先は上の層から順に検討し、最初に成り立つ層を選ぶ。
-規約の正文は[学びを仕組みへ還元し続ける](../principles/continuous-reinforcement.md)に置き、全タスクで読まれるようにルートの `AGENTS.md` から案内する。
+層の優先順位は pstack の `/correct` が持ち、このリポジトリ向けの読み替えは [Grill Driven Development の開発フロー](../agents/grill-driven-development.md)の「振り返り」に置く。
+専用の規約文書は置かない。
 
 ## Consequences
 
@@ -42,7 +43,7 @@ docs は読まれ、正しく解釈されたときだけ効き、人のレビュ
 
 - 不具合の修正やエージェントの誤りのように、レビューを経ない学びも仕組みへ戻る。
 - 上の層への還元が積み重なるほど、エージェントが読むべき docs と人がレビューで確かめる観点が減る。
-- 散らばっていた還元の規則を、一つの文書からたどれる。
+- 還元の層の優先順位と、繰り返した誤りの修正を、`/correct` の一つの手順から実行できる。
 
 ### Negative
 
@@ -52,7 +53,8 @@ docs は読まれ、正しく解釈されたときだけ効き、人のレビュ
 
 ### Neutral
 
-- `AGENTS.md` は `docs/agents/` 領域の steering を兼ねるが、全タスクで読まれるため、領域をまたぐこの規律の案内も置く。案内にとどめ、本文は書かない（[ADR-038](ADR-038-route-steering-to-docs-knowledge.md)）。
+- `AGENTS.md` は `docs/agents/` 領域の steering を兼ね、全タスクで読まれる。
+  ここには `/correct` を実行する条件だけを置き、規律の本文は書かない（[ADR-038](ADR-038-route-steering-to-docs-knowledge.md)、[ADR-082](ADR-082-adopt-retro-and-run-it-at-task-boundaries.md)）。
 - 各層の検査やテストの作り方は、引き続き各領域の docs が正文を持つ。
 
 ## Alternatives Considered
@@ -83,7 +85,7 @@ docs は読まれ、正しく解釈されたときだけ効き、人のレビュ
 
 ## References
 
-- [学びを仕組みへ還元し続ける](../principles/continuous-reinforcement.md)
+- [Grill Driven Development の開発フロー](../agents/grill-driven-development.md)
 - [アーキテクチャの制約の自動検証](../principles/architecture-fitness-functions.md)
 - [レビューで人が確認する範囲](../code-review/review-scope.md)
 - [ADR-038: steering をナビゲーションに限定し、規約の正文を docs/ に置く](ADR-038-route-steering-to-docs-knowledge.md)

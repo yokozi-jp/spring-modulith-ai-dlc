@@ -1,11 +1,11 @@
 ---
 type: ADR
-title: 'ADR-084: pstack と thermos を導入し、RGDD の5つのフェーズで開発する'
-description: README から検証までの5つのフェーズ（RGDD）で開発し、pstack、thermos、cursor-team-kit の一部を cursor-plugins の kiro/install.sh で固定コミットから導入する決定。
+title: 'ADR-084: pstack と thermos を導入し、Grill Driven Development の5つのフェーズで開発する'
+description: README から検証までの5つのフェーズ（Grill Driven Development）で開発し、pstack、thermos、cursor-team-kit の一部を cursor-plugins の kiro/install.sh で固定コミットから導入する決定。
 tags: [adr, workflow, agent-skills, pstack, thermos, matt-pocock]
 ---
 
-# ADR-084: pstack と thermos を導入し、RGDD の5つのフェーズで開発する
+# ADR-084: pstack と thermos を導入し、Grill Driven Development の5つのフェーズで開発する
 
 ## Status
 
@@ -20,8 +20,8 @@ Proposed
 [ADR-039](ADR-039-adopt-matt-pocock-skills-workflow.md) は当初、Matt Pocock のスキルで `/grill-with-docs`、`/to-spec`、`/to-tickets`、`/implement`（内部で `/tdd` と `/code-review`）の順に開発すると定め、スキルを固定コミットから `skills` CLI で取得すると定めた。
 
 利用者は、実装、レビュー、検証を pstack と thermos に任せる進め方へ移ることを求めた。
-この進め方を README駆動 with Grill Driven Development（以下 RGDD）と呼ぶ。
-RGDD は、README、`GLOSSARY.md`、ADR をコードより先に置き、各フェーズでそれらに書き足し、確かめて直し続ける。
+この進め方を pstack/thermos with Grill Driven Development と呼ぶ。
+この進め方は、README、`GLOSSARY.md`、ADR をコードより先に置き、各フェーズでそれらに書き足し、確かめて直し続ける。
 
 pstack と thermos は Cursor 向けに書かれている。
 利用者が保守する [yokozi-jp/cursor-plugins](https://github.com/yokozi-jp/cursor-plugins) は cursor/plugins のフォークで、上流のファイルを変えずに `kiro/` だけを足し、Kiro 向けのエージェント、Cursor の名前の読み替え、権限の雛形、導入スクリプトを持つ。
@@ -36,16 +36,17 @@ Issue tracker と連携するスキルと、既存のコードから深くする
 `retro` は [ADR-071](ADR-071-reinforce-learnings-into-five-layers.md) の5つの層へ環境を還元する候補を返す。
 
 Proposed の間に、Pull Request のレビュー（`/thermos`）の指摘を受けて、Decision を次の点で書き直した。
-ADR-039 と [ADR-082](ADR-082-adopt-retro-and-run-it-at-task-boundaries.md) を置き換えず、どちらも Proposed であるため、それぞれの Decision を RGDD に合わせて書き直した。
+ADR-039 と [ADR-082](ADR-082-adopt-retro-and-run-it-at-task-boundaries.md) を置き換えず、どちらも Proposed であるため、それぞれの Decision を Grill Driven Development に合わせて書き直した。
 cursor-plugins の取り込み元を固定コミットにし、更新のレビューを決定に加えた。
 入れないスキルとその理由を決定に加えた。
 取得元のないスキルの記録の規則を ADR-039 へ移した。
 利用者の判断で、`improve-codebase-architecture` と `codebase-design` を外すスキルから戻した。
+Kiro が README を自動では読まなくなったため、呼称を「README駆動」から pstack/thermos with Grill Driven Development へ改め、README を読ませる手順をフェーズに加えた。
 
 ## Decision
 
-開発は、次の RGDD の5つのフェーズで進める。
-手順の正文は [RGDD の開発フロー](../agents/rgdd.md)に置く。
+開発は、次の Grill Driven Development の5つのフェーズで進める。
+手順の正文は [Grill Driven Development の開発フロー](../agents/grill-driven-development.md)に置く。
 
 1. 開発者が README に、ユーザーから見た使い方を書く。
 2. `/grill-with-docs` で、ドメイン用語と ADR を作る。
@@ -91,7 +92,7 @@ pstack のうち、次のスキルは入れない。
 - pstack と thermos のエージェントは `claude-opus-5.5` に固定され、呼び出しごとのクレジットが増える。
 - Kiro には呼び出しごとにモデルを選ぶ手段がないため、pstack の複数モデルのパネルは1つのモデルで動く。
 - pstack のプレイブックには、このリポジトリの規約と食い違う指示（Pull Request を Draft にしない、`--force-with-lease` で push する）がある。
-  RGDD の開発フローが規約を優先する箇所を示すが、上流の更新で新しい食い違いが入りうるため、更新のレビューで探す。
+  Grill Driven Development の開発フローが規約を優先する箇所を示すが、上流の更新で新しい食い違いが入りうるため、更新のレビューで探す。
 - 外す `code-review` が持っていた、このリポジトリの規約に照らすレビューは thermos の監査に含まれない。
   フェーズ4で `docs/code-review/` の観点に照らして見直す手順を置くが、エージェントがその手順を飛ばしても検出する仕組みはない。
 
@@ -131,7 +132,7 @@ pstack のうち、次のスキルは入れない。
 
 ## References
 
-- [RGDD の開発フロー](../agents/rgdd.md)
+- [Grill Driven Development の開発フロー](../agents/grill-driven-development.md)
 - [スキルの取得元と更新](../agents/skill-sources.md)
 - [ADR-039: Matt Pocock のスキルフローを導入する](ADR-039-adopt-matt-pocock-skills-workflow.md)
 - [ADR-082: retro を導入し、タスクの振り返りは correct で行う](ADR-082-adopt-retro-and-run-it-at-task-boundaries.md)

@@ -1,15 +1,15 @@
 ---
 type: Runbook
-title: RGDD の開発フロー
+title: Grill Driven Development の開発フロー
 description: README、grill-with-docs、poteto-mode、thermos、検証スキルの5つのフェーズと、Pull Request の作成後の `/correct` で開発する手順と、外部スキルの記述がリポジトリの規約と食い違うときの扱い。機能を作り始めるとき、pstack と thermos を使うとき、Pull Request を作ったあとに繰り返す誤りを仕組みへ戻すときに読む。
 tags: [runbook, workflow, agent-skills, pstack, thermos]
 ---
 
-# RGDD の開発フロー
+# Grill Driven Development の開発フロー
 
 ## 要約
 
-- 開発は RGDD（README駆動 with Grill Driven Development）の5つのフェーズで進め、実装、`/thermos`、指摘の修正、Pull Request の作成の順に進め、最後に `/correct` を実行する（[ADR-084](../adr/ADR-084-adopt-rgdd-with-pstack-and-thermos.md)）。
+- 開発は pstack、thermos と Grill Driven Development の5つのフェーズで進め、実装、`/thermos`、指摘の修正、Pull Request の作成の順に進め、最後に `/correct` を実行する（[ADR-084](../adr/ADR-084-adopt-pstack-thermos-with-grill-driven-development.md)）。
 - 各フェーズは、前のフェーズが残した README、`GLOSSARY.md`、ADR を読み、書き足すか、確かめて直す。
 - 外部から入れたスキル（`skills-lock.json` で取得元を持つものと、`.kiro/.kiro-plugins-installed` に載るもの）の記述が docs の規約や ADR と食い違うときは、docs の規約と ADR に従う。食い違いの例はフェーズ3にある。
 - スキルの導入と更新は [スキルの取得元と更新](skill-sources.md) に従う。
@@ -31,6 +31,7 @@ tags: [runbook, workflow, agent-skills, pstack, thermos]
 開発者が、想定するユーザーに向けて使い方を書く。
 実装の話はまだ書かない。
 このフェーズの README は、フェーズ2で質問を重ねる題材になる。
+Kiro は README を自動では読まないため、フェーズ2と3の最初のメッセージで `README.md` を指定して読ませる。
 
 ### 2. /grill-with-docs
 
@@ -110,13 +111,12 @@ Kiro では、これらのサブエージェントは呼び出し元のチャッ
 
 ## 振り返り
 
-`/correct` を実行する条件は、常に読み込まれる `AGENTS.md` の「学びの還元」にある。
+`/correct` を実行する条件は、常に読み込まれる `AGENTS.md` の「開発方法」にある。
 Pull Request を作ったあと、対象のセッションを消去する前に、同じセッションで実行する。
 
 `/correct` は、直近のコミット、revert、レビューの指摘、エージェント向けの指示から、繰り返した誤りの種類を探す。
 誤りは、アーキテクチャ、型と検査、振る舞いのテスト、docs の順に高い層から直し、新しい検査は過去の実際の誤りで失敗することを確かめる。
 `/correct` は、頻度の高い種類から順に直し、1種類を1コミットにする。
-還元の層の優先順位は[学びを仕組みへ還元し続ける](../principles/continuous-reinforcement.md)に従う。
 [繰り返した誤りと、それを止める検査](recurring-mistakes.md)の表が、`/correct` の規則の表である。
 次の読み替えで、スキルの記述をこのリポジトリに合わせる。
 

@@ -9,7 +9,7 @@ tags: [runbook, agent-skills, pstack, thermos, matt-pocock]
 
 ## 要約
 
-- 外部スキルは `skills-lock.json` で管理するものと、`.kiro/.kiro-plugins-installed` で管理するものに分かれ、どちらも取得元のコミットに固定する（[ADR-039](../adr/ADR-039-adopt-matt-pocock-skills-workflow.md)、[ADR-084](../adr/ADR-084-adopt-rgdd-with-pstack-and-thermos.md)）。
+- 外部スキルは `skills-lock.json` で管理するものと、`.kiro/.kiro-plugins-installed` で管理するものに分かれ、どちらも取得元のコミットに固定する（[ADR-039](../adr/ADR-039-adopt-matt-pocock-skills-workflow.md)、[ADR-084](../adr/ADR-084-adopt-pstack-thermos-with-grill-driven-development.md)）。
 - 更新は固定コミットを変える Pull Request で行い、旧と新のコミットの差分をレビューしてから入れる。
 - 入れたスキルは編集しない。
 - このリポジトリで書くスキルも `skills-lock.json` に記録する。
@@ -167,7 +167,7 @@ CLI は `skills-lock.json` を書き戻すとき、`sourceType` が `local` の�
    入れないスキルの一覧は `kiro/install.sh` の `excluded_skills` だけに置き、この文書には写さない。
    入れないスキルを増やすときは、ADR で決めてから `excluded_skills` に足す。
    ADR-084 が Proposed の間は、ADR-084 の Decision を書き直してよい。
-   このリポジトリの規約と食い違う指示が増えていれば、[RGDD の開発フロー](rgdd.md)のフェーズ3の一覧に足す。
+   このリポジトリの規約と食い違う指示が増えていれば、[Grill Driven Development の開発フロー](grill-driven-development.md)のフェーズ3の一覧に足す。
 
 4. 入れて、検査する。
 

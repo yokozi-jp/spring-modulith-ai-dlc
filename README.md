@@ -7,7 +7,7 @@
 
 1. [プロジェクトについて](#プロジェクトについて)
 2. [AI harnessの構成](#ai-harnessの構成)
-3. [RGDD](#rgddreadme駆動-with-grill-driven-development)
+3. [pstack/thermos with Grill Driven Development](#pstackthermos-with-grill-driven-development)
 4. [技術スタック](#技術スタック)
 5. [ディレクトリ構成](#ディレクトリ構成)
 6. [開発環境構築](#開発環境構築)
@@ -25,10 +25,10 @@ Spring Modulith は、その一部として選んだ道具です。
 モジュール間の境界と依存をテストで検証できるため、エージェントが境界を越える変更を書いても、人のレビューより前に検出できます。
 言語、フレームワーク、ツールは、同じ基準で「変更を機械的に検査できるか」を見て選んでいます。
 
-業務のモジュールはまだありません。
-残るのはテナントと利用者の `tenancy`、メールの `mail`、横断の `shared` と `platform` です。
-業務のモジュールが無くても DB とリスナーの検査が対象を失わないよう、テストのコードにだけモジュール `harness` を置きます（[ADR-151](docs/adr/ADR-151-remove-sample-features-and-reset-the-liquibase-baseline.md)）。
-最初の業務のモジュールも、同じ規約に従います。
+テナントと利用者の `tenancy`、メールの `mail`、横断の `shared` と `platform` は実装済みで、業務のモジュールをすぐに追加できます。
+
+SaaS アプリケーションを想定しているため、業務テーブルは PostgreSQL の Row Level Security（RLS）でテナントごとに分けています（規約は [PostgreSQL のマルチテナント設計](docs/database/postgresql-multitenancy.md)、理由は [ADR-107](docs/adr/ADR-107-isolate-tenants-with-rls-set-per-transaction.md)）。
+複数のテナントを持たないアプリケーションに使うときは、エージェントに依頼して RLS とテナントの仕組みを取り除かせてください。
 
 ## AI harnessの構成
 
@@ -49,13 +49,14 @@ harness は、変更が通る複数の関門と、規約の置き場で構成し
 
 各ゲートの対応は [Lintとテストのリファレンス](docs/tooling/lint-and-test.md) にまとめています。
 
-## RGDD（README駆動 with Grill Driven Development）
+## pstack/thermos with Grill Driven Development
 
-エージェントが読む文書（README、`GLOSSARY.md`、ADR）をコードより先に置き、エージェントにそれらを読ませながら開発します。
+README、`GLOSSARY.md`、ADR をコードより先に置き、`/grill-with-docs` の質問で固めながら開発します。
+Kiro は README を自動では読まないため、開発者が最初のメッセージで README を指定して読ませます。
 README、`/grill-with-docs`、`/poteto-mode`、`/thermos`、`/create-verification-skill` の5つのフェーズで進め、各フェーズが前のフェーズの文書を読み、書き足すか、確かめて直します。
 `/grill-with-docs` は [Matt Pocock のスキル](https://github.com/mattpocock/skills)、`/poteto-mode` は [pstack](https://github.com/cursor/plugins/tree/main/pstack)、`/thermos` は [thermos](https://github.com/cursor/plugins/tree/main/thermos) のスキルです。
 
-手順は [RGDD の開発フロー](docs/agents/rgdd.md)、導入の判断は [ADR-084](docs/adr/ADR-084-adopt-rgdd-with-pstack-and-thermos.md) にあります。
+手順は [Grill Driven Development の開発フロー](docs/agents/grill-driven-development.md)、導入の判断は [ADR-084](docs/adr/ADR-084-adopt-pstack-thermos-with-grill-driven-development.md) にあります。
 clone したら、[スキルの取得元と更新](docs/agents/skill-sources.md)の「Kiro の権限の雛形を置く」に従い、Kiro の権限の雛形を置いてください。
 
 ## 技術スタック

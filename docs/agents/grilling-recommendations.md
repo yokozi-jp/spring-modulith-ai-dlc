@@ -17,7 +17,7 @@ grilling の質問に推奨の答え（➡）を付けるときは、毎回、�
 
 `/grill-with-docs` と `/grilling` が、利用者への質問に推奨の答えを付けるときに適用する。
 `/triage`、`/wayfinder`、`/improve-codebase-architecture`、`/to-questionnaire` が `/grilling` を呼ぶときも同じである。
-入口は [Matt Pocock スキル運用](matt-pocock-skills/workflow.md) と [RGDD の開発フロー](rgdd.md) のフェーズ2にある。
+入口は [Matt Pocock スキル運用](matt-pocock-skills/workflow.md) と [Grill Driven Development の開発フロー](grill-driven-development.md) のフェーズ2にある。
 [上流の設計対話リファレンス](matt-pocock-skills/grilling.md)は固定した上流版の翻訳なので、この規則はそこへ書かず、ここに置く。
 
 ## 推奨に添える4行
@@ -54,4 +54,4 @@ grilling の質問に推奨の答え（➡）を付けるときは、毎回、�
 この規則は、エージェントが守ったかを、利用者が出力を読んで確かめる形にとどまる。
 4行の有無も出典の有無も、機械では検査しない。
 標準の判定が正しいかと、出典の内容が主張を支えるかは、出典を開かないと確かめられない。
-検査を足す場合は、[学びを仕組みへ還元し続ける](../principles/continuous-reinforcement.md) の順に、検査できる層を探す。
+検査を足す場合は、[Grill Driven Development の開発フロー](grill-driven-development.md)の「振り返り」にある層の順（アーキテクチャ、型と検査、振る舞いのテスト、docs）で、検査できる層を探す。
