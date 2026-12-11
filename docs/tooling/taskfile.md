@@ -202,7 +202,7 @@ READMEの「開発コマンド」は入口タスクだけを載せるので、�
    加えて、`lint-and-test.md`のtaskの項、「Gitフック対応」、「CI対応」を直す。
    規則を列挙する文書（`lint-and-test.md`のtaskの項）がある検査は、列挙も直す。
 6. **ADR**：判断を伴うときは起こす。`task adr-check`の警告は、`frontend/`、`db/changelog/`、`docker/`、`.github/workflows/`などの変更に限られ、`tooling/`の変更では出ない。
-7. **既存の違反**：同じ変更でリポジトリから探して直す（[継続的な補強](../principles/continuous-reinforcement.md)）。
+7. **既存の違反**：同じ変更でリポジトリから探して直す（[Grill Driven Development の開発フロー](../agents/grill-driven-development.md)の「振り返り」）。
 
 既存の`tooling/<名前>/`の検査へ規則を1つ足すだけなら、本体と`test.sh`のケースに加えて、上の5の列挙を直す。
 

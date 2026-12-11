@@ -96,7 +96,6 @@ Proposed の間に、[ADR-084](ADR-084-adopt-pstack-thermos-with-grill-driven-de
 
 - [Grill Driven Development の開発フロー](../agents/grill-driven-development.md)
 - [スキルの取得元と更新](../agents/skill-sources.md)
-- [学びを仕組みへ還元し続ける](../principles/continuous-reinforcement.md)
 - [retro リファレンス](../agents/matt-pocock-skills/retro.md)
 - [writing-for-agents リファレンス](../agents/matt-pocock-skills/writing-for-agents.md)
 - [ADR-084: pstack と thermos を導入し、Grill Driven Development の5つのフェーズで開発する](ADR-084-adopt-pstack-thermos-with-grill-driven-development.md)（開発の流れ）

@@ -8,7 +8,7 @@ tags: [reference, agents, continuous-improvement]
 # 繰り返した誤りと、それを止める検査
 
 誤りを直されたら、この表に行を足すか、既にある行の検査を上の層へ強める。
-層の優先順位は[学びを仕組みへ還元し続ける](../principles/continuous-reinforcement.md)に従い、`/correct` はこの表を規則の表として使う（[Grill Driven Development の開発フロー](grill-driven-development.md)の「振り返り」）。
+層の優先順位は `/correct` に従い、`/correct` はこの表を規則の表として使う（[Grill Driven Development の開発フロー](grill-driven-development.md)の「振り返り」）。
 
 - docs が、無い検査や改名前の検査の名前を「〜で検査：」に書く：backend は `DocsReferenceTest`、frontend は `frontend/lint/docs-rule-claims.test.js`
 - ファイルを移したのに、docs、スキル、steering が古い `backend/src/` のパスを指す：`DocsReferenceTest`
