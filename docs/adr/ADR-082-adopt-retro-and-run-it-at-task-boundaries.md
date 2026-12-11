@@ -33,7 +33,8 @@ Proposed の間に、[ADR-084](ADR-084-adopt-pstack-thermos-with-grill-driven-de
 そこで、Decision を次の点で書き直した。
 
 - 振り返りの手順の正文を、[Grill Driven Development の開発フロー](../agents/grill-driven-development.md)の「振り返り」へ移した。
-- ひと段落の条件は、常に読み込まれる `AGENTS.md` の「学びの還元」に置く。条件が読まれずに `/retro` が飛ばされないようにするためである。
+- ひと段落の条件は、常に読み込まれる `AGENTS.md` の「開発方法」に置く。
+  条件が読まれずに `/retro` が飛ばされないようにするためである。
   条件は Grill Driven Development のフェーズに合わせ、`/implement` の完了の代わりに `/thermos` の指摘を直し終えたときを含める。
 - 導入手順を一か所だけ書く文書を、[スキルの取得元と更新](../agents/skill-sources.md)にした。
 
@@ -50,7 +51,7 @@ Proposed の間に、[ADR-084](ADR-084-adopt-pstack-thermos-with-grill-driven-de
 
 タスクの振り返りは、Pull Request を作成したあと、対象のセッションを消去する前に `/correct` で行う。
 `/retro` は自動では実行せず、利用者が必要なときに呼び出す。
-実行の条件は、常に読み込まれる `AGENTS.md` の「学びの還元」に置き、エージェントが自ら実行する根拠にする。
+実行の条件は、常に読み込まれる `AGENTS.md` の「開発方法」に置き、エージェントが自ら実行する根拠にする。
 手順と読み替えは、Grill Driven Development の開発フローの「振り返り」を正文とする。
 還元は ADR-071 の層の優先順位に従う。
 

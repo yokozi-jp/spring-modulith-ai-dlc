@@ -25,10 +25,10 @@ Spring Modulith は、その一部として選んだ道具です。
 モジュール間の境界と依存をテストで検証できるため、エージェントが境界を越える変更を書いても、人のレビューより前に検出できます。
 言語、フレームワーク、ツールは、同じ基準で「変更を機械的に検査できるか」を見て選んでいます。
 
-業務のモジュールはまだありません。
-残るのはテナントと利用者の `tenancy`、メールの `mail`、横断の `shared` と `platform` です。
-業務のモジュールが無くても DB とリスナーの検査が対象を失わないよう、テストのコードにだけモジュール `harness` を置きます（[ADR-151](docs/adr/ADR-151-remove-sample-features-and-reset-the-liquibase-baseline.md)）。
-最初の業務のモジュールも、同じ規約に従います。
+テナントと利用者の `tenancy`、メールの `mail`、横断の `shared` と `platform` は実装済みで、業務のモジュールをすぐに追加できます。
+
+SaaS アプリケーションを想定しているため、業務テーブルは PostgreSQL の Row Level Security（RLS）でテナントごとに分けています（規約は [PostgreSQL のマルチテナント設計](docs/database/postgresql-multitenancy.md)、理由は [ADR-107](docs/adr/ADR-107-isolate-tenants-with-rls-set-per-transaction.md)）。
+複数のテナントを持たないアプリケーションに使うときは、エージェントに依頼して RLS とテナントの仕組みを取り除かせてください。
 
 ## AI harnessの構成
 

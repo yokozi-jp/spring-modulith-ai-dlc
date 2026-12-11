@@ -1,10 +1,17 @@
 # リポジトリのエージェント設定
 
-## 学びの還元
+## 開発方法
+
+機能の追加、不具合の修正などの開発は `/poteto-mode` で行う。
+機能を作り始める前と、外部から入れたスキルの記述が docs の規約や ADR と食い違うときは、`docs/agents/grill-driven-development.md` を読む。
+実装が終わったら、Pull Request を作る前に `/thermos` でレビューして指摘をすべて直し、そのあとに Pull Request を Draft で作る（`docs/agents/grill-driven-development.md` のフェーズ4）。
+
+画面、API、ログイン、テナントに関わる変更を確かめるとき、不具合を再現するとき、Pull Request の Evidence を作るときは `/verify-demo` を使う。
+UI を変えた Pull Request では、`/verify-demo` で変更した画面の screenshot を、PC の幅とスマホの幅の両方で撮り、`gh pr edit --attach` で Evidence に貼る（手順は `/verify-demo` の「Pull Request への画像の添付」）。
+ローカルの Grafana で指標（RED、JVM、Hikari、jOOQ）が届くか、同梱ダッシュボードが出るかを確かめるときは `/verify-grafana` を使う。
 
 実装、`/thermos`、`/thermos` の指摘の修正、Pull Request の作成を終えたら（利用者が作業の区切りを先に示したときは、その時点で）、セッションを消去する前に必ず `/correct` を実行する。
 `/correct` の扱いは `docs/agents/grill-driven-development.md` の「振り返り」にある。
-
 誤りを直されたとき、検査を足すか強めるときは、`docs/agents/recurring-mistakes.md` を読む。
 
 ## テスト
@@ -13,16 +20,8 @@
 
 ## Agent skills
 
-機能を作り始める前と、外部から入れたスキルの記述が docs の規約や ADR と食い違うときは、`docs/agents/grill-driven-development.md` を読む。
 スキルを導入、更新する前に `docs/agents/skill-sources.md` を読む。
 `.kiro/.kiro-plugins-installed` に載るファイル（cursor-plugins の `kiro/install.sh` が入れたもの）は編集しない。
-
-### 検証スキル
-
-画面、API、ログイン、テナントに関わる変更を確かめるとき、不具合を再現するとき、Pull Request の Evidence を作るときは `/verify-demo` を使う。
-UI を変えた Pull Request では、`/verify-demo` で変更した画面の screenshot を、PC の幅とスマホの幅の両方で撮り、`gh pr edit --attach` で Evidence に貼る（手順は `/verify-demo` の「Pull Request への画像の添付」）。
-
-ローカルの Grafana で指標（RED、JVM、Hikari、jOOQ）が届くか、同梱ダッシュボードが出るかを確かめるときは `/verify-grafana` を使う。
 
 ### Matt Pocock skills
 
@@ -54,7 +53,6 @@ Kiro Web では、tool call の最初に `source docs/local-env-setup/kiro-web.s
 
 commitとpushの前に、`docs/tooling/dev-workflow.md`の「エージェントがcommitとpushをするとき」を読む。
 pushはその文書のとおりbackgroundで実行する。
-実装が終わったら、Pull Requestを作る前に`/thermos`を実行して指摘をすべて直し、そのあとにPull RequestをDraftで作る（`docs/agents/grill-driven-development.md`のフェーズ4）。
 ファイルを変える作業を始める前に、同じ文書の「git worktreeで作業するとき」に従って、mainのworktreeを使うか、自分のgit worktreeを作るかを決める。
 
 ### Commit messages
