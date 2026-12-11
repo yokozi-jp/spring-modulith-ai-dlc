@@ -46,6 +46,28 @@ paths:
           $ref: "#/components/responses/UnprocessableContentProblem"
         "500":
           $ref: "#/components/responses/InternalServerErrorProblem"
+  /api/v1/sample-pages:
+    get:
+      tags:
+        - sample-order
+      summary: サンプルをページに分けて一覧する。
+      description: サンプルをページに分けて一覧する。<p>新しい順に返す。
+      operationId: listSamplePages
+      parameters:
+        - name: page
+          in: query
+          description: 読むページの番号。1 から数える
+          schema:
+            type: integer
+            format: int32
+      responses:
+        "200":
+          description: サンプルの 1 ページ
+          headers:
+            Link:
+              description: ほかのページの URL（RFC 8288）
+              schema:
+                type: string
   /api/v1/sample-orders/{sampleOrderId}:
     get:
       tags:

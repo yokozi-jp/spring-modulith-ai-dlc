@@ -424,7 +424,8 @@ export const getListTenantMembersUrl = (params?: ListTenantMembersParams,) => {
 }
 
 /**
- * 所属した順に items で包み、全件の数を totalItems で返す。lockNo は変更の操作で送り返す。管理者以外には 403 を返す。
+ * 所属した順に items で包み、全件の数を totalItems で返す。lockNo は変更の操作で送り返す。管理者以外には 403 を返す。前後のページがあるときは、Link
+ *  ヘッダーで first、prev、next、last の URL も返す。
  * @summary 選んだテナントに所属している利用者の一覧を、ページに分けて返す。
  */
 export const listTenantMembers = async (params?: ListTenantMembersParams, options?: Parameters<typeof apiFetch>[1]): Promise<listTenantMembersResponseSuccess> => {

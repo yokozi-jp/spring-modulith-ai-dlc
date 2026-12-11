@@ -11,7 +11,7 @@ tags: [convention, frontend, file, security, accessibility]
 dropzoneには`<input type="file">`を併設し、キーボードとclickでも選べるようにする。
 `accept`は案内であり、検証はサーバーで行う。
 
-保存先、CSP、配信するoriginは[ADR-157](../adr/ADR-157-store-files-in-s3-and-deliver-from-a-separate-origin.md)に従う。
+保存先、CSP、配信するoriginは[ADR-158](../adr/ADR-158-store-files-in-s3-and-deliver-from-a-separate-origin.md)に従う。
 アップロードの方式とサーバー側の検査は[ファイルのアップロードとダウンロード](../web-api/file-transfer.md)に従う。
 
 ## dropzoneの外に落としたとき

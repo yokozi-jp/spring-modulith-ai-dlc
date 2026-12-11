@@ -1,11 +1,11 @@
 ---
 type: ADR
-title: 'ADR-157: ファイルを S3 に置き、署名付き POST で直接送り、Cookie の届かない別のドメインの CloudFront から返す'
+title: 'ADR-158: ファイルを S3 に置き、署名付き POST で直接送り、Cookie の届かない別のドメインの CloudFront から返す'
 description: ファイルの保存先を S3 にし、アップロードを署名付き POST への fetch、配信を別の registrable domain の CloudFront の署名付き URL にする決定。アップロード用と配信用でバケットを分け、CSP の img-src と connect-src に足す値、保存先の CORS、配信の応答のヘッダ、COEP を導入しない前提での画像表示を定める。
 tags: [adr, security, csp, file, aws, s3, cloudfront]
 ---
 
-# ADR-157: ファイルを S3 に置き、署名付き POST で直接送り、Cookie の届かない別のドメインの CloudFront から返す
+# ADR-158: ファイルを S3 に置き、署名付き POST で直接送り、Cookie の届かない別のドメインの CloudFront から返す
 
 ## Status
 

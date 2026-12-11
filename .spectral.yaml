@@ -298,6 +298,40 @@ rules:
                 - required: [Location]
                 - required: [location]
 
+  # ponytail: operation 直下の parameters だけを見る。ヘッダー名は Link と link だけを受け入れる。cursor の一覧は対象外。
+  paged-list-link-header:
+    description: page を受ける GET の 200 は Link ヘッダーを持つ（docs/web-api/response-body.md の「ページを指すLinkヘッダー」）。
+    severity: error
+    given: "$.paths[*].get"
+    then:
+      function: schema
+      functionOptions:
+        schema:
+          if:
+            required: [parameters]
+            properties:
+              parameters:
+                contains:
+                  required: [name, in]
+                  properties:
+                    name:
+                      const: page
+                    in:
+                      const: query
+          then:
+            required: [responses]
+            properties:
+              responses:
+                required: ["200"]
+                properties:
+                  "200":
+                    required: [headers]
+                    properties:
+                      headers:
+                        anyOf:
+                          - required: [Link]
+                          - required: [link]
+
   # ponytail: operation 直下の parameters だけを見る。パス直下の parameters は対象外。
   query-parameter-get-only:
     description: in query は GET と HEAD だけで使う。POST、PUT、PATCH は禁じ、DELETE は楽観ロックの lockNo だけ許す（docs/web-api/query-parameters.md）。

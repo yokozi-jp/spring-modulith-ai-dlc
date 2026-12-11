@@ -1,7 +1,7 @@
 ---
 type: Convention
 title: フロントエンドのURL設計
-description: 画面のURLパス、path parameter、search parameterの構成と命名、URLに含めない値を定める規約。routeを追加するとき、画面間で値を受け渡す方法を決めるときに読む。
+description: 画面のURLパス、path parameter、search parameterの構成と命名、不正なsearch parameterの扱い、URLに含めない値を定める規約。routeを追加するとき、画面間で値を受け渡す方法を決めるとき、search parameterの検査を書くときに読む。
 tags: [convention, frontend, routing, url, future-arch-guidelines]
 ---
 
@@ -54,6 +54,17 @@ search parameterはrouteの `validateSearch` で型と既定値を検証する�
 既定値を持つsearch parameterは、routeの `search.middlewares` に `stripSearchParams` を置き、既定値と同じ値をURLから外す。
 外さないと、同じ画面が `/members` と `/members?page=1` の二つのURLで表され、routerが開いたURLを書き換えてloaderをもう一度呼ぶ。
 componentから `URLSearchParams` で直接読み書きせず、直列化はTanStack Routerの既定に従う。
+
+### 不正な値
+
+URLは手で書き換えられ、ブックマークや共有で古い値も残る。
+再試行しても直らないエラー画面を出さず、検査に通らない値は既定値へ戻して画面を表示する（`?page=abc` は1ページ目）。
+TanStack Routerも、不正なsearch parameterにはfallbackを用意するよう勧めている（[Search Params](https://tanstack.com/router/latest/docs/framework/react/guide/search-params)）。
+
+テーブル画面の一覧の `page` は、route の `validateSearch` に `pageSearch`（`frontend/apps/web/src/lib/page-search.ts`）を使う。
+生成のschemaの `page` を渡す。
+戻すと別のデータを見せてしまうkey（絞り込みなど）は、既定値へ戻さず、エラー画面を出す。
+値の範囲は、生成のschemaの `minimum` と `maximum` に従う。
 
 ## URLに含めない値
 

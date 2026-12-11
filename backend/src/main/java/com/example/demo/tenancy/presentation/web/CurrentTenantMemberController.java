@@ -1,6 +1,7 @@
 package com.example.demo.tenancy.presentation.web;
 
 import com.example.demo.shared.idempotency.IdempotencyKey;
+import com.example.demo.shared.paging.PageLinks;
 import com.example.demo.shared.paging.Paging;
 import com.example.demo.shared.tenancy.TenantContext;
 import com.example.demo.tenancy.TenancyQueries;
@@ -11,12 +12,16 @@ import com.example.demo.tenancy.presentation.web.request.ChangeMemberRoleRequest
 import com.example.demo.tenancy.presentation.web.request.RemoveMemberRequest;
 import com.example.demo.tenancy.presentation.web.response.TenantMembersDetailsResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.UUID;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -59,24 +64,44 @@ class CurrentTenantMemberController {
   /**
    * 選んだテナントに所属している利用者の一覧を、ページに分けて返す。
    *
-   * <p>所属した順に items で包み、全件の数を totalItems で返す。lockNo は変更の操作で送り返す。管理者以外には 403 を返す。
+   * <p>所属した順に items で包み、全件の数を totalItems で返す。lockNo は変更の操作で送り返す。管理者以外には 403 を返す。前後のページがあるときは、Link
+   * ヘッダーで first、prev、next、last の URL も返す。
    *
+   * @param request {@code Link} の URL を作る元の要求
    * @param page 読むページの番号。1 から数える。最後のページより後ろは、空の items を返す
    * @param limit 1 ページの件数
    * @return 所属の一覧の 1 ページ
    */
   @Operation(operationId = "listTenantMembers")
+  @ApiResponse(
+      responseCode = "200",
+      headers =
+          @Header(
+              name = HttpHeaders.LINK,
+              description =
+                  "ほかのページの URL（RFC 8288）。rel は first、prev、next、last。該当するものだけ付き、page が 1 で 1 ページに収まる一覧では付かない",
+              schema = @Schema(type = "string")))
   @GetMapping
-  /* package */ TenantMembersDetailsResponse search(
+  /* package */ ResponseEntity<TenantMembersDetailsResponse> search(
+      final HttpServletRequest request,
       @RequestParam(defaultValue = Paging.DEFAULT_PAGE) @Min(1) final int page,
       @RequestParam(defaultValue = Paging.DEFAULT_LIMIT) @Min(1) @Max(Paging.MAX_LIMIT) final int limit) {
     final String tenantId = TenantContext.current().toString();
     // TenantSelectionFilter が所属を確かめた後なので、選んだテナントは必ずある。なければ実装の不備として 500 にする。
-    return tenancyQueries
-        .findMembers(tenantId, page, limit)
-        .map(TenantMembersDetailsResponse::from)
-        .orElseThrow(
-            () -> new IllegalStateException("selected tenant not found: tenantId=" + tenantId));
+    final TenantMembersDetailsResponse body =
+        tenancyQueries
+            .findMembers(tenantId, page, limit)
+            .map(TenantMembersDetailsResponse::from)
+            .orElseThrow(
+                () -> new IllegalStateException("selected tenant not found: tenantId=" + tenantId));
+    final ResponseEntity.BodyBuilder response = ResponseEntity.ok();
+    PageLinks.header(
+            request.getRequestURI(),
+            request.getQueryString(),
+            new Paging(page, limit),
+            body.totalItems())
+        .ifPresent(link -> response.header(HttpHeaders.LINK, link));
+    return response.body(body);
   }
 
   /**

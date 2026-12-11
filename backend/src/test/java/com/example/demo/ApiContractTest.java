@@ -347,6 +347,8 @@ class ApiContractTest {
     "406, en, Not Acceptable",
     "409, ja, 競合が発生しました",
     "409, en, Conflict",
+    "411, ja, Content-Length が必要です",
+    "411, en, Length Required",
     "413, ja, リクエストが大きすぎます",
     "413, en, Content Too Large",
     "415, ja, 対応していないメディアタイプです",
@@ -362,7 +364,7 @@ class ApiContractTest {
   @ContractCase(
       method = RequestMethod.GET,
       path = "/error",
-      status = {403, 404, 405, 406, 409, 413, 415, 422, 429, 503})
+      status = {403, 404, 405, 406, 409, 411, 413, 415, 422, 429, 503})
   void errorEndpointLocalizesAdditionalStatusTitles(
       final int code, final String language, final String title) throws Exception {
     mockMvc

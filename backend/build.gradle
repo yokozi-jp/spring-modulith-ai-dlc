@@ -19,7 +19,7 @@ plugins {
     id 'jacoco'
     id 'com.diffplug.spotless' version '8.12.0'
     id 'pmd'
-    id 'com.github.spotbugs' version '6.5.13'
+    id 'com.github.spotbugs' version '6.5.15'
     id 'net.ltgt.errorprone' version '5.2.0'
     id 'org.liquibase.gradle' version '3.1.1'
     id 'org.jooq.jooq-codegen-gradle' version '3.21.10'
@@ -78,7 +78,7 @@ if (wiremockMatch != null && !wiremockMatch.find()) {
 
 // PMD の版。pmd の toolVersion と、カスタム規則を確かめる pmd-test と pmd-java を同じ版にする。
 // Dependabot は依存の版の ${pmdVersion} をこの宣言から読み、上げるときもこの行を書き換えるので、3 つが一緒に上がる。
-def pmdVersion = '7.29.0'
+def pmdVersion = '7.30.0'
 
 dependencies {
     // --- Web・API ---
@@ -117,7 +117,7 @@ dependencies {
     implementation 'org.springframework.modulith:spring-modulith-events-core'
     // 失敗したイベント出版の再投入を、DB の時刻で期限を決めるロックで 1 つのインスタンスに絞る（ADR-079）。
     // Spring BOM の管理外のため版を明示する。jOOQ は Spring Boot が管理する版に解決される。
-    implementation 'net.javacrumbs.shedlock:shedlock-provider-jooq:7.11.0'
+    implementation 'net.javacrumbs.shedlock:shedlock-provider-jooq:7.12.0'
 
     // --- 可観測性・メトリクス ---
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
@@ -170,7 +170,7 @@ dependencies {
     }
     testImplementation "net.sourceforge.pmd:pmd-java:${pmdVersion}"
     // 開発用の代表データの生成値（#114）。シーダーだけが使う。Spring BOM の管理外のため版を明示する。
-    testImplementation 'net.datafaker:datafaker:2.7.0'
+    testImplementation 'net.datafaker:datafaker:3.0.0'
     // 外部システムの Client の結合テストの偽物（HarnessGatewayClientTest）。standalone は Jetty を shade 済みで Spring Boot の依存と衝突しない。
     // 版は docker/compose-test.yml の WireMock のイメージの tag から読み、jar とイメージを同じ版にする。Spring BOM の管理外。
     if (wiremockMatch != null) {
@@ -201,7 +201,7 @@ dependencyManagement {
         mavenBom "org.springframework.modulith:spring-modulith-bom:${springModulithVersion}"
         mavenBom "org.springframework.cloud:spring-cloud-dependencies:${springCloudVersion}"
         // AWS SDK for Java v2 の版をそろえる（ADR-125）。Spring BOM の管理外。
-        mavenBom "software.amazon.awssdk:bom:2.59.10"
+        mavenBom "software.amazon.awssdk:bom:2.59.16"
         // --- 脆弱性対応（Jackson BOM の推移的バージョン上書き） ---
         // jackson-databind の CVE-2026-68497 / CVE-2026-83557 / CVE-2026-19032 対応。
         // databind 単体ではなく BOM を上げ、core など同系列の版ずれを避ける。

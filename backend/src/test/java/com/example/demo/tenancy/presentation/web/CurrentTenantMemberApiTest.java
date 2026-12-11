@@ -8,6 +8,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -123,6 +124,28 @@ class CurrentTenantMemberApiTest {
     final List<String> joined = new ArrayList<>();
     pages.subList(1, 4).forEach(page -> joined.addAll(page.userIds()));
     assertThat(joined).as("page=1..3, limit=9 をつないだ一覧").isEqualTo(all);
+  }
+
+  @Test
+  @DisplayName("一覧は、前後のページがあるときだけ Link ヘッダーを返す")
+  void linkHeaderPointsAtOtherPages() throws Exception {
+    final RequestPostProcessor asAdmin = inTenant(tenant, "ADMIN");
+    mockMvc
+        .perform(get(MEMBERS + "?page=1&limit=1&x=y").with(asAdmin))
+        .andExpect(status().isOk())
+        .andExpect(
+            header()
+                .string(
+                    "Link",
+                    "<"
+                        + MEMBERS
+                        + "?page=2&limit=1&x=y>; rel=\"next\", <"
+                        + MEMBERS
+                        + "?page=2&limit=1&x=y>; rel=\"last\""));
+    mockMvc
+        .perform(get(MEMBERS).with(asAdmin))
+        .andExpect(status().isOk())
+        .andExpect(header().doesNotExist("Link"));
   }
 
   @Test

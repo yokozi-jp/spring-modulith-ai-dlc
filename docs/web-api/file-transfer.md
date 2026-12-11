@@ -7,7 +7,7 @@ tags: [convention, web-api, file, future-arch-guidelines]
 
 # ファイルのアップロードとダウンロード
 
-数KB程度の小さなファイルはBase64でJSONの値に含め、それより大きなファイルはS3の署名付きURLでアップロードし、別ドメインのCloudFrontの署名付きURLで返す（[ADR-157](../adr/ADR-157-store-files-in-s3-and-deliver-from-a-separate-origin.md)）。
+数KB程度の小さなファイルはBase64でJSONの値に含め、それより大きなファイルはS3の署名付きURLでアップロードし、別ドメインのCloudFrontの署名付きURLで返す（[ADR-158](../adr/ADR-158-store-files-in-s3-and-deliver-from-a-separate-origin.md)）。
 署名付きURLは、短い有効期限とメソッド、Content-Type、サイズの制約を付けて発行する。
 アップロードはメタデータの登録をもって完了とし、内容の検査を通るまでファイルを利用可能にしない。
 画面側の扱いは[ファイルのdropzone](../frontend/file-dropzone.md)に従う。
