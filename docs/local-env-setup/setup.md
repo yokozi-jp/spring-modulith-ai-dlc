@@ -73,9 +73,6 @@ wsl --manage $distro --set-sparse true --allow-unsafe
 `--allow-unsafe` を付けると、破損の恐れを受け入れた上でスパースにします。
 大事なデータは Windows 側にも保管し、必要なら `wsl --export` でバックアップを取ってから実行します。
 
-マシンを作り直さず、既にある `dev` に設定するときも、同じ 2 行を実行します。
-Docker Desktop を使っているときは、先に終了します。
-
 実行したら、スタートメニューか `wsl -d dev` で Ubuntu を開き直します。
 この Ubuntu のターミナルは 3 で使うので、開いたままにします。
 
