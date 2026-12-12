@@ -69,7 +69,9 @@ docs だけの PR で backend の CI を走らせない。
 - `CI gate` は、`ci.yml` のほかのすべてのジョブを `needs` に並べ、`if: always()` を付ける。
 - 判定は `needs.*.result` がすべて `success` であることだけを求める。`skipped`、`failure`、`cancelled` は失敗にする。`changes` が失敗した workflow は、呼び出しジョブが `failure` になるので、gate を通らない。
 - 判定は third-party の action を使わず、`toJSON(needs)` を `jq` で調べるシェルで書く。
-- skip した検査が `success` になること（呼び出しジョブの結果が、中のジョブがすべて skip でも `success` になること）は、docs だけの PR #406 で確かめた。重い検査は skip され、`CI gate` は通った。`skipped` になる場合も、gate は失敗側に倒れるので、見逃しにはならない。
+- skip した検査が `success` になること（呼び出しジョブの結果が、中のジョブがすべて skip でも `success` になること）は、docs だけの PR で確かめた。
+  重い検査は skip され、`CI gate` は通った。
+  `skipped` になる場合も、gate は失敗側に倒れるので、見逃しにはならない。
 
 ### concurrency と権限
 

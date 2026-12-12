@@ -32,17 +32,17 @@ Proposed
 機能モジュールはまだ main になく、例外の型を決めても移行の費用は共通処理、テスト、文書に限られる。
 API のエラー契約は [ADR-013](ADR-013-standardize-http-api-contracts.md) の RFC 9457 Problem Details、`title` の翻訳は [ADR-016](ADR-016-localize-api-and-spa-messages.md)、ログの扱いは [ADR-015](ADR-015-structure-and-protect-observability-data.md) に従う。
 
-この版は [issue #145](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/145) を受けて決定を改めた。
+この版は、一意制約の違反の 409 のログに SQL と入力値が出る問題を受けて決定を改めた。
 最初の版は、`23505` と `55P03` の Spring の例外を原因に付けて `ConflictException` に変えていた。
 `ApiExceptionHandler` は例外を付けて記録するため、409 の `exception.stacktrace` の `Caused by` に、jOOQ の SQL と PostgreSQL の `Key (...)=(...)` の入力値が出ていた。
 これは、SQL と入力値をアプリから渡さないとする[可観測性の規約](../observability/conventions.md)と食い違う。
 ADR は Proposed のままであるため、新しい ADR を起こさず、この版で決定を書き直す。
 
-さらに、[issue #541](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/541) を受けて、422 と 409 の本文の決定を改めた。
+さらに、422 と 409 の本文の決定を改めた。
 前の版は 404、409、422 をすべて `about:blank` にしていたため、画面は 422 と 409 の理由を区別できなかった。
 `Order` は 4 つの理由で 422 を投げるが、画面は操作ごとに 1 つの文しか出せず、テナントの最後の管理者の拒否も理由を示せなかった。
-[#317](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/317) で、422 の例外に理由をモジュールごとの enum で渡すと決めた。
-409 は、モジュールの理由を持たせず、`ConflictException.Kind` の種類ごとに共通の `type` を付けると [#309](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/309) で決めた。
+業務の失敗を例外と値のどちらで返すかの調査で、422 の例外に理由をモジュールごとの enum で渡すと決めた。
+409 は、モジュールの理由を持たせず、`ConflictException.Kind` の種類ごとに共通の `type` を付けると、Problem Details の `type` の付け方を比べた調査で決めた。
 この ADR は Proposed のままであるため、同じ版で Decision を書き直す。
 `type` と `title` のキーの形は [ADR-127](ADR-127-derive-problem-types-from-failure-reasons.md) が決める。
 
@@ -113,7 +113,7 @@ ADR は Proposed のままであるため、新しい ADR を起こさず、こ�
   値の失敗を `setRollbackOnly()` で rollback させない。
   ArchUnit は、`*Result` を record か、許可された型がすべて record の sealed interface に限り、`*Result` の record の component に `@Nullable` を付けることを禁じる。
 - `shared.failure` を、`dependenciesPointInward` と `sharedModuleIsUsedOnlyByPersistenceAdapters` の除外に足す。
-  これは #130 が `shared.concurrency` のために足した 2 か所と同じ扱いである。
+  これは、`TableWriter` に更新と削除を集めたときに `shared.concurrency` のために足した 2 か所と同じ扱いである。
   Domain Service が 422 を投げるため、`domainServicesDependOnlyOnDomainAndJava` の許す型にも足す。
 
 ## Consequences
@@ -152,7 +152,7 @@ ADR は Proposed のままであるため、新しい ADR を起こさず、こ�
 
 ### Neutral
 
-- Listener の try と catch、ステータス管理テーブルは [issue #108](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/108) で扱い、自動の再投入は [ADR-079](ADR-079-resubmit-failed-event-publications-periodically-with-shedlock.md) で定める。
+- Listener の try と catch、ステータス管理テーブルはこの ADR では決めず、自動の再投入は [ADR-079](ADR-079-resubmit-failed-event-publications-periodically-with-shedlock.md) で定める。
 - [ADR-060](ADR-060-generate-uuid-primary-keys-in-application.md) の不正な UUID の 400 は、この ADR の範囲外とする。
 - [ADR-048](ADR-048-add-shared-module-for-jooq-common-code.md) の `shared` の範囲に `shared.failure` を足した。
 - 422 と 409 の `type` の形と、OpenAPI への載せ方は [ADR-127](ADR-127-derive-problem-types-from-failure-reasons.md) で決める。

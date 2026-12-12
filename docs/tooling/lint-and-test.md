@@ -197,9 +197,6 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
   `.kiro/`を指すリンクと参照の定義は、URLでも失敗にする（steeringからdocsへの一方向の依存）。
   このテンプレートのIssue、PR、commit、compare、blob、treeを指すURLと、地の文の`#番号`も失敗にする（規則は[出典の書き方](../knowledge/documentation-authoring.md#出典の書き方)、理由は[ADR-159](../adr/ADR-159-forbid-self-repo-references-in-docs.md)）。
   テンプレートの`owner/repo`は`docs-links.mjs`の定数`templateRepos`で持つので、派生のリポジトリでも元のテンプレートを指すURLを止める。
-  既存の違反は`tooling/docs-links/self-reference-baseline.txt`にファイルと違反の行数で載せる。
-  行数が一覧と違えば、増えても減っても失敗にする。
-  減らしたときは、一覧の行数を直す。
   フェンスのコードブロック（内側に別のフェンスを持つものを含む）とインラインコードの中は見ず、宛先の`#`以降の見出しは確かめない。
   字下げのコードブロックは、リストの続きの段落と見分けないため、地の文として読む。
   steering境界の検査（`docs-boundary-check`）では、`tooling/steering-check/test.sh`の後に`steering-check.mjs`が、steeringが指す`docs/`のパスの実在、`#[[file:docs/...]]`での展開、frontmatterを検査する。

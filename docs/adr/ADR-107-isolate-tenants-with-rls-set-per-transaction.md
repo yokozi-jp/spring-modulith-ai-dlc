@@ -17,22 +17,22 @@ Proposed
 
 ## Context
 
-[issue #369](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/369) は、業務のデータを**テナント**（サービスを契約する単位の組織）ごとに分ける。
+このリポジトリは、業務のデータを**テナント**（サービスを契約する単位の組織）ごとに分ける。
 今の業務テーブルはテナントの列を持たない。
 別のテナントの商品、注文、決済が見えないことを、アプリのコードの問い合わせの条件だけで守っている。
 1 つの問い合わせの条件の漏れが、そのまま別の組織のデータの漏れになる。
 
-テナントの列と RLS を入れる時期は [issue #306](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/306) で調べた。
+テナントの列と RLS を入れる時期は、先に調査した。
 調査の初めの結論は「今は入れない」だったが、利用者の方針で「今入れる」に改めた。
 見送りの理由はどれも「後から入れても費用が大きくない」ことで、今入れない理由にならないからである。
 テナントが 1 つの間に入れておけば、新しい表、入口、テストが最初からテナントを前提に作られる。
-形は [issue #363](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/363) の grilling（Q1 から Q4、Q10、Q24、Q26）で決め、#369 の「スキーマと RLS」と「トランザクションの準備」にまとめた。
+形は grilling で決めた。
 
 この判断は、次の決定を前提にする。
 
-- トランザクションマネージャーが、トランザクションを始めた直後に `set_config('role', ?, true)` でモジュールのロールへ切り替える（[ADR-094](ADR-094-switch-to-module-database-roles.md)、[issue #307](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/307)）。
+- トランザクションマネージャーが、トランザクションを始めた直後に `set_config('role', ?, true)` でモジュールのロールへ切り替える（[ADR-094](ADR-094-switch-to-module-database-roles.md)）。
 - 操作しているテナントの `public_id` は、リクエストとリスナーの入口が `TenantContext` に束縛し、トランザクションが始まる時点で読める（[ADR-105](ADR-105-bind-tenant-to-request-and-event-context.md)）。
-- テナント、所属、役割は `tenancy` のスキーマに持ち、テナントが決まる前に引く（[ADR-101](ADR-101-keep-tenants-and-roles-in-app-database.md)、[issue #316](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/316)）。
+- テナント、所属、役割は `tenancy` のスキーマに持ち、テナントが決まる前に引く（[ADR-101](ADR-101-keep-tenants-and-roles-in-app-database.md)）。
 - マイグレーションロールは superuser でも `BYPASSRLS` でもない。
 
 PostgreSQL の RLS と設定の関数には、次の性質がある。
@@ -147,7 +147,7 @@ RLS の外に置く表は、`modulith` と `tenancy` のスキーマの表だけ
   `FORCE` で表の所有者もポリシーを受けるので、アプリ、モジュール、マイグレーションのどのロールからも、業務テーブルへ `COPY FROM` で取り込めない。
   大量の行も INSERT で入れることになる。
 - 業務テーブルのユニークインデックスの 1 件ごとに、`tenant_public_id` の 16 バイトが増える。
-  テナントの主キー（bigint）を持つ場合より 8 バイト多い（#363 の Q24）。
+  テナントの主キー（bigint）を持つ場合より 8 バイト多い。
 - INSERT の文に、行のテナントが現れない。
   どのテナントの行になるかは、トランザクションに設定したテナントで決まる。
 - uuid の列に DEFAULT を付けない規則に、テナントの列の例外が 1 つ増え、カタログのテストがその既定値の式だけを除く。
@@ -176,7 +176,7 @@ RLS の外に置く表は、`modulith` と `tenancy` のスキーマの表だけ
 
 ### Neutral
 
-- `SET LOCAL` した設定がトランザクションの後に空文字列として残る挙動は、PostgreSQL の文書に書かれていない（#306 の調査で、別の実装のテストが観察した）。
+- `SET LOCAL` した設定がトランザクションの後に空文字列として残る挙動は、PostgreSQL の文書に書かれていない（テナントの列と RLS を入れる時期の調査で、別の実装のテストが観察した）。
   空文字列も `::uuid` の変換でエラーになるので、ポリシーは失敗する側に倒れる。
   この挙動は DB のテストで確かめる。
 - テナントをまたいで操作する運用者は扱わない。
@@ -224,7 +224,7 @@ RLS の外に置く表は、`modulith` と `tenancy` のスキーマの表だけ
 
 - **Description**：`BYPASSRLS` か、全テナントを通すポリシーを持つロールを作り、全テナントの行を扱う処理に使う。
 - **Pros**：全テナントの行を 1 つのトランザクションで扱える。
-- **Cons**：イベントの出版は RLS の外の `modulith` の表にあり、Outbox を自前で持たないので、全テナントを読む処理がない（#363 の「取り込まないもの」）。
+- **Cons**：イベントの出版は RLS の外の `modulith` の表にあり、Outbox を自前で持たないので、全テナントを読む処理がない。
   このロールに切り替える誤りが、そのまま全テナントのデータの漏れになる。
 
 ### 選択肢7: Repository が `TenantContext` から `tenant_public_id` を書く

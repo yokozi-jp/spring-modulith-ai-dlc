@@ -27,7 +27,7 @@ iwe は `06-setup-iwe.sh` が `npm install -g` で入れ、CI は `versions.env`
 このため、版を上げるたびに `versions.env` と CI の複製を手で揃える必要があった。
 また、betterleaks が公開している cosign の署名を検証していなかった。
 
-[#254](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/254) の調査で、`yokozi-jp/agent-software-factory` の [ADR 0009](https://github.com/yokozi-jp/agent-software-factory/blob/main/docs/adr/0009-mise-for-pinned-cli-tools.md) と同じく、mise の `mise.toml` と `mise.lock` に寄せると決めた。
+開発環境の構築手順を mise の版固定と lock に寄せるかの調査で、`yokozi-jp/agent-software-factory` の [ADR 0009](https://github.com/yokozi-jp/agent-software-factory/blob/main/docs/adr/0009-mise-for-pinned-cli-tools.md) と同じく、mise の `mise.toml` と `mise.lock` に寄せると決めた。
 [ADR-010](ADR-010-adopt-task-as-project-task-runner.md) は Task の版を固定してローカルと CI で同じ版を使うと決めており、この ADR はその版を置く場所と入れ方を変える。
 
 Proposed の間に Decision を書き直した。
@@ -37,7 +37,7 @@ lock の強制を `mise.toml` の `[settings] locked = true` へ移す案も試�
 Kiro CLI を足した後は `mise.toml` が trust を要するので、この理由は残らない。選択肢5を採らない理由は、グローバルの mise の設定に道具を持つ開発者がグローバルの lock も要る点だけになる。
 
 zizmor も Proposed の間に足した。
-版が Taskfile の `docker run`（1.29.0）と `zizmor-action`（版の指定なし）でずれ、[#424](https://github.com/yokozi-jp/spring-modulith-ai-dlc/pull/424) では CI の 1.32.0 だけが `self-repository` の alert を出した。
+版が Taskfile の `docker run`（1.29.0）と `zizmor-action`（版の指定なし）でずれ、Task、betterleaks、iwe の版を mise に固定する変更では、CI の 1.32.0 だけが `self-repository` の alert を出した。
 
 Java も Proposed の間に足した。
 最初の案は Java を対象外にしていた。
@@ -45,11 +45,11 @@ Java も Proposed の間に足した。
 また、TLA+ の検査の道具を CI で動かすのに、`mise.lock` から入る Java が要った。
 
 jq も Proposed の間に足した。
-[#432](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/432) で、jq が無い端末では `task okf-check` が OKF の検査を黙って飛ばし、Kiro のフック `block-generated-writes.sh` が何もせず許可していたと分かった。
+jq が無い端末では `task okf-check` が OKF の検査を黙って飛ばし、Kiro のフック `block-generated-writes.sh` が何もせず許可していたと分かった。
 `okf-check` は iwe か jq が無ければ失敗させ、jq は `task setup` の前の apt でなく mise.lock の版で入れる。
 
 Kiro CLI も Proposed の間に足した。
-[#255](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/255) の調査で採用と決め、作業は [#387](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/387) で行った。
+Kiro CLI を mise で入れるかの調査で、採用と決めた。
 `03-setup-kiro.sh` は公式のインストーラー（`https://cli.kiro.dev/install`）を実行するので、版が開発者ごと、実行ごとに変わっていた。
 mise の registry に Kiro CLI はなく（`mise registry` に `kiro` を含む行はない）、mise の http backend で公式の zip を取る。
 この backend の `url` と `bin_path` は、`mise.toml` に trust を要させる。
@@ -173,14 +173,13 @@ shims は決まったディレクトリなので、受け継いだ PATH のま�
 
 ### 選択肢7: trust を避けるため、Kiro CLI を `mise.toml` に書かない
 
-- **Description**：`03-setup-kiro.sh` を残し、版を決めた zip を取って `index.json` の sha256 と照合する。または #389 の Renovate か mise の registry への追加を待つ。
+- **Description**：`03-setup-kiro.sh` を残し、版を決めた zip を取って `index.json` の sha256 と照合する。
+  または、mise の版の更新を Renovate に任せる仕組みか、mise の registry への追加を待つ。
 - **Pros**：`mise.toml` が trust を要さず、`mise-trust-check` と新しい worktree の手順が変わらない。
 - **Cons**：版と checksum の置き場所がまた分かれ、`mise.lock` に記録されない。Kiro CLI だけ `mise install --locked` の外に残り、一本化できない。
 
 ## References
 
-- [#385](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/385)：この判断を実装する Issue
-- [#254](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/254)：mise の採用を決めた調査
 - [ADR-010](ADR-010-adopt-task-as-project-task-runner.md)：Task の採用と版の固定
 - [mise.lock の docs](https://mise.jdx.dev/dev-tools/mise-lock.html)
 - [jdx/mise-action](https://github.com/jdx/mise-action)

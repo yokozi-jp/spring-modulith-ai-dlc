@@ -32,7 +32,7 @@ cursor のままでは、前のページへ戻るための cursor の履歴、�
 この ADR を起こした時点では、ページングする API と画面はなかった。
 `cursor` と `nextCursor` は docs にだけあり、改める実装もなかった。
 
-Proposed の間に、メンバー一覧（`listTenantMembers`）を最初の利用者にし、二つ目からの一覧も使う共通の部品を一緒に作るよう求めた [#969](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/969) に合わせて、Decision を書き直した。
+Proposed の間に、メンバー一覧（`listTenantMembers`）を最初の利用者にし、二つ目からの一覧も使う共通の部品を一緒に作ることになったので、Decision を書き直した。
 
 ## Decision
 

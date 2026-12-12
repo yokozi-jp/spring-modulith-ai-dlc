@@ -21,8 +21,8 @@ Proposed
 ADR-007 は IdP を Keycloak と書いているが、本番の IdP をどれにするかは ADR に残していなかった。
 `docker/compose.yml` の Keycloak の注記と [APIの認証、セッション、権限](../web-api/authentication-and-session.md)のログアウトの節は、本番を Cognito と想定して書かれている。
 
-[issue #369](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/369) は、テナントと役割をアプリの DB に持つと決めた（[ADR-101](ADR-101-keep-tenants-and-roles-in-app-database.md)）。
-このとき、本番の IdP が Cognito であることを前提に、Keycloak の Organizations と Cognito のカスタム属性とグループを使わないと決めた（#363 の Q10）。
+[ADR-101](ADR-101-keep-tenants-and-roles-in-app-database.md) は、テナントと役割をアプリの DB に持つと決めた。
+このとき、本番の IdP が Cognito であることを前提に、Keycloak の Organizations と Cognito のカスタム属性とグループを使わないと決めた。
 IdP の前提を ADR にしておかないと、ローカルの Keycloak だけにある機能に頼った変更を、レビューで止める根拠がない。
 
 ## Decision
@@ -49,7 +49,7 @@ IdP の前提を ADR にしておかないと、ローカルの Keycloak だけ�
 ### Negative
 
 - ローカルと本番で IdP の実装が違う。Keycloak で動いた挙動が Cognito でも同じとは限らず、IdP に依存する挙動は Cognito でも確かめる必要がある。
-- Cognito のログアウトが、Spring Security の `OidcClientInitiatedLogoutSuccessHandler` の前提（discovery の `end_session_endpoint`）に合うかは、まだ確かめていない（#316 が挙げた課題）。
+- Cognito のログアウトが、Spring Security の `OidcClientInitiatedLogoutSuccessHandler` の前提（discovery の `end_session_endpoint`）に合うかは、まだ確かめていない。
 
 ### Neutral
 

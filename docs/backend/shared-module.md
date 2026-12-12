@@ -71,7 +71,7 @@ tags: [architecture, backend, spring-modulith, shared-module]
 ただし、`shared` の `PgmCdAspect` は、AOP で `<UseCase>CommandHandler` の `handle` と `<Event>Listener` の呼び出しを囲む（[ADR-051](../adr/ADR-051-bind-pgm-cd-with-scoped-value-and-aspect.md)）。
 `shared.tenancy` の `TenantListenerAspect` も、`@ApplicationModuleListener` の呼び出しを囲み、イベントのテナントを束縛する（[ADR-105](../adr/ADR-105-bind-tenant-to-request-and-event-context.md)）。
 この呼び出しはクラスの依存にならないため、ArchUnit では検査できない。
-`shared.batch` を使える層の制限と、`TenantPartitionAspect` を `TenantContext.call` の許可先に足すことは、まだ検査していない（[#667](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/667)、[バックエンドのアーキテクチャテスト](architecture-tests.md)）。
+`shared.batch` を使える層の制限と、`TenantPartitionAspect` を `TenantContext.call` の許可先に足すことは、まだ検査していない（[バックエンドのアーキテクチャテスト](architecture-tests.md)）。
 
 `shared` は機能モジュールではないため、[モジュール間の連携](architecture.md#モジュール間の連携)の対象にならない。
 機能モジュールの間の連携は、`shared` があってもイベントと `<Feature>Queries` だけにする。

@@ -60,7 +60,7 @@ Spring は、別々の Aspect と `@Transactional` の advisor が同じメソ�
   - 同じ種類の行の `*_by` が、配信の経路で意味を変えないようにする。
     通常の配信は利用者の要求のスレッドから認証を受け継ぐことがあるが、再投入は認証のないスレッドから呼ばれる。
     認証で決めると、同じ処理の行が利用者の `sub` と処理の名前に分かれる。
-  - Listener のスレッドに認証が渡るかは非同期の実行の設定に依存し、その仕組みはアプリケーションのコードから読めない（[issue #122](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/122) の確認では、`spring.task.execution.propagate-context` を外しても渡った）。
+  - Listener のスレッドに認証が渡るかは非同期の実行の設定に依存し、その仕組みはアプリケーションのコードから読めない（参照業務機能を main に導入したときの確認では、`spring.task.execution.propagate-context` を外しても渡った）。
     その引き継ぎに頼らない。
   - 起点の利用者は、起点の集約の行の `*_by` と、`*_tx_id` の trace からたどれる。
   起点の利用者を行に残す要件が出たら、利用者をイベントに明示的に載せ、`*_by` とは別の列に書く形で足す。

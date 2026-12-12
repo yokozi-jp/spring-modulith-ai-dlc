@@ -22,19 +22,19 @@ Proposed
 モジュールのコードが別のモジュールの表に書き込んでも、依存の方向に逆らって別のモジュールの表を読んでも、DB は止めない。
 Java の型と ArchUnit は、`JdbcTemplate` や生の JDBC からの抜け道と、型に現れない逆向きの依存を完全には止められない。
 
-[issue #369](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/369) は、テナントで業務のデータを分ける。
+テナントで業務のデータを分ける仕様がある。
 テナントの分離は、DB が行を止める仕組み（RLS）に頼る。
 RLS だけでは、別のモジュールのスキーマを越える読み書きは止まらない。
 モジュールの境界を DB の権限で守る仕組みが先に要る。
 
-[issue #307](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/307) で、別の実装の事例（モジュールごとのロールへ切り替える方式）を調べ、一部を取り込むと決めた。
+別の実装の事例（モジュールごとのロールへ切り替える方式）を調べ、一部を取り込むと決めた。
 この調査は、使い捨ての PostgreSQL 18 のコンテナで次の動作を確かめている。
 
 - `set_config('role', ?, true)` で、トランザクションの間だけロールを切り替えられる。commit と rollback のあとは、接続がアプリロールに戻る。
 - `GRANT <module>_module TO <app> WITH INHERIT FALSE, SET TRUE` で、アプリロールは切り替えたときだけモジュールの表を使える。
 - SELECT の権限なしに、`modulith.event_publication` へ INSERT できる。
 
-この ADR が Proposed の間に、#377 でロールを切り替える SQL を、テナントも同じ文で設定する形に改めた（[ADR-107](ADR-107-isolate-tenants-with-rls-set-per-transaction.md)）。
+この ADR が Proposed の間に、業務の表に RLS を入れる作業で、ロールを切り替える SQL を、テナントも同じ文で設定する形に改めた（[ADR-107](ADR-107-isolate-tenants-with-rls-set-per-transaction.md)）。
 ロールとテナントを、トランザクションを始めた直後の 1 か所で、1 つの SQL で設定すると ADR-107 で決めたからである。
 Decision の切り替えの SQL を、その文に合わせて書き直した。
 

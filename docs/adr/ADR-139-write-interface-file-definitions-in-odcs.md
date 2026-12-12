@@ -20,7 +20,7 @@ Proposed
 [連携の一覧と定義書](../integration/interface-documentation.md)の「ファイル定義書」は、項目定義にどの属性を書くかを決めていなかった。
 連携ごとの事項も、全件か差分か、保持期間など、ほかの I/F の規約（[I/F の規約の一覧](../integration/index.md)）が決めると定めた事項の一部を挙げていなかった。
 
-[Issue #324](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/324) の調査で、連携ごとの事項と項目定義の属性を定義書に取り込むと決めた。
+調査で、連携ごとの事項と項目定義の属性を定義書に取り込むと決めた。
 項目定義の属性（物理名、論理名、型、桁、精度、必須、区分値、形式、範囲、機密、例、主キー）を Markdown の表に並べると、12 列の表になる。
 この表は、列の多い表を Markdown で書かない規則（[設計書と正本の分担](../writing/design-doc-sources-of-truth.md)の「列の多い表」）に当たる。
 

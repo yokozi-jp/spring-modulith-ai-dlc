@@ -20,7 +20,7 @@ Proposed
 [ADR-027](ADR-027-adopt-frontend-testing-stack.md) は、axe を「利用する要件が生じるまで追加しない」とした。
 アクセシビリティの違反は、Oxlint の規則と、jsdom の component test の role と label の検査だけで止めていた。
 
-[#335](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/335) の調査で、lint と jsdom のテストが通る `main` の画面に、`task e2e` と同じ compose-test の環境の Chromium で axe（`@axe-core/playwright` 4.14.0、axe-core 4.14.0）を流した。
+アクセシビリティを検査で止める方法の調査で、lint と jsdom のテストが通る `main` の画面に、`task e2e` と同じ compose-test の環境の Chromium で axe（`@axe-core/playwright` 4.14.0、axe-core 4.14.0）を流した。
 実在の違反が 4 種見つかった。
 
 - `color-contrast`：トップの `bg-muted` の上の `text-muted-foreground` が 4.34:1、destructive の Button が 4:1 で、WCAG の 4.5:1 に届かない。
@@ -63,7 +63,7 @@ ADR-027 の jest-dom、Playwright、fast-check についての記述は変えな
 ### Negative
 
 - `task e2e` の所要時間が、画面と配色の組の数だけ延びる。
-  #335 の調査では、1 回の `analyze()` が 0.3 秒から 2.6 秒（中央値 0.65 秒）だった。
+  導入前の調査では、1 回の `analyze()` が 0.3 秒から 2.6 秒（中央値 0.65 秒）だった。
 - 違反を見つけるのは、E2E を流した変更だけである。E2E の CI が動かない変更（docs だけなど）では流れない。
 - axe-core の版を上げると規則が増え、変更していない画面で E2E が落ちることがある。
 
@@ -85,7 +85,8 @@ ADR-027 の jest-dom、Playwright、fast-check についての記述は変えな
 
 - **Description**：比較の相手と同じく、Storybook を入れ、story ごとに axe を流す。
 - **Pros**：実ブラウザで部品の状態ごとに流せる。
-- **Cons**：Storybook そのものを入れる判断が要り、#284 で入れないとしている。ページ全体の landmark は story では確かめられない。
+- **Cons**：Storybook そのものを入れる判断が要り、Storybook の導入は調査で見送っている。
+  ページ全体の landmark は story では確かめられない。
 
 ### lint と手動の確認だけを続ける
 

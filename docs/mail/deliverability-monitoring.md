@@ -56,7 +56,7 @@ Gmail の迷惑メールの報告は SES に届かないので、Google Postmast
 
 - Google Postmaster Tools に送信ドメインを登録し、Gmail での迷惑メールの報告率とドメインの評判を毎週確かめる（確かめる頻度は原文に従う）。
 - 登録は、本番でメールを送り始める前に済ませる。
-  登録を含む本番の構築のチェックリストは [#665](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/665) で置く。
+  登録を含む本番の構築のチェックリストは、まだない。
 - Microsoft SNDS には登録しない。
   SNDS は送信に使う IP の責任者が IP ごとに申し込む仕組みで、共有 IP の責任者は ESP であるためである。
   専用 IP に替えるときに、SNDS への登録を見直す。

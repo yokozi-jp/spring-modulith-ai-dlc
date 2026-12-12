@@ -17,7 +17,7 @@ Proposed
 
 ## Context
 
-[issue #369](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/369) は、業務のデータをテナントごとに分け、DB の RLS でテナントの境界を守る。
+テナントでデータを分ける仕様では、業務のデータをテナントごとに分け、DB の RLS でテナントの境界を守る。
 RLS のポリシーは、トランザクションに設定したテナントの値と行の `tenant_public_id` を比べる。
 設定する値は、トランザクションが始まる時点で、呼び出しの文脈から読めなければならない。
 
@@ -34,7 +34,7 @@ RLS のポリシーは、トランザクションに設定したテナントの�
 実装で、Decision に `TenantContext.findCurrent()` を足した。
 トランザクションマネージャーは、テナントのないトランザクションでも例外を投げずに、束縛の有無を知る必要があるからである。
 同じ実装で、`findCurrent()` を呼べるクラスをトランザクションマネージャーに限る検査を足し、Consequences の本物の流れでの確認を、それを確かめるテストに書き換えた。
-トランザクションマネージャーが #377 でリスナーのトランザクションにテナントを設定するようになり、確認を置く先が決まったからである。
+トランザクションマネージャーがリスナーのトランザクションにテナントを設定するようになり、確認を置く先が決まったからである。
 
 [ADR-115](ADR-115-build-business-batches-with-spring-batch.md) が、業務のバッチの partition のテナントを `shared.batch` の Aspect で束縛するとしたので、`TenantContext.call` を呼んでよいクラスを 3 つに書き直した。
 バッチの partition にはセッションもイベントもなく、テナントは partition の ExecutionContext が運ぶためである。
@@ -42,7 +42,7 @@ RLS のポリシーは、トランザクションに設定したテナントの�
 [ADR-126](ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md) の期限を過ぎた冪等性キーの掃除のジョブが、RLS で分けたキーの表をテナントごとに消すので、`TenantContext.call` を呼んでよいクラスを 4 つに書き直した。
 ジョブにはセッションもイベントもなく、テナントは `tenancy.m_tenant` の行から取るためである。
 
-[issue #932](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/932) でテナントの切り替えを許すため、`TenantSelectionFilter` が申告された header を照合に使うようにした。
+テナントの切り替えを許すため、`TenantSelectionFilter` が申告された header を照合に使うようにした。
 Proposed の間に、「header から取らない」を「header は照合にだけ使う」に書き直した（[ADR-153](ADR-153-allow-tenant-reselection-and-verify-expected-tenant-header.md)）。
 
 ## Decision
@@ -61,7 +61,8 @@ Proposed の間に、「header から取らない」を「header は照合にだ
   リクエストのパスと本文から取らない。
   header の `X-Expected-Tenant-Id` は、束縛する値と照合するためだけに読み、束縛する値にも `TenantContext.call` の引数にも使わない（[ADR-153](ADR-153-allow-tenant-reselection-and-verify-expected-tenant-header.md)）。
 - リスナーでは、`shared.tenancy` の `TenantListenerAspect` が引数のイベントの `TenantScoped.tenantId()` を、呼び出しの間だけ束縛する。
-  束縛した値は #377 で永続化の処理が読む。Aspect は、束縛の語彙と同じ `shared.tenancy` に置く。
+  束縛した値は永続化の処理が読む。
+  Aspect は、束縛の語彙と同じ `shared.tenancy` に置く。
   Aspect は `@Order(Ordered.LOWEST_PRECEDENCE - 200)` を付け、`PgmCdAspect` とトランザクションの advisor より外側で動かす。
   リスナーのトランザクションが始まる時点で、テナントは束縛済みになる。
   引数が `TenantScoped` でなければ、`IllegalStateException` で拒否する。
@@ -70,7 +71,7 @@ Proposed の間に、「header から取らない」を「header は照合にだ
 - `TenantContext.call` を呼んでよいのは、`tenancy` の `TenantSelectionFilter`、`TenantListenerAspect`、`tenancy.m_tenant` のテナントを 1 つずつ束縛して期限を過ぎた冪等性キーを消す `shared.persistence` の `IdempotencyKeyPurge`（[ADR-126](ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md)）、業務のバッチの partition のテナントを束縛する `shared.batch` の Aspect（[ADR-115](ADR-115-build-business-batches-with-spring-batch.md)）の 4 つだけである。
   ほかのクラスが呼ぶと、認証の権限やイベントに無関係なテナントへ切り替えられるため、ArchUnit の `tenantIsBoundOnlyByAllowedCallers` で検査する。
   メソッド参照も検出する。filter を別のモジュールに足すときも、この規則の許可先とこの ADR を先に変える。
-  `shared.batch` の Aspect を規則の許可先に足すのは、Aspect を作る [#667](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/667) である。
+  `shared.batch` の Aspect はまだなく、規則の許可先には Aspect を作るときに足す。
 - ArchUnit の `moduleApiDoesNotExposeInternalTypes` は、モジュールルートの型が依存してよい型に、`shared.tenancy.TenantId` と `shared.tenancy.TenantScoped` の 2 つだけを足す。イベントがこの 2 つを使うためで、`TenantContext` には依存させない。
 
 DB のロールとテナントの設定は、トランザクションマネージャーが `TenantContext` を読んで行う（ADR-107）。
@@ -79,7 +80,8 @@ DB のロールとテナントの設定は、トランザクションマネー�
 
 ### Positive
 
-- リスナーのトランザクションの開始の時点で、イベントのテナントが読める。#377 のトランザクションマネージャーは、リクエストとリスナーを区別せずに同じ入口を読める。
+- リスナーのトランザクションの開始の時点で、イベントのテナントが読める。
+  トランザクションマネージャーは、リクエストとリスナーを区別せずに同じ入口を読める。
 - `ScopedValue` は束縛の範囲を出ると戻るため、スレッドとプールの接続にテナントが残らない。
 - テナントを持たないイベントのリスナーは、ArchUnit が先に止める。設定の漏れが実行時の別のテナントの操作になる前に気付ける。
 - `*_pgm_cd` と同じ仕組みなので、読む人が覚える仕組みが増えない。

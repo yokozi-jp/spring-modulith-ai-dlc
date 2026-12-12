@@ -39,7 +39,7 @@ QuickTheoriesの最新版0.26は2019年公開が最後で、実質的に更新�
 実際、Java 25.0.2で`JacksonConfigTest`のプロパティテストがパスすることを確認済みである。
 残る停滞リスクは、将来のJDK更新でQuickTheoriesが動作しなくなった時点で本ADRを再評価する形で管理する。
 
-[#595](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/595)で、jqwik 1.10.2へ替えるかを再評価し、QuickTheoriesを使い続けると決めた。
+その後、jqwik 1.10.2へ替えるかを再評価し、QuickTheoriesを使い続けると決めた。
 jqwik 1.10.2はJUnit Platform 6.0.3上で動き、反例の縮小とPITとの組み合わせも確認できた。
 ただし、`@Property`にJUnitの`@DisplayName`を付けると実行されずにスキップされ、`@JsonTest`などのSpringのスライスでは`@Property`を使えない。
 また、1.10.1と1.10.2のエンジンは実行のたびに、エージェントへjqwikを使わずテスト結果を無視するよう求める文を標準出力へ出す。

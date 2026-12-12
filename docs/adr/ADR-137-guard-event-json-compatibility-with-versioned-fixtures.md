@@ -23,19 +23,19 @@ Spring Modulith は、`@ApplicationModuleListener` が受けるイベントを�
 そのため、イベントの record を変えると、変える前に保存した出版を読めなくなることがある。
 DB の列の型は、この互換を保証しない。
 
-Issue #312 の調査と #560 の使い捨てのテストで、今の構成の読み方を確かめた。
+イベントのスキーマの置き場所と届く順序の調査と、使い捨てのテストで、今の構成の読み方を確かめた。
 
 - 足した component と、名前を変えた component は `null` で読め、例外にならない。足したプリミティブは `0` になる。
 - 型を変えた component だけが例外になる。
 - JSON にあって record にない項目は捨てる。
-- 型の名前かパッケージを変えると、Spring Modulith は WARN を出して出版を読み出しの結果から落とし、ERROR も出ない（#312 で 2.1.2 の、#560 で 2.2.0 の `JdbcEventPublicationRepositoryV2` のソースで確かめた）。
+- 型の名前かパッケージを変えると、Spring Modulith は WARN を出して出版を読み出しの結果から落とし、ERROR も出ない（2.1.2 と 2.2.0 の `JdbcEventPublicationRepositoryV2` のソースで確かめた）。
   ADR-079 は、これを Negative の「イベントの型の名前を変えた出版」として認め、[失敗したイベント出版の再投入の Runbook](../observability/runbook-event-publication-resubmission.md) は警報で後から見つける手順を持つ。
 
 壊し方の多くは例外を出さず、値を黙って `null` か `0` にするか、出版を落とす。
 これまで、イベントの変え方の規則も、変更をマージの前に止める検査もなかった。
 [クラスの役割：イベント](../backend/class-roles/event.md) は、イベントに「専用のテストは作らない」としていた。
 
-Issue #312 では、`yokozi-jp/agent-software-factory` の互換の規則（変更は省略できる項目の追加だけ）と、過去の版の fixture のテスト（同リポジトリの ADR 0046 と `docs/async/event-contract.md`）を一部取り込むと決めた。
+同じ調査では、`yokozi-jp/agent-software-factory` の互換の規則（変更は省略できる項目の追加だけ）と、過去の版の fixture のテスト（同リポジトリの ADR 0046 と `docs/async/event-contract.md`）を一部取り込むと決めた。
 同リポジトリは送る側に events のパッケージを別に置き、全イベントに共通の `version` を持たせる。
 この 2 点は取り込まない（選択肢1、選択肢2）。
 
@@ -50,7 +50,7 @@ component の削除、名前の変更、型の変更と、record の名前とパ
 `@ApplicationModuleListener` が受ける型ごとに、過去の各版の JSON を `backend/src/test/resources/events/<型の完全な名前>.v<n>.json` に置く。
 版は fixture のファイル名だけが持ち、イベントの本文に版の component を持たせない。
 イベントを足すか変える変更では、同じ変更で次の版の fixture を足し、過去の fixture は書き換えも削除もしない。
-最初の fixture は、#377 で `OrderConfirmed` にテナントを足した後の形の `com.example.demo.ordering.OrderConfirmed.v1.json` にする。
+最初の fixture は、`OrderConfirmed` にテナントを足した後の形の `com.example.demo.ordering.OrderConfirmed.v1.json` にする。
 
 `EventContractTest` を、この規則を守るための検査にする。
 テストは、main の `@ApplicationModuleListener` が受ける型の各 fixture を、`application.yaml` の `spring.jackson` で構成した本番と同じ `EventSerializer` で今の型に読む。
@@ -100,7 +100,7 @@ component の削除、名前の変更、型の変更と、record の名前とパ
 
 - **Description**：同リポジトリのように、モジュールごとにイベントだけのパッケージを置き、送り手も受け手もそこに依存する。
 - **Pros**：依存の向きに逆らう受け手を、送り手を直さずに足せる。
-- **Cons**：Spring Modulith はモジュールの間のすべての型の依存で循環を検出するため、逆向きのイベントの型を受けるだけで循環になる（#312 の使い捨てのテスト）。
+- **Cons**：Spring Modulith はモジュールの間のすべての型の依存で循環を検出するため、逆向きのイベントの型を受けるだけで循環になる（使い捨てのテストで確かめた）。
   許すには、モジュールごとにイベントだけのモジュールを足し、`ClassRoleArchTest.moduleRootTypesAreRecordsEnumsOrQueries` などのルートの規則を作り直すことになる。
   今のモジュールの間のイベントは `OrderConfirmed`（`ordering` から `payment`）だけで、逆向きの受け手はない。
 
@@ -139,7 +139,6 @@ component の削除、名前の変更、型の変更と、record の名前とパ
 
 ## References
 
-- Issue #560（この判断を実装する）、#312（取り込むものの調査）
 - [ADR-079: 失敗したイベント出版の再投入](ADR-079-resubmit-failed-event-publications-periodically-with-shedlock.md)：Negative の「イベントの型の名前を変えた出版」
 - [ADR-050: バックエンドのクラスの役割と命名](ADR-050-define-backend-class-roles-and-naming.md)
 - [クラスの役割：イベント](../backend/class-roles/event.md)

@@ -17,7 +17,7 @@ Proposed
 
 ## Context
 
-認証付きの ZAP による DAST（PR #126、[ADR-056](ADR-056-run-authenticated-dast-with-zap-in-ci.md)）で、未認証の `GET /actuator/health` が全体の status と、liveness や readiness の group 名を返すと分かった。
+認証付きの ZAP による DAST（[ADR-056](ADR-056-run-authenticated-dast-with-zap-in-ci.md)）で、未認証の `GET /actuator/health` が全体の status と、liveness や readiness の group 名を返すと分かった。
 従来の `SecurityConfig` は `HealthEndpoint` 全体を `permitAll` にしており、`/actuator/health` のルートと配下のすべてのパスが未認証で開いていた。
 
 ヘルスチェックを呼ぶのは、ALB、ECS、コンテナの healthcheck、監視といった内部の部品だけである。

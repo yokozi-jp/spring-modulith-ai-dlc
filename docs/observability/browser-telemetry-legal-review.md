@@ -36,7 +36,7 @@ tags: [reference, observability, frontend, privacy, legal]
 
 Spring Boot のアプリケーションは経路に入らない。
 第三者の SaaS へは送らない。
-本番の入口と gateway はまだなく、[#185](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/185) で作る。
+本番の入口と gateway は、まだ作っていない。
 
 ## 端末に保存する識別子
 
@@ -131,12 +131,12 @@ gateway は次の値だけを残し、それ以外を捨てる。
   閲覧は運用担当者と障害対応者に限り、閲覧を監査し、マスクを外して読む権限は障害対応者に限る。
 - 標準出力のロググループの本文は、正規のブラウザから届けば `beforeSend` で縮約した後の値である。
   `/collect` は認証がないので、縮約していない本文を誰でも送れる。
-- gateway の標準出力をロググループへ送り、テレメトリと同じ保持と閲覧の扱いにすることは #185 で作る（[ADR-068](../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md) の Negative）。
-- 本番の保存先は、保持期限による削除と緊急削除を確かめるまで使わない（[ADR-015](../adr/ADR-015-structure-and-protect-observability-data.md)、#185）。
+- gateway の標準出力をロググループへ送り、テレメトリと同じ保持と閲覧の扱いにする仕組みは、まだない（[ADR-068](../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md) の Negative）。
+- 本番の保存先は、保持期限による削除と緊急削除を確かめるまで使わない（[ADR-015](../adr/ADR-015-structure-and-protect-observability-data.md)）。
 
 ## 一次資料で調べたこと
 
-法務の確認の出発点として、#184 で一次資料を調べた結果をまとめる。
+法務の確認の出発点として、一次資料を調べた結果をまとめる。
 法務の判断ではない。
 
 - EU の ePrivacy 指令
@@ -193,7 +193,7 @@ EDPB の [Guidelines 2/2023](https://www.edpb.europa.eu/our-work-tools/our-docum
 - 電気通信事業の届出の有無と、提供する役務
 - 本番の入口の製品（CloudFront、ALB、WAF）と、アクセスログの有無と保持期間
 - CloudWatch の AWS のリージョン
-- SDK を有効にする環境と、`samplingRate`（今は 1 で、#185 で決める）
+- SDK を有効にする環境と、`samplingRate`（今は 1 で、本番の値はまだ決めていない）
 - route template の allowlist に足した画面と、その path に入る値
 
 ## 確認の後

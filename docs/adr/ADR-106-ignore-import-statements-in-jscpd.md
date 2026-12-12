@@ -20,7 +20,7 @@ Proposed
 [ADR-074](ADR-074-raise-jscpd-threshold-for-class-role-boilerplate.md) は、クラスの役割とテストの規約が求める定型の重複を通すため、jscpd の閾値を 4.0% にした。
 そのとき、業務機能が増えて 4.0% を超えたら、閾値をさらに上げる前に検出の方式を見直すと決めた。
 
-Pull Request #552（テナントの所属の管理）で、この合図が出た。
+テナントの管理者が所属と役割を管理する変更で、この合図が出た。
 `main` の重複率は 3.88% で、この変更を merge した結果は 4.07% になり、`lint-duplicates` が失敗した。
 `main` の `.jscpd.json` と同じ設定のまま、`import` 文だけを比べない設定で測ると、当時の `main` が 1.86%、merge の結果が 1.85% で、この変更は import 以外の重複をほとんど足していなかった（その後の `main` は 1.90%）。
 増えた重複は、同じ役割のクラスとテストが持つ import の並び（`org.springframework.test.web.servlet.request.MockMvcRequestBuilders` の static import の並びなど）であり、規約が求める定型である。

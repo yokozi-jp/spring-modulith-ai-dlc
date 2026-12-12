@@ -52,7 +52,7 @@ major もグループ外の個別 Pull Request として出るため、人が判
 
 auto-merge は必須チェックが通った時点でマージするため、必須チェックの集合が auto-merge の安全性を決める。
 現在の ruleset が要求するのは、セキュリティスキャン（betterleaks、Semgrep、Trivy、zizmor）と PR タイトル検証の六件である。
-Pull Request #67 を `main` へマージして条件付きチェックを常に報告できる workflow を先に反映した後、`Detect backend changes`、`Detect docker changes`、`Test & Coverage ☕`、`Lint (Spotless + PMD + SpotBugs) ☕`、`Run hadolint 🐳`、`Run docker build --check 🐳`、`Build and test backend image 🐳` の七件を ruleset の必須チェックへ追加する。
+条件付きチェックを常に報告できる workflow を先に `main` へマージした後、`Detect backend changes`、`Detect docker changes`、`Test & Coverage ☕`、`Lint (Spotless + PMD + SpotBugs) ☕`、`Run hadolint 🐳`、`Run docker build --check 🐳`、`Build and test backend image 🐳` の七件を ruleset の必須チェックへ追加する。
 変更検知とイメージビルドの前段検査も必須にすることで、前段ジョブが失敗して後続ジョブが `skipped` になった場合に、失敗を素通りさせない。
 
 これらの backend と Docker の CI ジョブは関連パスを触る Pull Request でのみ実行する重いジョブである。
@@ -89,8 +89,8 @@ Pull Request #67 を `main` へマージして条件付きチェックを常に�
 ### Neutral
 
 - `minor-and-patch` のグループ設定は `main` に反映済みである。
-  auto-merge と条件付き必須チェックの workflow は Pull Request #67 のマージで有効になる。
-- Pull Request #67 のマージ後に ruleset を更新するまで、変更検知二件、backend CI 二件、Docker CI 三件は必須チェックではない。
+  auto-merge と条件付き必須チェックの workflow は、この ADR と同じ Pull Request のマージで有効になる。
+- その workflow のマージ後に ruleset を更新するまで、変更検知二件、backend CI 二件、Docker CI 三件は必須チェックではない。
   先に ruleset を更新すると、パスフィルタが残る古い `main` を基準にした Pull Request で check run が生成されず、"Expected" のままマージ不能になりうるため、この順序を守る。
 - グループ化しても厳格モードの out-of-date 判定自体は消えない。
   本数を減らして緩和するだけであり、更新の連鎖を完全に無くすにはマージキュー等の別の手段が要る（この決定の対象外）。

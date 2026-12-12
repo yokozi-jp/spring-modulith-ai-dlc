@@ -178,7 +178,8 @@ Playwright では次のとおりである。
   各テストは、axe の前に、画面の配色（`<html>` の `color-scheme`）が組のとおりであることを確かめる。
   画面を足すときは、`screens` に、`app` の fixture を受けて画面を開き見出しを待つ `open` を 1 行足す。`mobile.spec.ts` も同じ表を使うので、足した画面は幅の検査にも入る。ログアウト後の画面は `loggedOutScreens` に足し、空の `storageState` の describe の中で使う（使わないと `prepareLoggedOut` が失敗にする）。配色の組を足すときは、`variants` に 1 行足す。
 - Keycloak のログインの画面は、この repo の画面ではないので含めない。
-- 流れの中でしか届かない状態は、その流れの spec が `expectNoA11yViolations` を呼ぶ。[#647](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/647) が既存の spec の中での検査を求めたので、axe の違反はその流れのテストを失敗にする。
+- 流れの中でしか届かない状態は、その流れの spec が `expectNoA11yViolations` を呼ぶ。
+  検査を既存の spec の中で行うので、axe の違反はその流れのテストを失敗にする。
 - `expectNoA11yViolations` は、マウスを左上へ動かしてから流し、screenshot と `incomplete` を含む結果の JSON を HTML report に添付する。違反は、規則の id、対象の selector、`helpUrl` を失敗の文言に出す。
 - `incomplete`（axe が自動で決められなかった項目）は失敗にしない。report の JSON を読んで、人が確かめる。
 

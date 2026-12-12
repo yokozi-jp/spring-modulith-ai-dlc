@@ -63,7 +63,7 @@ Proposed
 
 ### 選択肢1: モジュール名との一致を優先し、引用符で囲む
 
-- **Description**：スキーマ名をモジュール名のまま `order` にし、changeset に `objectQuotingStrategy: QUOTE_ONLY_RESERVED_WORDS` を付け、任意の SQL では `"order"` と引用符で囲む（#122 のブランチの実装）。
+- **Description**：スキーマ名をモジュール名のまま `order` にし、changeset に `objectQuotingStrategy: QUOTE_ONLY_RESERVED_WORDS` を付け、任意の SQL では `"order"` と引用符で囲む（参照業務機能のブランチの実装）。
 - **Pros**：モジュール名に業務の自然な名詞を使える。jOOQ は既定で識別子を引用符付きで出すため、jOOQ の SQL では問題にならない。
 - **Cons**：手書きの SQL と運用の SQL で毎回引用符が要り、付け忘れは実行するまで分からない。
 

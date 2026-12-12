@@ -21,7 +21,7 @@ Proposed
 本番も UTC なので、テストの JVM の既定のタイムゾーンが本番と同じになり、JVM の既定に頼る誤りが UTC では結果が変わらず、テストで見えない。
 Error Prone と ArchUnit は自前のコードの誤りを静的に止めるが、ライブラリと設定の経路は見ない。
 
-[issue #322](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/322) の調査で次を確かめた。
+調査で次を確かめた。
 
 - `test` の `user.timezone` を `America/New_York` にしても、99 クラスの 1153 件がすべて通る。
 - `application.yaml` の `SET TIME ZONE 'UTC'` を消すと、America/New_York の JVM では `DemoApplicationTest` の「DB セッションのタイムゾーンは UTC である」が落ちる。UTC の JVM では落ちない。PgJDBC が JVM の既定のタイムゾーンを接続の `TimeZone` として送るためである。
