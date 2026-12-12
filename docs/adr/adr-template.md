@@ -67,7 +67,7 @@ YYYY-MM-DD
 
 ## References
 
-- 関連する RFC、設計文書、ベンチマーク結果、議論へのリンク。
+- 関連する RFC、設計文書、ベンチマーク結果へのリンク。このリポジトリの Issue、PR、commit は書かない。判断に必要な事実は Context に書く（[ADR の運用ルール](conventions.md)の「出典の書き方」）。
 ```
 
 一部だけ改められた Accepted の ADR の Status は、[ADR の運用ルール](conventions.md)の「ライフサイクル」に従って書く。

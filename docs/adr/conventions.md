@@ -14,6 +14,7 @@ tags: [adr, convention, governance]
 - このルールは人にもエージェントにも適用する。
 - ADR は `docs/adr/` に置き、書式は [ADR テンプレート](adr-template.md) に揃え、追加したら [ADR インデックス](index.md) に 1 行加える。
 - ADR が Accepted または Superseded になったら、対応する docs の規約文書を同じ変更で更新する。
+- ADR と docs は、このリポジトリの Issue、PR、commit を出典にせず、理由を本文に書く。
 
 ## ADR を作る基準
 
@@ -71,3 +72,16 @@ ADR は判断の理由を記録し、規約文書は現行のルールと検査�
 
 - ADR が Accepted または Superseded になったら、対応する docs の規約文書を同じ変更で更新する。
 - 規約文書は理由を ADR へリンクし、理由を重複して書かない。
+
+## 出典の書き方
+
+ADR と docs は、このリポジトリの Issue、PR、commit、compare、blob、tree を URL で指さず、`#番号` でも出典を示さない（[ADR-159](ADR-159-forbid-self-repo-references-in-docs.md)）。
+このリポジトリをテンプレートにした組織の docs では、URL が元のリポジトリを指し、番号が自分たちの Issue と取り違えられるためである。
+
+- 判断に必要な事実、実測、結論は、Context と Alternatives Considered に書く。
+  Issue の議論を読まないと理由が分からない状態にしない。
+- 出典を示したいときは、別の ADR や docs の文書へ相対パスでリンクする。
+  依存するライブラリなど、ほかのリポジトリの Issue は URL で引いてよい。
+- Accepted の ADR からリンクと番号を消し、本文を整える編集は、Decision を書き換えない編集なので `Amended by` を要さない。
+- `task okf-check` の `docs-links-check` が、この規則を破る行を失敗にする。
+  既存の違反は `tooling/docs-links/self-reference-baseline.txt` にファイル単位で載っていて、減らすだけにする。

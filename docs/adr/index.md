@@ -158,3 +158,4 @@
 - [ADR-156: フロントエンドで手書きのメモ化を禁止し、Oxlint で止める](ADR-156-ban-hand-written-memoization-in-frontend.md)（Proposed, 2026-12-10）
 - [ADR-157: ページングする一覧は、ほかのページの位置を相対参照の Link ヘッダーで返す](ADR-157-return-page-links-in-link-header.md)（Proposed, 2026-12-10）
 - [ADR-158: ファイルを S3 に置き、署名付き POST で直接送り、Cookie の届かない別のドメインの CloudFront から返す](ADR-158-store-files-in-s3-and-deliver-from-a-separate-origin.md)（Proposed, 2026-12-10）
+- [ADR-159: docs がこのリポジトリの Issue、PR、commit を出典にしない](ADR-159-forbid-self-repo-references-in-docs.md)（Proposed, 2026-12-12）

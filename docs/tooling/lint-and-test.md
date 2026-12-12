@@ -195,6 +195,10 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
 - **`task okf-check`**：OKF適合、内部リンク、`docs/`の外を指すリンクの宛先の実在（`docs-links-check`）、孤立文書、変更した文書の責務の見直し合図（250行超の警告）、steering境界、ADRの整合（`adr-lint`）、削除した識別子が残っていないこと（`removed-names-check`）、rulesetの必須チェックとdocsの一覧とworkflowの名前の一致（`ruleset-check`）、iweのMCPサーバーの起動コマンドが選ぶ`iwe-mcp.sh`（`iwe-mcp-check`）、iweのMCPサーバーの全ツールが`disabledTools`か残す一覧に入っていること（`iwe-tools-check`）、docsの地の文が、句点の後に空白を挟んで次の文を同じ行に続けていないこと（docsの全体）と、空白なしで続けていないこと（このbranchが足した行だけ）（`sentence-per-line-check`）、Markdownがmarkdownlintを通ること（`lint-md`、pre-commitとCIの`markdownlint`と同じ検査）、公開タスクが`task <名前>`の形でREADMEかdocsの文書に書かれていること（`task-docs-check`、範囲は[Taskfileの書き方](taskfile.md#文書の同期)）、Taskfile文書同期候補を検査する。
   `docs-links-check`は内部タスクで、`tooling/docs-links/test.sh`の後に`docs-links.mjs`が、`docs/`のリンクと参照の定義の相対パスを、書いた文書から解決して実在を確かめる。
   `.kiro/`を指すリンクと参照の定義は、URLでも失敗にする（steeringからdocsへの一方向の依存）。
+  このリポジトリ自身のIssue、PR、commit、compare、blob、treeを指すURLと、地の文の`#番号`も失敗にする（[ADR-159](../adr/ADR-159-forbid-self-repo-references-in-docs.md)）。
+  自リポジトリの`owner/repo`は、環境変数`DOCS_SELF_REPO`、`GITHUB_REPOSITORY`、gitの`origin`の順に決め、決められないときは失敗にする。
+  既存の違反は`tooling/docs-links/self-reference-baseline.txt`にファイル単位で載せ、増やせず、減らすだけにする。
+  違反が無くなったファイルが残っていても失敗にする。
   フェンスのコードブロック（内側に別のフェンスを持つものを含む）とインラインコードの中は見ず、宛先の`#`以降の見出しは確かめない。
   字下げのコードブロックは、リストの続きの段落と見分けないため、地の文として読む。
   steering境界の検査（`docs-boundary-check`）では、`tooling/steering-check/test.sh`の後に`steering-check.mjs`が、steeringが指す`docs/`のパスの実在、`#[[file:docs/...]]`での展開、frontmatterを検査する。
