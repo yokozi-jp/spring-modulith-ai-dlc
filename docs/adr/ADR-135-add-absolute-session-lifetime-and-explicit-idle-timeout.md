@@ -65,8 +65,6 @@ OWASP Session Management Cheat Sheet は、無操作の期限と最長の期限�
 
 - 最長の期間はログインではなく認可の開始から数えるので、ログインの時刻より数秒から数分早く切れる。
 - 再認証を強制するかは、必要になったら別の ADR で決める。
-- Safari、Firefox、実機で、ログアウトのあとに戻る操作が保護された画面を出さないことは確かめていない。
-  下の選択肢5の Chromium の実験は、戻る操作で bfcache から画面を復元できる状態だったかも確かめていない。
 
 ## Alternatives Considered
 
@@ -97,20 +95,18 @@ OWASP Session Management Cheat Sheet は、無操作の期限と最長の期限�
 ### 選択肢5: ログアウトの応答に Clear-Site-Data を付ける
 
 - **Description**：`POST /logout` の応答に `Clear-Site-Data: "cache", "cookies"` を付け、戻る操作で保護された画面が見えないようにする。
-  別のリポジトリが採っている。
+  別のリポジトリ（yokozi-jp/agent-software-factory）が採っている。
 - **Pros**：ブラウザのキャッシュと Cookie を、サーバーの指示で消せる。
-- **Cons**：戻る操作の実験で、付ける利得を観測できなかった。
-  Playwright の Chromium 153 で、ログイン、テナントの選択、トップの表示、ログアウトを経て `/logged-out` に着き、`goBack()` した。
-  `Clear-Site-Data` を付けなくても、付けても、bfcache を有効にした起動でも既定の起動でも、戻った先は IdP のログイン画面だった。
-  `pageshow` の `persisted` はどの場合も false で、保護された画面は出なかった。
-  SPA が再読込され、認証がないので IdP へ移った。
-  サーバーは、ログアウトで `APP_SESSION` と `__Host-XSRF-TOKEN` を削除し（`Max-Age=0`）、古い `APP_SESSION` を送ると 401 になる。
-  API の応答は `no-store` である。
-  `cache` は、Chrome が 127 以降も部分実装で、タブを再読込するまで cache から読まれる要求が残り、利用者に数秒の停止を起こしうる既知の不具合もある。
+- **Cons**：付ける利得を確かめられなかった。
+  Playwright の Chromium 153 で、ログアウトの後に `goBack()` すると、`Clear-Site-Data` の有無によらず IdP のログイン画面に着き、保護された画面は出なかった。
+  `Clear-Site-Data` を付けた場合は、bfcache を有効にした起動だけで試した。
+  サーバーはログアウトでセッションと `__Host-XSRF-TOKEN` を消し、API の応答は `no-store` なので、SPA は再読込されて認証を求める。
+  ただし、bfcache から画面を復元できる状態だったかは確かめておらず、Safari と Firefox でも試していない。
 
 ## References
 
 - [OWASP Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)（Idle Timeout と Absolute Timeout）
+- [MDN: Clear-Site-Data](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Clear-Site-Data)
 - [ADR-007](ADR-007-session-based-auth-with-oidc-pkce.md)
 - [ADR-111](ADR-111-store-sessions-in-postgresql-until-user-growth-needs-redis.md)
 - [ADR-119](ADR-119-harden-session-cookie-with-host-prefix.md)

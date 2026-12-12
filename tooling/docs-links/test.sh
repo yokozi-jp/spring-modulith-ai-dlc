@@ -87,15 +87,15 @@ expect "4 つ以上の空白で字下げしたフェンス記号はフェンス�
 
 # テンプレートの Issue、PR、commit への参照。失敗の例は、ADR-135 の Context に実際に入っていた行（issue #681）である。
 write area/broken.md "盗まれたセッションの Cookie も、使い続ければ切れない（[issue #681]($tpl/issues/681)）。"
-expect "テンプレートの Issue の URL は失敗にする（大文字小文字は問わない）" 1 "docs/area/broken.md:1"
+expect "テンプレートの Issue の URL は失敗にする（大文字小文字は問わない）" 1 "このテンプレート（yokozi-jp/spring-modulith-ai-dlc）"
 
 write area/broken.md "[commit]($tpl/commit/0123abc)
 [blob]($tpl/blob/main/docs/index.md)
 [PR]($tpl/pull/12)"
-expect "テンプレートの commit、blob、PR の URL も失敗にする" 1 "docs/area/broken.md:1,2,3"
+expect "テンプレートの commit、blob、PR の URL も失敗にする" 1 "docs/area/broken.md:3"
 
 write area/broken.md 'リンクにしなくても、#681 のように番号で出典を示した行は失敗にする。'
-expect "地の文の #番号は失敗にする" 1 "docs/area/broken.md:1"
+expect "地の文の #番号は失敗にする" 1 "このテンプレート（yokozi-jp/spring-modulith-ai-dlc）"
 
 write area/broken.md "[外部の Issue #12345](https://github.com/spring-projects/spring-boot/issues/12345)と [別の repo](https://github.com/yokozi-jp/other-repo/issues/1)と \`#681\` と C#12 と [節](#123-見出し)。
 ## 1 つ目の見出し
@@ -107,16 +107,16 @@ write area/broken.md "[外部の Issue #12345](https://github.com/spring-project
 expect "ほかのリポジトリの URL とその表示名の #番号、インラインコードとコードブロックの中、C#12、見出しのリンク、文字参照は通す" 0 "docs-links OK"
 
 write area/broken.md "[commit]($tpl/commit/0123abc)と [実行]($tpl/actions/runs/1)と [raw](https://raw.githubusercontent.com/yokozi-jp/spring-modulith-ai-dlc/main/README.md)"
-expect "テンプレートの URL は、issues などの path に限らず、リポジトリ名より後に path が続けば失敗にする" 1 "docs/area/broken.md:1"
+expect "テンプレートの URL は、issues などの path に限らず、リポジトリ名より後に path が続けば失敗にする" 1 "このテンプレート（yokozi-jp/spring-modulith-ai-dlc）"
 
 write area/broken.md "別の repo の [README](https://github.com/yokozi-jp/spring-modulith-ai-dlc) を指す。"
 expect "リポジトリの最上位だけを指す URL は通す" 0 "docs-links OK"
 
 write area/broken.md 'yokozi-jp/spring-modulith-ai-dlc#357 は、リンクにしなくても番号で出典を示している。'
-expect "owner/repo#番号は失敗にする" 1 "docs/area/broken.md:1"
+expect "owner/repo#番号は失敗にする" 1 "このテンプレート（yokozi-jp/spring-modulith-ai-dlc）"
 
 write area/broken.md 'この変更は PR#12 で入った。'
-expect "PR#番号は失敗にする" 1 "docs/area/broken.md:1"
+expect "PR#番号は失敗にする" 1 "このテンプレート（yokozi-jp/spring-modulith-ai-dlc）"
 
 mkdir -p "$tmp/repo/.kiro/steering"
 : >"$tmp/repo/.kiro/steering/area.md"

@@ -38,7 +38,7 @@ Proposed
 
 制約となる既存の判断は次のとおり。
 
-- テナントでデータを分ける仕様と ADR-101 は、テナントをサーバー側のセッションからだけ取ると決めた。
+- ADR-101 は、テナントをサーバー側のセッションからだけ取ると決めた。
   ADR-101 は、リクエストごとにテナントの ID を header で送る案（選択肢 2）を、「確かめ忘れた 1 つの API がそのまま別のテナントへの操作になる」として退けた。
 - [ADR-105](ADR-105-bind-tenant-to-request-and-event-context.md) は、`TenantContext.call` を呼べるクラスを ArchUnit の `tenantIsBoundOnlyByAllowedCallers` で限る。
 - ADR-101 は、役割が変わったときにセッションの ID を作り直さない。
@@ -154,7 +154,7 @@ SPA は、`/api/` への同一 origin の要求に `X-Expected-Tenant-Id` を付
   bfcache から戻った文書が `active` でなければ、読み直す。
   `RouteError` の 403 の分岐は、`isTenantMismatch` でも `isTenantNotSelected` でもない 403 だけを権限不足として扱う。
 - サイドバー上部のドロップダウン（`dropdown-menu`。
-  サイドバー下部の利用者の欄をドロップダウンにする変更と共有し、先に着手した側が足す）が、`useListMemberships` で一覧を取り、`useSelectTenant({ mutation: { retry: false, meta: { switchesTenant: true } } })` で選び直す。
+  サイドバー下部の利用者の欄のドロップダウンと共有する）が、`useListMemberships` で一覧を取り、`useSelectTenant({ mutation: { retry: false, meta: { switchesTenant: true } } })` で選び直す。
   成功したら文書を読み直す。
   失敗したら問題の title を出し、自動で再試行しない（ADR-126）。
 
@@ -273,7 +273,7 @@ SPA は、`/api/` への同一 origin の要求に `X-Expected-Tenant-Id` を付
 - **Pros**：他のタブの問題が構造で消える。
   タブごとに別のテナントを同時に操作できる。
   `TenantSession` と選ぶ API が要らなくなる。
-- **Cons**：テナントでデータを分ける仕様の「パスの値は使わない」と、ADR-101 の権限をセッションに組み立てる核を覆す。
+- **Cons**：テナントをリクエストのパスと本文から取らない決め（[ADR-105](ADR-105-bind-tenant-to-request-and-event-context.md)）と、ADR-101 の権限をセッションに組み立てる核を覆す。
   全 operation のパスが変わり、契約が MAJOR になり、戻しにくい。
   同時に別のテナントを操作したい要望が出たときの次の手として残す。
 

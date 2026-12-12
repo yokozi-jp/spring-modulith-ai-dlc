@@ -89,7 +89,7 @@ auto-merge は必須チェックが通った時点でマージするため、必
 ### Neutral
 
 - `minor-and-patch` のグループ設定は `main` に反映済みである。
-  auto-merge と条件付き必須チェックの workflow は、この ADR と同じ Pull Request のマージで有効になる。
+  auto-merge と条件付き必須チェックの workflow は、それを足す別の Pull Request のマージで有効になる。
 - その workflow のマージ後に ruleset を更新するまで、変更検知二件、backend CI 二件、Docker CI 三件は必須チェックではない。
   先に ruleset を更新すると、パスフィルタが残る古い `main` を基準にした Pull Request で check run が生成されず、"Expected" のままマージ不能になりうるため、この順序を守る。
 - グループ化しても厳格モードの out-of-date 判定自体は消えない。

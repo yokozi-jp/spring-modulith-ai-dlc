@@ -25,7 +25,7 @@ Accepted
 - 大量データの移行で、制約を一時的に外す手順が要る。
 - `ON DELETE` と `ON UPDATE` の挙動を誤解すると、意図しない削除が起きる。
 
-[ADR-089](ADR-089-keep-primary-keys-inside-modules-and-expose-public-ids.md) は、スキーマをまたぐ外部キーを作らないと決め、同じモジュールの中の外部キーの扱いを、テナントでデータを分ける仕様の別の判断に残した。
+[ADR-089](ADR-089-keep-primary-keys-inside-modules-and-expose-public-ids.md) は、スキーマをまたぐ外部キーを作らないと決め、同じモジュールの中の外部キーの扱いを、別の判断に残した。
 
 [ADR-107](ADR-107-isolate-tenants-with-rls-set-per-transaction.md) は、業務テーブルを RLS でテナントごとに分ける。
 PostgreSQL では、外部キーの検査は RLS を受けない（[Row Security Policies](https://www.postgresql.org/docs/current/ddl-rowsecurity.html)）。

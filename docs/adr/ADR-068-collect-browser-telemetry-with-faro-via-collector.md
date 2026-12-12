@@ -369,7 +369,7 @@ Faro を更新するたびに、lockfile で `ua-parser-js` の版を確かめ�
 
 ### 選択肢13: `OTEL_RESOURCE_ATTRIBUTES` で namespace を渡す
 
-- **Description**：当初の計画の例のとおり、バックエンドの `service.namespace` を標準の環境変数 `OTEL_RESOURCE_ATTRIBUTES` で渡す。
+- **Description**：バックエンドの `service.namespace` を標準の環境変数 `OTEL_RESOURCE_ATTRIBUTES` で渡す。
 - **Pros**：OpenTelemetry の標準の変数で、`application.yaml` を変えずに済む。
 - **Cons**：フロントエンドの `vite.config.ts` が同じ値を読むには、組の並びを解析する必要があり、値を共有しにくい。`application.yaml` が各属性を個別の変数で必須にする方針とも合わない。
 

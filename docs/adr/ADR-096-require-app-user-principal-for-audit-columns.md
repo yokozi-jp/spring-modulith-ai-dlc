@@ -17,7 +17,7 @@ Proposed
 
 ## Context
 
-テナントでデータを分ける仕様は、共通カラムの作成者と更新者（`*_by`）に、IdP の `sub` ではなくアプリの利用者の ID を入れると決めた。
+共通カラムの作成者と更新者（`*_by`）には、IdP の `sub` ではなくアプリの利用者の ID を入れる方針だった。
 アプリの利用者と ID 連携を作る作業では、`tenancy` がログインのときに `(iss, sub)` から利用者を引き、`OidcUser#getName()` をその ID にした。
 `CommonColumns` は、認証の principal が `OidcUser` なら `getName()` を登録していた。
 
