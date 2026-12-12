@@ -72,6 +72,12 @@ pre-commit:
     - name: betterleaks-secret-scan
       run: task scan-secrets
 
+    # 検証スキルのモデルが写すコード（docs の ADR を含む）を変えて、同期の記録（covered-files.txt のハッシュ）を進め忘れたコミットを止める（task formal-verify-sync）。
+    # push で初めて落ちると、記録を進めるコミットがもう 1 つ要る。写すコードは backend の外にもあり得て、数秒で終わるので、glob を付けず毎回流す。
+    - name: formal-verify-sync
+      run: task formal-verify-sync
+      fail_text: "検証スキルのモデルが写すコードを変えたのに、同期の記録が古いままです。docs/agents/formal-verification.md の「同期コミットを進める」に従い、モデルを読み直してから記録を進めてください。"
+
     # 同じ道具やイメージの版を書いた場所が、組ごとに同じ版を指すか検証する（task lint-pinned-versions）。
     # 場所は tooling/pinned-versions/pins.tsv が決める。glob に写すと pins.tsv とずれるので、glob を持たずに毎回動かす。
     - name: lint-pinned-versions
