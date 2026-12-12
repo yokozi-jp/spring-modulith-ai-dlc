@@ -116,7 +116,8 @@ STARTING の序数も 1 だが、Job を同期で流した後には残らない�
   `--` を付けた引数は Spring Boot の設定になり、JobParameters にならない。
   識別に使わない引数は、`name=value,java.lang.String,false` の形で識別の印を `false` にする。
 - JobParameters には、秘密情報と個人データを入れない。
-  JobParameters はメタデータの表に保存され、Spring Batch と Spring Boot の起動の INFO のログにすべて出る（ログの allowlist との合わせ方は [#669](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/669)）。
+  JobParameters はメタデータの表に保存され、Spring Batch と Spring Boot の起動の INFO のログにすべて出る。
+  ログの allowlist との合わせ方は、まだ決めていない。
 - デプロイの環境ごとに決まる値は、JobParameters でなく環境変数の設定にする。
   デプロイのときに決まる環境変数は、アプリで検査しない。
 - 入力ファイルの検査は [連携ファイルの検証と取り込み範囲](../integration/interface-receiving-validation.md) に従う。

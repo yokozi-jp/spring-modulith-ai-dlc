@@ -97,7 +97,7 @@ jOOQの生成物の`com.example.demo.jooq`はOPENのモジュールであり、`
 `platform`が機能モジュールに依存しないことは、ArchUnitの規則を足さず、`platform`の`@ApplicationModule(allowedDependencies = "shared :: *")`と`ApplicationModuleArchitectureTest`が検査する。
 
 業務のバッチの`<module>.batch`と`shared.batch`（[ADR-115](../adr/ADR-115-build-business-batches-with-spring-batch.md)）の規則は、まだない。
-`batch`を`dependenciesPointInward`の層と`PackageRolesArchTest`の表に足すこと、`shared.batch`を使えるクラスを`batch`に限ること、`shared.batch`のAspectを`tenantIsBoundOnlyByAllowedCallers`の許可先に足すこと、`batch`の依存方向を検査することは、Jobを足す[#667](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/667)で行う。
+`batch`を`dependenciesPointInward`の層と`PackageRolesArchTest`の表に足すこと、`shared.batch`を使えるクラスを`batch`に限ること、`shared.batch`のAspectを`tenantIsBoundOnlyByAllowedCallers`の許可先に足すこと、`batch`の依存方向を検査することは、最初のJobを足すときに行う。
 `batch`を足すまでは、`<module>.batch`のクラスは`dependenciesPointInward`の所属検査と`classesResideInKnownPackages`で失敗する。
 
 共有モジュール`shared`（[ADR-048](../adr/ADR-048-add-shared-module-for-jooq-common-code.md)）のために、ほかの規則へ例外を足していない。

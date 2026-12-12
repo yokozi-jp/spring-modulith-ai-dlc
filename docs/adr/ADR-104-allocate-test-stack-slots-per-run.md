@@ -30,7 +30,7 @@ RFC 9700 は、ネイティブアプリの localhost の redirect URI を除き�
 Keycloak の issuer（`KC_HOSTNAME`）と SPA の origin は、起動の前に決まっている必要がある。
 ホストで動く Gradle の migration とシーダー、`/verify-demo` の `sql`、Playwright が呼ぶ WireMock の管理 API も、ホストから見たポートで接続する。
 
-slot の数は、[Issue #418](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/418) の計測から 4 にした。
+slot の数は、計測から 4 にした。
 8 コアのマシンで 4 本の `task e2e` が全て通り、Keycloak の起動は最悪 93 秒だった（healthcheck が失敗にするのは約 140 秒）。
 
 [ADR-111](ADR-111-store-sessions-in-postgresql-until-user-growth-needs-redis.md) で Redis を外したため、Proposed の間にslot のポートと置き換える変数から Redis を除いた。
@@ -38,7 +38,7 @@ slot の数は、[Issue #418](https://github.com/yokozi-jp/spring-modulith-ai-dl
 ## Decision
 
 compose-test を使う Task は、実行ごとに slot を 1 つ取り、slot ごとの Compose project と固定のポートで compose-test を起動する。
-Issue #418 で決めたことは次のとおりである。
+決めたことは次のとおりである。
 
 - **対象**：`task test`、`task e2e`、`task e2e-up`、`task scan-dast` のすべてが slot を取る。
   現行の対象は [compose-test の slot](../tooling/test-slots.md#対象の-task) にある。
@@ -106,7 +106,7 @@ ZAP の plan は、Keycloak のポートを slot の値に置き換えた写し�
 - 開発用の Keycloak も同じ `realm.json` を取り込むため、取り込み直した後は slot 1 から 3 の origin も登録される。
 - Backend CI は compose を直接呼び、従来の project の名前（`spring-modulith-test`）を使う。
   `task test-deps-leftover-check` は、名前に `spring-modulith-test` を含むコンテナと volume を探し、どちらの project の残りも検出する。
-- 4 という上限は Issue #418 の計測による。
+- 4 という上限は、Context に挙げた計測による。
   負荷が変われば、ポートの式と realm の origin を合わせて見直す。
 
 ## Alternatives Considered
@@ -126,13 +126,13 @@ ZAP の plan は、Keycloak のポートを slot の値に置き換えた写し�
 
 ### 選択肢3: 起動のたびに生成する realm
 
-- **Description**：起動の前に、その slot の origin を差し込んだ realm を生成する（Issue #418 の本文の案）。
+- **Description**：起動の前に、その slot の origin を差し込んだ realm を生成する。
 - **Pros**：realm に、使っていない slot の origin を並べずに済む。
 - **Cons**：4 つの origin を静的に並べれば足り、生成の仕組みは要らないため採らない。
 
 ### 選択肢4: worktree に固定する slot
 
-- **Description**：worktree ごとに slot を決め、post-checkout hook と `.env.local` で記録する（Issue #418 の本文が挙げた案）。
+- **Description**：worktree ごとに slot を決め、post-checkout hook と `.env.local` で記録する。
 - **Pros**：同じ worktree の stack が、いつも同じポートになる。
 - **Cons**：同じ worktree の `/verify-demo` と pre-push の `task test` が、同じ slot を取り合うため採らない。
 

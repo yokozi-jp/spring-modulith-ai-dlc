@@ -15,7 +15,7 @@ Amended by [ADR-119](ADR-119-harden-session-cookie-with-host-prefix.md)：セッ
 
 Amended by [ADR-136](ADR-136-reject-cross-origin-updates-by-origin-and-fetch-metadata.md)：更新系の要求の `Origin` と `Sec-Fetch-Site` を、CSRF のトークンの前に確かめること。方式の前提の「この ADR では決めない」は、この ADR の時点のものである。
 
-Proposed として起こし、[#157](https://github.com/yokozi-jp/spring-modulith-ai-dlc/pull/157) でコードと一緒にレビューし、main へ取り込むこの Pull Request で Accepted にした。
+Proposed として起こし、コードと一緒にレビューして Accepted にした。
 
 ## Date
 
@@ -35,7 +35,7 @@ backend は `csrf.spa()` を使い、`CookieCsrfTokenRepository` の既定の `X
 
 また、SPA の API client（`apiFetch`）は `X-XSRF-TOKEN` header を付けておらず、更新系の API を SPA から呼べなかった。
 
-issue #105 は、方式の前提を ADR-014 に書くとしていた。
+CSRF の補強の当初の計画は、方式の前提を ADR-014 に書くとしていた。
 ADR-014 の決定は同一 origin で公開することであり、CSRF の Cookie の名前と属性はその内側の別の判断なので、ADR-014 を Superseded にせず、前提をこの ADR に置く。
 
 ### 環境ごとの確認の結果
@@ -116,7 +116,7 @@ DAST の httpsender script は、要求に Cookie がなければ最後に受け
 
 - **Description**：Cookie の名前を変えず、`SameSite=Lax` だけを足す。
 - **Pros**：ローカルの HTTP の Safari でも動き、変更が backend の 1 か所で済む。
-- **Cons**：#125 の 10054 は消えるが、#105 の書き込みの問題が残る。
+- **Cons**：ZAP の 10054 は消えるが、別の host や平文の HTTP の応答から Cookie を書き込まれる問題が残る。
 
 ### 選択肢2: 環境ごとに Cookie の名前を変える
 
@@ -140,12 +140,10 @@ DAST の httpsender script は、要求に Cookie がなければ最後に受け
 
 - **Description**：token をセッションに保存し、SPA には別の経路で渡す。
 - **Pros**：Cookie の書き込みで照合を通られる問題が起きない。
-- **Cons**：SPA が token を読む経路（応答の header や専用の endpoint）が要り、`csrf.spa()` の既定の形から外れる。#105 で比べ、Cookie の補強を選んだ。
+- **Cons**：SPA が token を読む経路（応答の header や専用の endpoint）が要り、`csrf.spa()` の既定の形から外れる。
 
 ## References
 
-- [issue #158](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/158)（macOS の Safari の確認）
-- [issue #159](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/159)（`APP_SESSION` の prefix）
 - [RFC 6265bis: Cookies: HTTP State Management Mechanism](https://datatracker.ietf.org/doc/draft-ietf-httpbis-rfc6265bis/)（cookie prefix と `Secure` の受け入れ）
 - [W3C Secure Contexts](https://www.w3.org/TR/secure-contexts/)
 - [OWASP Cross-Site Request Forgery Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)

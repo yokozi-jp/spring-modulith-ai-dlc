@@ -21,7 +21,7 @@ Proposed
 Compiler は memo のために、依存の値が前回と同じかを比べる分岐を生成する。
 V8 の coverage は、手書きではないこの分岐も分母に数える。
 
-[ADR-076](ADR-076-run-mutation-tests-per-change-and-tighten-coverage-gates.md) でファイルごとの branch の下限を 60% にしたところ、Pull Request #199 の CI が失敗した。
+[ADR-076](ADR-076-run-mutation-tests-per-change-and-tighten-coverage-gates.md) でファイルごとの branch の下限を 60% にしたところ、注文の失敗の通知を共通化する Pull Request の CI が失敗した。
 失敗したファイルは、確定と取消の hook である。
 このファイルの branch は 30 個で、coverage は 17 個（56.66%）だった。
 同じファイルを Compiler なしで測ると、branch は 6 個で、すべて通っていた。

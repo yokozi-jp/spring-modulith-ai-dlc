@@ -32,17 +32,16 @@ Amended by [ADR-153](ADR-153-allow-tenant-reselection-and-verify-expected-tenant
   draft 2.5.2 は、キーを要求する操作の仕様を resource が公開することを求めており、一律のほうが公開する内容が単純になる。
 
 `yokozi-jp/agent-software-factory` は、ADR 0040 で同じ問題を、キーの一律の必須化で解いている。
-調べた事実と出典は [#310](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/310) にある。
 `agent-software-factory` は対象を PATCH に限るが、このリポジトリは更新を PUT で行い、DELETE も `lock_no` を運ぶので、PUT と DELETE も対象にする。
 キーの表は、テナントとモジュールのロールを分けた構成の上に作る。
 
 Proposed の間に Decision を書き直した。
-契約を #540 で実装したとき、除外を `operationId` の一覧から operation の印に変え、キーを `apiFetch` で付けない理由を足したためである。
+契約を実装したとき、除外を `operationId` の一覧から operation の印に変え、キーを `apiFetch` で付けない理由を足したためである。
 サーバーを実装したとき、キーの組を主キーからユニークインデックスに変えた。
 [ADR-127](ADR-127-derive-problem-types-from-failure-reasons.md) が problem type の作り方を決めたので、失敗の表現の type をその形に合わせた。
-Pull Request #742 のレビューを受けて、次を足した。
+注文の更新で再送に保存した Result を返す変更のレビューを受けて、次を足した。
 キーの表の文がテナントを RLS に任せず自分で書くこと、重なったヘッダーの扱い、Controller がキーを受ける形、ペイロードのハッシュが配備をまたぐときの扱い、代表データの reset がキーの表を消す理由である。
-Pull Request #754 のレビューを受けて、`tenancy` のキーの表に RLS と既定値を付けない理由、期限切れの行を 1 つの文で消すこと、reset が残して古い Result を返しうることを明確にした（reset の対象は変えていない）。
+メンバーの更新で再送に保存した Result を返す変更のレビューを受けて、`tenancy` のキーの表に RLS と既定値を付けない理由、期限切れの行を 1 つの文で消すこと、reset が残して古い Result を返しうることを明確にした（reset の対象は変えていない）。
 掃除のジョブとクライアントの再試行を実装したとき、ジョブがテナントを `tenancy.m_tenant` から読んで束縛すること、1 つの DELETE の行に上限を置くこと、キーを送らない操作を自動で再試行しないことを足した。
 `tenancy` のキーの表は、上限があるので 1 つの文でなく、テナントごとに回さない DELETE の繰り返しで消す。
 Orval が必須のヘッダーのパラメータを mutation の変数に入れることと、キーの `INSERT` の `55P03` を処理中の 409 にできることは、実装で確かめたので Neutral から外した。

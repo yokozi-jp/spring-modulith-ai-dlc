@@ -29,9 +29,8 @@ Proposed
 同時の 2 回目は先読みをすり抜け、INSERT の一意制約の違反で `ConflictException` を投げ、出版は `FAILED` に残って再投入で回復していた。
 順の 2 回目だけを確かめるテストは、この失敗を見つけない。
 
-[#339](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/339) では、`yokozi-jp/agent-software-factory` の受信の重複除去を調べた。
+受け取ったメッセージの重複を除くかを決めるため、`yokozi-jp/agent-software-factory` の受信の重複除去を調べた。
 向こうは、すべての受信の処理に `processed_message` の表を通す一律の規則（`defineConsumer`）と、同じメッセージを 2 回届けて表の行数が変わらないことを確かめる全件の検査（`apps/api/test/consumer-check.ts`）を持つ。
-調べた事実と出典は #339 のコメントにある。
 
 ## Decision
 
@@ -78,8 +77,9 @@ INSERT の衝突と、WHERE に版を書く UPDATE の 0 件は、処理済み�
 
 ### Neutral
 
-- 全件のテストは同じ本文のイベントを 2 回出版するので、イベントの ID がなくても動き、[#312](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/312) に依存しない。
-- 一律の表を見送る理由のうち、イベントの ID がないことは #312 で消えうる。ほかの理由（業務のキーのほうが強い、規約に合わない、消す処理が要る）は残る。
+- 全件のテストは同じ本文のイベントを 2 回出版するので、イベントの ID がなくても動き、イベントに ID を持たせるかの判断に依存しない。
+- 一律の表を見送る理由のうち、イベントの ID がないことは、イベントに ID を持たせれば消えうる。
+  ほかの理由（業務のキーのほうが強い、規約に合わない、消す処理が要る）は残る。
 - 処理済みのメッセージ ID の表の行をいつ消すかは、表を使うリスナーが現れたときに決める。未完了の出版が残る間は消せない。
 
 ## Alternatives Considered
@@ -110,7 +110,8 @@ INSERT の衝突と、WHERE に版を書く UPDATE の 0 件は、処理済み�
 
 - **Description**：向こうの `snapshotRowCounts` と同じく、`count(*)` を比べる。
 - **Pros**：テナントごとに行の中身を読む道具が要らない。
-- **Cons**：在庫を足すような UPDATE の重複を見逃す。#339 で、`UPDATE ... SET qty = qty + 1` の後に `count(*)` が変わらないことを確かめた。
+- **Cons**：在庫を足すような UPDATE の重複を見逃す。
+  重複除去の調査で、`UPDATE ... SET qty = qty + 1` の後に `count(*)` が変わらないことを確かめた。
 
 ## References
 

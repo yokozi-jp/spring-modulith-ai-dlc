@@ -18,7 +18,7 @@ Proposed
 ## Context
 
 ローカルの `grafana/otel-lgtm`（0.41.0）は、ダッシュボードの JVM Overview (OpenTelemetry)、RED Metrics (classic histogram)、RED Metrics (native histogram) を同梱する。
-Issue #563 の時点では、バックエンドの指標を送っても、3 つとも系列が 0 件だった。
+指標を揃える前は、バックエンドの指標を送っても、3 つとも系列が 0 件だった。
 ダッシュボードは OpenTelemetry の semantic conventions の名前と属性で Prometheus を引く。
 バックエンドの指標とは、次の 4 点が食い違っていた。
 
@@ -91,7 +91,7 @@ histogram は explicit bucket にし、指数の histogram と `percentiles-hist
 
 ### Positive
 
-- 同梱の JVM Overview と RED Metrics (classic histogram) のパネルに値が出る（Issue #563 でローカルの otel-lgtm 0.41.0 で確かめた）。
+- 同梱の JVM Overview と RED Metrics (classic histogram) のパネルに値が出る（ローカルの otel-lgtm 0.41.0 で確かめた）。
   値が出ないパネルは、`.agents/skills/verify-grafana/scripts/check.sh` の `KNOWN_EMPTY` に理由とともに載る。
 - 指標の名前と属性が semantic conventions に揃い、他の OpenTelemetry の計装と同じ名前で引ける。
 - 時間の単位が全 Timer で秒に揃う。
@@ -123,11 +123,11 @@ histogram は explicit bucket にし、指数の histogram と `percentiles-hist
 ### 選択肢1: 指数の histogram で送る
 
 - **Description**：`management.otlp.metrics.export.histogram-flavor: base2-exponential-bucket-histogram` にし、SLO を外す。
-- **Pros**：RED Metrics (native histogram) に値が出る（Issue #563 で確かめた）。
+- **Pros**：RED Metrics (native histogram) に値が出ることを、ローカルの otel-lgtm で確かめた。
   CloudWatch は変換せずに保存し、パーセンタイルの推定が細かい。
   bucket の境界を選ばずに済む。
 - **Cons**：classic の `_bucket` の系列が消え、RED Metrics (classic histogram) と JVM Overview の Duration のパネルが空になる。
-  SLO とは併用できず、SLO を残すと、その Timer は explicit bucket のまま送られる（Issue #563 で確かめた）。
+  SLO とは併用できず、SLO を残すと、その Timer は explicit bucket のまま送られることを確かめた。
 
 ### 選択肢2: Micrometer の名前のまま、ダッシュボードを直す
 

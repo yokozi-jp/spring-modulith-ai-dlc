@@ -1,7 +1,7 @@
 ---
 type: ADR
 title: 'ADR-130: E2E のデータを各テストが作り、商品は本番の商品を登録する API で作る'
-description: E2E が開発用のシーダーの代表データを読むのをやめ、各テストが自分専用のデータを作る決定。商品は、本番に足す商品を登録する API（POST /api/products）で作り、E2E のためだけの入口を作らない。登録の権限はテナントを選んだ利用者なら誰でもとし、制限は #758 に分ける。ADR-073 を置き換える。
+description: E2E が開発用のシーダーの代表データを読むのをやめ、各テストが自分専用のデータを作る決定。商品は、本番に足す商品を登録する API（POST /api/products）で作り、E2E のためだけの入口を作らない。登録の権限はテナントを選んだ利用者なら誰でもとし、制限はこの ADR では決めない。ADR-073 を置き換える。
 tags: [adr, e2e, testing, seed, product, web-api]
 ---
 
@@ -17,7 +17,7 @@ Superseded by [ADR-151](ADR-151-remove-sample-features-and-reset-the-liquibase-b
 
 ## Context
 
-[ADR-073](ADR-073-read-seeded-data-in-e2e.md) は、`task e2e` が開発用のシーダー（`LocalDataSeeder`、#114）で代表データを入れ、spec がその商品と代表の注文（`SEED-C01` から `SEED-C06`）を読む形にした。
+[ADR-073](ADR-073-read-seeded-data-in-e2e.md) は、`task e2e` が開発用のシーダー（`LocalDataSeeder`）で代表データを入れ、spec がその商品と代表の注文（`SEED-C01` から `SEED-C06`）を読む形にした。
 商品に作成の公開 API が無く、空の DB では注文を作れなかったためである。
 
 同じ代表データをローカル開発も使うので、開発の都合でシーダーを変えると、E2E が前提にする状態（`SEED-C03` の決済済み、`SEED-C05` の拒否、`SEED-C06` の再投入待ち、商品の並び）が気づかれないまま変わる。
@@ -36,14 +36,14 @@ ADR-073 が代表の注文で確かめていた詳細の表示は、各テスト
 
 商品の登録は商品のマスタを持つ業務の操作であり、E2E のためだけの入口ではない。
 作成だけに絞れば、足すコードは既存の書き込みの経路（`TableWriter`、モジュールのロール、RLS、共通カラム）に乗る。
-認可は、業務の API を役割で分ける仕組みがバックエンドにまだ無い（業務の API は、テナントを選んだかどうかだけを見る）ため、この ADR では決めずに [#758](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/758) に分ける。
+認可は、業務の API を役割で分ける仕組みがバックエンドにまだ無い（業務の API は、テナントを選んだかどうかだけを見る）ため、この ADR では決めない。
 
 ADR-073 の後に入った [ADR-126](ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md) は Proposed である。
 GET と HEAD 以外の業務の API は `Idempotency-Key` を必須にし、サーバーは書き込みの API を持つモジュールのスキーマのキーの表で検査する。
 商品を登録する API を足すと、`product` のスキーマにもキーの表が要る。
 
 Proposed の間に Decision を書き直した。
-Pull Request #752 のレビューを受けて、商品の登録のキーの検査を [#759](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/759) に分けず、この ADR の範囲に含めた。
+レビューを受けて、商品の登録のキーの検査を別の作業に分けず、この ADR の範囲に含めた。
 
 ## Decision
 
@@ -58,7 +58,7 @@ E2E は開発用のシーダーを使わない。
   商品コードの重複は、注文の作成の客先注文番号と同じく、`/problems/unique-violation` の 409 で返す。
   書き込みは `TableWriter` を通し、`product` のロール、テナントの RLS、共通カラムを既存の書き込みと同じ仕組みで通す。
 - 商品を登録できるのは、テナントを選んだ認証済みの利用者なら誰でもとする（注文の作成と同じ扱い）。
-  ADMIN だけに制限する仕組みはこの ADR で作らず、業務の API の認可と合わせて [#758](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/758) で決める。
+  ADMIN だけに制限する仕組みはこの ADR で作らず、業務の API の認可と合わせて別に決める。
 - この API は、ADR-126 のとおり `Idempotency-Key` を必須にし、サーバーが検査する。
   キーと Result は `product` のスキーマのキーの表（`product.t_idempotency_key`）に保存し、同じキーの再送には 1 回目と同じ 201 と `Location` を返す。
   `productFactory` は、契約どおり呼ぶたびに新しいキーを送る。

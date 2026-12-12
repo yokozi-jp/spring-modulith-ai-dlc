@@ -67,8 +67,10 @@ pool が 10 のとき、次の試算になる（最悪の 1 件を 3 秒とす�
 - 接続を取れなかった出版は、古い出版の回復か再投入が拾う。
   リスナーは冪等にする規約（[ADR-079](ADR-079-resubmit-failed-event-publications-periodically-with-shedlock.md)、[冪等性](../integration/async-ordering-and-idempotency.md)）が、この前提を支える。
 - 専用の executor と、キュー付きの executor は作らない。
-- 注文の集中で最初の配信が接続を取れない問題は、この ADR で直さない。[#795](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/795) に、再開の条件とともに残す。
-- 再投入のジョブを Web と別のインスタンスで動かせば、`max-per-run` の制限は外せる。この検討は [#792](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/792) で行う。
+- 注文の集中で最初の配信が接続を取れない問題は、この ADR で直さない。
+  負荷試験で注文の集中による接続の取得の失敗が観測されたとき、2 つ目のリスナーが入るとき、本番の pool の大きさが決まって `max-per-run` の見直しが要るときのどれかで、直す作業に着手する。
+- 再投入のジョブを Web と別のインスタンスで動かせば、`max-per-run` の制限は外せる。
+  この検討は、この ADR とは別に行う。
 
 ## Consequences
 
@@ -98,7 +100,7 @@ pool が 10 のとき、次の試算になる（最悪の 1 件を 3 秒とす�
 - 本番の pool と `max-per-run` は、負荷試験で決める。
 - ADR-079 の `lock-at-most-for`、`in-flight-staleness`、`wait-age` の時間の関係は、リスナーを渡す待ちがなくなった分、余裕が増える。値と起動時の検査は変えない。
 - 外部システムを呼ぶリスナーが増えて問題が出たら、専用の executor を再び検討する。
-  設計は #557 の調査の記録にある。
+  設計は選択肢2 にある。
 
 ## Alternatives Considered
 
@@ -124,7 +126,9 @@ pool が 10 のとき、次の試算になる（最悪の 1 件を 3 秒とす�
 
 - **Description**：「請求中」の状態を持ち、トランザクションを分ける。
 - **Pros**：待つ間の接続を持たない。
-- **Cons**：#581 で、今の形を残すと決めた。上限の原因は接続ではなく executor の枠であり、外に出しても解けない。
+- **Cons**：この ADR より前の検討で、今の形を残すと決めた。
+  外に出すには、「請求中」の状態、トランザクションを分ける伝播、注文から決済までの TLA+ の検査のやり直しが要り、サンプルの業務に見合わないためである。
+  上限の原因は接続ではなく executor の枠であり、外に出しても解けない。
 
 ### 選択肢5: 上限を外し、`max-per-run` を 100 のままにする
 
@@ -142,11 +146,11 @@ pool が 10 のとき、次の試算になる（最悪の 1 件を 3 秒とす�
 
 - **Description**：手での再投入は別のコンテナ（別の pool）で動くため、定期のジョブより大きい値を許す。
 - **Pros**：運用者が繰り返す回数が減る。
-- **Cons**：設定が 1 つ増える。#792 で定期のジョブを別のインスタンスに分けた後は、同じ性質になるため、その時に決める。
+- **Cons**：設定が 1 つ増える。
+  定期のジョブを別のインスタンスに分けた後は、同じ性質になるため、その時に決める。
 
 ## References
 
-- [#791](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/791)：この ADR の作業
 - [非同期処理の流量制御と性能](../integration/async-flow-control.md)
 - [ADR-019](ADR-019-define-resilience-and-capacity-guardrails.md)
 - [ADR-079](ADR-079-resubmit-failed-event-publications-periodically-with-shedlock.md)

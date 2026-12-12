@@ -43,7 +43,8 @@ App は default branch の設定を読むので、`renovate.jsonc` を main に 
 
 ## App をインストールした後に確かめた結果
 
-最初の mise manager の PR（#727 の iwe、#728 の Task）で、次を確かめた。結果は [ADR-124](../adr/ADR-124-update-mise-pinned-versions-with-renovate.md) の Consequences にある。
+最初の mise manager の PR（iwe を 0.33.0 に、Task を 3.54.0 に上げる PR）で、次を確かめた。
+結果は [ADR-124](../adr/ADR-124-update-mise-pinned-versions-with-renovate.md) の Consequences にある。
 
 - `mise.lock` は、版を上げる PR で更新される。
 - iwe の PR は、`.mise/locks/npm-iwe-org-iwe/<版>/` を追加する。

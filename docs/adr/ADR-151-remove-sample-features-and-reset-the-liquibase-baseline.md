@@ -53,7 +53,7 @@ changeset のファイル名は `NNN-kebab-case.yaml` の連番で、[ADR-152](A
 [ADR-130](ADR-130-create-e2e-data-per-test-with-product-registration-api.md) は、E2E が各テストで自分のデータを作り、商品は本番の商品を登録する API で作ると決めた。
 商品のモジュールを消すと、その API も無くなる。
 
-基準の作り直しのための検査の例外は、作り直しが main に入った後に [#914](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/914) で消した。
+基準の作り直しのための検査の例外は、作り直しが main に入った後に消した。
 Decision の例外の記述は、消した後の形に直してある。
 
 ## Decision

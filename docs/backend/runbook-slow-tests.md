@@ -14,7 +14,7 @@ tags: [runbook, backend, testing, performance]
 ## 1. ホストの負荷を見る
 
 ほかのセッションが同じホストでテストやビルドを流していると、CPUを取り合ってテストが遅くなる。
-[#364](https://github.com/yokozi-jp/spring-modulith-ai-dlc/pull/364)では、4コアのWSLで`be-lint`、`be-test`、`be-image-build`を同時に実行したとき、ArchUnitの4クラスが単独の約6秒から約141秒（約23倍）に延びた。
+実測では、4コアのWSLで`be-lint`、`be-test`、`be-image-build`を同時に実行したとき、ArchUnitの4クラスが単独の約6秒から約141秒（約23倍）に延びた。
 
 ```bash
 uptime   # 1分のload average

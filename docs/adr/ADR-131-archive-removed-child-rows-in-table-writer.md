@@ -59,7 +59,8 @@ pgAudit は保守運用者の操作だけを対象にし、アプリケーショ
 現在の子は三つあり、いずれも履歴の表を持つ。
 
 - `m_membership` は `h_membership`（所属）
-- `m_user_identity` は `h_user_identity`（IdP 識別）。個人データ（`issuer_url`、`subject_code`）を複製するため、保持期限と削除の扱いは本体と履歴の表をまとめて [#672](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/672) で決める。
+- `m_user_identity` は `h_user_identity`（IdP 識別）。
+  個人データ（`issuer_url`、`subject_code`）を複製するため、保持期限と削除の扱いは本体と履歴の表をまとめて決めることにし、まだ決めていない。
 - `t_order_line` は `h_order_line`（注文明細）。テナントで分ける表なので、元の表と同じ行レベルセキュリティを付ける。
 
 DB のカタログとの食い違いは、`AggregateDeclarationInspectionTest` が次の規則で止める。
@@ -88,7 +89,8 @@ DB のカタログとの食い違いは、`AggregateDeclarationInspectionTest` �
 - 子の列を足す changeset は、履歴の表の列も足す。足し忘れは起動時か AG5 が止める。
 - 履歴を取るのは削除だけである。役割の変更は、残る子の UPDATE なので、`updated_*` に最後の更新しか残らない。
 - 履歴の表に UPDATE と DELETE の権限が付く。アプリのロールが履歴を書き換えられるため、改ざんへの耐性はない。モジュールのロールの権限を DML に揃える規則（G5）があり、追記だけにする権限の例外は、要件が出たときに別の判断にする。
-- 履歴の表は、削除のたびに行が増える。保持期限は [#672](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/672) の対象になる。
+- 履歴の表は、削除のたびに行が増える。
+  保持期限はまだ決めていない。
 - 履歴の表に自動で復元する処理はない。復元は運用者が履歴を読んで行う。
 
 ### Neutral

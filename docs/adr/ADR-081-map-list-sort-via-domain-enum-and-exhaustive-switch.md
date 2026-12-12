@@ -21,7 +21,7 @@ Proposed
 その項目名を DB の列へ写す方法を、規約が定めていなかった。
 
 項目名から列を作るときに `DSL.name(..)` などへリクエストの値を渡すと、識別子は引用符で囲まれるが、生成済みのメタモデルにない列やほかのテーブルの列を参照できる。
-issue #171 は、`Map<String, Field<?>>` の許可リストで生成済みの列へ写す案を挙げていた。
+当初は、`Map<String, Field<?>>` の許可リストで生成済みの列へ写す案があった。
 
 制約は次のとおりである。
 
@@ -63,7 +63,7 @@ issue #171 は、`Map<String, Field<?>>` の許可リストで生成済みの列
 
 ### 選択肢1: String のキーの Map で列を引く
 
-- **Description**：Repository が応答 JSON の項目名を受け取り、`Map<String, Field<?>>` で生成済みの列を引く（issue #171 の案）。
+- **Description**：Repository が応答 JSON の項目名を受け取り、`Map<String, Field<?>>` で生成済みの列を引く（当初の案）。
 - **Pros**：変換の段が一つ減る。
 - **Cons**：許可値と `Map` のキーがずれてもコンパイルで見つからず、足し忘れは実行時の `null` になる。応答 JSON の項目名が Infrastructure に入る。
 

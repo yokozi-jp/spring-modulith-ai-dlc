@@ -34,7 +34,7 @@ Proposed
 OpenTelemetry 公式は、ブラウザの計装を experimental で、ほぼ仕様がないとしている。
 Faro の形式を受ける contrib の `faroreceiver` は、Collector 0.161.0 で alpha（logs、traces）である。
 
-ブラウザの trace（API 呼び出しの span と `traceparent`）は、#151 で入れたあと #421 で外した。
+ブラウザの trace（API 呼び出しの span と `traceparent`）は、一度入れたあと外した。
 理由は次の 3 つである。
 
 - 標準が実験的である。`@grafana/faro-web-tracing` 2.12.1 は、`@opentelemetry/*` の 0.x 系（0.222）を含む 10 個のパッケージに依存する。
@@ -53,7 +53,7 @@ tail sampling と Collector の振り分けの層は、必要になったプロ�
 CSP 違反の報告は、XSS の試みや CSP の設定の誤りに気づくための Web 標準の仕組みなので、集め続ける。
 MDN は Reporting API の `report-to` を推奨し、新しい方針は report-only で試すよう勧めている（[MDN CSP](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP)）。
 
-残す属性は、#422 で止めた先（`blockedURL` を縮約した `csp.blocked`）までに減らした。
+残す属性は、その後の見直しで、止めた先（`blockedURL` を縮約した `csp.blocked`）までに減らした。
 `code.file.path`、`code.line.number`、`code.column.number` は捨てる。
 
 - 止めた先は残す。
@@ -90,7 +90,6 @@ EU の ePrivacy 指令でこの報告が同意の対象になるかを直接扱�
 ## Decision
 
 ブラウザのテレメトリを Grafana Faro Web SDK で集め、同一オリジンの `/collect` から既存の Collector の `faro` receiver へ送る。
-方針の全体は #149 に、その最初の段階は #150 にある。
 
 ### 経路と Collector
 
@@ -134,7 +133,8 @@ query か fragment を持つ URL は、ファイル名が一致しても token �
 - `traceparent` は付けず、ブラウザの span は作らない。
   `TracingInstrumentation` を入れないので、fetch と XHR は計装されない。
 - Session instrumentation の `samplingRate=1` にする。
-  ブラウザの送信量の調整は、本番の入口と合わせて #185 で決める。
+  ブラウザの送信量を調整するかは、まだ決めていない。
+  本番の入口と合わせて決める。
 - session は `persistent=false` とし、Faro の volatile session を `sessionStorage` に保持する。
   15 分の非操作または開始から 4 時間で切り替える。
 - ログアウトの native submit より前に送信を pause し、SDK の `genShortID` で 10 文字の匿名 ID を作って `setSession` した後で送信を再開する。
@@ -158,7 +158,7 @@ query か fragment を持つ URL は、ファイル名が一致しても token �
 
 W3C の Reporting API（`Reporting-Endpoints` と CSP の `report-to`）で、ブラウザ自身が同一オリジンの `/csp-report` へ送り、Collector の `webhook_event` receiver で受ける。
 Faro の CSP の計装には切り替えない。
-Issue #153 の検証で、Chromium が送る `application/reports+json` の本文が、そのまま 1 件のログの本文として `webhook_event` に届き、OTTL の `ParseJSON` で解析できることを確かめたためである。
+CSP 違反の報告を入れたときの検証で、Chromium が送る `application/reports+json` の本文が、そのまま 1 件のログの本文として `webhook_event` に届き、OTTL の `ParseJSON` で解析できることを確かめたためである。
 Faro の CSP の計装は無効のままにし、二重に送らない。
 
 - 報告は `FRONTEND_OTEL_ENABLED` に従い、`true` のときだけ配信点が CSP の `report-to` と `Reporting-Endpoints` を付ける（[可観測性データの規約](../observability/conventions.md#発生源で渡さない値)）。
@@ -194,7 +194,7 @@ Faro の CSP の計装は無効のままにし、二重に送らない。
 ### 段階
 
 最初の段階で入れるのは Errors だけである。
-2 つ目の段階で入れた Tracing（fetch と XHR）と `traces/frontend` は、#421 で外した。
+2 つ目の段階で入れた Tracing（fetch と XHR）と `traces/frontend` は、その後外した。
 SQL の span は、ブラウザと関係なく効くバックエンドの判断なので、[ADR-070](ADR-070-record-sql-spans-with-jooq-execute-listener.md) に分ける。
 3 つ目の段階で、WebVitals、Session、View を入れる。
 4 つ目の段階で、CSP 違反の報告と `logs/frontend_csp` を入れる。
@@ -264,7 +264,7 @@ Faro を更新するたびに、lockfile で `ua-parser-js` の版を確かめ�
 - `logs/frontend_csp` が使う `unroll` processor は logs で alpha で、Collector の更新で壊れうる。
   `task otel-collector-check` の CSP の fixture の件数の検査で検出する。
 - 本番の CSP の報告から、違反した画面とコードの位置が分からない。
-  画面は `documentURL` を残さないことで、コードの位置は #422 で分からなくなった。
+  画面は `documentURL` を残さないことで、コードの位置はファイルと行と列を捨てたことで分からなくなった。
   directive と止めた先を手がかりに、開発環境のブラウザで再現する。
 - `/collect` は、広告ブロッカーの filter list に遮断されうる。
   遮断されると、ブラウザのテレメトリが届かない。
@@ -339,7 +339,9 @@ Faro を更新するたびに、lockfile で `ua-parser-js` の版を確かめ�
 
 - **Description**：Faro のセッションの samplingRate を 1 未満にして、ブラウザで送る量を減らす。
 - **Pros**：ブラウザの送信量と保存先の量が減る。
-- **Cons**：送信量の調整は、本番の入口（CDN か ALB と WAF）のレートの制限と合わせて決めるほうが一貫する。ブラウザだけで減らすと、入口の制限と二重になる。この判断は #185 で行う。
+- **Cons**：送信量の調整は、本番の入口（CDN か ALB と WAF）のレートの制限と合わせて決めるほうが一貫する。
+  ブラウザだけで減らすと、入口の制限と二重になる。
+  この判断はまだしていない。
 
 ### 選択肢9: localStorage の persistent session
 
@@ -367,7 +369,7 @@ Faro を更新するたびに、lockfile で `ua-parser-js` の版を確かめ�
 
 ### 選択肢13: `OTEL_RESOURCE_ATTRIBUTES` で namespace を渡す
 
-- **Description**：#149 の例のとおり、バックエンドの `service.namespace` を標準の環境変数 `OTEL_RESOURCE_ATTRIBUTES` で渡す。
+- **Description**：当初の計画の例のとおり、バックエンドの `service.namespace` を標準の環境変数 `OTEL_RESOURCE_ATTRIBUTES` で渡す。
 - **Pros**：OpenTelemetry の標準の変数で、`application.yaml` を変えずに済む。
 - **Cons**：フロントエンドの `vite.config.ts` が同じ値を読むには、組の並びを解析する必要があり、値を共有しにくい。`application.yaml` が各属性を個別の変数で必須にする方針とも合わない。
 
@@ -377,7 +379,7 @@ Faro を更新するたびに、lockfile で `ua-parser-js` の版を確かめ�
 - **Pros**：`trustPolicyExclude` を増やさずに済む。
 - **Cons**：2.x は AGPL-3.0-or-later で、1.x の MIT から license が変わる。Faro は 2.x で試されていない。
 
-### 選択肢15: ブラウザの trace を送る（#151 で入れ、#421 で外した）
+### 選択肢15: ブラウザの trace を送る（一度入れ、その後外した）
 
 - **Description**：`@grafana/faro-web-tracing` で `/api/**` の fetch と XHR に `traceparent` を付け、ブラウザの span を `traces/frontend` で Collector へ送る。
 - **Pros**：ブラウザから見た所要時間と、画面の操作からバックエンドまでの 1 本の trace を見られる。

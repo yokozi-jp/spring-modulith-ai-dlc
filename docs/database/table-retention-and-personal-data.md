@@ -8,7 +8,7 @@ tags: [reference, database, postgresql, retention, personal-data]
 # テーブルごとの保持期限と個人データの有無の一覧
 
 changeset が作る全テーブルについて、保持期限と個人データの有無を書く。
-保持期限を決められていないテーブルは「未定」と書き、決める Issue を併記する。
+保持期限を決められていないテーブルは「未定」と書く。
 保持期限の方針と改廃の手順は[PostgreSQLのパーティションと改廃](postgresql-partitioning-and-retention.md)に従う。
 行を足す、消す時機は[DBマイグレーション規約](migrations.md)に従う。
 
@@ -16,18 +16,18 @@ changeset が作る全テーブルについて、保持期限と個人データ�
 
 個人データは、[PostgreSQLのテーブル論理設計](postgresql-logical-design.md#個人データ)の定義に従う。
 アプリが採番した内部 ID は含めない。
-内部 ID が `*_by` などの列に残る扱いは [#672] で決める。
+内部 ID が `*_by` などの列に残る扱いは、まだ決めていない。
 個人データを含むテーブルは、含む列を括弧に書く。
 
 | テーブル                             | 種別           | 保持期限                                                                                   | 個人データ                                       |
 | ------------------------------------ | -------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------ |
 | `tenancy.m_tenant`                   | マスタ         | 無期限                                                                                     | 含まない                                         |
-| `tenancy.m_user`                     | マスタ         | 未定（[#672]）                                                                             | 含まない                                         |
-| `tenancy.m_user_identity`            | マスタ         | 未定（[#672]）                                                                             | 含む（`issuer_url`、`subject_code`）             |
-| `tenancy.m_membership`               | マスタ         | 未定（[#672]）                                                                             | 含まない                                         |
+| `tenancy.m_user`                     | マスタ         | 未定                                                                                       | 含まない                                         |
+| `tenancy.m_user_identity`            | マスタ         | 未定                                                                                       | 含む（`issuer_url`、`subject_code`）             |
+| `tenancy.m_membership`               | マスタ         | 未定                                                                                       | 含まない                                         |
 | `tenancy.t_idempotency_key`          | トラン         | `expires_at`（作成から 24 時間）まで（[ADR-126]）                                          | 含まない                                         |
-| `tenancy.h_membership`               | 履歴           | 未定（[#672]）                                                                             | 含まない                                         |
-| `tenancy.h_user_identity`            | 履歴           | 未定（[#672]）                                                                             | 含む（`issuer_url`、`subject_code`）             |
+| `tenancy.h_membership`               | 履歴           | 未定                                                                                       | 含まない                                         |
+| `tenancy.h_user_identity`            | 履歴           | 未定                                                                                       | 含む（`issuer_url`、`subject_code`）             |
 | `modulith.event_publication`         | フレームワーク | 完了するまで。完了すると archive へ移る                                                    | 含まない                                         |
 | `modulith.event_publication_archive` | フレームワーク | `COMPLETED` は完了から 7 日（[ADR-120]）。`ABANDONED` は運用者が戻すか消すまで             | 含まない                                         |
 | `modulith.shedlock`                  | フレームワーク | 無期限（ジョブごとの 1 行を更新し続ける）                                                  | 含まない                                         |
@@ -56,7 +56,6 @@ changeset が作る全テーブルについて、保持期限と個人データ�
 
 archiveの表の定期のジョブは`EVENT_PUBLICATION_ARCHIVE_RETENTION_ENABLED`が`true`のときだけ動き、失敗した回は次の回に同じ行を消し直す（[イベント出版の再投入のログイベント](../observability/runbook-event-publication-resubmission.md#event-publication-archive-retention-failed)）。
 
-[#672]: https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/672
 [ADR-111]: ../adr/ADR-111-store-sessions-in-postgresql-until-user-growth-needs-redis.md
 [ADR-120]: ../adr/ADR-120-keep-abandoned-event-publications-out-of-archive-retention.md
 [ADR-126]: ../adr/ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md

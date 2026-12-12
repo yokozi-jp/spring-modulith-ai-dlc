@@ -15,8 +15,7 @@ Gmail の送信者ガイドラインには送る量によらず全部従い、�
 
 - メールの規約は、ESP を Amazon SES とする前提で書く。
 - SES を選んだ ADR はまだない。
-  [#571](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/571) は SES を前提にして、送り方（SES v2 の API と、ローカルとテストの WireMock）だけを決める。
-  ESP の選定を ADR に残す作業は、[#675](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/675) で扱う。
+  [ADR-125](../adr/ADR-125-send-mail-with-ses-v2-api-and-fake-it-with-wiremock.md) は SES を前提にして、送り方（SES v2 の API と、ローカルとテストの WireMock）だけを決める。
 - 送信ドメインを用意する手順は、本番の構築のチェックリストに置く。
 
 ## SPF と DKIM

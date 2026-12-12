@@ -21,6 +21,7 @@ Proposed
 無操作の期間は、`server.servlet.session.timeout` を書かないことで、Spring Boot の既定の 30 分になっていた。
 最長の期間はなく、使い続ける限りセッションは切れない。
 実測では、`creation_time` を 9 時間前に書き換えたセッションが 200 を返した。
+最後のアクセスの時刻を 31 分前に書き換えたセッションは 401 になった。
 盗まれたセッションの Cookie も、使い続ければ切れない。
 
 Spring Session 4.2.0 と Spring Security 7.2.0 は、最長の期間の仕組みを持たない。
@@ -29,6 +30,7 @@ Spring Session 4.2.0 と Spring Security 7.2.0 は、最長の期間の仕組み
 
 OWASP Session Management Cheat Sheet は、無操作の期限と最長の期限の両方を求める。
 終日使う業務アプリの最長の期限には、4 時間から 8 時間を挙げる。
+別のリポジトリ（yokozi-jp/agent-software-factory）も、無操作の 30 分と最長の 8 時間を採っている。
 
 ## Decision
 
@@ -63,6 +65,8 @@ OWASP Session Management Cheat Sheet は、無操作の期限と最長の期限�
 
 - 最長の期間はログインではなく認可の開始から数えるので、ログインの時刻より数秒から数分早く切れる。
 - 再認証を強制するかは、必要になったら別の ADR で決める。
+- Safari、Firefox、実機で、ログアウトのあとに戻る操作が保護された画面を出さないことは確かめていない。
+  下の選択肢5の Chromium の実験は、戻る操作で bfcache から画面を復元できる状態だったかも確かめていない。
 
 ## Alternatives Considered
 
@@ -90,9 +94,22 @@ OWASP Session Management Cheat Sheet は、無操作の期限と最長の期限�
 - **Pros**：ブラウザも期限を過ぎた Cookie を送らない。
 - **Cons**：永続の Cookie になり、共有端末でブラウザを閉じても残る。期限はサーバーで切るので、守れるものが増えない。
 
+### 選択肢5: ログアウトの応答に Clear-Site-Data を付ける
+
+- **Description**：`POST /logout` の応答に `Clear-Site-Data: "cache", "cookies"` を付け、戻る操作で保護された画面が見えないようにする。
+  別のリポジトリが採っている。
+- **Pros**：ブラウザのキャッシュと Cookie を、サーバーの指示で消せる。
+- **Cons**：戻る操作の実験で、付ける利得を観測できなかった。
+  Playwright の Chromium 153 で、ログイン、テナントの選択、トップの表示、ログアウトを経て `/logged-out` に着き、`goBack()` した。
+  `Clear-Site-Data` を付けなくても、付けても、bfcache を有効にした起動でも既定の起動でも、戻った先は IdP のログイン画面だった。
+  `pageshow` の `persisted` はどの場合も false で、保護された画面は出なかった。
+  SPA が再読込され、認証がないので IdP へ移った。
+  サーバーは、ログアウトで `APP_SESSION` と `__Host-XSRF-TOKEN` を削除し（`Max-Age=0`）、古い `APP_SESSION` を送ると 401 になる。
+  API の応答は `no-store` である。
+  `cache` は、Chrome が 127 以降も部分実装で、タブを再読込するまで cache から読まれる要求が残り、利用者に数秒の停止を起こしうる既知の不具合もある。
+
 ## References
 
-- [調査の記録：research/session-csrf-headers.md](https://github.com/yokozi-jp/spring-modulith-ai-dlc/blob/research/session-csrf-headers/research/session-csrf-headers.md)
 - [OWASP Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)（Idle Timeout と Absolute Timeout）
 - [ADR-007](ADR-007-session-based-auth-with-oidc-pkce.md)
 - [ADR-111](ADR-111-store-sessions-in-postgresql-until-user-growth-needs-redis.md)

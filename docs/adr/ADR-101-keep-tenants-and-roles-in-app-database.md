@@ -17,30 +17,31 @@ Proposed
 
 ## Context
 
-[issue #369](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/369) は、業務のデータを**テナント**（サービスを契約する単位の組織）ごとに分ける。
+業務のデータを、**テナント**（サービスを契約する単位の組織）ごとに分ける。
 1 人の利用者は複数のテナントに属せ、テナントごとに役割（管理者か、そうでない利用者か）を持つ。
-利用者は IdP でログインし、アプリは ID トークンの `iss` と `sub` の組から利用者を引く（[ADR-096](ADR-096-require-app-user-principal-for-audit-columns.md)、#374）。
+利用者は IdP でログインし、アプリは ID トークンの `iss` と `sub` の組から利用者を引く（[ADR-096](ADR-096-require-app-user-principal-for-audit-columns.md)）。
 IdP は、ローカルとテストでは Keycloak、本番では Amazon Cognito である（[ADR-102](ADR-102-use-amazon-cognito-as-production-idp.md)）。
 
 役割を IdP に持たせると、次のことが起きる。
 
 - Keycloak のレルムの役割は、アクセストークンの `realm_access` に平らに入り、どのテナントの役割かを区別できない。
-- Cognito のグループで表すと、グループ名にテナントを埋め込むことになる。グループの数には上限がある（#316 の調査）。
+- Cognito のグループで表すと、グループ名にテナントを埋め込むことになる。
+  グループの数には、1 つのユーザープールに 10,000 個、1 人に 100 個までの上限があり、上げられない（[Amazon Cognito quotas](https://docs.aws.amazon.com/cognito/latest/developerguide/quotas.html)）。
 - Keycloak と Cognito で claim の形が違うため、2 つの読み方を保つことになる。
 - 役割を変えても、利用者がログインし直すまで効かない。
 
 テナントと所属は、テナントが決まる前に引く。
 そのため、後続の RLS の外に置く必要がある。
 
-この判断は、#363 の grilling の Q10、Q11、Q13、Q16 と、#316 の Q18 から Q21 で決めた内容を、実装の形にしたものである。
+この判断は、テナントと役割の持ち方を grilling で決めた内容を、実装の形にしたものである。
 決めた時点では、Spring Security 7 で認証のトークンを作り直したときの OAuth2 の認可済みのクライアントとの対応と、セッションの ID を作り直したときの CSRF のトークンの扱いが確かめられていなかった。
-どちらも #375 のテストで確かめ、結果を [APIの認証、セッション、権限](../web-api/authentication-and-session.md#テナントを選んだ後のセッション)に記録した。
+どちらも、テナントを選ぶ機能を作るときのテストで確かめ、結果を [APIの認証、セッション、権限](../web-api/authentication-and-session.md#テナントを選んだ後のセッション)に記録した。
 
 [ADR-111](ADR-111-store-sessions-in-postgresql-until-user-growth-needs-redis.md) で Redis を外したため、Proposed の間に帰結から Redis を除いた。
 
-利用者の招待を別のシステムが担当することにしたため（[#363](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/363) の Q17）、Proposed の間に Decision へ所属の作成の担当を足した。
+利用者の招待を別のシステムが担当することにしたため、Proposed の間に Decision へ所属の作成の担当を足した。
 
-[issue #932](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/932) が、ログインし直さずにテナントを切り替えたいと求めたため、Proposed の間に Decision を書き直した。
+ログインし直さずにテナントを切り替えたいという要望があったため、Proposed の間に Decision を書き直した。
 選んだ後の再選択は 422 にせず、受け付ける。
 セッションの ID を作り直すのは最初の選択だけにする。
 他のタブの古い画面の操作が切り替え後のテナントで実行されないよう、画面が見ているテナントを header で申告させ、照合する（[ADR-153](ADR-153-allow-tenant-reselection-and-verify-expected-tenant-header.md)）。
@@ -114,8 +115,8 @@ SPA が送る `X-Expected-Tenant-Id` は、選んでいるテナントと照合�
 
 ### Neutral
 
-- 認可の判断の置き場所、403 と 404 の使い分け、役割と権限の対応は #315 で決める。
-- テナントをまたいで操作する運用者は #367 で決める。
+- 認可の判断の置き場所、403 と 404 の使い分け、役割と権限の対応は、この ADR では決めず、別に決める。
+- テナントをまたいで操作する運用者も、この ADR では決めず、別に決める。
 
 ## Alternatives Considered
 
@@ -129,7 +130,8 @@ SPA が送る `X-Expected-Tenant-Id` は、選んでいるテナントと照合�
 
 - **Description**：SPA がテナントの ID を独自の header で毎回送り、バックエンドが所属で確かめる。
 - **Pros**：ログインしたままテナントを切り替えられる。
-- **Cons**：テナントがリクエストの値から来るため、確かめ忘れた 1 つの API がそのまま別のテナントへの操作になる。#369 はテナントをサーバー側のセッションからだけ取ると決めている。
+- **Cons**：テナントがリクエストの値から来るため、確かめ忘れた 1 つの API がそのまま別のテナントへの操作になる。
+  テナントでデータを分ける仕様は、テナントをサーバー側のセッションからだけ取ると決めている。
   ADR-153 は、header を選択ではなく照合にだけ使い、束縛するテナントはセッションの権限から取るので、この Cons を負わない。
 
 ### 選択肢3: 所属が 1 つのときも SPA がテナントを選ぶ API を呼ぶ

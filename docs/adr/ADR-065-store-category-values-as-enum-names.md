@@ -24,7 +24,7 @@ Proposed
 [値オブジェクト](../backend/class-roles/value-object.md)の`OrderStatus`は`PLACED`や`CONFIRMED`の定数を持つ。
 [jOOQ の Repository](../backend/class-roles/jooq-repository.md)は`convertFrom(OrderStatus::valueOf)`で列を読み、`.name()`で書く。
 [Response](../backend/class-roles/response.md)は`@Schema(example = "PLACED")`を示す。
-Issue #122で合意したAPIの値（`DRAFT`など）もenumの名前である。
+参照業務機能（product、ordering、payment）で合意したAPIの値（`DRAFT`など）もenumの名前である。
 
 この2つの記述が食い違っているため、実装する人がどちらに従うかを決められなかった。
 区分値の表現は格納済みのデータとAPIの契約値になるため、後から変えるにはデータ移行とAPIの破壊的変更が要る。
@@ -61,7 +61,7 @@ Issue #122で合意したAPIの値（`DRAFT`など）もenumの名前である�
 
 - **Description**：これまでの規約どおり、`01`のようなコード値をDBに格納し、APIでも返す。
 - **Pros**：列の桁が短く、定数名を変えても格納済みの値は変わらない。
-- **Cons**：コード値とenumの対応表が要り、class-rolesの例と#122で合意したAPIの値に合わない。
+- **Cons**：コード値とenumの対応表が要り、class-rolesの例と参照業務機能で合意したAPIの値に合わない。
 
 ### 選択肢2: DBはコード値、APIはenumの名前
 

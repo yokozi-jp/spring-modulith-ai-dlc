@@ -146,7 +146,8 @@ SDK はビルドの値に、header は配信点の環境の値に従うので、
 - E2E（`.env.test`）：`true`。`task e2e` が Faro を有効にしてビルドし、`/collect` は `page.route` で止める。
 - DAST（`.env.test`）：`true`。bundle は無効のままビルドし、`--mode test` の preview が `report-to` を付ける。ZAP の除外は、この CSP と完全一致で比べる。
 - CI の本番ビルド検査（`task fe-test-build`）：`false` を強制し、無効のビルドに SDK と OpenTelemetry JS が入らないことを grep で確かめる。
-- 本番と STG：faro receiver を公開する gateway を作るまで無効にする（親 Issue #149）。gateway が整うまで有効にしても受け口がないため届かない。
+- 本番と STG：faro receiver を公開する gateway を作るまで無効にする。
+  gateway が整うまで有効にしても受け口がないため届かない。
 
 例外メッセージに個人データが混ざることは、例外を記録する以上避けられない。
 これは発生源で禁じず、保存先の閲覧の制限と表示時のマスクで扱う。

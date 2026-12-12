@@ -21,7 +21,7 @@ Proposed
 照合は、Cookie の値と `X-XSRF-TOKEN` header の値が一致すれば通る。
 `__Host-` の名前が Cookie の書き込みを塞ぐのは、ブラウザが cookie prefix を実装し、同じ registrable domain に信頼できない host を置かないときに限る。
 
-Issue #345 の調査で、compose-test の backend にログインした状態で、`PUT /api/current-tenant` に Cookie と header で同じ値 `abc`、`Origin: https://evil.localhost:21173`、`Sec-Fetch-Site: same-site` を付けると 204 になった。
+調査で、compose-test の backend にログインした状態で、`PUT /api/current-tenant` に Cookie と header で同じ値 `abc`、`Origin: https://evil.localhost:21173`、`Sec-Fetch-Site: same-site` を付けると 204 になった。
 同じ registrable domain の別の host が CSRF の Cookie を書けた場合の再現である。
 prefix を実装しないブラウザと、信頼できない host を置かない前提が破れたときに、照合のほかに止める層がない。
 
@@ -108,7 +108,6 @@ Content-Type の検査（415）と `SameSite=Strict` は取り込まない（選
 - [ADR-119](ADR-119-harden-session-cookie-with-host-prefix.md)
 - [ADR-127](ADR-127-derive-problem-types-from-failure-reasons.md)
 - [ADR-014](ADR-014-use-same-origin-spa-security-boundary.md)
-- [issue #345 の調査の記録](https://github.com/yokozi-jp/spring-modulith-ai-dlc/blob/research/session-csrf-headers/research/session-csrf-headers.md)
 - [spring-projects/spring-security#18361](https://github.com/spring-projects/spring-security/issues/18361)
 - [OWASP Cross-Site Request Forgery Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
 - [W3C Fetch Metadata Request Headers](https://www.w3.org/TR/fetch-metadata/)

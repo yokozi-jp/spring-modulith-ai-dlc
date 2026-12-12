@@ -89,4 +89,3 @@ commit の上にほかの作業の commit が載っていれば、その commit 
 
 - [開発ワークフロー](../tooling/dev-workflow.md)
 - `tooling/agent-git/agent-git.sh`
-- Pull Request #393（`task agent-commit`、`task agent-push`、`task agent-wait` を足す）

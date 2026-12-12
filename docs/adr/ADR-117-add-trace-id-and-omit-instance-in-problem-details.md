@@ -82,7 +82,8 @@ observation の filter が Spring Security の filter より前にあること�
 
 ### Neutral
 
-- 応答の `traceId` を画面に出すか、どう出すかは [issue #336](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/336) で決める。この ADR は API の契約だけを扱う。
+- 応答の `traceId` を画面に出すか、どう出すかは、まだ決めていない。
+  この ADR は API の契約だけを扱う。
 - 失敗でない応答に ID を付ける必要は、まだ決めていない。
 
 ## Alternatives Considered
@@ -105,7 +106,7 @@ observation の filter が Spring Security の filter より前にあること�
 - **Description**：`ApiProblemDetails` に `Tracer` を渡し、`Tracer.currentSpan()` の trace ID を付ける。
 - **Pros**：要求の属性を読まずに済む。
 - **Cons**：`/error` を処理する時点の現在の span は、要求とは別の trace に属する。
-  [PR #688](https://github.com/yokozi-jp/spring-modulith-ai-dlc/pull/688) の作業で、`/error` の 400 の契約テストに一時的な出力を足し、現在の span の trace ID が `traceparent` の値と違うことを見た。
+  この ADR を実装する作業で、`/error` の 400 の契約テストに一時的な出力を足し、現在の span の trace ID が `traceparent` の値と違うことを見た。
   advice と `/error` で取り方を分けると、`ApiProblemDetails` が Problem Details の生成と trace ID の取得の 2 つの責務を持つ。
 
 ### 選択肢4: ResponseBodyAdvice で traceId を付け、instance を消す

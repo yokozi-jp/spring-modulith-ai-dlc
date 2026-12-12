@@ -17,8 +17,8 @@ Proposed
 
 ## Context
 
-Issue #369 は、共通カラムの作成者と更新者（`*_by`）に、IdP の `sub` ではなくアプリの利用者の ID を入れると決めた。
-Issue #374 では、`tenancy` がログインのときに `(iss, sub)` から利用者を引き、`OidcUser#getName()` をその ID にした。
+テナントでデータを分ける仕様は、共通カラムの作成者と更新者（`*_by`）に、IdP の `sub` ではなくアプリの利用者の ID を入れると決めた。
+アプリの利用者と ID 連携を作る作業では、`tenancy` がログインのときに `(iss, sub)` から利用者を引き、`OidcUser#getName()` をその ID にした。
 `CommonColumns` は、認証の principal が `OidcUser` なら `getName()` を登録していた。
 
 この形では、「`getName()` がアプリの利用者の ID である」ことを何も検査しない。
@@ -44,7 +44,7 @@ Issue #374 では、`tenancy` がログインのときに `(iss, sub)` から利
 ### Positive
 
 - `sub` が `*_by` に入る経路が、型で閉じる。Bean の配線の誤りや古いセッションは、誤った値ではなく書き込みの失敗として表に出る。
-- #375 以降でテナントや所属を principal に持たせるときの置き場所になる。
+- テナントと所属を作ったあとで、それらを principal に持たせるときの置き場所になる。
 
 ### Negative
 
@@ -55,7 +55,9 @@ Issue #374 では、`tenancy` がログインのときに `(iss, sub)` から利
 
 - `shared` に、永続化の外の語彙のパッケージが 1 つ増える。ArchUnit の `dependenciesPointInward` と `sharedModuleIsUsedOnlyByPersistenceAdapters` は、`shared.security` を `shared.concurrency` と同じ扱いにする。
 - 今の利用先は `tenancy` の `presentation.web` だけだが、ほかの `shared` の語彙のパッケージにそろえて、どの層からも使えるようにする。
-- `AppUserPrincipal` には、利用者の識別だけを置く。#375 で選ぶテナントは、リクエストごとに選ぶ状態なので principal に足さない。principal に足すとセッションに直列化する形が変わり、デプロイのたびにセッションを消すことになるためである。
+- `AppUserPrincipal` には、利用者の識別だけを置く。
+  ログインの後に利用者が選ぶテナントは、リクエストごとに選ぶ状態なので principal に足さない。
+  principal に足すとセッションに直列化する形が変わり、デプロイのたびにセッションを消すことになるためである。
 
 ## Alternatives Considered
 

@@ -73,7 +73,7 @@ Spring Boot の版は [ADR-122](ADR-122-raise-spring-boot-4-2-after-spring-modul
 最初の配信と 1 回目の再投入は、状態だけが違い、回数も時刻も同じである。
 そのため、`abandon-after-attempts` を N（2 以上）にすると、N 回目の再投入の失敗で諦め、1 にすると最初の配信の失敗で諦める。
 Proposed の間に回数の上限を自前の `AbandonPolicy` から `abandon-after-attempts` へ書き直した理由は、この表と選択肢10 にある。
-その後、冪等キーを持たない外部システムを呼ぶリスナーのために、方針ごとの `abandon-after-attempts` を足し、回数だけを比べる `AbandonPolicy` を戻した（[#741](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/741)、選択肢10）。
+その後、冪等キーを持たない外部システムを呼ぶリスナーのために、方針ごとの `abandon-after-attempts` を足し、回数だけを比べる `AbandonPolicy` を戻した（選択肢10）。
 
 Proposed の間に、上限を超えて `FAILED` に残った出版の知らせ方を、ロックを取った回ごとの ERROR から、`state=over-limit` の Gauge の警報と、件数が 0 から増えたときだけの ERROR へ書き直した。
 回ごとの ERROR は、運用者が扱うまで `interval`（本番 1 分）ごとに同じ通知を出し続け、警報が埋もれるためである。
@@ -176,7 +176,7 @@ Proposed の間に、リスナーの同時実行数の上限を外し、`max-per
     archive の `ABANDONED` は部分索引（`event_publication_archive_abandoned_idx`）で数え、archive の `COMPLETED` の行が増えても重くならないようにする。
     集計の失敗は再投入を止めない。
 - ジョブの実行の回数、再投入の件数、再投入した出版の結果、上限で諦めた出版の数の Counter は、SLO がないためアプリケーションのメトリクスを出さないという `async-observability.md` の原則の例外とする。
-  運用者がジョブの実行の結果と再投入の件数と成功と失敗を確かめる要求（#108 の user story 4）があるためである。
+  運用者がジョブの実行の結果と再投入の件数と成功と失敗を確かめる要求があるためである。
 - 再投入した出版の結果は、再投入したインスタンスが次の回の先頭で、`event_publication` と archive の表を読み戻して数える（`ResubmissionTracker`）。
   2.2.0 は再投入の件数も成功も知らせないため、公開された表の列だけで判定する。
   覚えるのは自分が `RESUBMITTED` へ進めた出版と、その再投入の後の `completion_attempts` だけで、インスタンスの間で二重に数えない。

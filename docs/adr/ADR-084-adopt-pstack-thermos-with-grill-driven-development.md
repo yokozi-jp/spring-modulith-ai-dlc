@@ -102,7 +102,7 @@ pstack のうち、次のスキルは入れない。
   `tdd` は pstack の同名のスキルに置き換わる。
 - 外したスキルの日本語リファレンスは削除し、上流と git の履歴に残す。
 - `skills-lock.json` の項目と、`.kiro/.kiro-plugins-installed` の項目は重ならない。重なると `task skills-check` が失敗にする。
-- `/maintain-verification-skill` を実行する頻度は決めていない（決めるための [#366](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/366) は見送りで閉じた）。
+- `/maintain-verification-skill` を実行する頻度は決めていない（決める作業は見送った）。
 
 ## Alternatives Considered
 
