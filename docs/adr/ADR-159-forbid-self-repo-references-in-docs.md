@@ -44,11 +44,11 @@ Issue は出典として添えてあるだけの箇所が大半である。
 次のものは対象にしない。
 
 - 依存するライブラリなど、ほかのリポジトリの Issue や PR への URL。
-- CHANGELOG（release-please が生成する）。
 - `docs/` の外のファイル（`SECURITY.md`、Issue テンプレートの連絡先、SPA の docs へのリンクは、派生のリポジトリが書き換える場所として別に扱う）。
 
 `tooling/docs-links/docs-links.mjs` が、`docs/` の違反を `task okf-check` で失敗にする。
-既存の違反は `self-reference-baseline.txt` にファイル単位で載せ、増やせず、減らすだけにする。
+既存の違反は `self-reference-baseline.txt` にファイルと違反の行数で載せる。
+行数が一覧と違えば、増えても減っても検査が失敗にするので、一覧のファイルに新しい参照を足せず、減らした人が一覧を直す。
 
 Accepted の ADR から、リンクと番号を消し、本文を整える編集は、Decision を書き換えない編集として許す。
 `Amended by` は要らない。
@@ -66,7 +66,8 @@ Accepted の ADR から、リンクと番号を消し、本文を整える編集
 - Issue に残る議論の詳細へ、docs から辿れなくなる。
   commit のメッセージと PR には Issue の番号が残るので、このリポジトリの履歴からは辿れる。
 - 既存の ADR で、Issue の内容を本文へ書き写す作業が要る。
-- baseline が空になるまでの間は、baseline に載せたファイルで、新しい参照を足しても検査が見逃す。
+- 一覧の行数を書き換えれば、新しい参照も通る。
+  一覧の差分は、レビューで確かめる。
 
 ### Neutral
 

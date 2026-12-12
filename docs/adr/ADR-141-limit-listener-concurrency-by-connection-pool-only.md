@@ -66,7 +66,7 @@ pool が 10 のとき、次の試算になる（最悪の 1 件を 3 秒とす�
   `DemoApplicationTest` が、`max-per-run` が 1 以上で、テストの pool の半分以下であることを確かめる。
 - 接続を取れなかった出版は、古い出版の回復か再投入が拾う。
   リスナーは冪等にする規約（[ADR-079](ADR-079-resubmit-failed-event-publications-periodically-with-shedlock.md)、[冪等性](../integration/async-ordering-and-idempotency.md)）が、この前提を支える。
-- 専用の executorと、キュー付きの executorは作らない。
+- 専用の executor と、キュー付きの executor は作らない。
 - 注文の集中で最初の配信が接続を取れない問題は、この ADR で直さない。[#795](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/795) に、再開の条件とともに残す。
 - 再投入のジョブを Web と別のインスタンスで動かせば、`max-per-run` の制限は外せる。この検討は [#792](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/792) で行う。
 
@@ -97,7 +97,7 @@ pool が 10 のとき、次の試算になる（最悪の 1 件を 3 秒とす�
 
 - 本番の pool と `max-per-run` は、負荷試験で決める。
 - ADR-079 の `lock-at-most-for`、`in-flight-staleness`、`wait-age` の時間の関係は、リスナーを渡す待ちがなくなった分、余裕が増える。値と起動時の検査は変えない。
-- 外部システムを呼ぶリスナーが増えて問題が出たら、専用の executorを再び検討する。
+- 外部システムを呼ぶリスナーが増えて問題が出たら、専用の executor を再び検討する。
   設計は #557 の調査の記録にある。
 
 ## Alternatives Considered

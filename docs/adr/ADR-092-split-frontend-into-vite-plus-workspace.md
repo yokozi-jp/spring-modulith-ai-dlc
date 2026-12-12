@@ -140,7 +140,7 @@ ADR-032 の本文は履歴として直さない。
 
 ### Neutral
 
-- `components.json` と `componentImports` を併用した形、`shadcn add` の出力先と `aliases` の値、テーマの変数を `packages/ui` に置く形は、手順 3で次のとおり確かめた。
+- `components.json` と `componentImports` を併用した形、`shadcn add` の出力先と `aliases` の値、テーマの変数を `packages/ui` に置く形は、手順 3 で次のとおり確かめた。
   - 併用した形で、`@frontend/ui/button` への `className` を `no-restyle` が検出した。
     `componentImports` を外し、アプリの `components.json` の `aliases.ui`（`@frontend/ui`）だけにしても検出した。
   - `packages/ui` の `aliases.ui` を `@frontend/ui` にし、`tsconfig.json` の `paths` に `@frontend/ui` と `@frontend/ui/*` を書くと、`shadcn add` は `packages/ui/src/<部品名>.tsx` を出力した。

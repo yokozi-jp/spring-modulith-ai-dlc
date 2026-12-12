@@ -153,7 +153,7 @@ tasks:
       - bash tooling/iwe-tools/test.sh
       - bash tooling/iwe-tools/check.sh
 
-  # docs のリンクと参照の定義の、相対パスの宛先が実在するかと、.kiro/ を指していないかを検査する。
+  # docs のリンクと参照の定義の、相対パスの宛先が実在するかと、.kiro/ を指していないか、テンプレートの Issue、PR、commit への参照がないか（baseline にあるファイルを除く）を検査する。
   docs-links-check:
     internal: true
     silent: true

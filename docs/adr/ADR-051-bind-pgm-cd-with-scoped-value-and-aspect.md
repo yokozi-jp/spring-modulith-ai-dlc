@@ -36,7 +36,7 @@ Spring は、別々の Aspect と `@Transactional` の advisor が同じメソ�
 トランザクションの advisor の既定の順序は `Ordered.LOWEST_PRECEDENCE` で、`@Order` のない `PgmCdAspect` と同じ値だった。
 `spring-boot-starter-aspectj` の構成で確かめると、トランザクションが外側で始まり、その内側で `PgmCdAspect` が値を束縛していた。
 いまは `*_pgm_cd` を `handle` の中の書き込みだけが読むため、どちらの順序でも結果は変わらない。
-しかし、テナントを束縛する Aspectは、トランザクションの開始の時点で値が束縛されている必要がある。
+しかし、テナントを束縛する Aspect は、トランザクションの開始の時点で値が束縛されている必要がある。
 そこで、Aspect とトランザクションの順序の決定を Decision に足した。
 
 [ADR-115](ADR-115-build-business-batches-with-spring-batch.md) は、業務のバッチの ItemWriter と Tasklet が CommandHandler を呼ぶ形にした。

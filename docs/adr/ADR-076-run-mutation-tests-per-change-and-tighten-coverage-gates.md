@@ -37,7 +37,7 @@ coverage の下限は、バックエンドが JaCoCo の全体の branch 85%、�
 | フロントエンド       | 89.55%        | 97%         | 61.76%（`use-order-status-actions.ts`） | 66.66%（`orders/new.tsx` の route） |
 
 バックエンドの最小の値は、`OrderLine` と payment の `Money` のテストを足した後の値である。
-同じ日に、エラー応答を直す 2 つの PRが業務コードとテストを加えている。
+同じ日に、エラー応答を直す 2 つの PR が業務コードとテストを加えている。
 
 最初の Decision では、フロントエンドのファイルごとの下限を `task fe-coverage` の Node のスクリプトが `coverage-summary.json` から検査した。
 Vite+ 0.3.3 の Vitest 4.1 の `perFile` は全体の下限をそのままファイルごとに当てるだけで、ファイルごとに別の値を持てなかったためである。

@@ -95,12 +95,20 @@ skillを作る場合は、そのRunbookを参照するだけにする。
 規約（Convention）の正文もdocsに置き、skillはdocsへの入口だけを持つ。
 skillに規約を書くと、docsと食い違っても`task okf-check`が検出できない。
 
-docsは、このリポジトリのIssue、PR、commitをURLでも`#番号`でも指さない。
-このリポジトリをテンプレートにした組織では、指す先がなくなるためである。
-必要な事実と結論は本文に書く（[ADR-159](../adr/ADR-159-forbid-self-repo-references-in-docs.md)、[出典の書き方](../adr/conventions.md#出典の書き方)）。
-
 日本語の文章は[日本語技術文書の文章規範](../writing/japanese-tech-writing.md)に従う。
 ADRの作成条件、採番、書式、ライフサイクルは[ADRの運用ルール](../adr/conventions.md)に従う。
+
+## 出典の書き方
+
+docs（ADRを含む）は、このテンプレートのIssue、PR、commit、compare、blob、treeをURLで指さず、`#番号`でも出典を示さない。
+このテンプレートから作ったリポジトリでは、URLが元のリポジトリを指し、番号が自分たちのIssueと取り違えられるためである（理由は[ADR-159](../adr/ADR-159-forbid-self-repo-references-in-docs.md)）。
+
+- 判断に必要な事実、実測、結論は本文に書く。
+  Issueの議論を読まないと理由が分からない状態にしない。
+- まだ決めていないこと、まだ作っていないことは、その状態だけを本文に書き、追跡先の番号を書かない。
+- 出典は、別のADRやdocsの文書へ相対パスでリンクする。
+  依存するライブラリなど、ほかのリポジトリのIssueは、URLで引いてよい。
+- 検査と既存の違反の扱いは、[Lint・テストのリファレンス](../tooling/lint-and-test.md)の`okf-check`にある。
 
 ## frontmatter
 

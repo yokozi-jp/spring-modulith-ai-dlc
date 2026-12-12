@@ -4,18 +4,15 @@
 set -u
 
 dir="$(cd "$(dirname "$0")" && pwd)"
-# docs-links.mjs が git の origin を読むので、本物のリポジトリと利用者の git の設定から切り離す（フックの中では GIT_DIR が本物を指す）。
-. "$dir/../scratch-git/scratch-git.sh" || exit 1
 tmp="$(mktemp -d)"
 out="$tmp/out"
 trap 'rm -rf "$tmp"' EXIT
 failures=0
 
-# 自リポジトリへの参照の検査は、この識別子と空の baseline で動かす。
-export DOCS_SELF_REPO="Example-Org/example-repo"
+# テンプレートへの参照の検査は、空の baseline で動かす。
 export DOCS_LINKS_BASELINE="$tmp/baseline.txt"
 : >"$DOCS_LINKS_BASELINE"
-unset GITHUB_REPOSITORY
+tpl="https://github.com/yokozi-jp/spring-modulith-ai-dlc"
 
 # expect <label> <exit code> <output fragment>
 expect() {
@@ -91,41 +88,55 @@ write area/broken.md '    ```text
 expect "4 つ以上の空白で字下げしたフェンス記号はフェンスではないので、その後のリンクも見る" 1 "docs/area/broken.md:3 -> missing.md"
 
 
-# 自リポジトリの Issue、PR、commit への参照。失敗の例は、ADR-135 の Context に実際に入っていた行（issue #681）である。
-write area/broken.md '盗まれたセッションの Cookie も、使い続ければ切れない（[issue #681](https://github.com/example-org/example-repo/issues/681)）。'
-expect "自リポジトリの Issue の URL は失敗にする（owner と repo の大文字小文字は問わない）" 1 "docs/area/broken.md:1"
+# テンプレートの Issue、PR、commit への参照。失敗の例は、ADR-135 の Context に実際に入っていた行（issue #681）である。
+write area/broken.md "盗まれたセッションの Cookie も、使い続ければ切れない（[issue #681]($tpl/issues/681)）。"
+expect "テンプレートの Issue の URL は失敗にする（大文字小文字は問わない）" 1 "area/broken.md: 一覧 0 行、実際 1 行（1）"
 
-write area/broken.md '[commit](https://github.com/example-org/example-repo/commit/0123abc)
-[blob](https://github.com/example-org/example-repo/blob/main/docs/index.md)
-[PR](https://github.com/example-org/example-repo/pull/12)'
-expect "自リポジトリの commit、blob、PR の URL も失敗にする" 1 "docs/area/broken.md:1,2,3"
+write area/broken.md "[commit]($tpl/commit/0123abc)
+[blob]($tpl/blob/main/docs/index.md)
+[PR]($tpl/pull/12)"
+expect "テンプレートの commit、blob、PR の URL も失敗にする" 1 "実際 3 行（1,2,3）"
 
 write area/broken.md 'リンクにしなくても、#681 のように番号で出典を示した行は失敗にする。'
-expect "地の文の #番号は失敗にする" 1 "docs/area/broken.md:1"
+expect "地の文の #番号は失敗にする" 1 "area/broken.md: 一覧 0 行、実際 1 行（1）"
 
-write area/broken.md '[外部の Issue](https://github.com/spring-projects/spring-boot/issues/12345)と [別の repo](https://github.com/example-org/other-repo/issues/1)と `#681` と C#12 と [節](#123-見出し)。
+write area/broken.md "[外部の Issue #12345](https://github.com/spring-projects/spring-boot/issues/12345)と [別の repo](https://github.com/yokozi-jp/other-repo/issues/1)と \`#681\` と C#12 と [節](#123-見出し)。
 ## 1 つ目の見出し
 色は &#123; と書く。
 
-```text
-#681 [issue](https://github.com/example-org/example-repo/issues/681)
-```'
-expect "ほかのリポジトリの URL、インラインコードとコードブロックの中、C#12、見出しのリンク、文字参照は通す" 0 "docs-links OK"
+\`\`\`text
+#681 [issue]($tpl/issues/681)
+\`\`\`"
+expect "ほかのリポジトリの URL とその表示名の #番号、インラインコードとコードブロックの中、C#12、見出しのリンク、文字参照は通す" 0 "docs-links OK"
 
-write area/broken.md '[issue #681](https://github.com/example-org/example-repo/issues/681)'
-printf '%s\n' area/broken.md >"$DOCS_LINKS_BASELINE"
-expect "baseline に載せたファイルの既存の参照は通す" 0 "baseline の 1 ファイル"
+write area/broken.md "[commit]($tpl/commit/0123abc)と [実行]($tpl/actions/runs/1)と [raw](https://raw.githubusercontent.com/yokozi-jp/spring-modulith-ai-dlc/main/README.md)"
+expect "テンプレートの URL は、issues などの path に限らず、リポジトリ名より後に path が続けば失敗にする" 1 "area/broken.md: 一覧 0 行、実際 1 行（1）"
+
+write area/broken.md "別の repo の [README](https://github.com/yokozi-jp/spring-modulith-ai-dlc) を指す。"
+expect "リポジトリの最上位だけを指す URL は通す" 0 "docs-links OK"
+
+write area/broken.md 'yokozi-jp/spring-modulith-ai-dlc#357 は、リンクにしなくても番号で出典を示している。'
+expect "owner/repo#番号は失敗にする" 1 "area/broken.md: 一覧 0 行、実際 1 行（1）"
+
+write area/broken.md 'この変更は PR#12 で入った。'
+expect "PR#番号は失敗にする" 1 "area/broken.md: 一覧 0 行、実際 1 行（1）"
+
+# baseline は「ファイル<TAB>違反の行数」。行数が増えても減っても失敗にする。
+write area/broken.md "[issue #681]($tpl/issues/681)
+文を挟む。
+[issue #682]($tpl/issues/682)"
+printf 'area/broken.md\t2\n' >"$DOCS_LINKS_BASELINE"
+expect "一覧の行数と同じなら通す" 0 "一覧の 1 ファイル"
+
+printf 'area/broken.md\t1\n' >"$DOCS_LINKS_BASELINE"
+expect "一覧のファイルに参照を足して行数が増えたら失敗にする" 1 "一覧 1 行、実際 2 行（1,3）"
+
+printf 'area/broken.md\t3\n' >"$DOCS_LINKS_BASELINE"
+expect "参照を消して行数が減ったら、一覧を直すよう失敗にする" 1 "一覧 3 行、実際 2 行"
 
 write area/broken.md '参照を消したファイル。'
-expect "参照がなくなったファイルが baseline に残っていたら失敗にする" 1 "area/broken.md"
+expect "参照がなくなったファイルが一覧に残っていたら失敗にする" 1 "一覧 3 行、実際 0 行（一覧から外す）"
 : >"$DOCS_LINKS_BASELINE"
-
-(unset DOCS_SELF_REPO; node "$dir/docs-links.mjs" "$tmp/repo/docs" >"$out" 2>&1)
-code=$?
-if [ "$code" != 1 ] || ! grep -qF "owner/repo を決められない" "$out"; then
-  echo "FAIL: 自リポジトリを決められないときは失敗にする (exit $code)"
-  failures=$((failures + 1))
-fi
 
 mkdir -p "$tmp/repo/.kiro/steering"
 : >"$tmp/repo/.kiro/steering/area.md"

@@ -85,4 +85,3 @@ ADR-050 は広げず、この ADR で別に決める。
 - [ADR-050: バックエンドのクラスの役割と命名を定める](ADR-050-define-backend-class-roles-and-naming.md)
 - [ADR-032: Frontend を業務機能単位で構成する](ADR-032-organize-frontend-by-business-feature.md)
 - [ファイルの役割](../frontend/file-roles/index.md)
-- yokozi-jp/spring-modulith-ai-dlc#357
