@@ -26,6 +26,7 @@ tags: [reference, agents, continuous-improvement]
 - ArchUnit の規則が対象のクラスなしで通る：［テスト で検査：EmptyArchRulesTest］（`ALLOWED_EMPTY` に理由の行がなければ落ちる）
 - workflow の `paths:` と `changed.sh` の引数が、job が呼ぶタスクの定義ファイル（`taskfile/*.yml`、ルートの `Taskfile.yml`）、job が直接実行するかタスクが実行する `tooling/` の下の道具、道具の版のファイルを入れ忘れ、そのファイルだけを変えた PR で検査が動かない：`task ci-gate-check`（job ごとに照合する）
 - docs のリンクが `docs/` の外の存在しないファイルを指す（宛先を改名、削除した Pull Request を含む）：`task okf-check` の `docs-links-check`（`static-analysis.yml` でも毎回動く）
+- docs が、このテンプレートの Issue、PR、commit を URL や `#番号` で指して出典を示す（派生のリポジトリで指す先がなくなる）：`task okf-check` の `docs-links-check`（既存の違反は `tooling/docs-links/self-reference-baseline.txt` に行数で載り、増減で失敗する、規則は `docs/knowledge/documentation-authoring.md` の「出典の書き方」）
 - 集約を保存する Repository を足したのに、`formal-verify-aggregate-write` の `covered-files.txt` へ足さない：`AggregateWriteSkillTest`
 - 検証スキルのモデルが写すコードを変えたのに、モデルを読み直さず同期の記録を古いまま残す：`tooling/formal-verify/sync-check.sh`（各スキルの `covered-files.txt` を使い、`task formal-verify-sync` が pre-push と CI の `check-gate` で流れる）
 - pass を期待する TLC の設定が、何も検査しないか、どの変異にも使われない：`tooling/formal-verify/check.sh` と `mutants.py` の `UNTESTED`（`task formal-verify`）
