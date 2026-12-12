@@ -102,10 +102,10 @@ git_email=$(git config --global --get user.email || true)
 # 共通ワークスペース
 sudo install -d -o "$(id -un)" -g "$(id -gn)" -m 755 /home/projects
 
-# 基本パッケージ。extrepo は mise の apt リポジトリの登録が使う。libnspr4、libnss3、libasound2t64 は Playwright の Chromium が使う。fonts-noto-cjk は Chromium の日本語の文字化けを防ぐ
+# 基本パッケージ。extrepo は mise の apt リポジトリの登録が使う。libatomic1 は vite-plus が入れる Node が使う。libnspr4、libnss3、libasound2t64 は Playwright の Chromium が使う。fonts-noto-cjk は Chromium の日本語の文字化けを防ぐ
 sudo apt update
 sudo apt upgrade -y
-sudo apt install -y curl git wget unzip vim tree gnupg2 software-properties-common extrepo libnspr4 libnss3 libasound2t64 fonts-noto-cjk
+sudo apt install -y curl git wget unzip vim tree gnupg2 software-properties-common extrepo libatomic1 libnspr4 libnss3 libasound2t64 fonts-noto-cjk
 
 # GitHub CLI の apt リポジトリ（公式の手順と同じ鍵と URL）
 out=$(mktemp)
@@ -135,6 +135,8 @@ git config --global alias.logs "log --pretty='format:%C(yellow)%h %C(green)%cd %
 
 - **mise**：Task、betterleaks、iwe、jq、Java（Amazon Corretto）、zizmor、Kiro CLI を、`mise.toml` と `mise.lock` で固定した版で入れます（[ADR-090](../adr/ADR-090-pin-cli-tools-with-mise-lock.md)）。これらは apt では入れません。
 - **GitHub CLI（`gh`）**：Git の HTTPS の認証と、Issue や Pull Request の操作に使います。
+- **libatomic1**：vite-plus が入れる Node の実行ファイルが、動的にリンクする OS のライブラリです。
+  最小構成の Ubuntu には入っておらず、ないと `libatomic.so.1` が見つからず `node -v` が失敗します。
 - **libnspr4、libnss3、libasound2t64**：`task e2e` と `/verify-demo` が起動する Playwright の Chromium が、動的にリンクする OS のライブラリです。
   Playwright はブラウザ本体だけを入れるので、apt で入れます。
   Ubuntu 26.04 では `libasound2` が `libasound2t64` に変わっています。
