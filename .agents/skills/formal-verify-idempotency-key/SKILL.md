@@ -164,7 +164,7 @@ grep -rn "idempotency.execute(" backend/src/main/java --include=*.java
 
 同期コミット：`6b4a862f044de4a6d1bb023621f471524ddf81e2`（main。#942 を merge した後）
 
-docs が Issue や PR を指さない規則（ADR-159）で、ADR-126 から Issue の参照を 1 か所消した差分を読んだ。
+docs が Issue や PR を指さない規則（ADR-159）で、ADR-126 から Issue と PR の参照を消し、文を直した差分を読んだ。
 キーの扱いの Decision は変わらない。
 `covered-files.txt` の ADR-126 のハッシュだけを進め、同期コミットは進めていない。
 
