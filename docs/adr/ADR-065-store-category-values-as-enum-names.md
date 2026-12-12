@@ -74,4 +74,3 @@ Issue #122で合意したAPIの値（`DRAFT`など）もenumの名前である�
 - [ADR-040: Future のアーキテクチャ設計ガイドラインを書き直して docs に取り込む](ADR-040-import-future-architecture-guidelines.md)
 - [PostgreSQLのテーブル論理設計](../database/postgresql-logical-design.md)
 - [レスポンスボディの形式](../web-api/response-body.md)
-- [#122](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/122)

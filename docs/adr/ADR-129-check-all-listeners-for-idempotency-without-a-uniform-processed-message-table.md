@@ -114,8 +114,6 @@ INSERT の衝突と、WHERE に版を書く UPDATE の 0 件は、処理済み�
 
 ## References
 
-- [#339 research: 受け取ったメッセージの重複を除くか](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/339)
-- [#551 test(backend): すべての Listener に同じイベントを 2 回届け、2 回目が行を変えないことを確かめる](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/551)
 - [ADR-054](ADR-054-detect-optimistic-lock-conflicts-by-update-count.md)、[ADR-055](ADR-055-set-db-time-limits-per-connection.md)、[ADR-079](ADR-079-resubmit-failed-event-publications-periodically-with-shedlock.md)
 - [順序保証と冪等性](../integration/async-ordering-and-idempotency.md)、[非同期処理のテスト](../integration/async-testing.md)、[Listener](../backend/class-roles/listener.md)、[PostgreSQL の排他制御](../database/postgresql-concurrency-control.md)
 - [Idempotent Consumer（microservices.io）](https://microservices.io/patterns/communication-style/idempotent-consumer.html)

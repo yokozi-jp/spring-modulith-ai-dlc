@@ -91,7 +91,6 @@ jOOQ の `ExecuteListener` で、jOOQ が発行する SQL ごとに Micrometer �
 
 ## References
 
-- [#151: 2/4 画面の操作から DB までを一本のトレースで見られるようにする](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/151)
 - [jOOQ の ExecuteListener](https://www.jooq.org/doc/3.21/manual/sql-execution/execute-listeners/)
 - [Micrometer Observation](https://docs.micrometer.io/micrometer/reference/observation.html)
 - [ADR-015: 可観測性データを構造化し保護する](ADR-015-structure-and-protect-observability-data.md)

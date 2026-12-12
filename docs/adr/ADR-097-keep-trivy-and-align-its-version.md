@@ -20,7 +20,8 @@ Proposed
 2026 年 3 月 19 日に Trivy の配布経路が侵害された（[GHSA-69fq-xp46-6x23](https://github.com/advisories/GHSA-69fq-xp46-6x23)、CVE-2026-33634）。
 悪意のある Trivy v0.69.4 が公開され、`aquasecurity/trivy-action` の version tag の大半と `aquasecurity/setup-trivy` の tag が差し替えられた。
 別のリポジトリ（yokozi-jp/agent-software-factory）はこの侵害を理由に Trivy をやめている。
-このリポジトリは Trivy を `trivy.yml` で使う。使い続けるかと、action が内部で取る本体の版を固定できているかを確かめる必要があった（#355）。
+このリポジトリは Trivy を `trivy.yml` で使う。
+使い続けるかと、action が内部で取る本体の版を固定できているかを確かめる必要があった。
 
 確かめた事実は次のとおり。
 
@@ -60,7 +61,7 @@ Trivy を使い続ける。置き換えもやめもしない。
 ### Neutral
 
 - 検査の対象の脆弱性 DB は、メジャー版のタグで取得する。細工した DB が書き込める問題は、本体の版で塞ぐ。
-- lockfile の採用は、別に判断する（#500）。
+- lockfile の採用は、別に判断する。
 
 ## Alternatives Considered
 
@@ -90,7 +91,6 @@ Trivy を使い続ける。置き換えもやめもしない。
 
 ## References
 
-- Issue #355
 - [GHSA-69fq-xp46-6x23](https://github.com/advisories/GHSA-69fq-xp46-6x23)
 - [GHSA-mcj4-mphf-j9ff](https://github.com/advisories/GHSA-mcj4-mphf-j9ff)
 - [Secure use reference](https://docs.github.com/en/actions/reference/security/secure-use)

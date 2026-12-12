@@ -23,7 +23,7 @@ Proposed
 1. ソフトウェアやその派生物を、機械学習のモデルや AI のシステムの学習、fine-tuning、評価のデータとして使うこと、またはそれらを学習や改善する自動のパイプラインの入力にすること。
 2. ソフトウェアを売ること、またはその価値の全部か大部分に頼る有償のホスト型のサービスとして提供すること。
 
-このリポジトリではエージェントが出力を読んでコードを直すため、1 に当たるかを確かめる必要があった（#356）。
+このリポジトリではエージェントが出力を読んでコードを直すため、1 に当たるかを確かめる必要があった。
 別のリポジトリ（yokozi-jp/agent-software-factory）は、用途を制限するライセンスの道具は代替があれば採らないとして、react-doctor を入れないと決めている（[#225](https://github.com/yokozi-jp/agent-software-factory/issues/225)）。
 
 確かめた事実は次のとおり。
@@ -76,7 +76,6 @@ react-doctor を外す。許可は求めない。
 
 ## References
 
-- Issue #356
 - [react-doctor LICENSE](https://unpkg.com/react-doctor@0.9.14/LICENSE)
 - [yokozi-jp/agent-software-factory #225](https://github.com/yokozi-jp/agent-software-factory/issues/225)
 - [ADR-034](ADR-034-pin-frontend-runtime-and-enforce-oxlint-categories.md)

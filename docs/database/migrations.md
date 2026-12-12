@@ -132,7 +132,7 @@ rollback:
 
 Liquibaseの`updateTestingRollback`は使いません。
 Liquibaseは切り戻しの順序を、`databasechangelog`の`dateexecuted`、`orderexecuted`の順に並べて決めます。
-`dateexecuted`はPostgreSQLの`NOW()`で、前のchangesetより小さい値になると順序が逆になり、依存する表やスキーマを先に消して失敗します（[#756](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/756)）。
+`dateexecuted`はPostgreSQLの`NOW()`で、前のchangesetより小さい値になると順序が逆になり、依存する表やスキーマを先に消して失敗します。
 `dateexecuted`が前より小さくなる原因は特定していません。WSLの時計が約30秒ごとに数ms戻ることは測りました。
 `executeSql`が全changesetの`dateexecuted`を同じ値にそろえるため、切り戻しの順序は原因によらず`orderexecuted`だけで決まります。
 `executeSql`と`rollbackToDate`は、`verifyDatabaseMigrations`の中でしか動きません。

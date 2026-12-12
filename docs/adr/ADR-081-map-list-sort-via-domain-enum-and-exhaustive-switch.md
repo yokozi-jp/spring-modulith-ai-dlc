@@ -18,7 +18,7 @@ Proposed
 ## Context
 
 一覧の API は、`sort` で応答 JSON の項目名と方向（`placedAt:desc`）を受ける（[クエリパラメータ](../web-api/query-parameters.md)）。
-その項目名を DB の列へ写す方法を、規約が定めていなかった（issue #171）。
+その項目名を DB の列へ写す方法を、規約が定めていなかった。
 
 項目名から列を作るときに `DSL.name(..)` などへリクエストの値を渡すと、識別子は引用符で囲まれるが、生成済みのメタモデルにない列やほかのテーブルの列を参照できる。
 issue #171 は、`Map<String, Field<?>>` の許可リストで生成済みの列へ写す案を挙げていた。
@@ -81,7 +81,6 @@ issue #171 は、`Map<String, Field<?>>` の許可リストで生成済みの列
 
 ## References
 
-- issue #171
 - [ADR-003](ADR-003-adopt-jooq-for-data-access.md)
 - [ADR-013](ADR-013-standardize-http-api-contracts.md)
 - [jOOQのSQLの書き方](../database/jooq-usage.md)

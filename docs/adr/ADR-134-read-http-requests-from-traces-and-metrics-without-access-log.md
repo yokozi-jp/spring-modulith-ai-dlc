@@ -18,7 +18,7 @@ Proposed
 ## Context
 
 [処理ごとに記録するログ](../observability/log-output-points.md)は、HTTP アクセスログを要求の受信時と応答の送信時の両方で記録すると定めていた。
-`backend/src` には、アクセスログを出す実装がなかった（[#601](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/601)）。
+`backend/src` には、アクセスログを出す実装がなかった。
 
 バックエンドは、Micrometer の Observation で HTTP の受信の span と指標を出している。
 名前と属性は [ADR-133](ADR-133-align-metrics-with-opentelemetry-semantic-conventions.md) が OpenTelemetry の semantic conventions に揃えた。
@@ -82,7 +82,6 @@ Collector の tail sampling で、エラーの trace と遅い trace をすべ�
 
 ## References
 
-- [#601](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/601)
 - [処理ごとに記録するログ](../observability/log-output-points.md)
 - [ADR-015](ADR-015-structure-and-protect-observability-data.md)
 - [ADR-068](ADR-068-collect-browser-telemetry-with-faro-via-collector.md)

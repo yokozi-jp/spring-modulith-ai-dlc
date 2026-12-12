@@ -341,7 +341,7 @@ build、コンテナの起動、後片付けは行わない。
   出版の状態を読む公開の入口も、再投入の公開の入口も無く、共有の backend の DB に手での 1 回の再投入を起動すると並列のテストの出版も再投入して壊すためである。
   E2E の backend は `.env.test` で定期の再投入を無効にしている（[ADR-079](../adr/ADR-079-resubmit-failed-event-publications-periodically-with-shedlock.md)）。
 - Safari と WebKit では実行しない。
-  CSRF の Cookie は `Secure` の `__Host-` の名前で（[ADR-066](../adr/ADR-066-harden-csrf-cookie-with-host-prefix.md)）、Safari が `http://localhost` でこの Cookie を保存するかは未確認である（[#158](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/158)）。
+  CSRF の Cookie は `Secure` の `__Host-` の名前で（[ADR-066](../adr/ADR-066-harden-csrf-cookie-with-host-prefix.md)）、Safari が `http://localhost` でこの Cookie を保存するかは未確認である。
   保存しなければ更新の要求に token を付けられないため、WebKit では CSRF で守る更新とログアウトが未検証である。
 - Tempo と Loki での trace とログのつながりは、`task e2e` では確かめない。
   E2E には Collector を置かない（[ADR-068](../adr/ADR-068-collect-browser-telemetry-with-faro-via-collector.md)）。

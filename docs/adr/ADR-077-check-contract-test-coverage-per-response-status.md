@@ -115,4 +115,3 @@ drift の検査は、契約が実装と一致することを確かめる。
 - [ADR-052: OpenAPI 契約をリポジトリにコミットし、生成物と破壊的変更を CI で検査する](ADR-052-commit-openapi-contract-and-check-generated-client.md)
 - [ADR-064: OpenAPI 契約を test タスクで書き出し、Backend CI のテスト二重実行をやめる](ADR-064-write-openapi-contract-from-test-task-in-ci.md)
 - [Controller の対応するテスト](../backend/class-roles/controller.md#対応するテスト)
-- [PR #192](https://github.com/yokozi-jp/spring-modulith-ai-dlc/pull/192)

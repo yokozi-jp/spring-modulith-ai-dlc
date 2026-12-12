@@ -18,7 +18,7 @@ Proposed
 ## Context
 
 [ADR-066](ADR-066-harden-csrf-cookie-with-host-prefix.md) は CSRF の Cookie を `__Host-XSRF-TOKEN` にし、同じ registrable domain の別の host から書き込めないようにした。
-セッションの Cookie の `APP_SESSION`（[ADR-007](ADR-007-session-based-auth-with-oidc-pkce.md)）は prefix を持たないため、同じ書き込みを塞げず、session fixation の経路になりうる（[issue #159](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/159)）。
+セッションの Cookie の `APP_SESSION`（[ADR-007](ADR-007-session-based-auth-with-oidc-pkce.md)）は prefix を持たないため、同じ書き込みを塞げず、session fixation の経路になりうる。
 
 `__Host-` は `Secure`、`Path=/`、`Domain` なしを要求する。
 セッションの `Secure` は環境変数 `SESSION_COOKIE_SECURE` で切り替えていた（ローカルは `false`）。
@@ -72,7 +72,8 @@ IdP が別 site なら、callback にセッションの Cookie が付かず、�
 
 ### Negative
 
-- ローカルの HTTP の Safari ではセッションの Cookie が保存されず、ログインできない。ADR-066 の CSRF の Cookie と同じ制約である（[issue #158](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/158)）。
+- ローカルの HTTP の Safari ではセッションの Cookie が保存されず、ログインできない。
+  ADR-066 の CSRF の Cookie と同じ制約である。
 - デプロイの時点で、`APP_SESSION` を持つ利用者のセッションは使えなくなり、再ログインが要る。
 - 外部の検査や手順書が `APP_SESSION` を名前で指していれば、直しが要る。
 - DAST は、ZAP の Firefox の pref と 2 つの script に依存する。pref の名前は Firefox の試験用で、Firefox や ZAP の版で変わりうる。
@@ -103,8 +104,6 @@ IdP が別 site なら、callback にセッションの Cookie が付かず、�
 
 ## References
 
-- [issue #159](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/159)
-- [issue #158](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/158)
 - [RFC 6265bis: Cookies: HTTP State Management Mechanism](https://datatracker.ietf.org/doc/draft-ietf-httpbis-rfc6265bis/)（cookie prefix と SameSite）
 - [ADR-007](ADR-007-session-based-auth-with-oidc-pkce.md)
 - [ADR-056](ADR-056-run-authenticated-dast-with-zap-in-ci.md)

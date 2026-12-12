@@ -21,7 +21,7 @@ Proposed
 アクセシビリティの違反は、Oxlint の規則と、jsdom の component test の role と label の検査だけで止めていた。
 
 [#335](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/335) の調査で、lint と jsdom のテストが通る `main` の画面に、`task e2e` と同じ compose-test の環境の Chromium で axe（`@axe-core/playwright` 4.14.0、axe-core 4.14.0）を流した。
-実在の違反が 4 種見つかった（[#647](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/647)）。
+実在の違反が 4 種見つかった。
 
 - `color-contrast`：トップの `bg-muted` の上の `text-muted-foreground` が 4.34:1、destructive の Button が 4:1 で、WCAG の 4.5:1 に届かない。
 - `aria-valid-attr-value`：入力欄の `aria-errormessage` が指す文言に、読み上げる手段がない。
@@ -32,7 +32,7 @@ jsdom は layout と描画の色を計算しないためである。
 `landmark-one-main` と `region` は、ページ全体を対象にする規則で、部品だけを描画する component test では意味を持たない。
 
 比較の相手（`yokozi-jp/agent-software-factory`）は、Storybook の a11y addon で部品の story に axe を流す。
-この repo は Storybook を入れていない（[#284](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/284)）。
+この repo は Storybook を入れていない。
 
 Proposed の間に、Decision から規則のタグの一覧と、流れの中でしか届かない状態の扱いを外した。どちらも書き方なので、規約の 1 か所に置く。
 
@@ -57,7 +57,7 @@ ADR-027 の jest-dom、Playwright、fast-check についての記述は変えな
 ### Positive
 
 - 描画の色に依存する `color-contrast` と、ページ全体の landmark の規則を、merge の前に止められる。
-- 配色を足す変更（[#343](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/343)）で、明暗の両方の contrast を機械で確かめられる。
+- 配色を足す変更で、明暗の両方の contrast を機械で確かめられる。
 - 違反の規則の id、対象の selector、`helpUrl` が失敗の文言に出るので、直す箇所を report から探せる。
 
 ### Negative
@@ -95,8 +95,6 @@ ADR-027 の jest-dom、Playwright、fast-check についての記述は変えな
 
 ## References
 
-- [#647: axe で画面のアクセシビリティの違反を止め、見つかった違反を直す](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/647)
-- [#335: アクセシビリティを検査で止める](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/335)
 - [ADR-027: Frontend のテスト基盤を標準化する](ADR-027-adopt-frontend-testing-stack.md)
 - [ADR-057: E2E テストに Playwright と Chromium を採用し、テストデータを公開 API で作る](ADR-057-adopt-playwright-for-e2e-tests.md)
 - [Playwright: Accessibility testing](https://playwright.dev/docs/accessibility-testing)

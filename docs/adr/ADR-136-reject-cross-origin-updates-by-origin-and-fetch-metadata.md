@@ -108,7 +108,6 @@ Content-Type の検査（415）と `SameSite=Strict` は取り込まない（選
 - [ADR-119](ADR-119-harden-session-cookie-with-host-prefix.md)
 - [ADR-127](ADR-127-derive-problem-types-from-failure-reasons.md)
 - [ADR-014](ADR-014-use-same-origin-spa-security-boundary.md)
-- [issue #682](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/682)
 - [issue #345 の調査の記録](https://github.com/yokozi-jp/spring-modulith-ai-dlc/blob/research/session-csrf-headers/research/session-csrf-headers.md)
 - [spring-projects/spring-security#18361](https://github.com/spring-projects/spring-security/issues/18361)
 - [OWASP Cross-Site Request Forgery Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)

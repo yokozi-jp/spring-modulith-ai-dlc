@@ -58,7 +58,7 @@ Spring Modulith 2.2.0 のイベント出版は、次の状態を持つ（[Spring
 公式のリファレンスは `PROCESSING` に移るときに増えると書くが、2.2.0 の JDBC の実装は、出版を作るときに 1 を入れ、再投入で `RESUBMITTED` にするたびに 1 増やし、`PROCESSING` に移るときには増やさない。
 このため値は、リスナーを呼んだ回数ではなく、作成と再投入の予約の回数であり、1 を引くと再投入の回数になる。
 再投入したかどうかは `completion_attempts` で見る。
-2.2.0 の JDBC の実装は、作成時の `last_resubmission_date` に `publication_date` と同じ値を入れるためである（[issue #108 の確認結果](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/108#issuecomment-6032559650)）。
+2.2.0 の JDBC の実装は、作成時の `last_resubmission_date` に `publication_date` と同じ値を入れるためである。
 
 再投入と回復は次のように扱う。
 

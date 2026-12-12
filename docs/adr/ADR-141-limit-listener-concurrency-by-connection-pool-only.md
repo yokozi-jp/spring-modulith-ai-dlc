@@ -25,9 +25,9 @@ Proposed
 
 - 上限に達すると、`SimpleAsyncTaskExecutor` は枠が空くまで `execute` を待たせる。
   リスナーを渡す呼び出しは、コミットの後に、出版した要求のスレッドが行う。
-  待つ間、その要求は接続を 1 つ持ったままである（[#686](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/686)）。
+  待つ間、その要求は接続を 1 つ持ったままである。
 - 外部システムを呼ぶ遅いリスナーが枠を埋めると、DB だけのリスナーも動き始められない。
-  遅いリスナーを 2 つ動かした実測で、DB だけのリスナーは 1494 ms 後に動き始めた（[#685](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/685)、[#557](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/557)）。
+  遅いリスナーを 2 つ動かした実測で、DB だけのリスナーは 1494 ms 後に動き始めた。
 
 今の main のリスナーは `OrderConfirmedListener` の 1 つで、取り合う相手がまだいない。
 上限を外すと、枠がなくなり、待つ場所もなくなる。
@@ -66,7 +66,7 @@ pool が 10 のとき、次の試算になる（最悪の 1 件を 3 秒とす�
   `DemoApplicationTest` が、`max-per-run` が 1 以上で、テストの pool の半分以下であることを確かめる。
 - 接続を取れなかった出版は、古い出版の回復か再投入が拾う。
   リスナーは冪等にする規約（[ADR-079](ADR-079-resubmit-failed-event-publications-periodically-with-shedlock.md)、[冪等性](../integration/async-ordering-and-idempotency.md)）が、この前提を支える。
-- 専用の executor（#685）と、キュー付きの executor（#686）は作らない。
+- 専用の executorと、キュー付きの executorは作らない。
 - 注文の集中で最初の配信が接続を取れない問題は、この ADR で直さない。[#795](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/795) に、再開の条件とともに残す。
 - 再投入のジョブを Web と別のインスタンスで動かせば、`max-per-run` の制限は外せる。この検討は [#792](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/792) で行う。
 
@@ -97,7 +97,8 @@ pool が 10 のとき、次の試算になる（最悪の 1 件を 3 秒とす�
 
 - 本番の pool と `max-per-run` は、負荷試験で決める。
 - ADR-079 の `lock-at-most-for`、`in-flight-staleness`、`wait-age` の時間の関係は、リスナーを渡す待ちがなくなった分、余裕が増える。値と起動時の検査は変えない。
-- 外部システムを呼ぶリスナーが増えて問題が出たら、専用の executor（#685）を再び検討する。設計は #557 の調査の記録にある。
+- 外部システムを呼ぶリスナーが増えて問題が出たら、専用の executorを再び検討する。
+  設計は #557 の調査の記録にある。
 
 ## Alternatives Considered
 
@@ -105,21 +106,21 @@ pool が 10 のとき、次の試算になる（最悪の 1 件を 3 秒とす�
 
 - **Description**：`concurrency-limit` を残し、環境変数で pool の半分から決める。
 - **Pros**：同期リクエストの接続を、リスナーから守れる。標準の仕組みだけで済む。
-- **Cons**：リスナーを渡す要求のスレッドが空きを待つ問題（#686）と、リスナー同士の枠の取り合い（#685）が残る。
+- **Cons**：リスナーを渡す要求のスレッドが空きを待つ問題と、リスナー同士の枠の取り合いが残る。
 
-### 選択肢2: 外部システムを呼ぶリスナーに専用の executor を持たせる（#685）
+### 選択肢2: 外部システムを呼ぶリスナーに専用の executor を持たせる
 
 - **Description**：`@ApplicationModuleListener` を meta 注釈にして、executor の名前を渡す。
 - **Pros**：リスナー同士の枠の取り合いが解ける。
 - **Cons**：テナントの束縛、ArchUnit の規則、トランザクションの管理、再投入の方針の 4 か所を、新しい注釈に合わせて直す。`spring.task.execution.mode=force` が要る。出版した要求のスレッドの待ちは解けない。
 
-### 選択肢3: 上限つきのキューを持つ executor にする（#686）
+### 選択肢3: 上限つきのキューを持つ executor にする
 
 - **Description**：`ThreadPoolTaskExecutor`（`core=2`、`max=2`、`queue-capacity=50`）にする。
 - **Pros**：出版した要求のスレッドが待たない。
 - **Cons**：`async-flow-control.md` の「後段のキューを増やさない」方針に例外を作る。キューの待ちが `wait-age` を超えると、最初の配信と再投入が重なる。
 
-### 選択肢4: 決済代行の呼び出しを DB のトランザクションの外に出す（#581）
+### 選択肢4: 決済代行の呼び出しを DB のトランザクションの外に出す
 
 - **Description**：「請求中」の状態を持ち、トランザクションを分ける。
 - **Pros**：待つ間の接続を持たない。
@@ -146,7 +147,6 @@ pool が 10 のとき、次の試算になる（最悪の 1 件を 3 秒とす�
 ## References
 
 - [#791](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/791)：この ADR の作業
-- [#685](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/685)、[#686](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/686)、[#557](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/557)、[#581](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/581)、[#792](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/792)、[#795](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/795)
 - [非同期処理の流量制御と性能](../integration/async-flow-control.md)
 - [ADR-019](ADR-019-define-resilience-and-capacity-guardrails.md)
 - [ADR-079](ADR-079-resubmit-failed-event-publications-periodically-with-shedlock.md)

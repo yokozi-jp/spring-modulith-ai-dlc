@@ -103,4 +103,3 @@ ADR-050 の「集約の状態は `name()` の文字列で持つ」は変えず�
 - [クラスの役割：参照の結果](../backend/class-roles/query-result.md)
 - [クラスの役割：値オブジェクト](../backend/class-roles/value-object.md)
 - [バックエンドのアーキテクチャテスト](../backend/architecture-tests.md)
-- [Pull Request #196](https://github.com/yokozi-jp/spring-modulith-ai-dlc/pull/196)

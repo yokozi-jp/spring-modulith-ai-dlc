@@ -108,7 +108,7 @@ Kiro Web はリポジトリの clone を終える前に MCP サーバーを起�
   MCP の設定は Agent Config > Powers & MCP の値で、サンドボックスでは `/projects/.kiro/settings/mcp.json` に置かれる。
   steering、skills、hooks の写しは、リポジトリと食い違うことがある。
   hooks の写しが古いと、`block-generated-writes` のようにリポジトリにある hook が動かない。
-  写しを最新にする手順は、まだ決めていない（[#351](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/351)）。
+  写しを最新にする手順は、まだ決めていない。
 - 書けるのは `~/.cache`、`/tmp`、ワークスペースだけである。
 - `/tmp` は tool call ごとに消えるので、後で読むログは `$KIRO_WEB_HOME` に書く。
 - 背景のプロセスも tool call の終了で止まるので、`task agent-commit`と`task agent-push`は`task agent-wait`と同じ tool call で実行する（[開発ワークフロー](../tooling/dev-workflow.md)の「エージェントがcommitとpushをするとき」）。

@@ -34,8 +34,8 @@ Spring Boot の minor の更新は、Spring Modulith と関係のない依存（
 
 この ADR は Proposed の間に、#713 で Spring Boot を上げたので、Decision を実施の記録に書き直した。Context は、#562 の時点（Spring Boot 4.1.2、Spring Cloud 2025.1.2）の状況を書いている。
 
-Spring Modulith 2.2.0 を Spring Boot 4.1.2 のまま入れる（[#562](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/562)）。
-その後の別の変更（[#713](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/713)）で、Spring Boot を 4.2.0 へ、Spring Cloud を 2026.0.0 へ 1 つの変更で上げる。
+Spring Modulith 2.2.0 を Spring Boot 4.1.2 のまま入れる。
+その後の別の変更で、Spring Boot を 4.2.0 へ、Spring Cloud を 2026.0.0 へ 1 つの変更で上げる。
 これで Spring Modulith 2.2.0 は、start.spring.io が対応づける Spring Boot 4.2 系で動く。
 
 ### Spring Boot 4.2 への更新で確かめたもの
@@ -90,4 +90,3 @@ Spring Modulith 2.2.0 を Spring Boot 4.1.2 のまま入れる（[#562](https://
 - [Spring Modulith 2.2.0 のリリースノート](https://github.com/spring-projects/spring-modulith/releases/tag/2.2.0)
 - [Maven Central の spring-boot-dependencies](https://repo1.maven.org/maven2/org/springframework/boot/spring-boot-dependencies/)
 - [Maven Central の spring-cloud-dependencies](https://repo1.maven.org/maven2/org/springframework/cloud/spring-cloud-dependencies/)
-- [issue #562](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/562)

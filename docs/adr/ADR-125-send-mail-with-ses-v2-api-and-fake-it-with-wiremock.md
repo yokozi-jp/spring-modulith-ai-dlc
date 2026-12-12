@@ -169,9 +169,6 @@ SDK は OS の環境変数と JVM のシステムプロパティだけを読み�
 ## References
 
 - [#323 メールと SMS の設計の docs を取り込むか](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/323)（送り方の決定の改訂のコメント）
-- [#571 メールを SES v2 の API で送り、ローカルとテストは接続先を WireMock に向ける](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/571)
-- [#675 ESP の選定を ADR に残す](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/675)
-- [#593 招待された人が IdP のアカウントを作る経路](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/593)
 - [ADR-008: application.yaml を単一にし、設定を外部から注入する](ADR-008-single-application-yaml-external-config.md)
 - [ADR-015: 可観測性データを構造化し保護する](ADR-015-structure-and-protect-observability-data.md)
 - [ADR-019: 外部連携の耐障害性と容量制御を標準化する](ADR-019-define-resilience-and-capacity-guardrails.md)

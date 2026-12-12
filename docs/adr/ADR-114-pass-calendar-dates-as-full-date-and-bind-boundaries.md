@@ -18,7 +18,7 @@ Proposed
 ## Context
 
 [日時とタイムゾーンの規約](../datetime/timezone-conventions.md)は、日付だけの値を`LocalDate`と`DATE`にすると定める。
-APIでの形と、SQLでの求め方は定めていなかった（[issue #586](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/586)）。
+APIでの形と、SQLでの求め方は定めていなかった。
 
 画面はブラウザの既定のタイムゾーンで表示する（[ADR-047](ADR-047-parse-api-datetimes-with-temporal.md)）。
 暦日を`2023-09-30T00:00:00Z`のようなUTCの0時の瞬間で返すと、UTCより西のタイムゾーンで前日に見える。

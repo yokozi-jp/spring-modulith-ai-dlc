@@ -82,8 +82,8 @@ PR では Draft と release-please の PR で動かさず、Ready for review に
 
 ### Neutral
 
-- ログアウトを検証するテスト（#121）は、共有の `storageState` を使わず専用の browser context でログインする。
-- preview の CSP は、本番の配信点と同じく `form-action` に IdP の origin を含める（#121）。
+- ログアウトを検証するテストは、共有の `storageState` を使わず専用の browser context でログインする。
+- preview の CSP は、本番の配信点と同じく `form-action` に IdP の origin を含める。
 - 公開 API が増えた時点で、業務の流れのシナリオを追加する。
 
 ## Alternatives Considered
@@ -140,7 +140,6 @@ PR では Draft と release-please の PR で動かさず、Ready for review に
 
 ## References
 
-- [Issue #116](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/116)
 - [ADR-005](ADR-005-decouple-liquibase-from-app-startup.md)、[ADR-014](ADR-014-use-same-origin-spa-security-boundary.md)、[ADR-027](ADR-027-adopt-frontend-testing-stack.md)、[ADR-033](ADR-033-pin-vite-dev-origin-and-source-proxy-port.md)
 - [E2E テストの方針と書き方](../e2e/testing-strategy.md)
 - [ADR-073: E2E はシーダーの代表データを読むだけにし、変更するデータは各テストが作る](ADR-073-read-seeded-data-in-e2e.md)（テストデータの「シーダーと共有しない」を、読むだけの共有に改めた。ADR-130 が置き換えた）

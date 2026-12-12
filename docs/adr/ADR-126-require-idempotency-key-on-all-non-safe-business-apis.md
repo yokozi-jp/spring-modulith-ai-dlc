@@ -34,7 +34,7 @@ Amended by [ADR-153](ADR-153-allow-tenant-reselection-and-verify-expected-tenant
 `yokozi-jp/agent-software-factory` は、ADR 0040 で同じ問題を、キーの一律の必須化で解いている。
 調べた事実と出典は [#310](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/310) にある。
 `agent-software-factory` は対象を PATCH に限るが、このリポジトリは更新を PUT で行い、DELETE も `lock_no` を運ぶので、PUT と DELETE も対象にする。
-キーの表は、テナントとモジュールのロールを分けた構成（[#363](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/363)）の上に作る。
+キーの表は、テナントとモジュールのロールを分けた構成の上に作る。
 
 Proposed の間に Decision を書き直した。
 契約を #540 で実装したとき、除外を `operationId` の一覧から operation の印に変え、キーを `apiFetch` で付けない理由を足したためである。
@@ -257,4 +257,3 @@ type と `title` のキーは [ADR-127](ADR-127-derive-problem-types-from-failur
 - [ADR-107](ADR-107-isolate-tenants-with-rls-set-per-transaction.md)
 - [ADR-112](ADR-112-forbid-composite-primary-keys.md)
 - [ADR-127](ADR-127-derive-problem-types-from-failure-reasons.md)
-- [#310](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/310)、[#540](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/540)

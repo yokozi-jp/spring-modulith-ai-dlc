@@ -29,8 +29,9 @@ backend は `csrf.spa()` を使い、`CookieCsrfTokenRepository` の既定の `X
 
 この形には 2 つの問題があった。
 
-- `csrf.spa()` の照合は、OWASP の分類でいう naive double-submit cookie である。header の値と Cookie の値が一致すれば通るので、同じ registrable domain の別の host や平文の HTTP の応答から Cookie を書き込まれると、照合を通られうる（[issue #105](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/105)）。
-- 既定の Cookie は `SameSite` を持たず、ZAP の passive scan が 10054（Cookie without SameSite Attribute）を出していた（[issue #125](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/125)）。
+- `csrf.spa()` の照合は、OWASP の分類でいう naive double-submit cookie である。
+  header の値と Cookie の値が一致すれば通るので、同じ registrable domain の別の host や平文の HTTP の応答から Cookie を書き込まれると、照合を通られうる。
+- 既定の Cookie は `SameSite` を持たず、ZAP の passive scan が 10054（Cookie without SameSite Attribute）を出していた。
 
 また、SPA の API client（`apiFetch`）は `X-XSRF-TOKEN` header を付けておらず、更新系の API を SPA から呼べなかった。
 
@@ -85,7 +86,8 @@ DAST の httpsender script は、要求に Cookie がなければ最後に受け
 
 - 照合は naive double-submit cookie であり、署名した token（signed double-submit cookie）ではない。
 - `__Host-` が Cookie の書き込みを塞ぐのは、ブラウザが cookie prefix を実装していることが前提である。
-- 同じ registrable domain に信頼できない host を置かない。`APP_SESSION` は prefix を持たないため、その host からの書き込みは塞げない（[issue #159](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/159)）。
+- 同じ registrable domain に信頼できない host を置かない。
+  `APP_SESSION` は prefix を持たないため、その host からの書き込みは塞げない。
 - Cookie の名前と header の名前は、frontend（`src/lib/csrf.ts`）、backend（`SecurityConfig`）、ZAP の httpsender script の 3 者の契約である。言語が違うので 1 か所にまとめられず、契約テスト、frontend の単体テスト、E2E、DAST の preflight がそれぞれのずれを検出する。
 - Fetch Metadata（`Sec-Fetch-Site`）と `Origin` の検査は、この ADR では決めない。
 
@@ -106,7 +108,7 @@ DAST の httpsender script は、要求に Cookie がなければ最後に受け
 ### Neutral
 
 - ローカルの Safari が必要になったら、ローカルの Vite を HTTPS にする（証明書の生成と信頼、ADR-033 の origin と Keycloak の redirect URI の変更を伴う）。
-- macOS の Safari が `http://localhost` の `Secure` の Cookie を受け付けると確かめられたら、この ADR の表と `docs/frontend/browser-support.md` の 1 文を消す（[issue #158](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/158)）。
+- macOS の Safari が `http://localhost` の `Secure` の Cookie を受け付けると確かめられたら、この ADR の表と `docs/frontend/browser-support.md` の 1 文を消す。
 
 ## Alternatives Considered
 
@@ -142,8 +144,6 @@ DAST の httpsender script は、要求に Cookie がなければ最後に受け
 
 ## References
 
-- [issue #105](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/105)
-- [issue #125](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/125)
 - [issue #158](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/158)（macOS の Safari の確認）
 - [issue #159](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/159)（`APP_SESSION` の prefix）
 - [RFC 6265bis: Cookies: HTTP State Management Mechanism](https://datatracker.ietf.org/doc/draft-ietf-httpbis-rfc6265bis/)（cookie prefix と `Secure` の受け入れ）

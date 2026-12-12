@@ -115,15 +115,15 @@ Accepted
 
 - 未決事項として、次の三つを実際の決済代行の契約を選ぶときに決める。
   今の `base-url` は `http://` を受け付け、Client は資格情報を送らず、起動時の検査も置かない。
-  1. TLS の強制：本番は `https://` にする（[#187](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/187)）。
+  1. TLS の強制：本番は `https://` にする。
      `https://` と許可するホストを検査する場所（アプリの起動のコードでなく、デプロイの設定や IaC のレビュー）と、証明書のピン留めや独自のトラストストアの要否を決める。
      このリポジトリにはまだ IaC が無く、決まるまで検査は無い。
-  2. 資格情報の扱い：決済代行が求める認証の方式（API キーのヘッダー、OAuth 2.0 の client credentials、mTLS）を決める（[#187](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/187)）。
+  2. 資格情報の扱い：決済代行が求める認証の方式（API キーのヘッダー、OAuth 2.0 の client credentials、mTLS）を決める。
      秘密の取得元（[ADR-008](ADR-008-single-application-yaml-external-config.md) に従い、ECS タスク定義の `secrets` で Secrets Manager などから注入する環境変数）、ローテーション、ログに出さない方法も決める。
   3. 契約の分類：拒否の表し方（2xx の本文か、402 などの 4xx か）と、各 HTTP の状態を Decision の四つの分類のどれに当てるかを決める。
      決まるまでは、このリポジトリの暫定の契約と分類に従う。
 - 本番の URL の誤設定は、未設定を除いて起動の時点で止まらず、未決事項の 1 で検査の場所を決めるまで運用のレビューに依存する。
-- backend を通して決済の失敗と再投入を確かめる E2E は、後続の作業（[#167](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/167)）で書く。
+- backend を通して決済の失敗と再投入を確かめる E2E は、後続の作業で書く。
 - 規約文書（`docs/backend/class-roles/external-client.md`、`docs/backend/testing-strategy.md`、`docs/container/compose.md`、`docs/e2e/testing-strategy.md`、`docs/integration/async-failure-recovery.md`）は、この ADR を Accepted にする #122 の変更で更新した（[ADR の運用ルール](conventions.md)）。
 
 ## Alternatives Considered
@@ -157,11 +157,6 @@ Accepted
 
 ## References
 
-- [#164 外部システムを本番のコードで偽らず、WireMock のコンテナで偽る](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/164)
-- [#166 参照業務機能を main に導入し、開発基盤を継続的に検証する](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/166)
-- [#122 product、ordering、payment を参照業務機能として導入する](https://github.com/yokozi-jp/spring-modulith-ai-dlc/pull/122)
-- [#167 参照業務機能の主要フローと障害回復を検証する](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/167)
-- [#187 決済代行の接続で TLS を強制し、資格情報の扱いを決める](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/187)
 - [ADR-008: application.yaml を単一にし、設定を外部から注入する](ADR-008-single-application-yaml-external-config.md)
 - [ADR-019: 外部連携の耐障害性と容量制御を標準化する](ADR-019-define-resilience-and-capacity-guardrails.md)
 - [ADR の運用ルール](conventions.md)

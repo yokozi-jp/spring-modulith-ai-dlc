@@ -91,4 +91,3 @@ frontend の workspace で 2 つ以上の `package.json`（ルートの `fronten
 
 - [ADR-092: frontend を Vite+ の workspace に分け、共有を packages/ui と packages/api に置く](ADR-092-split-frontend-into-vite-plus-workspace.md)
 - [pnpm の Catalogs](https://pnpm.io/catalogs)
-- #479、#488

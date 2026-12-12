@@ -20,7 +20,7 @@ Proposed
 [ADR-013](ADR-013-standardize-http-api-contracts.md) は、リクエスト追跡が必要な場合は不透明な `traceId` 拡張を返し、`instance` は特定の失敗を識別する URI を用意できる場合だけ設定すると決めた。
 [ログメッセージと属性の書き方](../observability/log-messages.md)も、問い合わせとログを結ぶ ID を `traceId` 拡張で返すとしている。
 しかし実装は `traceId` を返していなかった。
-そのため、利用者が失敗を問い合わせるときに、ログを探す手掛かりを伝えられなかった（[issue #650](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/650)）。
+そのため、利用者が失敗を問い合わせるときに、ログを探す手掛かりを伝えられなかった。
 
 `instance` は、docs と実装の値が食い違っていた。
 Spring Framework 7.0.10 は、handler が返した Problem Details の `instance` が空なら、要求のパスを入れる。

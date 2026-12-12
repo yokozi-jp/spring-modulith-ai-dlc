@@ -97,7 +97,7 @@ Viteの設定、E2Eの検査、`infrastructure/`のCDKが配信の約束を読�
   mapの`sources`は`apps/web/dist/assets`からの相対pathのままで、ソースの内容は`sourcesContent`に入っている。
 - `task fe-sourcemap-check`（`task fe-test-build`が呼ぶ）が、これらを実際のbuildで確かめる。
   mapを配信物へ戻すか、`build.sourcemap`を`true`にすると失敗する。
-- source mapをrelease単位で保存する非公開の場所は、本番の基盤ができてから決める（[#185](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/185)）。
+- source mapをrelease単位で保存する非公開の場所は、本番の基盤ができてから決める。
 - 開発用のデプロイ環境では、debugのためにsource mapを生成してよい。
 - 閉域の社内システムで本番にsource mapを公開する場合は、セキュリティポリシーに照らしてADRで判断する。
 

@@ -85,4 +85,3 @@ cursor の一覧は、最初の一覧を作るときに同じ形の関数を足�
 - [ADR-155](ADR-155-use-page-and-limit-for-table-screen-lists.md)
 - [ADR-013](ADR-013-standardize-http-api-contracts.md)
 - [レスポンスボディの形式](../web-api/response-body.md#ページを指すlinkヘッダー)
-- [#964](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/964)

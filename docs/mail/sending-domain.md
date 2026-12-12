@@ -17,7 +17,7 @@ Gmail の送信者ガイドラインには送る量によらず全部従い、�
 - SES を選んだ ADR はまだない。
   [#571](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/571) は SES を前提にして、送り方（SES v2 の API と、ローカルとテストの WireMock）だけを決める。
   ESP の選定を ADR に残す作業は、[#675](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/675) で扱う。
-- 送信ドメインを用意する手順は、本番の構築のチェックリスト（[#665](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/665)）に置く。
+- 送信ドメインを用意する手順は、本番の構築のチェックリストに置く。
 
 ## SPF と DKIM
 

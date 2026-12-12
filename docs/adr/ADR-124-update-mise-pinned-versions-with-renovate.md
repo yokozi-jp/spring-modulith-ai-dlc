@@ -103,7 +103,6 @@ Dependabot は mise を扱えないので、この範囲は重ならない。
 
 ## References
 
-- [#389](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/389)
 - [Renovate](../tooling/renovate.md)
 - [ADR-021](ADR-021-group-dependabot-minor-and-patch-updates.md)
 - [ADR-090](ADR-090-pin-cli-tools-with-mise-lock.md)

@@ -126,10 +126,10 @@ check 名が変わるため、次の順にする。
 6. 開いている PR は、branch を更新して `CI gate` を出す。
 
 PR は 4 つに分けた。
-1 つ目（#398）は ci.yml の追加と、backend-ci、hadolint の移行（手順 1）。
-2 つ目（#407）は残りの workflow の移行。
-3 つ目（#413）は既存の `changes` を `changed.sh` へ寄せる。
-4 つ目（#415）は ruleset の差し替えと、`pull_request` の削除、docs の更新（手順 3 から 6）。
+1 つ目は ci.yml の追加と、backend-ci、hadolint の移行（手順 1）。
+2 つ目は残りの workflow の移行。
+3 つ目は既存の `changes` を `changed.sh` へ寄せる。
+4 つ目は ruleset の差し替えと、`pull_request` の削除、docs の更新（手順 3 から 6）。
 
 [ADR-017](ADR-017-adopt-trunk-based-repository-governance.md) の「常時必須チェックと条件付き品質ゲートを分けて管理する」方針は、この ADR が置き換える。
 `docs/repository/branch-protection.md` の必須チェックの節と、ADR-086 の `tooling/ruleset-check` が見る一覧は、実装の PR で更新する。
@@ -199,4 +199,3 @@ PR は 4 つに分けた。
 - [main ブランチの保護設定](../repository/branch-protection.md)
 - [ADR-017](ADR-017-adopt-trunk-based-repository-governance.md)、[ADR-021](ADR-021-group-dependabot-minor-and-patch-updates.md)、[ADR-052](ADR-052-commit-openapi-contract-and-check-generated-client.md)、[ADR-057](ADR-057-adopt-playwright-for-e2e-tests.md)、[ADR-076](ADR-076-run-mutation-tests-per-change-and-tighten-coverage-gates.md)
 - [ADR-086](ADR-086-align-main-protection-with-solo-and-agent-operation.md)
-- Issue #252

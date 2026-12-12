@@ -27,7 +27,7 @@ tags: [reference, agents, continuous-improvement]
 - workflow の `paths:` と `changed.sh` の引数が、job が呼ぶタスクの定義ファイル（`taskfile/*.yml`、ルートの `Taskfile.yml`）、job が直接実行するかタスクが実行する `tooling/` の下の道具、道具の版のファイルを入れ忘れ、そのファイルだけを変えた PR で検査が動かない：`task ci-gate-check`（job ごとに照合する）
 - docs のリンクが `docs/` の外の存在しないファイルを指す（宛先を改名、削除した Pull Request を含む）：`task okf-check` の `docs-links-check`（`static-analysis.yml` でも毎回動く）
 - 集約を保存する Repository を足したのに、`formal-verify-aggregate-write` の `covered-files.txt` へ足さない：`AggregateWriteSkillTest`
-- 検証スキルのモデルが写すコードを変えたのに、モデルを読み直さず同期の記録を古いまま残す（#842、#883）：`tooling/formal-verify/sync-check.sh`（各スキルの `covered-files.txt` を使い、`task formal-verify-sync` が pre-push と CI の `check-gate` で流れる）
+- 検証スキルのモデルが写すコードを変えたのに、モデルを読み直さず同期の記録を古いまま残す：`tooling/formal-verify/sync-check.sh`（各スキルの `covered-files.txt` を使い、`task formal-verify-sync` が pre-push と CI の `check-gate` で流れる）
 - pass を期待する TLC の設定が、何も検査しないか、どの変異にも使われない：`tooling/formal-verify/check.sh` と `mutants.py` の `UNTESTED`（`task formal-verify`）
 - Web 専用の設定（`HttpSecurity` を要求する `SecurityConfig` など）が、Web のない起動（手での 1 回の再投入）で組み上がらない：［テスト で検査：ResubmitOnceStartupTest］
 - `apps/web` で、`packages/ui` の部品が持つ状態の class（`group-data-[state=collapsed]:*` など）を手書きして写す：`restrictedAppClasses`（`task fe-check` で検査し、行の部品は `SidebarIdentity`）

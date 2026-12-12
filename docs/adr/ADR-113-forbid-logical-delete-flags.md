@@ -17,7 +17,7 @@ Proposed
 
 ## Context
 
-[PostgreSQLのテーブル論理設計](../database/postgresql-logical-design.md#論理削除)は、論理削除フラグを作らないと定めるが、守る理由を書いていなかった（[issue #610](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/610)）。
+[PostgreSQLのテーブル論理設計](../database/postgresql-logical-design.md#論理削除)は、論理削除フラグを作らないと定めるが、守る理由を書いていなかった。
 この規約は、フューチャー株式会社の PostgreSQL 設計ガイドラインの取り込み（[ADR-040](ADR-040-import-future-architecture-guidelines.md)）で入った。
 ADR-040 の本文は、この規約の理由を書いていない。
 [ADR-054](ADR-054-detect-optimistic-lock-conflicts-by-update-count.md) に「論理削除」の語はあるが、ORM を作らない理由の一部であり、フラグを禁じる理由ではない。
@@ -99,7 +99,6 @@ ADR-040 の本文は、この規約の理由を書いていない。
 
 ## References
 
-- [issue #610](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/610)
 - [PostgreSQLのテーブル論理設計](../database/postgresql-logical-design.md)
 - [アーキテクチャ設計ガイドライン](https://future-architect.github.io/arch-guidelines/documents/forDB/postgresql_guidelines.html)（CC BY 4.0、commit `e309a6d`）
 - [SQLアンチパターン 幻の第26章「とりあえず削除フラグ」](https://www.slideshare.net/slideshow/ronsakucasual/52256922)（ガイドラインが参考に挙げる文書。この ADR では内容を確かめていない）

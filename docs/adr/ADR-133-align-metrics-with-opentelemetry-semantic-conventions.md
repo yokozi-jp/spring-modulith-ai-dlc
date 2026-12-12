@@ -154,7 +154,6 @@ histogram は explicit bucket にし、指数の histogram と `percentiles-hist
 
 ## References
 
-- Issue #563
 - [ADR-015](ADR-015-structure-and-protect-observability-data.md)
 - [ADR-043](ADR-043-send-production-telemetry-to-cloudwatch-via-otel-collector.md)
 - [ADR-110](ADR-110-add-tenant-and-user-ids-to-logs-and-traces.md)
