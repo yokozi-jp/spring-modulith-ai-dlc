@@ -52,8 +52,6 @@ span の属性に allowlist をかけない判断（ADR-015）は変えない。
 span の例外の詳細は、ADR-015 の例外の扱い（発生源で禁じず、保存先の保護と表示時のマスクで扱う）を当てる。
 Micrometer Tracing の OpenTelemetry bridge は、observation の error で `recordException` を呼び、status の説明に例外のメッセージを入れる。
 `RestClient` の 4xx と 5xx の例外のメッセージは応答の本文を含む。
-ロガーの文脈とマスクの方式の調査でも、ログの例外の扱い（ADR-015）は変えなかった。
-span もログと同じ扱いにする。
 
 ## Consequences
 

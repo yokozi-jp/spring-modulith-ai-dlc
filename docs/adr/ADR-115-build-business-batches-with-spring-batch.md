@@ -111,8 +111,9 @@ skip、終了コード、ABANDONED の期間、JobExecution のない JobInstanc
 
 ### Neutral
 
-- Job を作るときに足す依存、changeset、ArchUnit の規則、表の一覧の更新、`tenancy` の全テナントを返すメソッド、Runbook の起動の手段、メタデータの表の保持期間は、まだない。
-  最初の Job と同じ変更で扱う。
+- Job を作るときに足す依存、changeset、ArchUnit の規則、表の一覧の更新、`tenancy` の全テナントを返すメソッド、Runbook の起動の手段は、まだ足していない。
+  メタデータの表の保持期間は、まだ決めていない。
+  どちらも最初の Job と同じ変更で扱う。
 - Spring Batch と Spring Boot は、起動のときに JobParameters をすべて INFO のログに出す。
   [処理ごとに記録するログ](../observability/log-output-points.md#一括処理) の allowlist との合わせ方は、まだ決めていない。
 - 未起動と遅延を検知するメトリクスは、この ADR で決めない。

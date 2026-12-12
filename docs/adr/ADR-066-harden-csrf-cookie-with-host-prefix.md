@@ -35,7 +35,7 @@ backend は `csrf.spa()` を使い、`CookieCsrfTokenRepository` の既定の `X
 
 また、SPA の API client（`apiFetch`）は `X-XSRF-TOKEN` header を付けておらず、更新系の API を SPA から呼べなかった。
 
-CSRF の補強の当初の計画は、方式の前提を ADR-014 に書くとしていた。
+CSRF の補強では、方式の前提を ADR-014 に書く案もあった。
 ADR-014 の決定は同一 origin で公開することであり、CSRF の Cookie の名前と属性はその内側の別の判断なので、ADR-014 を Superseded にせず、前提をこの ADR に置く。
 
 ### 環境ごとの確認の結果

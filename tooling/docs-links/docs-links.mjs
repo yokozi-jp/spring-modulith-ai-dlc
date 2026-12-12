@@ -29,7 +29,7 @@ const files = readdirSync(docs, { recursive: true, withFileTypes: true })
 let checked = 0;
 const missing = [];
 const steering = [];
-const selfReferences = new Map();
+const selfReferences = [];
 for (const file of files) {
   // 開いているフェンス（``` や ~~~~ など）。CommonMark と同じく、同じ文字で同じ長さ以上の、info string のない行だけが閉じる。
   let fence;
@@ -47,7 +47,7 @@ for (const file of files) {
     const targets = [...text.matchAll(inlineLink)].map((match) => match[1]);
     // リンクの表示名と宛先は番号の参照ではない（ほかのリポジトリの [#123](…) や ](#123-見出し)）。このテンプレートへのリンクは templateUrl が見る。
     if (templateUrl.test(text) || templateNumber.test(text.replace(markdownLink, ""))) {
-      selfReferences.set(file, [...(selfReferences.get(file) ?? []), index + 1]);
+      selfReferences.push(`${file}:${index + 1}`);
     }
     const defined = definition.exec(text)?.[1];
     if (defined) targets.push(defined);
@@ -69,11 +69,11 @@ if (missing.length > 0) {
   console.error(missing.map((entry) => `    - ${entry}`).join("\n"));
 }
 
-if (selfReferences.size > 0) {
+if (selfReferences.length > 0) {
   console.error(`✗ docs/ が、このテンプレート（${templateRepos.join("、")}）の Issue、PR、commit などを、URL か #番号で指しています。`);
   console.error("  このテンプレートから作ったリポジトリの docs では、これらが指す先がなくなります。");
   console.error("  リンクと番号を消し、読み手に必要な事実と結論を本文に書いてください（docs/knowledge/documentation-authoring.md の「出典の書き方」）。");
-  console.error([...selfReferences].map(([file, lines]) => `    - ${file}:${lines.join(",")}`).join("\n"));
+  console.error(selfReferences.map((entry) => `    - ${entry}`).join("\n"));
 }
-if (steering.length > 0 || missing.length > 0 || selfReferences.size > 0) process.exit(1);
+if (steering.length > 0 || missing.length > 0 || selfReferences.length > 0) process.exit(1);
 console.log(`docs-links OK: 相対パスのリンク ${checked} 件の宛先が存在する。テンプレートへの参照はない`);

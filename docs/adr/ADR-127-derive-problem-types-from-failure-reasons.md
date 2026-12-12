@@ -153,7 +153,7 @@ ADR-058 の「業務固有の problem type は `/problems/<kebab-case>`」を次
 - **Description**：`ProblemDetail.type` の `examples` に今の type を並べ、説明に増えうる一覧であることを書く。
 - **Pros**：JSON Schema の標準のキーワードで、Zalando の API ガイドラインは 2025 年 10 月から `x-extensible-enum` の代わりにこの形を勧めている。
 - **Cons**：`examples` は例を表すキーワードで、値が今返しうる全部であることを、説明文の決まりでしか表せない。
-  422 と 409 に失敗ごとの problem type を付ける作業の範囲として、type の一覧を `x-extensible-enum` で載せると決めている。
+  この ADR は、type の一覧を `x-extensible-enum` で載せると決めている。
 
 ### 選択肢8: OpenAPI の一覧を手で書く
 

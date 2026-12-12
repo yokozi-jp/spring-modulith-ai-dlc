@@ -27,7 +27,7 @@ iwe は `06-setup-iwe.sh` が `npm install -g` で入れ、CI は `versions.env`
 このため、版を上げるたびに `versions.env` と CI の複製を手で揃える必要があった。
 また、betterleaks が公開している cosign の署名を検証していなかった。
 
-開発環境の構築手順を mise の版固定と lock に寄せるかの調査で、`yokozi-jp/agent-software-factory` の [ADR 0009](https://github.com/yokozi-jp/agent-software-factory/blob/main/docs/adr/0009-mise-for-pinned-cli-tools.md) と同じく、mise の `mise.toml` と `mise.lock` に寄せると決めた。
+開発環境の構築手順を mise の版固定と lock に寄せるかを調べ、`yokozi-jp/agent-software-factory` の [ADR 0009](https://github.com/yokozi-jp/agent-software-factory/blob/main/docs/adr/0009-mise-for-pinned-cli-tools.md) と同じく、mise の `mise.toml` と `mise.lock` に置くと決めた。
 [ADR-010](ADR-010-adopt-task-as-project-task-runner.md) は Task の版を固定してローカルと CI で同じ版を使うと決めており、この ADR はその版を置く場所と入れ方を変える。
 
 Proposed の間に Decision を書き直した。

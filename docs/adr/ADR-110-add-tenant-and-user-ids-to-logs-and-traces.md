@@ -17,7 +17,7 @@ Proposed
 
 ## Context
 
-障害を調べる人が、ログとトレースに出たテナントの ID をそのまま DB の検索に使えるようにする。
+この ADR は、障害を調べる人が、ログとトレースに出たテナントの ID をそのまま DB の検索に使えるようにする。
 業務テーブルは、テナントを `tenant_public_id` に持つ（[ADR-107](ADR-107-isolate-tenants-with-rls-set-per-transaction.md)）。
 ログとトレースに行の識別子を載せるときは、主キーではなく `public_id` を使う（[ADR-089](ADR-089-keep-primary-keys-inside-modules-and-expose-public-ids.md)）。
 
