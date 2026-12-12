@@ -108,7 +108,7 @@ docs（ADRを含む）は、このテンプレートのIssue、PR、commit、com
 - まだ決めていないこと、まだ作っていないことは、その状態だけを本文に書き、追跡先の番号を書かない。
 - 出典は、別のADRやdocsの文書へ相対パスでリンクする。
   依存するライブラリなど、ほかのリポジトリのIssueは、URLで引いてよい。
-- 検査と既存の違反の扱いは、[Lint・テストのリファレンス](../tooling/lint-and-test.md)の`okf-check`にある。
+- 検査は、[Lint・テストのリファレンス](../tooling/lint-and-test.md)の`okf-check`にある。
 
 ## frontmatter
 

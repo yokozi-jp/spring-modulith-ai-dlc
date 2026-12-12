@@ -9,9 +9,6 @@ out="$tmp/out"
 trap 'rm -rf "$tmp"' EXIT
 failures=0
 
-# テンプレートへの参照の検査は、空の baseline で動かす。
-export DOCS_LINKS_BASELINE="$tmp/baseline.txt"
-: >"$DOCS_LINKS_BASELINE"
 tpl="https://github.com/yokozi-jp/spring-modulith-ai-dlc"
 
 # expect <label> <exit code> <output fragment>
@@ -90,15 +87,15 @@ expect "4 つ以上の空白で字下げしたフェンス記号はフェンス�
 
 # テンプレートの Issue、PR、commit への参照。失敗の例は、ADR-135 の Context に実際に入っていた行（issue #681）である。
 write area/broken.md "盗まれたセッションの Cookie も、使い続ければ切れない（[issue #681]($tpl/issues/681)）。"
-expect "テンプレートの Issue の URL は失敗にする（大文字小文字は問わない）" 1 "area/broken.md: 一覧 0 行、実際 1 行（1）"
+expect "テンプレートの Issue の URL は失敗にする（大文字小文字は問わない）" 1 "このテンプレート（yokozi-jp/spring-modulith-ai-dlc）"
 
 write area/broken.md "[commit]($tpl/commit/0123abc)
 [blob]($tpl/blob/main/docs/index.md)
 [PR]($tpl/pull/12)"
-expect "テンプレートの commit、blob、PR の URL も失敗にする" 1 "実際 3 行（1,2,3）"
+expect "テンプレートの commit、blob、PR の URL も失敗にする" 1 "docs/area/broken.md:3"
 
 write area/broken.md 'リンクにしなくても、#681 のように番号で出典を示した行は失敗にする。'
-expect "地の文の #番号は失敗にする" 1 "area/broken.md: 一覧 0 行、実際 1 行（1）"
+expect "地の文の #番号は失敗にする" 1 "このテンプレート（yokozi-jp/spring-modulith-ai-dlc）"
 
 write area/broken.md "[外部の Issue #12345](https://github.com/spring-projects/spring-boot/issues/12345)と [別の repo](https://github.com/yokozi-jp/other-repo/issues/1)と \`#681\` と C#12 と [節](#123-見出し)。
 ## 1 つ目の見出し
@@ -110,33 +107,16 @@ write area/broken.md "[外部の Issue #12345](https://github.com/spring-project
 expect "ほかのリポジトリの URL とその表示名の #番号、インラインコードとコードブロックの中、C#12、見出しのリンク、文字参照は通す" 0 "docs-links OK"
 
 write area/broken.md "[commit]($tpl/commit/0123abc)と [実行]($tpl/actions/runs/1)と [raw](https://raw.githubusercontent.com/yokozi-jp/spring-modulith-ai-dlc/main/README.md)"
-expect "テンプレートの URL は、issues などの path に限らず、リポジトリ名より後に path が続けば失敗にする" 1 "area/broken.md: 一覧 0 行、実際 1 行（1）"
+expect "テンプレートの URL は、issues などの path に限らず、リポジトリ名より後に path が続けば失敗にする" 1 "このテンプレート（yokozi-jp/spring-modulith-ai-dlc）"
 
 write area/broken.md "別の repo の [README](https://github.com/yokozi-jp/spring-modulith-ai-dlc) を指す。"
 expect "リポジトリの最上位だけを指す URL は通す" 0 "docs-links OK"
 
 write area/broken.md 'yokozi-jp/spring-modulith-ai-dlc#357 は、リンクにしなくても番号で出典を示している。'
-expect "owner/repo#番号は失敗にする" 1 "area/broken.md: 一覧 0 行、実際 1 行（1）"
+expect "owner/repo#番号は失敗にする" 1 "このテンプレート（yokozi-jp/spring-modulith-ai-dlc）"
 
 write area/broken.md 'この変更は PR#12 で入った。'
-expect "PR#番号は失敗にする" 1 "area/broken.md: 一覧 0 行、実際 1 行（1）"
-
-# baseline は「ファイル<TAB>違反の行数」。行数が増えても減っても失敗にする。
-write area/broken.md "[issue #681]($tpl/issues/681)
-文を挟む。
-[issue #682]($tpl/issues/682)"
-printf 'area/broken.md\t2\n' >"$DOCS_LINKS_BASELINE"
-expect "一覧の行数と同じなら通す" 0 "一覧の 1 ファイル"
-
-printf 'area/broken.md\t1\n' >"$DOCS_LINKS_BASELINE"
-expect "一覧のファイルに参照を足して行数が増えたら失敗にする" 1 "一覧 1 行、実際 2 行（1,3）"
-
-printf 'area/broken.md\t3\n' >"$DOCS_LINKS_BASELINE"
-expect "参照を消して行数が減ったら、一覧を直すよう失敗にする" 1 "一覧 3 行、実際 2 行"
-
-write area/broken.md '参照を消したファイル。'
-expect "参照がなくなったファイルが一覧に残っていたら失敗にする" 1 "一覧 3 行、実際 0 行（一覧から外す）"
-: >"$DOCS_LINKS_BASELINE"
+expect "PR#番号は失敗にする" 1 "このテンプレート（yokozi-jp/spring-modulith-ai-dlc）"
 
 mkdir -p "$tmp/repo/.kiro/steering"
 : >"$tmp/repo/.kiro/steering/area.md"

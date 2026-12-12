@@ -21,6 +21,7 @@ Proposed
 無操作の期間は、`server.servlet.session.timeout` を書かないことで、Spring Boot の既定の 30 分になっていた。
 最長の期間はなく、使い続ける限りセッションは切れない。
 実測では、`creation_time` を 9 時間前に書き換えたセッションが 200 を返した。
+最後のアクセスの時刻を 31 分前に書き換えたセッションは 401 になった。
 盗まれたセッションの Cookie も、使い続ければ切れない。
 
 Spring Session 4.2.0 と Spring Security 7.2.0 は、最長の期間の仕組みを持たない。
@@ -29,6 +30,7 @@ Spring Session 4.2.0 と Spring Security 7.2.0 は、最長の期間の仕組み
 
 OWASP Session Management Cheat Sheet は、無操作の期限と最長の期限の両方を求める。
 終日使う業務アプリの最長の期限には、4 時間から 8 時間を挙げる。
+別のリポジトリ（yokozi-jp/agent-software-factory）も、無操作の 30 分と最長の 8 時間を採っている。
 
 ## Decision
 
@@ -90,10 +92,21 @@ OWASP Session Management Cheat Sheet は、無操作の期限と最長の期限�
 - **Pros**：ブラウザも期限を過ぎた Cookie を送らない。
 - **Cons**：永続の Cookie になり、共有端末でブラウザを閉じても残る。期限はサーバーで切るので、守れるものが増えない。
 
+### 選択肢5: ログアウトの応答に Clear-Site-Data を付ける
+
+- **Description**：`POST /logout` の応答に `Clear-Site-Data: "cache", "cookies"` を付け、戻る操作で保護された画面が見えないようにする。
+  別のリポジトリ（yokozi-jp/agent-software-factory）が採っている。
+- **Pros**：ブラウザのキャッシュと Cookie を、サーバーの指示で消せる。
+- **Cons**：付ける利得を確かめられなかった。
+  Playwright の Chromium 153 で、ログアウトの後に `goBack()` すると、`Clear-Site-Data` の有無によらず IdP のログイン画面に着き、保護された画面は出なかった。
+  `Clear-Site-Data` を付けた場合は、bfcache を有効にした起動だけで試した。
+  サーバーはログアウトでセッションと `__Host-XSRF-TOKEN` を消し、API の応答は `no-store` なので、SPA は再読込されて認証を求める。
+  ただし、bfcache から画面を復元できる状態だったかは確かめておらず、Safari と Firefox でも試していない。
+
 ## References
 
-- [調査の記録：research/session-csrf-headers.md](https://github.com/yokozi-jp/spring-modulith-ai-dlc/blob/research/session-csrf-headers/research/session-csrf-headers.md)
 - [OWASP Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)（Idle Timeout と Absolute Timeout）
+- [MDN: Clear-Site-Data](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Clear-Site-Data)
 - [ADR-007](ADR-007-session-based-auth-with-oidc-pkce.md)
 - [ADR-111](ADR-111-store-sessions-in-postgresql-until-user-growth-needs-redis.md)
 - [ADR-119](ADR-119-harden-session-cookie-with-host-prefix.md)

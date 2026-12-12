@@ -125,4 +125,3 @@ Proposed
 - [Kiro Web の開発環境](../local-env-setup/kiro-web.md)：使い方と制約
 - [ADR-090](ADR-090-pin-cli-tools-with-mise-lock.md)：Task、betterleaks、iwe、Java を mise.lock に固定する判断
 - [iwe の Issue への回答](https://github.com/yokozi-jp/agent-software-factory/issues/243#issuecomment-6482095083)：iwe 0.29.2 で npm パッケージを静的リンクの musl 版にした
-- [#424](https://github.com/yokozi-jp/spring-modulith-ai-dlc/pull/424)：この判断を実装する Pull Request

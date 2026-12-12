@@ -19,14 +19,14 @@ Accepted
 
 frontend は、アプリ 2 つと共有 package からなる構成になる見込みである。
 共有するのは UI 部品と、バックエンドとのつなぎ部分（Orval の生成物、`api-fetch`、MSW の mock）である。
-今の JS の package は `frontend/` の 1 つだけなので、Vite+ の設定をルートへ集める利得がなく、#260 は見送った。
+今の JS の package は `frontend/` の 1 つだけなので、Vite+ の設定をルートへ集める案は、利得がないとして見送った。
 2 つ目のアプリを作る前に、workspace の形を決める。
 形はあとから戻しにくく、設定、CI、E2E、リリースの参照先に広がる。
 
 Vite+ の公式ドキュメントによると、`vp check` はルートの `lint` と `fmt` の設定を使い、package 側の設定で置き換えない。
 package ごとの規則は、ルートの `lint.overrides` に書く。
 
-Issue #419 と #390 の問いのうち、次の 5 点は、Vite+ 0.3.3 の scratch workspace（アプリ 2、ui 1）で実測して確かめた。
+workspace の形を決めるための問いのうち、次の 5 点は、Vite+ 0.3.3 の scratch workspace（アプリ 2、ui 1）で実測して確かめた。
 
 - **設定の優先**：package の `vite.config.ts` に `lint` があっても、`vp check` はルートの設定を使う。
   `vp lint` を package で単体実行すると、package の設定が使われ、ルートの規則が黙って外れる。

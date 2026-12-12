@@ -20,11 +20,11 @@ Proposed
 PR の CI は、変更と関係のない検査も動かしていた。
 2026-12 に実行した PR の `gh pr checks` で、runner の時間を測った。
 
-| PR   | 変更                           | 関係のない検査（runner の秒）                                                                    |
-| ---- | ------------------------------ | ------------------------------------------------------------------------------------------------ |
-| #885 | docs、tooling、`Taskfile.yml`  | backend の test 408 と lint 69、E2E 468、ZAP 440、frontend 113、mutation 41 など。合計で約 1,500 |
-| #860 | docs だけ                      | dep-scan 237、Trivy 104、Semgrep 46、agent-git-test 44、test-slot-test 20 など。合計で約 500     |
-| #886 | `backend/settings.gradle` だけ | dep-scan（frontend）97、Trivy（frontend）44、CodeQL の javascript-typescript 64                  |
+| 変更                           | 関係のない検査（runner の秒）                                                                    |
+| ------------------------------ | ------------------------------------------------------------------------------------------------ |
+| docs、tooling、`Taskfile.yml`  | backend の test 408 と lint 69、E2E 468、ZAP 440、frontend 113、mutation 41 など。合計で約 1,500 |
+| docs だけ                      | dep-scan 237、Trivy 104、Semgrep 46、agent-git-test 44、test-slot-test 20 など。合計で約 500     |
+| `backend/settings.gradle` だけ | dep-scan（frontend）97、Trivy（frontend）44、CodeQL の javascript-typescript 64                  |
 
 原因は 2 つある。
 
@@ -69,9 +69,9 @@ PR の CI は、変更と関係のない検査も動かしていた。
 
 ### Positive
 
-- #885 のような docs と tooling だけの変更で、backend、frontend、E2E、DAST、mutation が動かない。
-- docs だけの PR で、Trivy、dep-scan、Semgrep、agent-git-test、test-slot-test が動かない（#860 で約 500 秒）。
-- backend だけの PR で、frontend の Trivy、dep-scan、CodeQL の javascript-typescript が動かない（#886 で約 200 秒）。
+- docs と tooling だけの変更で、backend、frontend、E2E、DAST、mutation が動かない。
+- docs だけの PR で、Trivy、dep-scan、Semgrep、agent-git-test、test-slot-test が動かない（表の例で約 500 秒）。
+- backend だけの PR で、frontend の Trivy、dep-scan、CodeQL の javascript-typescript が動かない（表の例で約 200 秒）。
 - 絞り漏れは、`task ci-gate-check` の自己検査と本検査が、job ごとに止める。
   `Taskfile.yml` を分けたあとも、呼ぶタスクの定義ファイルやそのタスクが実行する道具の書き忘れが、黙って検査を落とすことはない。
 

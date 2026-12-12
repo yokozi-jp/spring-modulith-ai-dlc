@@ -31,7 +31,8 @@ docs は、存在しない承認を前提にしていた。
 エージェントは、その docs を読んで再承認の依頼や Reviewers の設定をしようとした。
 
 [ADR-021](ADR-021-group-dependabot-minor-and-patch-updates.md) は、strict を外す案を、承認から merge までに `main` が動いた組み合わせを検証できないことを理由に却下した。
-その後、Dependabot の Pull Request が溜まって 1 本ずつしか merge できず、#242 は merge まで 5 日かかった。この費用が、ADR-021 の却下の理由を上回ると判断する。
+その後、Dependabot の Pull Request が溜まって 1 本ずつしか merge できず、backend の amazoncorretto のイメージを更新する 1 本は、merge まで 5 日かかった。
+この費用が、ADR-021 の却下の理由を上回ると判断する。
 
 姉妹リポジトリ agent-software-factory の ruleset `protect-main` は、会話の解決を必須にせず、管理者に `bypass_mode: pull_request` だけを許している。
 

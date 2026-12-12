@@ -22,7 +22,7 @@ Proposed
 向きは手書きのテスト `featureModulesDependOnlyInDeclaredDirections` が、手で持つ一覧 `FEATURES` のモジュールだけについて確かめていた。
 `FEATURES` に足し忘れた新しいモジュールは、その依存先もそのモジュールへの依存も比べる対象から外れた。
 
-[#340](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/340) の調査で、`yokozi-jp/agent-software-factory` の ADR 0026 が、モジュールが依存してよいモジュールをモジュール自身が宣言する形を取ると分かった。
+モジュールの中の構成と外に見せる入口の調査で、`yokozi-jp/agent-software-factory` の ADR 0026 が、モジュールが依存してよいモジュールをモジュール自身が宣言する形を取ると分かった。
 こちらでは同じ役割を `@ApplicationModule(allowedDependencies = ...)` で持てる。
 
 `@Modulithic(sharedModules = "shared")` で暗黙に許可先に入るのは `shared` のルートだけで、名前付きインタフェースは入らない（Spring Modulith 2.1.2 の `ApplicationModule#getAllowedDependencies` と `AllowedDependency.to`）。
@@ -85,7 +85,7 @@ Spring Modulith には宣言のないモジュールを違反にする設定が�
 
 - **Description**：agent-software-factory に近い形で、依存の単位をスキーマまで細かくする。
 - **Pros**：スキーマの依存も宣言で持てる。
-- **Cons**：[#340](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/340) で、`persistenceAdaptersUseOnlyOwnGeneratedSchema` が残るため取り込まないと決めた。
+- **Cons**：モジュールの中の構成と外に見せる入口の調査で、`persistenceAdaptersUseOnlyOwnGeneratedSchema` が残るため取り込まないと決めた。
 
 ## References
 

@@ -17,7 +17,7 @@ Proposed
 
 ## Context
 
-[issue #932](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/932) は、ログインしたまま、サイドバーから所属する別のテナントへ切り替えたいという要望である。
+ログインしたまま、サイドバーから所属する別のテナントへ切り替えたいという要望がある。
 今のバックエンドは、テナントを選んだ後の再選択を 422（`/problems/tenancy/tenant-already-selected`）で拒否し、切り替えをログインし直しにしている（[ADR-101](ADR-101-keep-tenants-and-roles-in-app-database.md)、`CurrentTenantController#select`）。
 ログアウトは IdP の SSO セッションも終わらせるので、切り替えのたびに IdP で認証し直すことになる。
 
@@ -38,7 +38,7 @@ Proposed
 
 制約となる既存の判断は次のとおり。
 
-- #369 と ADR-101 は、テナントをサーバー側のセッションからだけ取ると決めた。
+- ADR-101 は、テナントをサーバー側のセッションからだけ取ると決めた。
   ADR-101 は、リクエストごとにテナントの ID を header で送る案（選択肢 2）を、「確かめ忘れた 1 つの API がそのまま別のテナントへの操作になる」として退けた。
 - [ADR-105](ADR-105-bind-tenant-to-request-and-event-context.md) は、`TenantContext.call` を呼べるクラスを ArchUnit の `tenantIsBoundOnlyByAllowedCallers` で限る。
 - ADR-101 は、役割が変わったときにセッションの ID を作り直さない。
@@ -154,7 +154,7 @@ SPA は、`/api/` への同一 origin の要求に `X-Expected-Tenant-Id` を付
   bfcache から戻った文書が `active` でなければ、読み直す。
   `RouteError` の 403 の分岐は、`isTenantMismatch` でも `isTenantNotSelected` でもない 403 だけを権限不足として扱う。
 - サイドバー上部のドロップダウン（`dropdown-menu`。
-  #930 と共有し、先に着手した側が足す）が、`useListMemberships` で一覧を取り、`useSelectTenant({ mutation: { retry: false, meta: { switchesTenant: true } } })` で選び直す。
+  サイドバー下部の利用者の欄のドロップダウンと共有する）が、`useListMemberships` で一覧を取り、`useSelectTenant({ mutation: { retry: false, meta: { switchesTenant: true } } })` で選び直す。
   成功したら文書を読み直す。
   失敗したら問題の title を出し、自動で再試行しない（ADR-126）。
 
@@ -212,7 +212,7 @@ SPA は、`/api/` への同一 origin の要求に `X-Expected-Tenant-Id` を付
 ### Positive
 
 - 他のタブの古い画面からの更新は、切り替え後のテナントで実行されない。
-  #932 の例（Y のメンバーが外れる）は 403 になる。
+  Context の例（Y のメンバーが外れる）は 403 になる。
 - 自動の再試行が切り替えをまたぐ場合と、古い画面が読み取りの結果を出す場合も止まる。
   読み取りは、古いタブの再取得が 403 になり、更新の前に気づける。
 - 選んだ状態の正本は、認証の権限 1 つのままである。
@@ -258,7 +258,7 @@ SPA は、`/api/` への同一 origin の要求に `X-Expected-Tenant-Id` を付
 - **Description**：押すとログアウトし、再ログインして `/tenants` で選ぶ。
 - **Pros**：API と ADR を変えない。
 - **Cons**：切り替えのたびに IdP で認証し直す。
-  #932 の目的を満たさない。
+  ログインしたまま切り替えるという要望を満たさない。
 
 ### 選択肢2: 選び直しだけ許し、照合しない
 
@@ -273,7 +273,7 @@ SPA は、`/api/` への同一 origin の要求に `X-Expected-Tenant-Id` を付
 - **Pros**：他のタブの問題が構造で消える。
   タブごとに別のテナントを同時に操作できる。
   `TenantSession` と選ぶ API が要らなくなる。
-- **Cons**：#369 の「パスの値は使わない」と、ADR-101 の権限をセッションに組み立てる核を覆す。
+- **Cons**：テナントをリクエストのパスと本文から取らない決め（[ADR-105](ADR-105-bind-tenant-to-request-and-event-context.md)）と、ADR-101 の権限をセッションに組み立てる核を覆す。
   全 operation のパスが変わり、契約が MAJOR になり、戻しにくい。
   同時に別のテナントを操作したい要望が出たときの次の手として残す。
 

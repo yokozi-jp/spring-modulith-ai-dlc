@@ -17,7 +17,7 @@ Proposed
 
 ## Context
 
-失敗したイベント出版の回数の上限を Spring Modulith 2.2 の `ABANDONED` で表すため、Spring Modulith を 2.2.0 へ上げる（[ADR-079](ADR-079-resubmit-failed-event-publications-periodically-with-shedlock.md)、[#562](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/562)）。
+失敗したイベント出版の回数の上限を Spring Modulith 2.2 の `ABANDONED` で表すため、Spring Modulith を 2.2.0 へ上げる（[ADR-079](ADR-079-resubmit-failed-event-publications-periodically-with-shedlock.md)）。
 Spring Modulith 2.2.0 は Spring Boot 4.2.0 でビルドされ、start.spring.io は 2.2 系を Spring Boot 4.2 系に対応づける。
 このリポジトリの Spring Boot は 4.1.2（Spring Framework 7.0.10）である。
 
@@ -32,7 +32,8 @@ Spring Boot の minor の更新は、Spring Modulith と関係のない依存（
 
 ## Decision
 
-この ADR は Proposed の間に、#713 で Spring Boot を上げたので、Decision を実施の記録に書き直した。Context は、#562 の時点（Spring Boot 4.1.2、Spring Cloud 2025.1.2）の状況を書いている。
+この ADR は Proposed の間に Spring Boot を上げたので、Decision を実施の記録に書き直した。
+Context は、Spring Modulith を 2.2 へ上げた時点（Spring Boot 4.1.2、Spring Cloud 2025.1.2）の状況を書いている。
 
 Spring Modulith 2.2.0 を Spring Boot 4.1.2 のまま入れる。
 その後の別の変更で、Spring Boot を 4.2.0 へ、Spring Cloud を 2026.0.0 へ 1 つの変更で上げる。
@@ -73,7 +74,7 @@ Spring Modulith 2.2.0 を Spring Boot 4.1.2 のまま入れる。
 
 - **Description**：Spring Modulith 2.2.0、Spring Boot 4.2.0、Spring Cloud 2026.0.0 を 1 つの変更で入れる。
 - **Pros**：start.spring.io が対応づける組で使える。
-- **Cons**：Spring Boot の更新は Spring Modulith と関係のない依存も上げ、#562 の確かめ方と、振る舞いが変わったときの原因の切り分けが広がる。
+- **Cons**：Spring Boot の更新は Spring Modulith と関係のない依存も上げ、Spring Modulith の更新の確かめ方と、振る舞いが変わったときの原因の切り分けが広がる。
 
 ### 選択肢2: Spring Boot 4.2 へ上げるまで Spring Modulith 2.1.2 のままにする
 

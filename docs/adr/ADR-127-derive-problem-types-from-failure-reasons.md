@@ -31,11 +31,11 @@ ADR-058 の `/problems/<kebab-case>` のままでは、モジュールをまた�
 `FailureReason` を sealed にできないため、実装する enum の一覧はコンパイラから得られない。
 名前のないモジュールでは、sealed の型の permits が同じパッケージに限られ、`javac` が止めるためである。
 
-この版は、Pull Request #737 のレビューを受けて Decision を書き直した。
+この版は、422 と 409 に失敗ごとの problem type を付ける実装のレビューを受けて Decision を書き直した。
 前の版は、`shared` の `FailureReason` が type と `title` のキーを作り、`error` の `ApiProblemDetails` が同じ接頭辞を別に持っていた。
 モジュールによらない type の名前は、`ApiProblemDetails` の定数、競合の種類の `switch`、OpenAPI の一覧、2 つのテストに手で書かれていた。
-その後、#540 で [ADR-126](ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md) の `Idempotency-Key` の type を `CommonProblem` に足したので、`CommonProblem` の記述を中身の一覧から置く規則に変えた。
-同じ #540 で、例外の理由から type を選ぶ `switch` を、競合の種類のほかに `Idempotency-Key` の誤りの理由にも使った。
+その後、[ADR-126](ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md) の `Idempotency-Key` の type を `CommonProblem` に足したので、`CommonProblem` の記述を中身の一覧から置く規則に変えた。
+同じ変更で、例外の理由から type を選ぶ `switch` を、競合の種類のほかに `Idempotency-Key` の誤りの理由にも使った。
 
 [ADR-145](ADR-145-split-packages-by-role-and-add-platform-module.md) は `error` モジュールを `platform.error` へ移した。そこで、パッケージと ArchUnit の規則の名前を書き直した。
 
@@ -153,7 +153,7 @@ ADR-058 の「業務固有の problem type は `/problems/<kebab-case>`」を次
 - **Description**：`ProblemDetail.type` の `examples` に今の type を並べ、説明に増えうる一覧であることを書く。
 - **Pros**：JSON Schema の標準のキーワードで、Zalando の API ガイドラインは 2025 年 10 月から `x-extensible-enum` の代わりにこの形を勧めている。
 - **Cons**：`examples` は例を表すキーワードで、値が今返しうる全部であることを、説明文の決まりでしか表せない。
-  issue #541 は、type の一覧を `x-extensible-enum` で載せると決めている。
+  この ADR は、type の一覧を `x-extensible-enum` で載せると決めている。
 
 ### 選択肢8: OpenAPI の一覧を手で書く
 

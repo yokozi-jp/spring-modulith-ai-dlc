@@ -18,9 +18,9 @@ Proposed
 ## Context
 
 このリポジトリには、メールを送る仕組み（依存、設定、compose、テストのコンテナ）がなかった。
-[#323](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/323) の調査で送り方を決め、[#571](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/571) で実装する。
+送り方は、メールと SMS の設計の docs を取り込むかの調査で決め、この ADR を起こす変更で実装する。
 本番は AWS の ECS on Fargate で動かし（[ADR-041](ADR-041-run-ecs-tasks-on-fargate.md)）、メールの規約は ESP を Amazon SES とする前提で書いている（[送信ドメインの認証と評判](../mail/sending-domain.md)）。
-ESP を選んだ理由は [#675](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/675) で別の ADR に残す。
+ESP を選んだ理由は、まだ ADR に残していない。
 この ADR は、SES を前提にして送り方だけを決める。
 
 送り方は、次の 2 つの制約を満たす必要がある。
@@ -37,7 +37,7 @@ SDK は OS の環境変数と JVM のシステムプロパティだけを読み�
 そのため、接続先を SDK の取得に任せると、`.env` を環境変数にする回避策（Task の `dotenv`、Gradle の検査、テストの `System.setProperty`）が要る。
 一方、`SesV2ClientBuilder.endpointOverride` で、Spring の設定から読んだ接続先を Client に渡せる。
 
-[#323](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/323) のコメントは、本番を SES の API、ローカルとテストを Mailpit への SMTP にし、設定で実装を選ぶ形を一度決め、その後この ADR の形へ改めた。
+送り方を決めた調査では、本番を SES の API、ローカルとテストを Mailpit への SMTP にし、設定で実装を選ぶ形を一度決め、その後この ADR の形へ改めた。
 前の形では、本番のコードが環境で実装を選び、本番の実装がローカルとテストの経路を通らなかったためである。
 
 ## Decision
@@ -119,13 +119,13 @@ SDK は OS の環境変数と JVM のシステムプロパティだけを読み�
 ### Neutral
 
 - 今はこの Client を呼ぶ機能がない。
-  [#380](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/380)（招待）が使う予定だったが、招待は別のシステムが担当することになり、#380 は実装しない。
-  #571 は `tenancy` に置く想定だったが、`tenancy` にメールを使う機能がないので、専用の機能モジュール `mail` に置く。
+  管理者が利用者を招待する機能が使う予定だったが、招待は別のシステムが担当することになり、その機能は実装しない。
+  Client は `tenancy` に置く想定だったが、`tenancy` にメールを使う機能がないので、専用の機能モジュール `mail` に置く。
   `MailSender` は `mail` の内部の型なので、ほかのモジュールはイベントで `mail` に送らせる。
   その形は、送る機能を足す変更で決める。
-- Keycloak のメール（realm の `resetPasswordAllowed` とメールアドレスの確認）の経路は [#593](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/593) で決め、Keycloak のメールだけを受ける Mailpit を別に足す。
+- Keycloak のメール（realm の `resetPasswordAllowed` とメールアドレスの確認）の経路は、招待された人が IdP のアカウントを作る経路の調査で決め、Keycloak のメールだけを受ける Mailpit を別に足す。
   アプリのメールはこの ADR の経路のままにし、アプリは Mailpit に依存しない。
-- 規約文書（[メールを送る Client](../mail/sending.md)、[本番で SES から送る設定](../mail/production-setup.md)、[メールのテスト](../mail/testing.md)、[Compose の作り方](../container/compose.md)、[E2E テストの方針と書き方](../e2e/testing-strategy.md)、[バックエンドのテストの実行基盤](../backend/testing-infrastructure.md)）は、この ADR を起こす #571 の変更で更新した。
+- 規約文書（[メールを送る Client](../mail/sending.md)、[本番で SES から送る設定](../mail/production-setup.md)、[メールのテスト](../mail/testing.md)、[Compose の作り方](../container/compose.md)、[E2E テストの方針と書き方](../e2e/testing-strategy.md)、[バックエンドのテストの実行基盤](../backend/testing-infrastructure.md)）は、この ADR を起こす変更で更新した。
 
 ## Alternatives Considered
 
@@ -168,7 +168,6 @@ SDK は OS の環境変数と JVM のシステムプロパティだけを読み�
 
 ## References
 
-- [#323 メールと SMS の設計の docs を取り込むか](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/323)（送り方の決定の改訂のコメント）
 - [ADR-008: application.yaml を単一にし、設定を外部から注入する](ADR-008-single-application-yaml-external-config.md)
 - [ADR-015: 可観測性データを構造化し保護する](ADR-015-structure-and-protect-observability-data.md)
 - [ADR-019: 外部連携の耐障害性と容量制御を標準化する](ADR-019-define-resilience-and-capacity-guardrails.md)

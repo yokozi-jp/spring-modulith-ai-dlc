@@ -197,9 +197,6 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
   `.kiro/`を指すリンクと参照の定義は、URLでも失敗にする（steeringからdocsへの一方向の依存）。
   このテンプレートのIssue、PR、commit、compare、blob、treeを指すURLと、地の文の`#番号`も失敗にする（規則は[出典の書き方](../knowledge/documentation-authoring.md#出典の書き方)、理由は[ADR-159](../adr/ADR-159-forbid-self-repo-references-in-docs.md)）。
   テンプレートの`owner/repo`は`docs-links.mjs`の定数`templateRepos`で持つので、派生のリポジトリでも元のテンプレートを指すURLを止める。
-  既存の違反は`tooling/docs-links/self-reference-baseline.txt`にファイルと違反の行数で載せる。
-  行数が一覧と違えば、増えても減っても失敗にする。
-  減らしたときは、一覧の行数を直す。
   フェンスのコードブロック（内側に別のフェンスを持つものを含む）とインラインコードの中は見ず、宛先の`#`以降の見出しは確かめない。
   字下げのコードブロックは、リストの続きの段落と見分けないため、地の文として読む。
   steering境界の検査（`docs-boundary-check`）では、`tooling/steering-check/test.sh`の後に`steering-check.mjs`が、steeringが指す`docs/`のパスの実在、`#[[file:docs/...]]`での展開、frontmatterを検査する。
@@ -256,7 +253,7 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
   CIの`formal-verify.yml`が`formal-verify-test`とともに実行する。
   対象のパスはworkflowが正である。
 - **`task formal-verify-sync`**：`.agents/skills/formal-verify-*`と`.agents/skills/exhaustive-verify-*`の全スキルについて、`sync-check.sh`で同期コミットが`HEAD`の祖先として解決できることと、`covered-files.txt`のハッシュが関わるファイルの今の内容と一致することを検査する。
-  pre-pushの`formal-verify-sync`と、CIの`ci.yml`の`check-gate`（Pull Requestごと）が実行する。
+  pre-commitとpre-pushの`formal-verify-sync`と、CIの`ci.yml`の`check-gate`（Pull Requestごと）が実行する。
   `sync-check.sh`が検出するのは`covered-files.txt`に書いたファイルの変化だけで、書いていないファイルがモデルの守る状態に触れる変化は検出しない。
   検証スキルの手順の正文は[形式検証スキルの使い方](../agents/formal-verification.md)である。
 - **`task lint-taskfile`**：Task本体でTaskfileのYAML構文とスキーマ構造を検証する。
@@ -304,7 +301,7 @@ betterleaksの誤検知の除外の書き方は[betterleaksの誤検知の除外
 ## Gitフック対応
 
 - **commit-msg（すべて）**：commitlintを実行する。
-- **pre-commit（すべて）**：`scan-secrets`と`lint-pinned-versions`を実行する。
+- **pre-commit（すべて）**：`scan-secrets`、`lint-pinned-versions`、`formal-verify-sync`を実行する。
 - **pre-commit（OpenAPI契約、`.spectral.yaml`、Orvalの設定、`frontend/apps/web/package.json`、生成物の変更）**：`api-lint`（`docker info`が失敗すればスキップ）と`api-client-check`を実行する。
 - **pre-commit（フロントエンドの変更）**：`fe-check`を実行する。
   前項と同じgroupで順に実行し、Orvalの再生成と型検査を同時に走らせない。

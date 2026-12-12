@@ -25,7 +25,7 @@ Accepted
 - 大量データの移行で、制約を一時的に外す手順が要る。
 - `ON DELETE` と `ON UPDATE` の挙動を誤解すると、意図しない削除が起きる。
 
-[ADR-089](ADR-089-keep-primary-keys-inside-modules-and-expose-public-ids.md) は、スキーマをまたぐ外部キーを作らないと決め、同じモジュールの中の外部キーの扱いを [issue #369](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/369) の別の判断に残した。
+[ADR-089](ADR-089-keep-primary-keys-inside-modules-and-expose-public-ids.md) は、スキーマをまたぐ外部キーを作らないと決め、同じモジュールの中の外部キーの扱いを、別の判断に残した。
 
 [ADR-107](ADR-107-isolate-tenants-with-rls-set-per-transaction.md) は、業務テーブルを RLS でテナントごとに分ける。
 PostgreSQL では、外部キーの検査は RLS を受けない（[Row Security Policies](https://www.postgresql.org/docs/current/ddl-rowsecurity.html)）。
@@ -33,12 +33,12 @@ PostgreSQL では、外部キーの検査は RLS を受けない（[Row Security
 注文の主キーはテナントをまたいで一意なので、主キーの一致だけではテナントの一致を確かめられないからである。
 参照元と参照先のテナントの一致を DB で止めるには、テナントを含む複合の外部キーが要る。
 
-この点は [issue #363](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/363) の grilling の Q6 で決めた。
+この点は、RLS の導入に向けた grilling で決めた。
 決めた時点の該当は `ordering.t_order_line.order_id` だけだった。
 
 RLS の外に置く `tenancy` の表にも、同じモジュールの中の参照がある。
-[PR #450](https://github.com/yokozi-jp/spring-modulith-ai-dlc/pull/450) のレビューで、Amazon Q は `tenancy.m_user_identity.user_id` に `tenancy.m_user.user_id` への外部キーがなく、参照先のない ID 連携の行を DB が止めないと指摘した。
-この指摘は、規約を改める [issue #377](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/377) で扱うことにした。
+ログインの後にアプリの利用者を引く変更のレビューで、Amazon Q は `tenancy.m_user_identity.user_id` に `tenancy.m_user.user_id` への外部キーがなく、参照先のない ID 連携の行を DB が止めないと指摘した。
+この指摘は、業務の表に RLS を入れ、外部キーの規約を改める作業で扱うことにした。
 
 同じ形の参照は、所属の `tenancy.m_membership` の `user_id` と `tenant_id` にもある。
 実装で、Decision の `tenancy` の対象を、指摘の 1 列から `tenancy` の表どうしの参照すべてに広げた。
@@ -48,7 +48,7 @@ RLS の外に置く `tenancy` の表にも、同じモジュールの中の参�
 
 ### Accepted にした理由
 
-[issue #611](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/611) で、複合の外部キーの索引のコストを減らせる案（選択肢4から6）を比べた。
+その後、複合の外部キーの索引のコストを減らせる案（選択肢4から6）を比べた。
 2026-11-26 に、リポジトリの所有者が、手書きの SQL とマイグレーションの書き込みも DB で止める範囲に含めると確認した。
 この範囲を止められるのは、複合の外部キーとトリガーだけである。
 トリガーは保守の対象が増える。
@@ -56,7 +56,7 @@ RLS の外に置く `tenancy` の表にも、同じモジュールの中の参�
 
 ### 比較に使う実装の事実
 
-[issue #611](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/611) の比較（選択肢4から6と見積もり）は、次の二つに基づく。
+選択肢4から6の比較と見積もりは、次の二つに基づく。
 
 - 複合の外部キーは `ordering.t_order_line` の `fk_t_order_line` の一つだけで、参照先の追加のユニークインデックスは `t_order` の `uk_3_t_order` の一つだけである（changeset 019）。
 - `ChildWriter` は、子の行の `tenant_public_id` を書かない。列の既定値が `current_setting('app.current_tenant')` から入れる。`TableWriter` が子へ渡す親の主キーは、RLS の下の `RETURNING` で得た値である。

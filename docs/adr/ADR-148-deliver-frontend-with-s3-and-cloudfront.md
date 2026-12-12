@@ -180,7 +180,7 @@ HSTS と CSP の報告は HTTPS でしか働かず、`Cache-Control` は preview
   ローカルの Collector は二つの port の受信を別々に持つので、gateway の定義は別に要る。
 - Dependabot が、frontend の lockfile を通して `infrastructure/package.json` を更新するかは、確かめていない。
   更新されないときは、`infrastructure/` のための設定を足す。
-- source map の保存先は [#185](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/185) で決める。
+- source map の保存先は、まだ決めていない。
 - 検証環境へデプロイする手順がまだ無いので、CloudFront の応答を確かめる検査は、手順ができてから足す。
   それまでは、CDK の assertions が、配信の約束と CloudFront の定義のずれを Pull Request の時点で落とす。
 
@@ -196,7 +196,8 @@ HSTS と CSP の報告は HTTPS でしか働かず、`Cache-Control` は preview
 
 - **Description**：nginx か LocalStack で CloudFront の振り分けとヘッダを再現し、E2E をそれに向ける。
 - **Pros**：ローカルで本番に近い構成を見られる。
-- **Cons**：CloudFront とは別の実装なので、合っているように見えても CloudFront とのずれを防げない。#867 の、フロントエンドをコンテナにしない方針とも合わない。
+- **Cons**：CloudFront とは別の実装なので、合っているように見えても CloudFront とのずれを防げない。
+  E2E でフロントエンドをコンテナにしない方針とも合わない。
 
 ### 選択肢3: custom error response で 403 と 404 を index.html に置き換える
 

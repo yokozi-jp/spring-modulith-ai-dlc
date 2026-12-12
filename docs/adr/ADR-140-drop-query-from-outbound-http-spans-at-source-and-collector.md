@@ -20,7 +20,7 @@ Proposed
 [ADR-015](ADR-015-structure-and-protect-observability-data.md) は、span の属性に allowlist をかけず、Spring Boot が既定で付ける属性に禁止値が入る経路は確認されていないと決めた。
 禁止値が入る経路が見つかったときは、その属性を Collector で消すと決めた。
 
-Issue #579 で、その経路が見つかった。
+その後の調査で、禁止値が入る経路が見つかった。
 Spring Boot の `RestClient.Builder` から作った client の span は、`http.url` と `uri` にクエリをそのまま入れる。
 Spring Framework 7.1.0 の `DefaultClientRequestObservationConvention.requestUri` は `getURI().toASCIIString()` を使う。
 `uri` は URI テンプレートから作る。`uri("…?api_key=…")` のように文字列を渡すと、その文字列がテンプレートになり、クエリを含む。
@@ -39,7 +39,7 @@ Collector の保険は、この規約をすり抜けた client と、`RestClient
 
 計装は `spring-boot-starter-opentelemetry` と Micrometer の Observation で入れる。
 OpenTelemetry の Java agent と `opentelemetry-spring-boot-starter` は使わない。
-理由は、agent がライブラリの版と合わせる必要があること、別の semantic conventions の span が Micrometer の span と並ぶこと、agent の URL の sanitizer（`otel.instrumentation.sanitization.url.*`）が Micrometer の経路に効かないことである（Issue #320 の調査）。
+理由は、agent がライブラリの版と合わせる必要があること、別の semantic conventions の span が Micrometer の span と並ぶこと、agent の URL の sanitizer（`otel.instrumentation.sanitization.url.*`）が Micrometer の経路に効かないことである（トレースの範囲と計装の入れ方の調査）。
 
 送信の span の URL からクエリと fragment を、2 か所で落とす。
 
@@ -52,7 +52,6 @@ span の属性に allowlist をかけない判断（ADR-015）は変えない。
 span の例外の詳細は、ADR-015 の例外の扱い（発生源で禁じず、保存先の保護と表示時のマスクで扱う）を当てる。
 Micrometer Tracing の OpenTelemetry bridge は、observation の error で `recordException` を呼び、status の説明に例外のメッセージを入れる。
 `RestClient` の 4xx と 5xx の例外のメッセージは応答の本文を含む。
-ログの例外の扱いは #321 で決めるので、span はその結論にそろえる。
 
 ## Consequences
 
@@ -71,7 +70,7 @@ Micrometer Tracing の OpenTelemetry bridge は、observation の error で `rec
 
 ### Neutral
 
-- 例外の詳細の扱いは、#321 の結論を待つ。
+- span の例外の詳細の扱いは、ログの例外の扱い（ADR-015）が変われば、一緒に変わる。
 - 受信の span の URL は、`management.observations.conventions: open-telemetry` の `url.path` で、クエリを含まない（ADR-133）。
 
 ## Alternatives Considered

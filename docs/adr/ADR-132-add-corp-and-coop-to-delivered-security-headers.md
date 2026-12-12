@@ -18,7 +18,7 @@ Proposed
 ## Context
 
 [ADR-014](ADR-014-use-same-origin-spa-security-boundary.md)は、SPA の HTML 応答に付けるヘッダーの一覧と、API 応答の Spring Security の既定ヘッダーを決めた。
-Issue #345 の調査で、この一覧と実装の間に 3 つの差が見つかった。
+セキュリティヘッダーなどの方式を比べた調査で、この一覧と実装の間に 3 つの差が見つかった。
 
 1. **HSTS が食い違っている。** ADR-014 は、`includeSubDomains` を対象ドメインの全 subdomain の HTTPS 化を確認してから有効にすると決め、`includeSubDomains` と `preload` を初回から返す案を退けた。Spring Security の既定は、HTTPS のとき `Strict-Transport-Security: max-age=31536000 ; includeSubDomains` を返す。`ApiContractTest` がその値を固定していた。
 2. **API の応答に `Cross-Origin-Resource-Policy` が付かない。** 別のオリジンの `<script>` や `<img>` による読み込みと、同じサイトの別ホストからの no-cors の読み込みを、ブラウザが断てない。

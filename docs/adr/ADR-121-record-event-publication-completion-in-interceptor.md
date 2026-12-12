@@ -39,7 +39,7 @@ Spring Modulith 2.2.0 は、出版の完了を既定でリスナーのトラン�
 ### Negative
 
 - リスナーのトランザクションのコミットと完了の記録の間で落ちると、出版は完了にならず、もう一度配信される。
-  リスナーの冪等性に頼る前提（#339、#551 の 2 回目の配信）は変わらない。
+  リスナーの冪等性に頼る前提（[ADR-129](ADR-129-check-all-listeners-for-idempotency-without-a-uniform-processed-message-table.md)）は変わらない。
 - `in-listener` が与える、リスナーの処理と完了の記録の原子性は得られない。
 
 ### Neutral

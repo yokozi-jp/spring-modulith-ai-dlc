@@ -21,9 +21,8 @@ Proposed
 [ADR-041](ADR-041-run-ecs-tasks-on-fargate.md) はバッチのタスクを Fargate で動かすとし、[ADR-055](ADR-055-set-db-time-limits-per-connection.md) はバッチのトランザクションだけ `statement_timeout` を上げてよいとする。
 [ADR-051](ADR-051-bind-pgm-cd-with-scoped-value-and-aspect.md) は、CommandHandler と Listener を通らない書き込みの入口を作るときに役割と pointcut を決め直すとしている。
 しかし、ジョブの入口、追いつき、冪等性と再開、二重の起動、オンラインとの排他、試験を定める文書がない。
-調べた事実と出典は [#314](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/314) のコメントにある。
 
-[#314](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/314) の最初の結論は、Spring Batch を入れず、自前の入口と「最後に処理した期間」の列で追いつく形だった。
+バッチの方式を調べた最初の結論は、Spring Batch を入れず、自前の入口と「最後に処理した期間」の列で追いつく形だった。
 その後、自作をできる限りやめ、フレームワークの仕組みに寄せる方針で、Spring Batch を使う形に改めた。
 Spring Batch のリファレンスは、業務の行に処理済みの列を持ち、reader に位置を保存させない形を process indicator として示している。
 自前の形で作るはずだった入口、追いつき、再開、二重の起動の検知、実行の履歴は、Spring Batch と Spring Boot の仕組みで置き換えられる。
@@ -112,19 +111,23 @@ skip、終了コード、ABANDONED の期間、JobExecution のない JobInstanc
 
 ### Neutral
 
-- Job を作るときに足す依存、changeset、ArchUnit の規則、表の一覧の更新、`tenancy` の全テナントを返すメソッド、Runbook の起動の手段、メタデータの表の保持期間は [#667](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/667) で扱う。
+- Job を作るときに足す依存、changeset、ArchUnit の規則、表の一覧の更新、`tenancy` の全テナントを返すメソッド、Runbook の起動の手段は、まだ足していない。
+  メタデータの表の保持期間は、まだ決めていない。
+  どちらも最初の Job と同じ変更で扱う。
 - Spring Batch と Spring Boot は、起動のときに JobParameters をすべて INFO のログに出す。
-  [処理ごとに記録するログ](../observability/log-output-points.md#一括処理) の allowlist との合わせ方は [#669](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/669) で扱う。
+  [処理ごとに記録するログ](../observability/log-output-points.md#一括処理) の allowlist との合わせ方は、まだ決めていない。
 - 未起動と遅延を検知するメトリクスは、この ADR で決めない。
 
 ## Alternatives Considered
 
 ### 選択肢1: Spring Batch を使わず、自前の入口と「最後に処理した期間」の列で追いつく
 
-- **Description**：#314 の最初の結論。`EventPublicationResubmitOnce` と同じ形の Runner が環境変数を検査し、業務の表に持つ「最後に処理した期間」の次から追いつく。二重の起動は業務のキーの一意制約で止め、実行の記録の表を持たない。
+- **Description**：調査の最初の結論。
+  `EventPublicationResubmitOnce` と同じ形の Runner が環境変数を検査し、業務の表に持つ「最後に処理した期間」の次から追いつく。
+  二重の起動は業務のキーの一意制約で止め、実行の記録の表を持たない。
 - **Pros**：依存が増えない。メタデータの表がない。
 - **Cons**：入口、引数の検査、追いつき、再開の位置、実行の履歴を自作し、テストする必要がある。
-  #314 の最初の結論は、Spring Batch を見送った理由に「再開の状態を JobRepository と業務の行の 2 か所に持つ」ことを挙げていた。
+  調査の最初の結論は、Spring Batch を見送った理由に「再開の状態を JobRepository と業務の行の 2 か所に持つ」ことを挙げていた。
   process indicator の reader は位置を保存せず、再開の状態を業務の行だけが持つので、この理由は成り立たない。
 
 ### 選択肢2: `ResourcelessJobRepository` を使う

@@ -24,10 +24,15 @@ zod、react、`@tanstack/react-query`、msw など 10 個の依存は、2 つか
 zod の脆弱性（[GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)）の修正で、次のことが起きた。
 
 - Dependabot のセキュリティ更新は、alert が指す `package.json` のディレクトリごとに動く。zod の alert は `frontend/apps/web/package.json` と `frontend/packages/api/package.json` を指していた。
-- #479 は `apps/web` の zod だけを上げた。マージしていたら `packages/api` の zod が古いまま残り、版が割れていた。#479 は閉じて #488 に置き換わった。
-- #488 は 2 つの `package.json` を上げたが、`frontend/pnpm-lock.yaml` を更新しなかった。CI の `pnpm install --frozen-lockfile` が `ERR_PNPM_OUTDATED_LOCKFILE` で落ち、手で `task fe-install` を実行して lockfile を直した。
+- Dependabot の最初の Pull Request は `apps/web` の zod だけを上げた。
+  マージしていたら `packages/api` の zod が古いまま残り、版が割れていた。
+  この Pull Request は閉じて、2 つのディレクトリを上げる Dependabot の Pull Request に置き換わった。
+- 置き換わった Pull Request は 2 つの `package.json` を上げたが、`frontend/pnpm-lock.yaml` を更新しなかった。
+  CI の `pnpm install --frozen-lockfile` が `ERR_PNPM_OUTDATED_LOCKFILE` で落ち、手で `task fe-install` を実行して lockfile を直した。
 - `apps/web` は `@frontend/api` の生成した zod の schema と、自分の `zod` を組み合わせる。版が割れると zod が 2 つ入り、schema の型が合わなくなる。
-- `packages/ui` が使う shadcn 4.21.0 は zod 3.25.76 に依存していた。zod 3 には修正版がなく、alert #20 が開いたまま残った。shadcn は 4.22.0 から zod ^4.2.0 に依存する。
+- `packages/ui` が使う shadcn 4.21.0 は zod 3.25.76 に依存していた。
+  zod 3 には修正版がなく、その alert が開いたまま残った。
+  shadcn は 4.22.0 から zod ^4.2.0 に依存する。
 
 Dependabot は 2025 年 2 月から pnpm の catalog を扱う（[GitHub Changelog](https://github.blog/changelog/2025-02-04-dependabot-now-supports-pnpm-workspace-catalogs-ga/)）。
 セキュリティ更新が catalog の版と lockfile を一緒に更新するかは、まだ確かめていない。
@@ -67,7 +72,8 @@ frontend の workspace で 2 つ以上の `package.json`（ルートの `fronten
 
 - **Description**：今のまま各 `package.json` に版を書き、Dependabot の Pull Request をレビューで確かめる。
 - **Pros**：設定を変えない。
-- **Cons**：#479 のように片方だけが上がる更新を、人が毎回見つける必要がある。auto-merge される patch の更新では見落とす。
+- **Cons**：zod の最初の Pull Request のように片方だけが上がる更新を、人が毎回見つける必要がある。
+  auto-merge される patch の更新では見落とす。
 
 ### 選択肢2: すべての依存を catalog に置く
 
@@ -83,7 +89,7 @@ frontend の workspace で 2 つ以上の `package.json`（ルートの `fronten
 
 ### 選択肢4: zod 3 の alert を dismiss する
 
-- **Description**：shadcn は `@import "shadcn/tailwind.css"` だけで使い、zod 3 はブラウザの bundle に入らないので、理由を書いて alert #20 を閉じる。
+- **Description**：shadcn は `@import "shadcn/tailwind.css"` だけで使い、zod 3 はブラウザの bundle に入らないので、理由を書いて zod 3 の alert を閉じる。
 - **Pros**：依存を変えない。
 - **Cons**：shadcn を上げれば zod 3 がなくなるので、dismiss の理由を管理し続ける必要がない。
 

@@ -14,7 +14,8 @@ tags: [runbook, batch, spring-batch]
 ## 前提
 
 - 期間と Runner の順は [定時起動と追いつき](scheduling-and-catch-up.md#追いつきの-runner) に従う。
-- 手順が呼ぶ `JobOperator` の `recover` と `abandon`、`JobRepository` の `deleteJobInstance` を運用者が呼ぶ手段は、Job を足す [#667](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/667) で作る。
+- 手順が呼ぶ `JobOperator` の `recover` と `abandon`、`JobRepository` の `deleteJobInstance` を運用者が呼ぶ手段は、まだ作っていない。
+  最初の Job を足す作業で作る。
 - データパッチは [PostgreSQLの共通カラム](../database/postgresql-common-columns.md#データパッチ) に従う。
 
 ## 止まった期間の見分け方

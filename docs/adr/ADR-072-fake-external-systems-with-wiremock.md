@@ -17,8 +17,8 @@ Accepted
 
 ## Context
 
-[#122](https://github.com/yokozi-jp/spring-modulith-ai-dlc/pull/122) の参照業務機能の注文と決済は、決済代行を呼ぶ `PaymentGatewayClient` の偽物を本番のコードに持ち、`payment-gateway.mode` の設定で成功と失敗を切り替えていた。
-[#164](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/164) は、この形に三つの問題があると指摘した。
+参照業務機能の注文と決済は、決済代行を呼ぶ `PaymentGatewayClient` の偽物を本番のコードに持ち、`payment-gateway.mode` の設定で成功と失敗を切り替えていた。
+この形には三つの問題がある。
 一つ目に、本番のコードを失敗する状態に設定できる。
 二つ目に、失敗の種類が一つしかなく、5xx、タイムアウト、遅延を区別して確かめられない。
 三つ目に、切り替えには backend の再起動が要り、シナリオの途中で応答を変えられない。
@@ -56,7 +56,7 @@ Accepted
 - イベント出版の `FAILED` には、再投入で回復できる失敗のほかに、内部の不変条件の違反をデッドレターとして意図して残す。
   例は、`OrderConfirmed` を受けたのに注文がない場合である。
   不具合でしか起きず、業務の状態に記録すると不具合が隠れるため、例外を投げる。
-  出版がイベントを保ち、ERROR のログが運用者に届き、不具合を直したあとに再投入できる（運用者の入口は [#108](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/108)）。
+  出版がイベントを保ち、ERROR のログが運用者に届き、不具合を直したあとに再投入できる（運用者の入口は [ADR-079](ADR-079-resubmit-failed-event-publications-periodically-with-shedlock.md)）。
 - リスナーが動く前に取り消したような、`CONFIRMED` でない注文の `OrderConfirmed` は、業務の結果として請求せずに INFO のログを残し、リスナーを正常終了させる。
   再投入しても結果は変わらないためである。
 - サーキットブレーカーの `payment-gateway` の instance は、429 以外の `HttpClientErrorException` を無視する述語を `ignore-exception-predicate` に指定する。
@@ -124,15 +124,15 @@ Accepted
      決まるまでは、このリポジトリの暫定の契約と分類に従う。
 - 本番の URL の誤設定は、未設定を除いて起動の時点で止まらず、未決事項の 1 で検査の場所を決めるまで運用のレビューに依存する。
 - backend を通して決済の失敗と再投入を確かめる E2E は、後続の作業で書く。
-- 規約文書（`docs/backend/class-roles/external-client.md`、`docs/backend/testing-strategy.md`、`docs/container/compose.md`、`docs/e2e/testing-strategy.md`、`docs/integration/async-failure-recovery.md`）は、この ADR を Accepted にする #122 の変更で更新した（[ADR の運用ルール](conventions.md)）。
+- 規約文書（`docs/backend/class-roles/external-client.md`、`docs/backend/testing-strategy.md`、`docs/container/compose.md`、`docs/e2e/testing-strategy.md`、`docs/integration/async-failure-recovery.md`）は、この ADR を Accepted にする変更で更新した（[ADR の運用ルール](conventions.md)）。
 
 ## Alternatives Considered
 
 ### 選択肢1: 偽物を本番のコードに残し、mode の設定で切り替える
 
-- **Description**：#122 の形のまま、`payment-gateway.mode` で成功と失敗を切り替える偽物の Client を本番のコードに置く。
+- **Description**：参照業務機能の当初の形のまま、`payment-gateway.mode` で成功と失敗を切り替える偽物の Client を本番のコードに置く。
 - **Pros**：コンテナを増やさず、追加の依存もない。
-- **Cons**：本番のコードを失敗する状態に設定でき、失敗の種類が一つで、切り替えに再起動が要る（#164 の三つの問題）。
+- **Cons**：本番のコードを失敗する状態に設定でき、失敗の種類が一つで、切り替えに再起動が要る（Context の三つの問題）。
 
 ### 選択肢2: Client の単体テストも WireMock に移す
 

@@ -27,7 +27,7 @@ coverage の下限は、バックエンドが JaCoCo の全体の branch 85%、�
 実際、main の CI の JaCoCo の結果では、`OrderLine` の分岐が 0%、payment の `Money` の分岐が 50% のまま全体は 89.6% で通っていた。
 
 最初の案は、差分のクラスがないときに全体を変異させた。
-テストと `build.gradle` だけを変えた #204 では差分のクラスが 0 件で全体を変異させ、minion の TIMED_OUT を 13 回繰り返して 60 分の timeout で止まった。
+テストと `build.gradle` だけを変えた PR では差分のクラスが 0 件で全体を変異させ、minion の TIMED_OUT を 13 回繰り返して 60 分の timeout で止まった。
 
 2026-10-11 の実測は次のとおりである。
 
@@ -41,12 +41,12 @@ coverage の下限は、バックエンドが JaCoCo の全体の branch 85%、�
 
 最初の Decision では、フロントエンドのファイルごとの下限を `task fe-coverage` の Node のスクリプトが `coverage-summary.json` から検査した。
 Vite+ 0.3.3 の Vitest 4.1 の `perFile` は全体の下限をそのままファイルごとに当てるだけで、ファイルごとに別の値を持てなかったためである。
-Vite+ 1.6.0 の Vitest 5.1.0 は `perFile` に `{ branches: 60, lines: 65 }` の形で値を渡せるので（#290 で確かめ、#499 で上げた）、検査を `vite.config.ts` へ移すように Decision を書き直した。
+Vite+ 1.6.0 の Vitest 5.1.0 は `perFile` に `{ branches: 60, lines: 65 }` の形で値を渡せるので（Vite+ を 1.x に上げるかの調査で確かめ、1.6.0 に上げた）、検査を `vite.config.ts` へ移すように Decision を書き直した。
 
 最初の Decision では「main の実行は取り消さない」と書いた。
 実際は、同じ group が持てる待ちの実行は 1 つなので、後の push が待ちの main の実行を置き換える。
 2026-10-11 から 2026-11-18 09:15 UTC までの main の push の 36 件のうち 7 件が、job が 1 つも始まらないまま取り消された。
-この頻度を受け入れ、Decision に待ちの実行の置き換えを書き足した（#459、頻度を変えないことは #299 で決めた）。
+この頻度を受け入れ、Decision に待ちの実行の置き換えを書き足した（頻度を変えないことは、mutation test の運用を比べた調査で決めた）。
 
 その後、2026-11 の GitHub Actions の実行時間が 58,168 分になった。
 2026-11-26 から 2026-12-01 に、main への push の 26 件で全体の実行が起動し、job が動いたのは 10 件だった。残りは待ちの実行の置き換えで、job が 0 件だった。

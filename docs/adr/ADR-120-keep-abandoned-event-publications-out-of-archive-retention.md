@@ -21,7 +21,7 @@ Accepted
 再投入の回数の上限を超えて失敗した出版も、同じ表に `ABANDONED` で移る（[ADR-079](ADR-079-resubmit-failed-event-publications-periodically-with-shedlock.md)）。
 `ABANDONED` の出版は、運用者が原因を直して戻すか、再投入しないと決めて消すまで扱われていない。
 
-archive の表には保持期限を設け、古い行を消す（[#542](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/542)、[テーブルごとの保持期限と個人データの有無の一覧](../database/table-retention-and-personal-data.md)）。
+archive の表には保持期限を設け、古い行を消す（[テーブルごとの保持期限と個人データの有無の一覧](../database/table-retention-and-personal-data.md)）。
 上限に達した出版の警報は、archive の `ABANDONED` の行の最古の経過時間の Gauge（`event.publication.failed.oldest.age{state=exhausted}`）で出す。
 
 ## Decision

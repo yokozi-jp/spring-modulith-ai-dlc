@@ -152,7 +152,7 @@ backend/src/main/java/com/example/demo/
 パッケージは上の図にあるものだけを作り、そのサブパッケージを作らない。
 ベースパッケージの直下には `@SpringBootApplication` のクラスだけを置く。
 モジュールの中のパッケージの依存は循環させない。`presentation.web` は `presentation.security` に依存してよいが、逆は依存しない。
-`batch` は [#667](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/667) で検査に足すまで作れない。
+`batch` は、まだ検査に足していないので作れない。
 各パッケージに置ける型の名前は、次の一覧で閉じる。
 一覧で縛るのは、トップレベルの型のうち public の型と Spring の Bean であり、package-private で Bean でない補助のクラスの名前は縛らない。
 検査は ArchUnit の `classesResideInKnownPackages`、`packagesHoldOnlyTheirRoles`、`modulePackagesAreFreeOfCycles` が行う（[ADR-145](../adr/ADR-145-split-packages-by-role-and-add-platform-module.md)）。
@@ -243,7 +243,7 @@ infrastructure.client ───────────────────�
 - `application` は `domain.service`、`domain.model`、モジュールルートに依存する。
 - `domain.service` は `domain.model` に依存する。
 - `batch` は `application` の Command、Result、CommandHandler、自分のモジュールのルート、`tenancy` のルート、`shared.batch` に依存し、Domain と Infrastructure に依存しない。
-  `batch` の依存方向はまだ ArchUnit で検査していない（[#667](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/667)、[バックエンドのアーキテクチャテスト](architecture-tests.md)）。
+  `batch` の依存方向はまだ ArchUnit で検査していない（[バックエンドのアーキテクチャテスト](architecture-tests.md)）。
 - `infrastructure.persistence` と `infrastructure.client` は `domain.model` のインタフェースを実装し、`application`、`domain.service`、モジュールルートに依存しない。
 - `infrastructure.persistence` は `shared.persistence` に依存してよい。
   ほかの層は `shared.persistence` に依存しない。
