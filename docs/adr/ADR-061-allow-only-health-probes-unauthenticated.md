@@ -17,7 +17,7 @@ Proposed
 
 ## Context
 
-認証付きの ZAP による DAST（PR #126、[ADR-056](ADR-056-run-authenticated-dast-with-zap-in-ci.md)）で、未認証の `GET /actuator/health` が全体の status と、liveness や readiness の group 名を返すと分かった（issue #124）。
+認証付きの ZAP による DAST（PR #126、[ADR-056](ADR-056-run-authenticated-dast-with-zap-in-ci.md)）で、未認証の `GET /actuator/health` が全体の status と、liveness や readiness の group 名を返すと分かった。
 従来の `SecurityConfig` は `HealthEndpoint` 全体を `permitAll` にしており、`/actuator/health` のルートと配下のすべてのパスが未認証で開いていた。
 
 ヘルスチェックを呼ぶのは、ALB、ECS、コンテナの healthcheck、監視といった内部の部品だけである。
@@ -93,7 +93,6 @@ Actuator の Web に公開する endpoint は `health` だけとし、`show-deta
 
 ## References
 
-- [issue #124](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/124)
 - [ADR-007](ADR-007-session-based-auth-with-oidc-pkce.md)（未認証の経路をヘルスチェックに限る方針と矛盾しない）
 - [ADR-014](ADR-014-use-same-origin-spa-security-boundary.md)
 - [ADR-015](ADR-015-structure-and-protect-observability-data.md)

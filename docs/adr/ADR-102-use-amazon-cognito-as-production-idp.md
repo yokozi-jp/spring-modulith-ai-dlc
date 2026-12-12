@@ -33,7 +33,8 @@ IdP の前提を ADR にしておかないと、ローカルの Keycloak だけ�
 アプリは、どちらの IdP でも、標準の OIDC の範囲だけを使う。
 
 - ログインは ADR-007 の Authorization Code Flow with PKCE にし、IdP の discovery の文書から endpoint を読む。
-- 利用者は ID トークンの `iss` と `sub` の組で識別する。IdP を移るときは、`tenancy` の ID 連携の表だけを書き換える（#374）。
+- 利用者は ID トークンの `iss` と `sub` の組で識別する。
+  IdP を移るときは、`tenancy` の ID 連携の表だけを書き換える。
 - テナント、所属、役割を IdP に持たせない（ADR-101）。Cognito のカスタム属性とグループ、Keycloak の Organizations とレルムの役割を使わない。
 - ローカルの realm には、ローカルの利用者と、アプリの client だけを置く。
 
@@ -73,8 +74,5 @@ IdP の前提を ADR にしておかないと、ローカルの Keycloak だけ�
 
 - [ADR-007: セッションベース認証と OIDC Authorization Code + PKCE](ADR-007-session-based-auth-with-oidc-pkce.md)
 - [ADR-101: テナント、所属、役割をアプリの DB に持ち、テナントを選んだ時点で役割の権限を組み立てる](ADR-101-keep-tenants-and-roles-in-app-database.md)
-- [issue #316](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/316)
-- [issue #363](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/363)
-- [issue #369](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/369)
 - [Amazon Cognito user pools](https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools.html)
 - `docker/keycloak/realm.json`

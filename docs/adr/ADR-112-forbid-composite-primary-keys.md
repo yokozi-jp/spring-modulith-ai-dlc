@@ -17,7 +17,7 @@ Proposed
 
 ## Context
 
-[PostgreSQLの主キー](../database/postgresql-primary-keys.md)は「複合主キーは使わない」と定めるが、守る理由を書いていなかった（[issue #610](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/610)）。
+[PostgreSQLの主キー](../database/postgresql-primary-keys.md)は「複合主キーは使わない」と定めるが、守る理由を書いていなかった。
 この規約は、フューチャー株式会社の PostgreSQL 設計ガイドラインの取り込み（[ADR-040](ADR-040-import-future-architecture-guidelines.md)）で入った。
 ADR-040 と [ADR-089](ADR-089-keep-primary-keys-inside-modules-and-expose-public-ids.md) の本文は、複合主キーの理由を書いていない。
 この ADR は、すでにある規約の理由を後から記録する。
@@ -97,7 +97,6 @@ ADR-040 と [ADR-089](ADR-089-keep-primary-keys-inside-modules-and-expose-public
 
 ## References
 
-- [issue #610](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/610)
 - [PostgreSQLの主キー](../database/postgresql-primary-keys.md)
 - [アーキテクチャ設計ガイドライン](https://future-architect.github.io/arch-guidelines/documents/forDB/postgresql_guidelines.html)（CC BY 4.0、commit `e309a6d`）
 - [サロゲートキーと複合主キー | DBFlute](https://dbflute.seasar.org/ja/manual/topic/dbdesign/surrogatekey.html)（ガイドラインが参考に挙げる文書。この ADR では内容を確かめていない）

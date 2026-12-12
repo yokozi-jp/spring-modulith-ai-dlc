@@ -21,7 +21,7 @@ Proposed
 無操作の期間は、`server.servlet.session.timeout` を書かないことで、Spring Boot の既定の 30 分になっていた。
 最長の期間はなく、使い続ける限りセッションは切れない。
 実測では、`creation_time` を 9 時間前に書き換えたセッションが 200 を返した。
-盗まれたセッションの Cookie も、使い続ければ切れない（[issue #681](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/681)）。
+盗まれたセッションの Cookie も、使い続ければ切れない。
 
 Spring Session 4.2.0 と Spring Security 7.2.0 は、最長の期間の仕組みを持たない。
 どちらも `getCreationTime()` を期限の判定に使わない。
@@ -92,8 +92,7 @@ OWASP Session Management Cheat Sheet は、無操作の期限と最長の期限�
 
 ## References
 
-- [issue #681](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/681)
-- [調査の記録：research/session-csrf-headers.md](https://github.com/yokozi-jp/spring-modulith-ai-dlc/blob/research/session-csrf-headers/research/session-csrf-headers.md)（[issue #345](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/345)）
+- [調査の記録：research/session-csrf-headers.md](https://github.com/yokozi-jp/spring-modulith-ai-dlc/blob/research/session-csrf-headers/research/session-csrf-headers.md)
 - [OWASP Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)（Idle Timeout と Absolute Timeout）
 - [ADR-007](ADR-007-session-based-auth-with-oidc-pkce.md)
 - [ADR-111](ADR-111-store-sessions-in-postgresql-until-user-growth-needs-redis.md)

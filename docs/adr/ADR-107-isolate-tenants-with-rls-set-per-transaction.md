@@ -33,7 +33,7 @@ Proposed
 - トランザクションマネージャーが、トランザクションを始めた直後に `set_config('role', ?, true)` でモジュールのロールへ切り替える（[ADR-094](ADR-094-switch-to-module-database-roles.md)、[issue #307](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/307)）。
 - 操作しているテナントの `public_id` は、リクエストとリスナーの入口が `TenantContext` に束縛し、トランザクションが始まる時点で読める（[ADR-105](ADR-105-bind-tenant-to-request-and-event-context.md)）。
 - テナント、所属、役割は `tenancy` のスキーマに持ち、テナントが決まる前に引く（[ADR-101](ADR-101-keep-tenants-and-roles-in-app-database.md)、[issue #316](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/316)）。
-- マイグレーションロールは superuser でも `BYPASSRLS` でもない（[issue #370](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/370)）。
+- マイグレーションロールは superuser でも `BYPASSRLS` でもない。
 
 PostgreSQL の RLS と設定の関数には、次の性質がある。
 
@@ -48,7 +48,7 @@ PostgreSQL の RLS と設定の関数には、次の性質がある。
   検査の結果から、見えない行の有無が分かる。
 - `TRUNCATE` は RLS を受けない。
 
-実装（#377）で、Decision に `tenant_public_id` の既定値を足した。
+実装で、Decision に `tenant_public_id` の既定値を足した。
 Repository と seed の INSERT がテナントの列を書かずに済み、書き忘れる余地がなくなるからである。
 設定の SQL も、設定するものの `set_config` だけを並べる形に改めた。
 ロールとテナントは、トランザクションによってはどちらか、または両方がなく（Spring Modulith の内部、再投入、ShedLock）、テストの補助とシーダーは片方だけを本番と同じ SQL で設定するからである。
@@ -179,7 +179,7 @@ RLS の外に置く表は、`modulith` と `tenancy` のスキーマの表だけ
 - `SET LOCAL` した設定がトランザクションの後に空文字列として残る挙動は、PostgreSQL の文書に書かれていない（#306 の調査で、別の実装のテストが観察した）。
   空文字列も `::uuid` の変換でエラーになるので、ポリシーは失敗する側に倒れる。
   この挙動は DB のテストで確かめる。
-- テナントをまたいで操作する運用者は扱わない（[issue #367](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/367)）。
+- テナントをまたいで操作する運用者は扱わない。
 - `tenancy` の表どうしの参照の外部キーは、ADR-108 で決める。
 
 ## Alternatives Considered
@@ -189,7 +189,7 @@ RLS の外に置く表は、`modulith` と `tenancy` のスキーマの表だけ
 - **Description**：業務テーブルに `tenant_public_id` を足し、RLS を付けず、Repository の問い合わせにテナントの条件を書く。
 - **Pros**：RLS とポリシーの設定、トランザクションごとのテナントの設定が要らない。
 - **Cons**：強制されない列は、条件を書き忘れても何も起きない。
-  後で RLS を入れるときに、値が正しい保証にもならない（#306）。
+  後で RLS を入れるときに、値が正しい保証にもならない。
 
 ### 選択肢2: テナントをセッション単位で設定する
 
@@ -237,10 +237,6 @@ RLS の外に置く表は、`modulith` と `tenancy` のスキーマの表だけ
 
 ## References
 
-- [issue #369: テナントでデータを分ける](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/369)
-- [issue #377: 業務の表に tenant_public_id と RLS を入れる](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/377)
-- [issue #363](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/363)
-- [issue #306](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/306)
 - [ADR-060: UUID の採番をアプリケーションで行い、DB の DEFAULT で採番しない](ADR-060-generate-uuid-primary-keys-in-application.md)
 - [ADR-073: E2E はシーダーの代表データを読むだけにし、変更するデータは各テストが作る](ADR-073-read-seeded-data-in-e2e.md)
 - [ADR-089: 主キーをモジュールのスキーマと Repository の中に閉じ、外に出る値には例外なく public_id を使う](ADR-089-keep-primary-keys-inside-modules-and-expose-public-ids.md)

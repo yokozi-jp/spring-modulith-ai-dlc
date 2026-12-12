@@ -332,6 +332,5 @@ SPA は、`/api/` への同一 origin の要求に `X-Expected-Tenant-Id` を付
 
 ## References
 
-- [issue #932](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/932)
 - [ADR-101](ADR-101-keep-tenants-and-roles-in-app-database.md)、[ADR-105](ADR-105-bind-tenant-to-request-and-event-context.md)、[ADR-107](ADR-107-isolate-tenants-with-rls-set-per-transaction.md)、[ADR-126](ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md)、[ADR-135](ADR-135-add-absolute-session-lifetime-and-explicit-idle-timeout.md)
 - `docs/web-api/authentication-and-session.md`、`docs/web-api/status-codes.md`、`docs/web-api/versioning.md`

@@ -127,4 +127,3 @@ UUID v7 を主キーにする最初のテーブルを作るときに決める。
 - [PostgreSQLの主キー](../database/postgresql-primary-keys.md)
 - [ADR-040: Future のアーキテクチャ設計ガイドラインを書き直して docs に取り込む](ADR-040-import-future-architecture-guidelines.md)
 - [ADR-050: バックエンドのクラスの役割と命名を定める](ADR-050-define-backend-class-roles-and-naming.md)
-- [issue #107](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/107)

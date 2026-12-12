@@ -138,7 +138,6 @@ ZAP の plan は、Keycloak のポートを slot の値に置き換えた写し�
 
 ## References
 
-- [Issue #418](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/418)、[実装の前に決めたこと](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/418#issuecomment-7011608210)
 - [ADR-033: Vite 開発オリジンを固定し proxy ポートを単一ソース化する](ADR-033-pin-vite-dev-origin-and-source-proxy-port.md)
 - [ADR-057: E2E テストに Playwright と Chromium を採用し、テストデータを公開 API で作る](ADR-057-adopt-playwright-for-e2e-tests.md)（E2E のポートを slot ごとの固定のポートに書き直した）
 - [compose-test の slot](../tooling/test-slots.md)

@@ -14,6 +14,7 @@ tags: [adr, convention, governance]
 - このルールは人にもエージェントにも適用する。
 - ADR は `docs/adr/` に置き、書式は [ADR テンプレート](adr-template.md) に揃え、追加したら [ADR インデックス](index.md) に 1 行加える。
 - ADR が Accepted または Superseded になったら、対応する docs の規約文書を同じ変更で更新する。
+- ADR の出典は、このテンプレートの Issue、PR、commit を指さず、理由を本文に書く（[出典の書き方](#出典の書き方)）。
 
 ## ADR を作る基準
 
@@ -71,3 +72,8 @@ ADR は判断の理由を記録し、規約文書は現行のルールと検査�
 
 - ADR が Accepted または Superseded になったら、対応する docs の規約文書を同じ変更で更新する。
 - 規約文書は理由を ADR へリンクし、理由を重複して書かない。
+
+## 出典の書き方
+
+ADR の出典は、docs 全体の規約に従う（[docs文書の作成と変更](../knowledge/documentation-authoring.md#出典の書き方)、理由は [ADR-159](ADR-159-forbid-self-repo-references-in-docs.md)）。
+Accepted の ADR からリンクと番号を消し、本文を整える編集は、Decision を書き換えない編集なので `Amended by` を要さない。

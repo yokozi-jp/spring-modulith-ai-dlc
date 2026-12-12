@@ -41,7 +41,7 @@ RLS の外に置く `tenancy` の表にも、同じモジュールの中の参�
 この指摘は、規約を改める [issue #377](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/377) で扱うことにした。
 
 同じ形の参照は、所属の `tenancy.m_membership` の `user_id` と `tenant_id` にもある。
-実装（#377）で、Decision の `tenancy` の対象を、指摘の 1 列から `tenancy` の表どうしの参照すべてに広げた。
+実装で、Decision の `tenancy` の対象を、指摘の 1 列から `tenancy` の表どうしの参照すべてに広げた。
 目的は、付ける基準を「同じモジュールの表どうしの参照すべて」に揃えることである。
 外部キーに `ON DELETE` と `ON UPDATE` の動作を付けないことも、同じ実装で Decision に足した。
 動作を付けないことで、上に挙げた理由の 4 つ目（動作の誤解による意図しない削除）を避ける。
@@ -176,11 +176,6 @@ ADR-089 の Neutral に残していた「同じモジュールの中の外部キ
 
 ## References
 
-- [issue #363](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/363)
-- [issue #369: テナントでデータを分ける](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/369)
-- [issue #611](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/611)
-- [issue #377: 業務の表に tenant_public_id と RLS を入れる](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/377)
-- [PR #450](https://github.com/yokozi-jp/spring-modulith-ai-dlc/pull/450)
 - [ADR-040: Future のアーキテクチャ設計ガイドラインを書き直して docs に取り込む](ADR-040-import-future-architecture-guidelines.md)
 - [ADR-089: 主キーをモジュールのスキーマと Repository の中に閉じ、外に出る値には例外なく public_id を使う](ADR-089-keep-primary-keys-inside-modules-and-expose-public-ids.md)
 - [ADR-107: 業務テーブルを RLS でテナントごとに分け、テナントをロールと同じ SQL でトランザクションごとに設定する](ADR-107-isolate-tenants-with-rls-set-per-transaction.md)

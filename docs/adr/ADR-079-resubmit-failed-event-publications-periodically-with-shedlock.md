@@ -78,16 +78,16 @@ Proposed の間に回数の上限を自前の `AbandonPolicy` から `abandon-af
 Proposed の間に、上限を超えて `FAILED` に残った出版の知らせ方を、ロックを取った回ごとの ERROR から、`state=over-limit` の Gauge の警報と、件数が 0 から増えたときだけの ERROR へ書き直した。
 回ごとの ERROR は、運用者が扱うまで `interval`（本番 1 分）ごとに同じ通知を出し続け、警報が埋もれるためである。
 
-Proposed の間に、古い出版を `FAILED` に戻す処理を、組み込みの Staleness Monitor から、再投入のジョブがロックの中で呼ぶ形へ書き直した（[#556](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/556)）。
+Proposed の間に、古い出版を `FAILED` に戻す処理を、組み込みの Staleness Monitor から、再投入のジョブがロックの中で呼ぶ形へ書き直した。
 組み込みの Staleness Monitor は全インスタンスがロックの外で動かし、古い出版を読んだ後に状態を確かめずに `markFailed` を呼ぶ。
 そのため、その間に別のインスタンスが再投入した出版を処理中のまま `FAILED` に戻し、同じ出版のリスナーを同時に 2 本動かしうる（形式検証の当時の既知の発見）。
 
-Proposed の間に、古い出版を `FAILED` に戻す処理を、`markStalePublicationsFailed` の呼び出しから、状態と `last_resubmission_date` を確かめる 1 文の UPDATE へ書き直した（[#740](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/740)）。
+Proposed の間に、古い出版を `FAILED` に戻す処理を、`markStalePublicationsFailed` の呼び出しから、状態と `last_resubmission_date` を確かめる 1 文の UPDATE へ書き直した。
 ロックの中でも、一つの回が古い出版を読んでから `markFailed(id)` を 1 行ずつ実行するまでの間に `lock-at-most-for` を超えて止まると、ロックが切れ、別のインスタンスが再投入した処理中の出版を `FAILED` に戻していた（形式検証の既知の発見 1 と 2）。
 この窓は、読んでから更新する 2 つの手順があるために生まれる。
 更新で状態と時刻を確かめれば、窓は生まれない。
 
-Proposed の間に、`@Scheduled` を `EventPublicationResubmitter` から、`enabled` が真のときだけ作る構成へ移した（[#540](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/540)）。
+Proposed の間に、`@Scheduled` を `EventPublicationResubmitter` から、`enabled` が真のときだけ作る構成へ移した。
 期限を過ぎた冪等性キーの掃除のジョブ（[ADR-126](ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md)）も `@EnableScheduling` を足し、`@EnableScheduling` はアプリのすべての `@Scheduled` を動かすので、ジョブのクラスに置いたままでは `enabled` を偽にしても再投入が動くためである。
 
 Proposed の間に、リスナーの同時実行数の上限を外し、`max-per-run` を下げた（[ADR-141](ADR-141-limit-listener-concurrency-by-connection-pool-only.md)）。
@@ -417,7 +417,7 @@ Resilience4j は再投入と補完関係にあり、ADR-019 のとおり client 
 - **Cons**：渡される値の作り方（Context の表）に頼る。
   これは全体の `abandon-after-attempts` と同じで、学習テストが変化を捕まえる。
 - **当初の却下と、採用に変えた理由**：当初は、main の 2 つの方針がどちらも 5 回で、リスナーごとの回数を使っていないため採らなかった。
-  冪等キーを持たない外部システムを呼ぶリスナー（[#741](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/741)）が要件になり、全体の値だけでは二重の呼び出しを設定で防げなくなった。
+  冪等キーを持たない外部システムを呼ぶリスナーが要件になり、全体の値だけでは二重の呼び出しを設定で防げなくなった。
   回数の比較だけで判断し、最初の配信で諦めたときの ERROR だけを持ち、Counter は持たない形にしたため、自作の重さが当初の想定より小さい。
 - **別の形として検討した、`FAILED` のまま止める案**：方針の回数に達した出版を `FAILED` に残し、手での再投入だけで進める。
   `FAILED` の `retrying` の Gauge が止めた出版を待機中と数え、定期のジョブが毎回全件を読むため、止めた出版の分だけ読み込みが増える。
@@ -453,7 +453,7 @@ Resilience4j は再投入と補完関係にあり、ADR-019 のとおり client 
 - **Pros**：更新の時点で状態と時刻を確かめるため、回が `lock-at-most-for` を超えて止まっても、再投入した直後の出版を `FAILED` に戻さない。既知の発見 1 と 2 が消え、形式検証の 2 つの設定（`run-overruns-lock-stale-mark.cfg`、`run-overruns-lock-long-listener.cfg`）と、時間の窓をリスナーの冪等性に頼る記述が要らなくなる。古い出版を読んで行のイベントを読み戻す処理も、行ごとの `markFailed` も要らず、読めない型の行（イベントの型の名前を変えた出版）でも `FAILED` に戻る。
 - **Cons**：Spring Modulith が持つ表への書き込みが、Runbook の SQL に加えてコードにも入り、上流の表の定義の変更に追従する責任が増える。上流が閾値の測り方を変えても、この更新は追従しない。`StalePublicationsTest` が、2.2.0 と同じ条件を固定する。
 - **採用に変えた理由**：当初は、組み込みの呼び出しを残し、窓を回が 10 分止まる場合に限って、残りをリスナーの冪等性に頼った。
-  二重の呼び出しを設定の前提で防げず、1 文の UPDATE が窓を作らない（[#740](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/740)）。
+  二重の呼び出しを設定の前提で防げず、1 文の UPDATE が窓を作らない。
   表への書き込みが増える責任は、更新が列 4 つと状態の文字列 4 つに頼るだけで、`StalePublicationsTest` が条件を固定するため、負えると判断した。
 
 ### 選択肢16: 古い出版を `FAILED` に戻す処理を、Spring Modulith の `markStalePublicationsFailed` でロックの中から呼ぶ
@@ -482,9 +482,6 @@ Resilience4j は再投入と補完関係にあり、ADR-019 のとおり client 
 - [非同期処理のトレースと監視](../integration/async-observability.md)
 - [PostgreSQL の排他制御](../database/postgresql-concurrency-control.md)
 - [イベント出版の再投入のログイベント](../observability/runbook-event-publication-resubmission.md)
-- [issue #108](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/108)
-- [issue #562](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/562)
-- [issue #556](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/556)
 - [formal-verify-event-resubmission](../../.agents/skills/formal-verify-event-resubmission/SKILL.md)
 - [Spring Modulith 2.2.0 のリリースノート](https://github.com/spring-projects/spring-modulith/releases/tag/2.2.0)
 - [Spring Modulith: Abandoning failed publications](https://docs.spring.io/spring-modulith/reference/events.html)

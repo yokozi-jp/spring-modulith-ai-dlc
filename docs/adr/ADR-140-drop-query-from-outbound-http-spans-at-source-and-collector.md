@@ -102,7 +102,6 @@ Micrometer Tracing の OpenTelemetry bridge は、observation の error で `rec
 
 ## References
 
-- Issue #579、#320、#321、#563
 - [外部システムの Client](../backend/class-roles/external-client.md)
 - [ADR-015: 可観測性データを構造化し保護する](ADR-015-structure-and-protect-observability-data.md)
 - [ADR-070: SQL の span を jOOQ の ExecuteListener で作り、SQL の文と値を入れない](ADR-070-record-sql-spans-with-jooq-execute-listener.md)

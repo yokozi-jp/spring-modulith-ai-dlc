@@ -115,7 +115,7 @@ skip、終了コード、ABANDONED の期間、JobExecution のない JobInstanc
 - Job を作るときに足す依存、changeset、ArchUnit の規則、表の一覧の更新、`tenancy` の全テナントを返すメソッド、Runbook の起動の手段、メタデータの表の保持期間は [#667](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/667) で扱う。
 - Spring Batch と Spring Boot は、起動のときに JobParameters をすべて INFO のログに出す。
   [処理ごとに記録するログ](../observability/log-output-points.md#一括処理) の allowlist との合わせ方は [#669](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/669) で扱う。
-- 未起動と遅延を検知するメトリクスは、この ADR で決めない（[#668](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/668)）。
+- 未起動と遅延を検知するメトリクスは、この ADR で決めない。
 
 ## Alternatives Considered
 
@@ -192,8 +192,6 @@ skip、終了コード、ABANDONED の期間、JobExecution のない JobInstanc
 
 ## References
 
-- [#314: バッチの方式と、バッチの設計の docs](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/314)
-- [#558: バッチの docs と ADR](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/558)
 - [ADR-040: Future のアーキテクチャ設計ガイドラインを書き直して docs に取り込む](ADR-040-import-future-architecture-guidelines.md)
 - [ADR-002: package by feature とオニオンアーキテクチャ](ADR-002-package-by-feature-onion-architecture.md)
 - [ADR-079: 失敗したイベント出版を ShedLock で定期に再投入する](ADR-079-resubmit-failed-event-publications-periodically-with-shedlock.md)

@@ -25,7 +25,7 @@ Amended by [ADR-107](ADR-107-isolate-tenants-with-rls-set-per-transaction.md)：
 同じ #167 は、シーダーの代表の状態（下書き、確定済み、取消済み、決済の拒否、再投入を待つ注文）を主要な画面と失敗のシナリオで使うことも求めている。
 
 ADR-057 がシーダーとの共有を避けた理由は、データが実行環境に依存して結果が変わることと、テストが互いのデータを変えて実行順に依存することである。
-シーダーは乱数の seed と時刻を固定しており、同じ DB の状態から同じ行を入れる（#114）。
+シーダーは乱数の seed と時刻を固定しており、同じ DB の状態から同じ行を入れる。
 `task e2e` は毎回、空の DB から始まる。
 
 ## Decision
@@ -82,7 +82,5 @@ spec が変更する注文は、そのテストが画面か公開 API で作り�
 
 ## References
 
-- [#167 参照業務機能の主要フローと障害回復を検証する](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/167)
-- [#114 開発用 Datafaker シーダーを最初の永続化機能とともに導入する](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/114)
 - [ADR-057: E2E テストに Playwright と Chromium を採用し、テストデータを公開 API で作る](ADR-057-adopt-playwright-for-e2e-tests.md)
 - [E2E テストの方針と書き方](../e2e/testing-strategy.md)

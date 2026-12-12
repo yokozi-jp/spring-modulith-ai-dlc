@@ -20,15 +20,15 @@ Proposed
 [PostgreSQL の排他制御](../database/postgresql-concurrency-control.md)は、[ADR-040](ADR-040-import-future-architecture-guidelines.md) で取り込んだフューチャー株式会社の PostgreSQL 設計ガイドラインに従い、先に `SELECT ... FOR UPDATE` で行をロックしてから `lock_no` を比べる方式を定めていた。
 この方式では、集約ごとの `Jooq<Aggregate>Repository` に行をロックして比べる private メソッドが要り、比べる処理を書き忘れても UPDATE は成功して他の人の更新を上書きする。
 
-この ADR の最初の版（PR #112）は、主キーと `lock_no` を条件にした UPDATE の更新件数で競合を判定し、件数を `shared` の `OptimisticLock.requireUpdated` に渡す形にした。
+この ADR の最初の版は、主キーと `lock_no` を条件にした UPDATE の更新件数で競合を判定し、件数を `shared` の `OptimisticLock.requireUpdated` に渡す形にした。
 しかし、版の条件、版の加算、件数の受け渡し、`55P03` の変換は Repository の手書きに残った。
 どれを書き忘れても UPDATE は成功し、Repository の規約のチェックリストの楽観的ロックの項目はすべて「自分で点検」だった。
 `requireUpdated` を呼ぶ production のコードはまだなく、ADR も Proposed のままであるため、この版で決定を書き直す。
-その後、[ADR-062](ADR-062-map-business-exceptions-to-404-409-422.md) の改訂（[issue #145](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/145)）に合わせ、`55P03` の変換で原因を付けないよう、この版で決定を書き直す。
+その後、[ADR-062](ADR-062-map-business-exceptions-to-404-409-422.md) の改訂に合わせ、`55P03` の変換で原因を付けないよう、この版で決定を書き直す。
 また、ADR-062 が集約ルートの INSERT の入口 `TableWriter.insert` を足したため、INSERT は `TableWriter` を通さないとしていた決定を、この版で書き直す。
 その後、ArchUnit がラムダの本体の呼び出しを外側のメソッドの呼び出しとして数えると分かったため、R4 の記述を、この版で書き直す。
 [ADR-126](ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md) の `Idempotency-Key` の行の書き込みを `TableWriter` から `IdempotencyKeyWriter` に分けたため、H1 の除外にそれを足し、CommandHandler が本体を private メソッドに置けるよう R4 の記述を、この版で書き直す。
-[ADR-079](ADR-079-resubmit-failed-event-publications-periodically-with-shedlock.md) の古い出版を `FAILED` に戻す更新（`shared.eventresubmission` の `StalePublications`）は、Spring Modulith の `modulith.event_publication` だけを 1 文で更新し、業務テーブルに触れないため、H1 の除外にそれを足した（[#740](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/740)）。
+[ADR-079](ADR-079-resubmit-failed-event-publications-periodically-with-shedlock.md) の古い出版を `FAILED` に戻す更新（`shared.eventresubmission` の `StalePublications`）は、Spring Modulith の `modulith.event_publication` だけを 1 文で更新し、業務テーブルに触れないため、H1 の除外にそれを足した。
 さらに、Repository が 5 つの手順（ルートの更新、内部の主キーの読み直し、保存済みの子の読み取り、子の削除、子ごとの更新か追加）を並べ、子の書き込みが任意の `Condition` を受け取り、INSERT が別の弱い入口になっていたため、入口を集約の宣言と `insert`、`update` の二つにまとめる決定を、この版で書き直す。
 
 利用者は、共通基盤に次の順で重みを置く。
@@ -330,7 +330,6 @@ PostgreSQL の READ COMMITTED では、後の UPDATE は先の UPDATE のコミ�
 - [ADR-050: バックエンドのクラスの役割と命名を定める](ADR-050-define-backend-class-roles-and-naming.md)
 - [可観測性の規約](../observability/conventions.md)
 - [HTTP ステータスコード](../web-api/status-codes.md)
-- [issue #107](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/107)
 - [ADR-062: 業務上の失敗を 3 つの例外の型で表し、404、409、422 の Problem Details に対応づける](ADR-062-map-business-exceptions-to-404-409-422.md)
 - [ADR-055: DB のロック待ち、文の実行、トランザクション中の待機の上限を接続ごとに設定する](ADR-055-set-db-time-limits-per-connection.md)
 - [PostgreSQL の排他制御](../database/postgresql-concurrency-control.md)

@@ -76,4 +76,3 @@ Issue #374 では、`tenancy` がログインのときに `(iss, sub)` から利
 - [ADR-048: jOOQ の共通処理を共有モジュール shared に置く](ADR-048-add-shared-module-for-jooq-common-code.md)
 - [PostgreSQLの共通カラム](../database/postgresql-common-columns.md)
 - [APIの認証、セッション、権限](../web-api/authentication-and-session.md)
-- #369、#374

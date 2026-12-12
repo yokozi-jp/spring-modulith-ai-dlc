@@ -15,7 +15,7 @@ tags: [runbook, mail, ses, aws, ecs, iam]
 ## 前提
 
 - SES の From のドメインの ID を作り、DKIM、カスタムの MAIL FROM、DMARC を[送信ドメインの認証と評判](sending-domain.md)のとおりに設定してある。
-  手順は、本番の構築のチェックリスト（[#665](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/665)）に置く。
+  手順は、本番の構築のチェックリストに置く。
 - SES の設定セットを作ってある。
   抑制リストと到達性の監視は[到達性の監視](deliverability-monitoring.md)に従う。
 - SES のアカウントがサンドボックスを出ている。

@@ -108,4 +108,3 @@ ADR-017 と ADR-021 は Proposed なので、それぞれの Decision と Altern
 - [ADR-021](ADR-021-group-dependabot-minor-and-patch-updates.md)
 - [main ブランチの保護設定](../repository/branch-protection.md)
 - [ADR-017](ADR-017-adopt-trunk-based-repository-governance.md)
-- [Issue #248](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/248)、[#249](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/249)、[#250](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/250)

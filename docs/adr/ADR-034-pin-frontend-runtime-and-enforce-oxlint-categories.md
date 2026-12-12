@@ -19,14 +19,16 @@ Proposed
 
 > 書き直し：React Doctor を外したため（[ADR-098](ADR-098-remove-react-doctor-over-license-restriction.md)）、Decision から React Doctor の記述を除いた。
 > 書き直し：関数の書き方を関数宣言からアロー関数へ改め、戻り値の型を書かせるため。`func-style` を `"expression"` にし、`typescript/explicit-function-return-type` を有効にした。
-> 書き直し：規約文書 `lint-config.md` から理由を除くため（Issue #532）、個別の例外の理由を Decision の 1 つの一覧に集めた。
+> 書き直し：規約文書 `lint-config.md` から理由を除くため、個別の例外の理由を Decision の 1 つの一覧に集めた。
 > 書き直し：default export の禁止、nursery の規則の個別の有効化、data の読み書きと cache の書き換えの制限を決めたため（[ADR-144](ADR-144-read-frontend-data-through-generated-hooks-and-tighten-lint.md)）、Decision の該当する箇所を改めた。
 
 Frontend は Vite+ をツールチェーンの単一入口とし、Node.js は Vite+ が管理する。
 これまで Node.js の版はプロジェクトに明示されておらず、Vite+ はローカルで LTS を選び、Frontend CI は `actions/setup-node` にメジャー版 `22` だけを渡していた。
 ローカルと CI で解決される Node.js の版が食い違い、片方でだけ再現する不具合を招きうる。
 Vite+ とその Vite 互換コアも、`pnpm-workspace.yaml` の catalog でキャレット範囲（`^0.3.3`）を指定していた。
-この ADR は Proposed の間に、固定する版を 0.3.3 から 1.6.0 へ書き直した。1.6.0 は Vitest 5.1、Oxlint 1.93、Oxfmt 0.78 を同梱し、`vite.config.ts` を変えずに済む。Oxlint 1.93 の `unicorn/consistent-function-scoping` が報告した 2 件の関数を移すだけで、Frontend の検査が通る（Issue #462）。
+この ADR は Proposed の間に、固定する版を 0.3.3 から 1.6.0 へ書き直した。
+1.6.0 は Vitest 5.1、Oxlint 1.93、Oxfmt 0.78 を同梱し、`vite.config.ts` を変えずに済む。
+Oxlint 1.93 の `unicorn/consistent-function-scoping` が報告した 2 件の関数を移すだけで、Frontend の検査が通る。
 
 Lint は `vp check` へ集約し、型認識 Lint と型検査、React、Tailwind、shadcn、任意 HTML sink の禁止まで有効化していた。
 一方で Oxlint のカテゴリは明示しておらず、既定では correctness 系の多くが警告のままで、警告だけでは `vp check` が失敗しなかった。

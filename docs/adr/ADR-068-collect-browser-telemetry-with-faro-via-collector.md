@@ -66,15 +66,15 @@ MDN は Reporting API の `report-to` を推奨し、新しい方針は report-o
 ブラウザの受け口を、バックエンドの設定と同じファイルに置くと、本番のサイドカーも使わない faro receiver と `webhook_event` receiver を起動する。
 OpenTelemetry の「使う component だけを置く」（[Configuration best practices](https://opentelemetry.io/docs/security/config-best-practices/)）にも合わない。
 そこで、バックエンドの OTLP を受ける共通の設定（`config.yaml`）と、ブラウザの受け口の設定（`frontend.yaml`）に分ける。
-ブラウザのトレースを外した（#421）ので、gateway に tail sampling は要らず、分けるのは設定のファイルだけで足りる。
+ブラウザのトレースを外したので、gateway に tail sampling は要らず、分けるのは設定のファイルだけで足りる。
 Collector の置き方は、バックエンドを各タスクのサイドカー、ブラウザを受信専用の Collector（gateway）で受ける形のままにする。
 
 本番で有効にする前の法務の確認は、当初このリポジトリで受ける条件にしていた。
-しかし、ePrivacy 指令と外部送信規律が適用されるかは、運営者の事業と対象の利用者で決まり、このリポジトリにはどちらもない（#184）。
+しかし、ePrivacy 指令と外部送信規律が適用されるかは、運営者の事業と対象の利用者で決まり、このリポジトリにはどちらもない。
 そこで、このリポジトリは確認に使う資料を持ち、確認そのものは転用先が受ける形に改めた。
 
 CSP 違反の報告は、当初 `FRONTEND_OTEL_ENABLED` と関係なく配信点が `report-to` を付けていた。
-報告には画面の URL、`referrer`、`user_agent` が入るので、受け口ができた時点で、転用先が有効にしていなくても利用者のデータが届き始める（#863）。
+報告には画面の URL、`referrer`、`user_agent` が入るので、受け口ができた時点で、転用先が有効にしていなくても利用者のデータが届き始める。
 EU の ePrivacy 指令でこの報告が同意の対象になるかを直接扱った一次資料はなく、転用先の判断を経ずに送る理由はない。
 そこで、報告も同じ切り替えに従わせる。
 
@@ -193,11 +193,11 @@ Faro の CSP の計装は無効のままにし、二重に送らない。
 
 ### 段階
 
-最初の段階（#150）で入れるのは Errors だけである。
-2 つ目の段階（#151）で入れた Tracing（fetch と XHR）と `traces/frontend` は、#421 で外した。
+最初の段階で入れるのは Errors だけである。
+2 つ目の段階で入れた Tracing（fetch と XHR）と `traces/frontend` は、#421 で外した。
 SQL の span は、ブラウザと関係なく効くバックエンドの判断なので、[ADR-070](ADR-070-record-sql-spans-with-jooq-execute-listener.md) に分ける。
-3 つ目の段階（#152）で、WebVitals、Session、View を入れる。
-4 つ目の段階（#153）で、CSP 違反の報告と `logs/frontend_csp` を入れる。
+3 つ目の段階で、WebVitals、Session、View を入れる。
+4 つ目の段階で、CSP 違反の報告と `logs/frontend_csp` を入れる。
 
 ### 本番の方針
 
@@ -397,15 +397,9 @@ Faro を更新するたびに、lockfile で `ua-parser-js` の版を確かめ�
 
 ## References
 
-- [#149: ブラウザのテレメトリをバックエンドと同じ Grafana で見られるようにする](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/149)
-- [#150: 1/4 ブラウザの例外を Grafana で見られるようにする](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/150)
 - [faroreceiver v0.161.0 の receiver.go](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/v0.161.0/receiver/faroreceiver/receiver.go)
 - [faro_to_logs.go v0.161.0](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/v0.161.0/pkg/translator/faro/faro_to_logs.go)
 - [OTTL の ParseKeyValue](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/v0.161.0/pkg/ottl/ottlfuncs/README.md#parsekeyvalue)
-- [#151: 2/4 画面の操作から DB までを一本のトレースで見られるようにする](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/151)
-- [#421: ブラウザのトレースを外す](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/421)
-- [#153: 4/4 CSP 違反の報告を Grafana で見られるようにする](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/153)
-- [#422: CSP 違反の報告に残す属性を、止めた先までに減らす](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/422)
 - [MDN: Content Security Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP)
 - [W3C Reporting API](https://www.w3.org/TR/reporting-1/)
 - [webhookeventreceiver v0.161.0](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/v0.161.0/receiver/webhookeventreceiver)

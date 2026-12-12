@@ -143,8 +143,6 @@ DB のロールで止められるのは誤りで、故意の迂回は止めら�
 - [ADR-009](ADR-009-unify-db-connection-target-credentials-only-role-split.md)
 - [ADR-011](ADR-011-use-module-owned-database-schemas.md)
 - [DB接続情報とロール分離](../database/connections.md)
-- [issue #307](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/307)
-- [issue #369](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/369)
 - [ADR-107: 業務テーブルを RLS でテナントごとに分け、テナントをロールと同じ SQL でトランザクションごとに設定する](ADR-107-isolate-tenants-with-rls-set-per-transaction.md)
 - [PostgreSQL GRANT](https://www.postgresql.org/docs/current/sql-grant.html)
 - [PostgreSQL SET ROLE](https://www.postgresql.org/docs/current/sql-set-role.html)

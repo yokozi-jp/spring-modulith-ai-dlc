@@ -111,5 +111,3 @@ JSON の値は変わらない。
 - [PostgreSQLの主キー](../database/postgresql-primary-keys.md)
 - [ADR-011: モジュール所有のデータベーススキーマを使う](ADR-011-use-module-owned-database-schemas.md)
 - [ADR-060: UUID の採番をアプリケーションで行い、DB の DEFAULT で採番しない](ADR-060-generate-uuid-primary-keys-in-application.md)
-- [issue #369](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/369)
-- [issue #372](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/372)

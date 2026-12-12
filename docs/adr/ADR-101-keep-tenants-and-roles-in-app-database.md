@@ -30,7 +30,7 @@ IdP は、ローカルとテストでは Keycloak、本番では Amazon Cognito 
 - 役割を変えても、利用者がログインし直すまで効かない。
 
 テナントと所属は、テナントが決まる前に引く。
-そのため、後続の RLS（#377）の外に置く必要がある。
+そのため、後続の RLS の外に置く必要がある。
 
 この判断は、#363 の grilling の Q10、Q11、Q13、Q16 と、#316 の Q18 から Q21 で決めた内容を、実装の形にしたものである。
 決めた時点では、Spring Security 7 で認証のトークンを作り直したときの OAuth2 の認可済みのクライアントとの対応と、セッションの ID を作り直したときの CSRF のトークンの扱いが確かめられていなかった。
@@ -158,10 +158,6 @@ SPA が送る `X-Expected-Tenant-Id` は、選んでいるテナントと照合�
 
 ## References
 
-- [issue #369](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/369)
-- [issue #375](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/375)
-- [issue #316](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/316)
-- [issue #363](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/363)
 - [ADR-007: セッションベース認証と OIDC Authorization Code + PKCE](ADR-007-session-based-auth-with-oidc-pkce.md)
 - [ADR-058: problem type にパスを全部書いた相対 URI を使う](ADR-058-use-path-absolute-relative-uri-for-problem-types.md)
 - [ADR-089: 主キーをモジュールのスキーマと Repository の中に閉じ、外に出る値には例外なく public_id を使う](ADR-089-keep-primary-keys-inside-modules-and-expose-public-ids.md)

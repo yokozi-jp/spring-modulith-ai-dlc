@@ -46,7 +46,7 @@ Spring Modulith の非同期リスナーは、アプリケーションの task e
 再投入した出版は同時に全件が接続を取りに行くので、値は最小の pool（テストの `DB_POOL_MAXIMUM_SIZE` の 4）の半分にする。
 `DemoApplicationTest` は、`max-per-run` が 1 以上でテストの pool の半分以下であることを確かめる。
 本番の pool の大きさを負荷試験で決めたら、値を見直す。
-再投入のジョブを Web と別のインスタンスで動かせば、この制限は外せる（[#792](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/792)）。
+再投入のジョブを Web と別のインスタンスで動かせば、この制限は外せる。
 
 失敗したイベント出版の再投入のロック（ShedLock）は DB の表の行で持ち、ロックの間も接続を固定しない（[ADR-079](../adr/ADR-079-resubmit-failed-event-publications-periodically-with-shedlock.md)）。
 再投入したリスナーは、ジョブの JVM の executor で動く。executor に上限がないため、ジョブは件数（`max-per-run`）を渡した時点で戻る。

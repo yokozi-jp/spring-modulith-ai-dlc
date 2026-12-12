@@ -22,7 +22,7 @@ Superseded by [ADR-151](ADR-151-remove-sample-features-and-reset-the-liquibase-b
 
 同じ代表データをローカル開発も使うので、開発の都合でシーダーを変えると、E2E が前提にする状態（`SEED-C03` の決済済み、`SEED-C05` の拒否、`SEED-C06` の再投入待ち、商品の並び）が気づかれないまま変わる。
 気づくのは `task e2e` を流したときだけで、検査の仕組みは無かった（ADR-073 の Negative）。
-xUnit Test Patterns の分類では、用途の違う者が共有する General Fixture と、テストから見えない場所でデータが決まる Mystery Guest にあたる（[#612](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/612)）。
+xUnit Test Patterns の分類では、用途の違う者が共有する General Fixture と、テストから見えない場所でデータが決まる Mystery Guest にあたる。
 
 [ADR-057](ADR-057-adopt-playwright-for-e2e-tests.md) は、テストデータを各テストが公開 API で作り、公開 API で作れない状態だけを用途を限定した DB fixture で作るとし、その判断を別の ADR に任せた。
 この ADR がその判断である。
@@ -122,7 +122,6 @@ E2E は開発用のシーダーを使わない。
 
 ## References
 
-- [#612 E2E のデータを各テストが作る方式に変え、開発用シーダーへの依存をなくす](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/612)
 - [ADR-073: E2E はシーダーの代表データを読むだけにし、変更するデータは各テストが作る](ADR-073-read-seeded-data-in-e2e.md)（この ADR が置き換える）
 - [ADR-057: E2E テストに Playwright と Chromium を採用し、テストデータを公開 API で作る](ADR-057-adopt-playwright-for-e2e-tests.md)
 - [ADR-008: application.yaml を単一にし、設定を外部から注入する](ADR-008-single-application-yaml-external-config.md)

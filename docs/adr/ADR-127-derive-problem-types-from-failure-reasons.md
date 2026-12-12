@@ -29,7 +29,7 @@ ADR-058 の `/problems/<kebab-case>` のままでは、モジュールをまた�
 理由を足すたびに type と `title` のキーを手で書くと、type、`title` のキー、OpenAPI に載せる一覧が食い違いうる。
 
 `FailureReason` を sealed にできないため、実装する enum の一覧はコンパイラから得られない。
-名前のないモジュールでは、sealed の型の permits が同じパッケージに限られ、`javac` が止めるためである（[#317](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/317)）。
+名前のないモジュールでは、sealed の型の permits が同じパッケージに限られ、`javac` が止めるためである。
 
 この版は、Pull Request #737 のレビューを受けて Decision を書き直した。
 前の版は、`shared` の `FailureReason` が type と `title` のキーを作り、`error` の `ApiProblemDetails` が同じ接頭辞を別に持っていた。
@@ -98,7 +98,7 @@ ADR-058 の「業務固有の problem type は `/problems/<kebab-case>`」を次
 
 ### Neutral
 
-- 409 は、モジュールの理由を持たず、種類ごとの共通の type にする（[#309](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/309)）。
+- 409 は、モジュールの理由を持たず、種類ごとの共通の type にする。
   どのテーブルの競合かは、ログの例外のメッセージで調べる。
 - 404 は `about:blank` のままにする（ADR-062）。
 - 409 と 422 の type が `about:blank` から理由ごとの値に変わるのは、契約の版の MINOR を上げる追加として扱う。
@@ -181,7 +181,6 @@ ADR-058 の「業務固有の problem type は `/problems/<kebab-case>`」を次
 - [HTTPステータスコードの選択](../web-api/status-codes.md)
 - [クラスの役割：業務上の失敗の例外](../backend/class-roles/business-exception.md)
 - [可観測性の規約](../observability/conventions.md)
-- [issue #541](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/541)
 - `backend/src/main/java/com/example/demo/shared/failure/FailureReason.java`
 - `backend/src/main/java/com/example/demo/platform/error/ProblemTypes.java`
 - `backend/src/main/java/com/example/demo/platform/error/CommonProblem.java`

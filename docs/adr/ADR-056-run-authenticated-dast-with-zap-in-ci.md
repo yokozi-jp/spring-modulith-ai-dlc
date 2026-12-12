@@ -34,7 +34,7 @@ backend は SPA を配信しない。
 本番の配信点はまだないので、同一オリジンを再現できるのは Vite の proxy だけである。
 `vp build` のあとの `vp preview` は dev server の proxy を引き継ぎ、本番用の CSP を返す。
 
-アプリの利用者の対応づけ（#374）で、ログインが DB へ利用者を書くようになった。
+アプリの利用者の対応づけで、ログインが DB へ利用者を書くようになった。
 DAST の環境は空の DB のままだったため、ログインが失敗し、前提確認が 401 で止まった。
 そこで、この ADR の Decision と Consequences を、DAST の環境でもマイグレーションを実行する形に書き直した。
 
@@ -48,13 +48,13 @@ SPA は業務 API を JavaScript から呼ぶので、HTML のリンクをたど
 そこで、コミット済みの OpenAPI 契約を取り込む形に Decision を書き直した。
 
 取り込んだ operation は、パスとクエリの変数に変数名を入れ、有効な `Idempotency-Key` を付けずに送られた。
-ローカルの active scan では、backend が記録した例外の 739 件のうち 554 件が入力の検証の 400 で、業務の規則の違反（422）まで届いたのは 24 件だけだった（[#854](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/854)）。
+ローカルの active scan では、backend が記録した例外の 739 件のうち 554 件が入力の検証の 400 で、業務の規則の違反（422）まで届いたのは 24 件だけだった。
 そこで、実在の ID と要求ごとの `Idempotency-Key` を script で付ける形に Decision を書き直した。
 
 ZAP チームは 2026-07-06 に、モダンな Web アプリの探索には AJAX spider ではなく Client Spider（`spiderClient` job）を使うよう勧めた。
 同じ記事は、従来の spider も見つかる endpoint が違うので併用するよう勧めている。
 Client Spider は、OWASP PTK（ブラウザ拡張の SAST、IAST、DAST の規則）を動かせる探索でもある。
-そこで、`docker/zap/passive.yaml` の spider の後に `spiderClient`（`user: test-admin`）を足し、`task scan-dast` を 3 回流して測った（[#938](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/938)）。
+そこで、`docker/zap/passive.yaml` の spider の後に `spiderClient`（`user: test-admin`）を足し、`task scan-dast` を 3 回流して測った。
 `zaproxy/zap-stable:2.17.0` に同梱の Client add-on は alpha 版（0.30.0）である。
 
 - 所要時間は、既定の待ち時間で 22 秒と 24 秒、待ち時間を延ばして（`pageLoadTime: 5`、`actionWaitTime: 2`、`shutdownTime: 30`）50 秒だった。

@@ -29,7 +29,8 @@ Backend CI の `Test & Coverage` も、同じ 3 つを実行する（`task be-ve
 - DB の接続が切れ、`AggregateDeclarationInspectionTest` が落ちた。同じテストは、変更を外した main でも 3 件中 2 件落ちた。
 - 1 回の pre-push は 355 秒から 20 分かかった。最近の Backend CI は 156〜343 秒で終わる。
 
-fork の既定を 2 に固定して負荷を下げた（#744）。それでも、全体のテストを push のたびに 2 重に流す構造は残る。
+fork の既定を 2 に固定して負荷を下げた。
+それでも、全体のテストを push のたびに 2 重に流す構造は残る。
 
 ## Decision
 
@@ -62,7 +63,7 @@ pre-push に残すのは、`be-lint`、ADR 検査、テストの弱体化の警�
 
 ### 選択肢1: pre-push のテストを残し、fork を減らすだけにする
 
-- **Description**：fork の既定を 2 にした今の状態（#744）で続ける。
+- **Description**：fork の既定を 2 にした今の状態で続ける。
 - **Pros**：push 前にテストの失敗が分かる。
 - **Cons**：1 回の pre-push が CI と同じ検査を重ね、同時の push で 8 コアを占有する構造が残る。
 
@@ -84,4 +85,3 @@ pre-push に残すのは、`be-lint`、ADR 検査、テストの弱体化の警�
 - [ADR-104](ADR-104-allocate-test-stack-slots-per-run.md)
 - [Lintとテストのリファレンス](../tooling/lint-and-test.md)
 - [開発のワークフロー](../tooling/dev-workflow.md)
-- #744

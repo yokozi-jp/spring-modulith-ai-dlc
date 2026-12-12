@@ -18,7 +18,7 @@ Proposed
 ## Context
 
 [issue #369](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/369) は、業務のデータをテナントごとに分け、DB の RLS でテナントの境界を守る。
-RLS のポリシーは、トランザクションに設定したテナントの値と行の `tenant_public_id` を比べる（#377）。
+RLS のポリシーは、トランザクションに設定したテナントの値と行の `tenant_public_id` を比べる。
 設定する値は、トランザクションが始まる時点で、呼び出しの文脈から読めなければならない。
 
 呼び出しの入口は 2 つある。
@@ -31,7 +31,7 @@ RLS のポリシーは、トランザクションに設定したテナントの�
 `PgmCdAspect` が `ScopedValue` に値を束縛し、すべての `@Aspect` はトランザクションの advisor より外側で動く（[ADR-051](ADR-051-bind-pgm-cd-with-scoped-value-and-aspect.md)）。
 テナントの値の渡し方も、この形に揃えられるかを決める。
 
-実装（#377）で、Decision に `TenantContext.findCurrent()` を足した。
+実装で、Decision に `TenantContext.findCurrent()` を足した。
 トランザクションマネージャーは、テナントのないトランザクションでも例外を投げずに、束縛の有無を知る必要があるからである。
 同じ実装で、`findCurrent()` を呼べるクラスをトランザクションマネージャーに限る検査を足し、Consequences の本物の流れでの確認を、それを確かめるテストに書き換えた。
 トランザクションマネージャーが #377 でリスナーのトランザクションにテナントを設定するようになり、確認を置く先が決まったからである。
@@ -39,7 +39,7 @@ RLS のポリシーは、トランザクションに設定したテナントの�
 [ADR-115](ADR-115-build-business-batches-with-spring-batch.md) が、業務のバッチの partition のテナントを `shared.batch` の Aspect で束縛するとしたので、`TenantContext.call` を呼んでよいクラスを 3 つに書き直した。
 バッチの partition にはセッションもイベントもなく、テナントは partition の ExecutionContext が運ぶためである。
 
-[ADR-126](ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md) の期限を過ぎた冪等性キーの掃除のジョブ（#540）が、RLS で分けたキーの表をテナントごとに消すので、`TenantContext.call` を呼んでよいクラスを 4 つに書き直した。
+[ADR-126](ADR-126-require-idempotency-key-on-all-non-safe-business-apis.md) の期限を過ぎた冪等性キーの掃除のジョブが、RLS で分けたキーの表をテナントごとに消すので、`TenantContext.call` を呼んでよいクラスを 4 つに書き直した。
 ジョブにはセッションもイベントもなく、テナントは `tenancy.m_tenant` の行から取るためである。
 
 [issue #932](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/932) でテナントの切り替えを許すため、`TenantSelectionFilter` が申告された header を照合に使うようにした。
@@ -127,5 +127,4 @@ DB のロールとテナントの設定は、トランザクションマネー�
 - [ADR-051: 共通カラムの pgm_cd を Aspect と ScopedValue で渡し、Aspect をトランザクションの外側で動かす](ADR-051-bind-pgm-cd-with-scoped-value-and-aspect.md)
 - [ADR-101: テナント、所属、役割をアプリの DB に持ち、テナントを選んだ時点で役割の権限を組み立てる](ADR-101-keep-tenants-and-roles-in-app-database.md)
 - [ADR-107: 業務テーブルを RLS でテナントごとに分け、テナントをロールと同じ SQL でトランザクションごとに設定する](ADR-107-isolate-tenants-with-rls-set-per-transaction.md)
-- [issue #369: テナントでデータを分ける](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/369)
 - [JEP 506: Scoped Values](https://openjdk.org/jeps/506)

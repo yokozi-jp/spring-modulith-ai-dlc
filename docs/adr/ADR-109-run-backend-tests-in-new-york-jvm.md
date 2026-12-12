@@ -75,7 +75,5 @@ ADR-006 の「JVM は `-Duser.timezone=UTC`」は、テストについてこの 
 
 ## References
 
-- [issue #585](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/585)
-- [issue #322](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/322)
 - [ADR-006: 絶対時刻を UTC / Instant / timestamptz に統一する](ADR-006-utc-instant-absolute-time-policy.md)
 - [日時とタイムゾーンの規約](../datetime/timezone-conventions.md)

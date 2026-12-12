@@ -33,7 +33,7 @@ Step の中で DB への接続を並列にせず、並列にするときは part
 
 - テナントの業務の表を書く Job は、Step を `Partitioner` でテナントごとの partition に分ける。
 - テナントの一覧は、`tenancy` の `<Feature>Queries` の、全テナントの `public_id` を返すメソッドで読む。
-  このメソッドは、テナントの業務の表を書く Job と同じ変更で足す（[#667](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/667)）。
+  このメソッドは、テナントの業務の表を書く Job と同じ変更で足す。
 - partition の名前はテナントの `public_id` にし、連番にしない。
 - 各 partition の ExecutionContext に、テナントの `public_id` を置く。
 - ItemReader の `read`、ItemWriter の `write`、Tasklet の `execute` の間は、`shared.batch` の `TenantPartitionAspect` が partition のテナントを `TenantContext` に束縛する。

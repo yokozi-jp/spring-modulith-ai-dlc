@@ -218,7 +218,4 @@ oasdiff が落ちないので、`api-breaking-approved` ラベルは要らない
 - [TanStack Table: Pagination](https://tanstack.com/table/latest/docs/guide/pagination)
 - [shadcn/ui: Data Table](https://ui.shadcn.com/docs/components/radix/data-table)
 - [Zalando RESTful API Guidelines: Pagination](https://github.com/zalando/restful-api-guidelines/blob/main/chapters/pagination.adoc)
-- [#960](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/960)
-- [#964](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/964)
-- [#969](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/969)
 - [TanStack Router: Data Loading](https://tanstack.com/router/latest/docs/framework/react/guide/data-loading)

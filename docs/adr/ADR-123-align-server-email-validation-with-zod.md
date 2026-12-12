@@ -82,6 +82,5 @@ ASCII 以外のローカルパートと IDN のドメインは、サーバーも
 
 ## References
 
-- [#664](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/664)
 - [メールアドレスの扱い](../mail/email-address.md)
 - [フォームの入力検証](../frontend/form-validation.md)

@@ -98,6 +98,18 @@ skillに規約を書くと、docsと食い違っても`task okf-check`が検出�
 日本語の文章は[日本語技術文書の文章規範](../writing/japanese-tech-writing.md)に従う。
 ADRの作成条件、採番、書式、ライフサイクルは[ADRの運用ルール](../adr/conventions.md)に従う。
 
+## 出典の書き方
+
+docs（ADRを含む）は、このテンプレートのIssue、PR、commit、compare、blob、treeをURLで指さず、`#番号`でも出典を示さない。
+このテンプレートから作ったリポジトリでは、URLが元のリポジトリを指し、番号が自分たちのIssueと取り違えられるためである（理由は[ADR-159](../adr/ADR-159-forbid-self-repo-references-in-docs.md)）。
+
+- 判断に必要な事実、実測、結論は本文に書く。
+  Issueの議論を読まないと理由が分からない状態にしない。
+- まだ決めていないこと、まだ作っていないことは、その状態だけを本文に書き、追跡先の番号を書かない。
+- 出典は、別のADRやdocsの文書へ相対パスでリンクする。
+  依存するライブラリなど、ほかのリポジトリのIssueは、URLで引いてよい。
+- 検査と既存の違反の扱いは、[Lint・テストのリファレンス](../tooling/lint-and-test.md)の`okf-check`にある。
+
 ## frontmatter
 
 `index.md`以外の文書には、`type`、`title`、`description`、`tags`を置く。
@@ -175,8 +187,8 @@ Taskが付与する権限や作るものを文書に書くときも、Taskの定
 ## 検査や強制を書くとき
 
 文書、ADR、コードのコメントに「〜で止める」「〜で見つける」「〜が検査する」と書くときは、その検査を一度壊して、落ちることを実行して確かめてから書く。
-tsconfigの`types`を空にしても、同じprogramに入るテストとconfigがNode.jsの型を引き込むので、Node.jsのAPIは止まらない（#875の配信の約束）。
-`as`で型を狭めても、enumに無い値は、synthでもテストでも見つからない（#877のResponse Headers Policy）。
+tsconfigの`types`を空にしても、同じprogramに入るテストとconfigがNode.jsの型を引き込むので、Node.jsのAPIは止まらない（配信の約束を検査する変更で起きた）。
+`as`で型を狭めても、enumに無い値は、synthでもテストでも見つからない（Response Headers Policyの設定で起きた）。
 どちらも、確かめずに書いて、レビューで初めて分かった。
 
 ## 検証

@@ -18,7 +18,7 @@ Proposed
 ## Context
 
 `TableWriter.update` は、渡した子の自然キーにない保存済みの子を物理削除する（[ADR-054](ADR-054-detect-optimistic-lock-conflicts-by-update-count.md)）。
-削除した行の内容は、どこにも残らない（[issue #609](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/609)）。
+削除した行の内容は、どこにも残らない。
 共通カラムと親の `updated_*` は「いつ、誰が、どの処理で親を更新したか」を示すが、何が消えたかは示さない。
 pgAudit は保守運用者の操作だけを対象にし、アプリケーションの DELETE を記録しない。
 
@@ -130,7 +130,6 @@ DB のカタログとの食い違いは、`AggregateDeclarationInspectionTest` �
 
 ## References
 
-- [issue #609](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/609)
 - [ADR-054: 楽観的ロックの競合を lock_no の条件と更新件数で判定し、業務テーブルの INSERT と UPDATE を集約の宣言から TableWriter が書く](ADR-054-detect-optimistic-lock-conflicts-by-update-count.md)
 - [ADR-113: 論理削除フラグを作らず、業務上の意味を持つカラムか物理削除で表す](ADR-113-forbid-logical-delete-flags.md)
 - [PostgreSQLのテーブル論理設計](../database/postgresql-logical-design.md)

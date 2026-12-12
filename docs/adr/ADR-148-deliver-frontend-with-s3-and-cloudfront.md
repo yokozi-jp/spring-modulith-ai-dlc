@@ -17,9 +17,9 @@ Proposed
 
 ## Context
 
-本番の配信は S3 と CloudFront に決まった（[#869](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/869)）。
+本番の配信は S3 と CloudFront に決まった。
 この ADR を書いた時点で、`infrastructure/` は空で、CloudFront の設定はなかった。
-フロントエンドは本番でコンテナにしないので、E2E でもフロントエンドをコンテナにしない（[#867](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/867)）。
+フロントエンドは本番でコンテナにしないので、E2E でもフロントエンドをコンテナにしない。
 
 E2E と DAST は、`vp preview --mode test` が配る `dist` に対して走る。
 preview は `vite.config.ts` の `securityHeaders` と `server.proxy` を使い、本番の配信点の見本になっている。
@@ -238,7 +238,6 @@ HSTS と CSP の報告は HTTPS でしか働かず、`Cache-Control` は preview
 
 ## References
 
-- [#869 frontend の配信点（S3 と CloudFront）を決め、vite preview との設定のずれを検査する](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/869)
 - [Vite: Why is it not recommended to use `vite preview` in production?](https://github.com/vitejs/vite/discussions/2834)
 - [Vite: Preview Options](https://vite.dev/config/preview-options)
 - [Amazon CloudFront: Understand response headers policies](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/understanding-response-headers-policies.html)

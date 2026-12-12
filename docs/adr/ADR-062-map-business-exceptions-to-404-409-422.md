@@ -272,7 +272,4 @@ ADR は Proposed のままであるため、新しい ADR を起こさず、こ�
 - [クラスの役割：業務上の失敗の例外](../backend/class-roles/business-exception.md)
 - [HTTPステータスコードの選択](../web-api/status-codes.md)
 - [非同期処理の失敗時の再試行と回復](../integration/async-failure-recovery.md)
-- [issue #107](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/107)
-- [issue #145](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/145)
-- [issue #541](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/541)
 - [可観測性の規約](../observability/conventions.md)

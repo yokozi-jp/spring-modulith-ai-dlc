@@ -140,7 +140,7 @@ ADR-032 の本文は履歴として直さない。
 
 ### Neutral
 
-- `components.json` と `componentImports` を併用した形、`shadcn add` の出力先と `aliases` の値、テーマの変数を `packages/ui` に置く形は、手順 3（Issue #446）で次のとおり確かめた。
+- `components.json` と `componentImports` を併用した形、`shadcn add` の出力先と `aliases` の値、テーマの変数を `packages/ui` に置く形は、手順 3 で次のとおり確かめた。
   - 併用した形で、`@frontend/ui/button` への `className` を `no-restyle` が検出した。
     `componentImports` を外し、アプリの `components.json` の `aliases.ui`（`@frontend/ui`）だけにしても検出した。
   - `packages/ui` の `aliases.ui` を `@frontend/ui` にし、`tsconfig.json` の `paths` に `@frontend/ui` と `@frontend/ui/*` を書くと、`shadcn add` は `packages/ui/src/<部品名>.tsx` を出力した。
@@ -192,9 +192,6 @@ ADR-032 の本文は履歴として直さない。
 
 ## References
 
-- [Issue #419: frontend を Vite+ の workspace に分ける形を決める](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/419)
-- [Issue #390: frontend を複数アプリと共有 package の pnpm workspace にする構成の問い](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/390)
-- [Issue #260: Vite+ の設定の置き方と禁止の表の取り込み（見送り）](https://github.com/yokozi-jp/spring-modulith-ai-dlc/issues/260)
 - [ADR-032: フロントエンドを業務能力で整理する](ADR-032-organize-frontend-by-business-feature.md)
 - [ADR-052: OpenAPI 契約をコミットし、生成した API client を検査する](ADR-052-commit-openapi-contract-and-check-generated-client.md)
 - [ADR-068: ブラウザのテレメトリを Faro で集め、Collector 経由で送る](ADR-068-collect-browser-telemetry-with-faro-via-collector.md)
