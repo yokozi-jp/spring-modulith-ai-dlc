@@ -61,10 +61,10 @@ url_api = "https://api.github.com/repos/jqlang/jq/releases/assets/453012752"
 provenance = "github-attestations"
 
 [[tools."npm:@iwe-org/iwe"]]
-version = "0.37.0"
-aube = { path = ".mise/locks/npm-iwe-org-iwe/0.37.0", digest = "sha256:f928300d63181d8952ced18b7c5cd3d9b52c304dae4ee8cbab55e5d2590c7aa7" }
+version = "0.38.0"
+aube = { path = ".mise/locks/npm-iwe-org-iwe/0.38.0", digest = "sha256:140dbe53774a1ae03098adffdfe5aedb191ee14fb733dd65835b00df4adc6427" }
 backend = "npm:@iwe-org/iwe"
-specifiers = ["0.37.0"]
+specifiers = ["0.38.0"]
 
 [[tools.task]]
 version = "3.55.0"
