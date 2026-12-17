@@ -7,7 +7,7 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath 'org.liquibase:liquibase-core:5.0.4'
+        classpath 'org.liquibase:liquibase-core:5.0.5'
     }
 }
 
@@ -181,7 +181,7 @@ dependencies {
     // テストのコンテナのイメージとコマンドを docker/compose-test.yml から読む（ADR-085）。版は Spring Boot が管理する。
     testImplementation 'org.yaml:snakeyaml'
     // テストの JVM が自分のコンテナへ changeset を適用する（ADR-085）。buildscript の版にそろえる。
-    testImplementation 'org.liquibase:liquibase-core:5.0.4'
+    testImplementation 'org.liquibase:liquibase-core:5.0.5'
     testCompileOnly 'org.projectlombok:lombok'
     testAnnotationProcessor 'org.projectlombok:lombok'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -201,7 +201,7 @@ dependencyManagement {
         mavenBom "org.springframework.modulith:spring-modulith-bom:${springModulithVersion}"
         mavenBom "org.springframework.cloud:spring-cloud-dependencies:${springCloudVersion}"
         // AWS SDK for Java v2 の版をそろえる（ADR-125）。Spring BOM の管理外。
-        mavenBom "software.amazon.awssdk:bom:2.59.16"
+        mavenBom "software.amazon.awssdk:bom:2.60.3"
         // --- 脆弱性対応（Jackson BOM の推移的バージョン上書き） ---
         // jackson-databind の CVE-2026-68497 / CVE-2026-83557 / CVE-2026-19032 対応。
         // databind 単体ではなく BOM を上げ、core など同系列の版ずれを避ける。
