@@ -114,7 +114,7 @@ jobs:
           tools: task java
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           # Gradle User Home は setup-gradle では扱わず、直下の actions/cache で復元する（ADR-063）。
           # MIT の範囲に収め、Enhanced Caching（gradle-actions-caching）は使わない。
@@ -142,7 +142,7 @@ jobs:
 
       - name: Upload SARIF to Code Scanning
         if: always() && hashFiles('build/dast/zap-passive.sarif.json') != ''
-        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: build/dast/zap-passive.sarif.json
           category: zap-passive
@@ -188,7 +188,7 @@ jobs:
           tools: task java
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           # Gradle User Home は setup-gradle では扱わず、直下の actions/cache で復元する（ADR-063）。
           # MIT の範囲に収め、Enhanced Caching（gradle-actions-caching）は使わない。
@@ -216,7 +216,7 @@ jobs:
 
       - name: Upload SARIF to Code Scanning
         if: always() && hashFiles('build/dast/zap-active.sarif.json') != ''
-        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: build/dast/zap-active.sarif.json
           category: zap-active
