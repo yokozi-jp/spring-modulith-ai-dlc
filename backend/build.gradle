@@ -69,9 +69,10 @@ ext {
 }
 
 // 版の正本は compose-test.yml の image の tag（ADR-072、ADR-085）。Dependabot が image だけを上げても jar が追従する。
+// image の tag の末尾の -<数> はイメージの再ビルドの番号で、jar の版ではないので除く（3.13.3-1 は jar 3.13.3）。
 // backend/Dockerfile のビルドの文脈は backend/ だけでファイルが無い。イメージのビルドはテストを実行しないため、無いときは jar を足さない。
 def composeTest = file('../docker/compose-test.yml')
-def wiremockMatch = composeTest.exists() ? (composeTest.text =~ /image:\s*wiremock\/wiremock:([\d.]+)@/) : null
+def wiremockMatch = composeTest.exists() ? (composeTest.text =~ /image:\s*wiremock\/wiremock:([\d.]+)(?:-\d+)?@/) : null
 if (wiremockMatch != null && !wiremockMatch.find()) {
     throw new GradleException('docker/compose-test.yml に wiremock/wiremock:<版>@ の image が見つからない')
 }

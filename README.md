@@ -84,9 +84,9 @@ clone したら、[スキルの取得元と更新](docs/agents/skill-sources.md)
 | Frontend         | Node.js                    | 24.21.0    |                                                |
 | Frontend         | pnpm                       | 11.21.0    |                                                |
 | インフラとツール | PostgreSQL                 | 19         |                                                |
-| インフラとツール | Keycloak                   | 26.8.2     | OIDC の認可サーバー                            |
-| インフラとツール | Grafana OpenTelemetry LGTM | 0.41.2     | 可観測性データの集約                           |
-| インフラとツール | OpenTelemetry Collector    | 0.166.0    | ログの属性の絞り込み                           |
+| インフラとツール | Keycloak                   | 26.8.4     | OIDC の認可サーバー                            |
+| インフラとツール | Grafana OpenTelemetry LGTM | 0.43.0     | 可観測性データの集約                           |
+| インフラとツール | OpenTelemetry Collector    | 0.167.0    | ログの属性の絞り込み                           |
 
 ログ相関、PII、保持は[可観測性データの規約](docs/observability/conventions.md)、フロントエンドの構成は[フロントエンドアーキテクチャ](docs/frontend/architecture.md)を参照してください。
 その他のパッケージのバージョンは `backend/build.gradle` と、`frontend/` の下の各 `package.json` と `frontend/pnpm-workspace.yaml` の `catalog:`、Task、betterleaks、iwe、Java、zizmor、Kiro CLI のバージョンは `mise.toml` を参照してください。
