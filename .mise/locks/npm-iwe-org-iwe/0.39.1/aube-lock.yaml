@@ -1,0 +1,70 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    dependencies:
+      '@iwe-org/iwe':
+        specifier: 0.39.1
+        version: 0.39.1
+
+packages:
+
+  '@iwe-org/cli-darwin-arm64@0.39.1':
+    resolution: {integrity: sha512-xPtCojcHbNXfujFIwGE4+VmFtquPSUapr1/O0FwyGRuBHawnpVGJwwqnoKsfy46DUKCUslcyXnHFRT9zgT+kHw==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@iwe-org/cli-darwin-x64@0.39.1':
+    resolution: {integrity: sha512-ij44Kad6EfHpCY8QIUabpmxpDnXQn2hLMS+L/r21eHSr1wC9ZcyLImoJxIOjApxH18xzLWqIv+hd/+wNbciarA==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@iwe-org/cli-linux-arm64@0.39.1':
+    resolution: {integrity: sha512-Nesb5OTbHG6PwiGF09tdln3frUoYPXapbAS+KvVfgGBI6arbykbEWkD7DTRjzNpqkapbUMIAD6S8XSarzckJ6g==}
+    cpu: [arm64]
+    os: [linux]
+
+  '@iwe-org/cli-linux-x64@0.39.1':
+    resolution: {integrity: sha512-rIAkg1pnSpQueDrWqnhwSdrwlVueLV/Y2RSEag4P+T2rMEgD+SmDgl2VQcOjEMhxlUcVvXUPomQROe/IEIpBFg==}
+    cpu: [x64]
+    os: [linux]
+
+  '@iwe-org/cli-win32-x64@0.39.1':
+    resolution: {integrity: sha512-s2Xp5yftESvrc3mIeobw1IWUeuqAnSbSocH5H6u58m0m3KzuBexUe5bkoXhQ7PUgTNen/5oaFXquYfKdSBuaAg==}
+    cpu: [x64]
+    os: [win32]
+
+  '@iwe-org/iwe@0.39.1':
+    resolution: {integrity: sha512-f+/Uimah56ttTjb9reRftfmdP/7bX12x45XgfxlG/tVF7vapify7ZZyN1jOhA5HoPdxYDI7mdC9rOoFfGmHadA==}
+    engines: {node: '>=18'}
+    hasBin: true
+
+snapshots:
+
+  '@iwe-org/cli-darwin-arm64@0.39.1':
+    optional: true
+
+  '@iwe-org/cli-darwin-x64@0.39.1':
+    optional: true
+
+  '@iwe-org/cli-linux-arm64@0.39.1':
+    optional: true
+
+  '@iwe-org/cli-linux-x64@0.39.1':
+    optional: true
+
+  '@iwe-org/cli-win32-x64@0.39.1':
+    optional: true
+
+  '@iwe-org/iwe@0.39.1':
+    optionalDependencies:
+      '@iwe-org/cli-darwin-arm64': 0.39.1
+      '@iwe-org/cli-darwin-x64': 0.39.1
+      '@iwe-org/cli-linux-arm64': 0.39.1
+      '@iwe-org/cli-linux-x64': 0.39.1
+      '@iwe-org/cli-win32-x64': 0.39.1
