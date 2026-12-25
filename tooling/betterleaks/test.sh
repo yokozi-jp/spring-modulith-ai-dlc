@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# test.sh: .betterleaks.toml の allowlist が除外のつもりのファイルを丸ごと走査から外していないことを、本物の betterleaks で確かめる。
-# allowlist の paths に一致するファイルへ乱数の token と password を足して stage し、検出されることを見る（#473）。
+# test.sh: .betterleaks.toml の filter が除外のつもりのファイルを丸ごと走査から外していないことを、本物の betterleaks で確かめる。
+# filter の path の配列に一致するファイルへ乱数の token と password を足して stage し、検出されることを見る（#473）。
 # Run: bash tooling/betterleaks/test.sh (task lint-betterleaks が実行する)
 
 set -uo pipefail
@@ -12,13 +12,14 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 failures=0
 
-# allowlist の paths に一致する追跡ファイルを、設定から求める。
+# filter の path の配列（`matchesAny(attributes["path"], [` から `])` まで）にある正規表現に一致する追跡ファイルを、設定から求める。
 mapfile -t files < <(git ls-files | grep -E -f <(python3 -c '
-import tomllib
-for a in tomllib.load(open(".betterleaks.toml", "rb"))["allowlists"]:
-    print(*a.get("paths", []), sep="\n")
+import re, tomllib
+filt = tomllib.load(open(".betterleaks.toml", "rb"))["filter"]
+for block in re.findall(r"matchesAny\(attributes\[\"path\"\], \[(.*?)\]\)", filt, re.S):
+    print(*re.findall(r"`([^`]+)`", block), sep="\n")
 '))
-[ "${#files[@]}" -gt 0 ] || { echo "FAIL: allowlist の paths に一致するファイルがありません"; exit 1; }
+[ "${#files[@]}" -gt 0 ] || { echo "FAIL: filter の path の配列に一致するファイルがありません"; exit 1; }
 
 # 乱数は実行ごとに変える。固定の値だと、betterleaks のエントロピーや stopword の判定で通る値に当たりうる。
 random() { LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c "$1"; }
@@ -34,7 +35,11 @@ for f in "${files[@]}"; do
 done
 
 # 終了コード 3 は検出、1 は設定や実行の誤り。誤りを検出と読まない。
-scan() { (cd "$repo" && betterleaks git --staged -c .betterleaks.toml --no-banner --redact --exit-code 3 >/dev/null 2>&1); }
+# v2 に --staged は無いので、task scan-secrets と同じ形で、ステージ済みの差分を stdin の --git-diff へ渡す。
+scan() {
+  (cd "$repo" && git diff --cached --no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/ \
+    | betterleaks stdin --git-diff -c .betterleaks.toml --ignore-file .betterleaksignore --no-banner --redact --exit-code 3 >/dev/null 2>&1)
+}
 
 git -C "$repo" add -A
 scan
