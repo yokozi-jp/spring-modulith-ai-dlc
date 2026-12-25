@@ -8,12 +8,27 @@ tags: [convention, tooling, security, betterleaks]
 # betterleaksの誤検知の除外
 
 除外は行単位で書き、本物の秘密情報は除外しない。
-除外を足したら、`lint-betterleaks`で、そのファイルに置いたtokenが検出されることを確かめる。
 
-- 除外は行単位にする。`.betterleaks.toml`の`paths`と`regexes`を併記するときは、`condition = "AND"`と`regexTarget`を必ず書く。
-  既定の`condition`は`OR`で、`paths`に一致したファイルが丸ごと走査から外れる。
-  既定の`regexTarget`は`secret`で値しか照合しない。
-  キー名を含めて照合するときは`match`を選び、正規表現を`^`と`$`で固定する。`line`は一致した行の全規則の検出を消すため、同じ行の別のtokenも見逃す。
+- 除外は行単位にする。
+  `.betterleaks.toml`の先頭にあるglobalの`filter`に、節を`||`でつないで足す。
+  betterleaks v2は`allowlists`を持たない。
+  `filter`が`true`を返した検出は捨てられる。
+  各節は、`matchesAny(attributes["path"], [...])`と、検出の`finding["match"]`か`finding["line"]`を照合する`matchesAny`を、必ず`&&`で組み合わせる。
+  `path`だけに一致する節は、そのファイルを丸ごと走査から外す。
+  正規表現は`^`と`$`で固定する。
+  キー名を含めて照合するときは`finding["match"]`を選ぶ。
+  `finding["line"]`は一致した行の全規則の検出を消すため、同じ行の別のtokenも見逃す。
+  値が決まっているときは`finding["secret"] == "<値>"`でもよい。
+- `filter`は`[extend]`の前に書く。
+  後ろに書くと`extend`の項目として読まれ、設定の読み込みで失敗する。
+- path の配列は`matchesAny(attributes["path"], [`で始める。
+  `lint-betterleaks`がその形から、検査するファイルを求める。
 - 除外を足したら、`lint-betterleaks`で、そのファイルに置いたtokenが検出されることを確かめる。
-- 履歴にだけ残る誤検知は、`.betterleaksignore`にfingerprint（`commit:file:rule:line`）を1行足して除外する。mainを取り込むmerge commitを含むPull Requestでは、同じ検出が別のcommitの指紋で再び出ることがある。
+- 履歴にだけ残る誤検知は、`.betterleaksignore`に秘密の値そのもののSHA-256（64桁の16進数）を1行足して除外する。
+  値は`printf '%s' "$SECRET" | betterleaks fingerprint`で求める（末尾の改行を付けない）。
+  `betterleaks git`を`-o <ファイル>`でJSONに書き出せば、各検出の`match.fingerprint`に同じ値がある。
+  値で照合するので、同じ値はすべてのファイルとコミットで除外される。
+  ダミーの値だけを足す。
+  タスクは`--ignore-file .betterleaksignore`で渡す。
+  v2は`.betterleaksignore`を自動で読み込まない。
 - betterleaksが止めたとき、本物の秘密情報なら除外しない。pushしていれば無効化（rotate）する。

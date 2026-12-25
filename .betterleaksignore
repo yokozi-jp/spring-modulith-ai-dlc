@@ -1,3 +1,3 @@
-# 履歴にだけ残る誤検知の fingerprint（commit:file:rule:line）。
-# 8d16d56 が .env.example に置いた初期のダミーの DB 接続値。
-8d16d56efbf03a6db903c9e781116aaa45461c74:.env.example:generic-password:3
+# 履歴にだけ残る誤検知の値の SHA-256（秘密の値そのものの 64 桁の 16 進数。v2 の形式）。
+# 8d16d56 が .env.example に置いた初期のダミーの DB 接続値。値で照合するので、どのファイルとコミットでも同じ値は除外される。
+a942b37ccfaf5a813b1432caa209a43b9d144e47ad0de1549c289c253e556cd5

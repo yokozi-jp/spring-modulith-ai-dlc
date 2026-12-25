@@ -5,11 +5,14 @@ version: "3"
 
 tasks:
   # Security
-  # betterleaks v1.10.0 以降は .betterleaks.toml を自動で読み込まないため、-c で渡す。
+  # betterleaks v2 は .betterleaks.toml と .betterleaksignore を自動で読み込まないため、-c と --ignore-file で渡す。
+  # v2 に --staged は無いので、ステージ済みの差分を stdin の --git-diff へ渡す。
   scan-secrets:
     desc: ステージ済みの変更をbetterleaksでスキャン
     cmds:
-      - betterleaks git --staged -c .betterleaks.toml --no-banner --redact
+      - |
+        set -o pipefail
+        git diff --cached --no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/ | betterleaks stdin --git-diff -c .betterleaks.toml --ignore-file .betterleaksignore --no-banner --redact
 
   lint-betterleaks:
     desc: .betterleaks.tomlの除外したファイルに置いた秘密情報が、本物のbetterleaksで検出されることを検証
@@ -17,12 +20,11 @@ tasks:
     cmds:
       - bash tooling/betterleaks/test.sh
 
-  # --log-opts を渡すと betterleaks は Git 履歴を単一ワーカーで読むため、--git-workers は付けない。
-  # --diff-merges=first-parent は merge commit の差分も走査する（既定では走査しない）。コンフリクトの解消だけで入った token を見逃さない。
+  # --include=merges は merge commit の差分も走査する（既定では走査しない）。コンフリクトの解消だけで入った token を見逃さない。
   scan-secrets-all:
-    desc: 現在のブランチから辿れる履歴（BETTERLEAKS_LOG_OPTSで範囲を変更可）をbetterleaksでスキャン
+    desc: 現在のブランチから辿れる履歴（BETTERLEAKS_REVISIONで範囲を変更可）をbetterleaksでスキャン
     cmds:
-      - betterleaks git . -c .betterleaks.toml --no-banner --redact --log-opts="--diff-merges=first-parent ${BETTERLEAKS_LOG_OPTS:-HEAD}"
+      - betterleaks git . -c .betterleaks.toml --ignore-file .betterleaksignore --no-banner --redact --include=merges --revision="${BETTERLEAKS_REVISION:-HEAD}"
 
   lint-semgrep:
     desc: Semgrep OSSで静的解析

@@ -1,99 +1,88 @@
 # Betterleaks 設定
 # デフォルトルールセットを継承したうえで、プロジェクト固有の許可設定を追加する。
 # 参照: https://github.com/betterleaks/betterleaks
+# 設定は task の -c で渡す。v2 は .betterleaks.toml を自動で読み込まない。
+
+# 誤検知の許可。top-level の filter は [extend] より前に書く（後ろに書くと extend の項目になる）。v2 は allowlists を持たないので、global の filter に書く。filter が true を返した検出は捨てられる。
+# 許可は、ファイルの path と検出の match（か line）の両方に一致する行だけにする。
+# path だけに一致する許可は、そのファイルを丸ごと走査から外す（#473）。必ず `&&` で正規表現と組み合わせる。
+# 節の path の配列は `matchesAny(attributes["path"], [` で始め、tooling/betterleaks/test.sh がその形から対象のファイルを読む。
+# 正規表現の対象の選び方は docs/tooling/betterleaks-exclusions.md にある。
+filter = '''
+(
+  // .env.example のプレースホルダ（PASSWORD と SECRET の値が replace-with- か local-only- で始まる行）を除外。ほかの行は検出対象のまま。
+  matchesAny(attributes["path"], [
+    `(^|/)\.env\.example$`,
+  ])
+  && matchesAny(finding["match"], [
+    `^(PASSWORD|SECRET)=(replace-with-|local-only-)[a-z0-9-]+$`,
+  ])
+)
+|| (
+  // docker/compose.yml と compose-test.yml の Compose secret 読み出しおよびローカル専用 Keycloak 開発用資格情報を除外。
+  // Compose の secret 読み込みは実値ではなく /run/secrets からの読み出しで、Keycloak の admin/admin は使い捨ての開発用資格情報である。
+  // compose-test.yml の Keycloak は backend-smoke profile 限定の使い捨てスモーク用で、同じ admin/admin を直書きする。
+  matchesAny(attributes["path"], [
+    `(^|/)docker/compose\.yml$`,
+    `(^|/)docker/compose-test\.yml$`,
+  ])
+  && matchesAny(finding["match"], [
+    `^PASSWORD="\$\$\(cat /run/secrets/[a-z_]+\)"$`,
+    `^PASSWORD:\s*admin$`,
+  ])
+)
+|| (
+  // backend の Liquibase / jOOQ 設定（build.gradle・gradle/database.gradle）で password に変数参照を代入する行を除外。
+  // パスワードは環境変数由来の変数へ束ねて参照するだけで実値を直書きしない。引用符付きリテラルの直書きは検出対象のまま。
+  matchesAny(attributes["path"], [
+    `(^|/)backend/build\.gradle$`,
+    `(^|/)backend/gradle/database\.gradle$`,
+  ])
+  && matchesAny(finding["match"], [
+    `password\s*=?\s*[a-zA-Z_][a-zA-Z0-9_]*$`,
+  ])
+)
+|| (
+  // docker/initdb のロールを作るスクリプトの psql 変数によるパスワード受け渡し（:'app_password' など）を除外。
+  // 実値を直書きしない。psql 変数参照の行だけを除外し、引用符付きリテラルの直書きは検出対象のまま。
+  matchesAny(attributes["path"], [
+    `(^|/)docker/initdb/01-create-migration-role\.sh$`,
+    `(^|/)docker/initdb/02-create-app-role\.sh$`,
+  ])
+  && matchesAny(finding["match"], [
+    `^PASSWORD :'[a-zA-Z_][a-zA-Z0-9_]*';$`,
+  ])
+)
+|| (
+  // .env.test.example（と過去履歴の .env.test）の E2E 用 test-user のダミーパスワード（E2E_PASSWORD=test-password）を除外。
+  // docker/keycloak/realm.json の test-user と同じ使い捨てダミー（ADR-057）。この 1 行だけを除外し、ほかの行は検出対象のまま。
+  matchesAny(attributes["path"], [
+    `(^|/)\.env\.test(\.example)?$`,
+  ])
+  && matchesAny(finding["line"], [
+    `(?m)^E2E_PASSWORD=test-password$`,
+  ])
+)
+|| (
+  // docker/zap の各 plan に書くデモ用 realm のテストユーザーのパスワード（test-password）を除外。
+  // test-password は使い捨てのローカル realm 専用の値で、本番の資格情報ではない。この値の行だけを除外し、同じファイルの他のリテラルは検出対象のまま。
+  matchesAny(attributes["path"], [
+    `(^|/)docker/zap/(passive|preflight|active)\.yaml$`,
+  ])
+  && matchesAny(finding["match"], [
+    `^password:\s*test-password$`,
+  ])
+)
+|| (
+  // docker/keycloak/realm.json のデモ用 realm のテストユーザーのパスワード（test-password）を除外。
+  // 使い捨てのローカル realm 専用の値で、本番の資格情報ではない。値が test-password の検出だけを除外し、同じファイルの他のリテラルは検出対象のまま。
+  matchesAny(attributes["path"], [
+    `(^|/)docker/keycloak/realm\.json$`,
+  ])
+  && finding["secret"] == "test-password"
+)
+'''
 
 # 組み込みのデフォルトルールを読み込む。
 [extend]
 useDefault = true
-
-# 誤検知の許可（allowlist）
-# paths と regexes を併記するときは、condition = "AND" と regexTarget を必ず書く。
-# 既定の condition は OR で、paths に一致したファイルが丸ごと走査から外れる（#473）。
-# regexTarget の選び方は docs/tooling/betterleaks-exclusions.md にある。
-
-# .env.example のプレースホルダ（replace-with- か local-only- で始まる値）の行だけを除外する。
-# ほかの行は検出対象のまま。
-[[allowlists]]
-description = ".env.example のプレースホルダ（PASSWORD と SECRET の値が replace-with- か local-only- で始まる行）を除外"
-condition = "AND"
-regexTarget = "match"
-paths = [
-  '''(^|/)\.env\.example$''',
-]
-regexes = [
-  '''^(PASSWORD|SECRET)=(replace-with-|local-only-)[a-z0-9-]+$''',
-]
-
-# Compose の secret 読み込みは実値ではなく /run/secrets からの読み出しであり、
-# ローカル専用 Keycloak の admin/admin は使い捨ての開発用資格情報のため除外する。
-# compose-test.yml の Keycloak は backend-smoke profile 限定の使い捨てスモーク用で、同じ admin/admin を直書きする。
-[[allowlists]]
-description = "docker/compose.yml と compose-test.yml の Compose secret 読み出しおよびローカル専用 Keycloak 開発用資格情報を除外"
-condition = "AND"
-regexTarget = "match"
-paths = [
-  '''(^|/)docker/compose\.yml$''',
-  '''(^|/)docker/compose-test\.yml$''',
-]
-regexes = [
-  '''^PASSWORD="\$\$\(cat /run/secrets/[a-z_]+\)"$''',
-  '''^PASSWORD:\s*admin$''',
-]
-
-# backend の Liquibase / jOOQ 設定は、パスワードを環境変数由来の変数へ束ねて
-# 参照するだけで実値を直書きしない。password に変数名（英字識別子）を代入する行だけを除外し、
-# 引用符付きリテラルの直書きは引き続き検出できるようにする。
-# タスク定義は build.gradle から gradle/database.gradle へ切り出したため、両方を対象にする。
-[[allowlists]]
-description = "backend の Liquibase / jOOQ 設定（build.gradle・gradle/database.gradle）で password に変数参照を代入する行を除外（リテラル直書きは検出対象のまま）"
-condition = "AND"
-regexTarget = "match"
-paths = [
-  '''(^|/)backend/build\.gradle$''',
-  '''(^|/)backend/gradle/database\.gradle$''',
-]
-regexes = [
-  '''password\s*=?\s*[a-zA-Z_][a-zA-Z0-9_]*$''',
-]
-
-# docker/initdb のロールを作るスクリプトは psql 変数（:'app_password' など）でパスワードを受け渡すだけで、
-# 実値を直書きしない。psql 変数参照の行だけを除外し、引用符付きリテラルの直書きは検出対象のまま。
-[[allowlists]]
-description = "docker/initdb のロールを作るスクリプトの psql 変数によるパスワード受け渡し（:'app_password' など）を除外（リテラル直書きは検出対象のまま）"
-condition = "AND"
-regexTarget = "match"
-paths = [
-  '''(^|/)docker/initdb/01-create-migration-role\.sh$''',
-  '''(^|/)docker/initdb/02-create-app-role\.sh$''',
-]
-regexes = [
-  '''^PASSWORD :'[a-zA-Z_][a-zA-Z0-9_]*';$''',
-]
-
-# .env.test.example の E2E_PASSWORD は docker/keycloak/realm.json の test-user と同じ使い捨てダミー（ADR-057）。
-# 過去の履歴には追跡されていた .env.test が残るため、同じ行を .env.test にも効かせる。
-# この 1 行だけを除外し、ほかの行は検出対象のまま。
-[[allowlists]]
-description = ".env.test.example（と過去履歴の .env.test）の E2E 用 test-user のダミーパスワード（E2E_PASSWORD=test-password）を除外"
-condition = "AND"
-regexTarget = "line"
-paths = [
-  '''(^|/)\.env\.test(\.example)?$''',
-]
-regexes = [
-  '''(?m)^E2E_PASSWORD=test-password$''',
-]
-
-# docker/zap の各 plan は、docker/keycloak/realm.json のデモ用 realm のテストユーザー test-admin でログインする。
-# test-password は使い捨てのローカル realm 専用の値で、本番の資格情報ではない。
-# この値の行だけを除外し、同じファイルの他のリテラルは検出対象のまま。
-[[allowlists]]
-description = "docker/zap の plan に書くデモ用 realm のテストユーザーのパスワード（test-password）を除外（他のリテラルは検出対象のまま）"
-condition = "AND"
-regexTarget = "match"
-paths = [
-  '''(^|/)docker/zap/(passive|preflight|active)\.yaml$''',
-]
-regexes = [
-  '''^password:\s*test-password$''',
-]

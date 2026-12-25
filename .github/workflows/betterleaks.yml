@@ -35,11 +35,11 @@ jobs:
         run: task lint-betterleaks
 
       # PR ではベースからの差分だけをスキャンして高速化する。
-      # main への push では BETTERLEAKS_LOG_OPTS が空になり、HEAD から辿れる履歴全体をスキャンする。
+      # main への push では BETTERLEAKS_REVISION が空になり、HEAD から辿れる履歴全体をスキャンする。
       # fetch-depth: 0 は他のブランチも取得するため、全 ref ではなく HEAD に限る。
       # 他のブランチのコミットは、その Pull Request の差分スキャンで検査する。
       - name: Scan secrets
         if: ${{ !cancelled() }}
         env:
-          BETTERLEAKS_LOG_OPTS: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || '' }}
+          BETTERLEAKS_REVISION: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || '' }}
         run: task scan-secrets-all

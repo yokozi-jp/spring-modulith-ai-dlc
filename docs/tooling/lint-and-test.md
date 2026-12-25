@@ -147,10 +147,14 @@ Oxlintのcategoryを全部errorにしているのと同じく、版を上げて�
 
 - **`task lint-duplicates`**：生成コードを除く手書きのバックエンドとフロントエンドを、`import`文を除いてjscpdで検査する。
 - **`task scan-secrets`**：ステージ済み変更をbetterleaksでスキャンする。
-- **`task scan-secrets-all`**：現在のブランチから辿れる履歴をbetterleaksでスキャンする。環境変数`BETTERLEAKS_LOG_OPTS`でgit logの範囲を変えられる（既定は`HEAD`）。
-  merge commitの差分も走査するため、タスクが`--diff-merges=first-parent`を常に付ける。betterleaksの既定ではmerge commitを走査せず、コンフリクトの解消だけで入ったtokenを見逃す。
+  betterleaks v2に`--staged`は無いので、`git diff --cached`の出力を`betterleaks stdin --git-diff`へ渡す。
+- **`task scan-secrets-all`**：現在のブランチから辿れる履歴をbetterleaksでスキャンする。
+  環境変数`BETTERLEAKS_REVISION`で`betterleaks git --revision`の範囲（`<base>..<head>`）を変えられる（既定は`HEAD`）。
+  merge commitの差分も走査するため、タスクが`--include=merges`を常に付ける。
+  betterleaksの既定ではmerge commitを走査せず、コンフリクトの解消だけで入ったtokenを見逃す。
 - **`task lint-betterleaks`**：`.betterleaks.toml`の除外に一致するファイルへ、乱数のtokenと`password = '<乱数>'`をstageして本物のbetterleaksで走査し、検出されることを検査する。
-  現在のファイルが検出されないことも確かめる。対象は`.betterleaks.toml`の`paths`に一致する追跡ファイルで、設定から求める。
+  現在のファイルが検出されないことも確かめる。
+  対象は`.betterleaks.toml`の`filter`にある`matchesAny(attributes["path"], [`の配列に一致する追跡ファイルで、設定から求める。
   確かめるのはファイル全体が除外されていないことで、除外した行の厳しさは見ない。
 - **`task lint-semgrep`**：Semgrep OSSで静的解析する。
 - **`task be-sbom`**：バックエンドのCycloneDX SBOMを生成する。
@@ -364,7 +368,8 @@ pre-pushの「変更」は、`origin/main`とのmerge-baseからの差分で判�
 - **`frontend-ci.yml`**：`fe-verify`、`fe-route-tree-check`、`api-client-check`を実行する。
 - **`api-contract.yml`**：`api-lint`、`api-lint-rules-test`、`api-breaking`、`api-docs`を実行し、設計書をartifactにする。
   mainへのpushでは設計書をGitHub Pagesに公開する。
-- **`betterleaks.yml`**：`lint-betterleaks`と`scan-secrets-all`を実行する。PRでは`BETTERLEAKS_LOG_OPTS`にbaseからheadまでの範囲を渡す。
+- **`betterleaks.yml`**：`lint-betterleaks`と`scan-secrets-all`を実行する。
+  PRでは`BETTERLEAKS_REVISION`にbaseからheadまでの範囲を渡す。
 - **`static-analysis.yml`**：`lint-semgrep`相当、`lint-duplicates`、`lint-taskfile`、`lint-lefthook`、`agent-git-test`、`lefthook-install-test`、`lint-scratch-git`、`lint-pinned-versions`、`test-slot-test`、`docs-links-check`の`docs-links.mjs`を実行する。
   `docs-links.mjs`は、`docs/`の外のファイルの改名や削除でもdocsのリンクが切れるため、`okf-validate.yml`の`paths`で絞らずにこのworkflowでも動かす。
   PRでは、`semgrep`は`**/*.md`だけの変更で、`agent-git-test`と`test-slot-test`は`tooling/agent-git/`、`tooling/test-slot/`、`taskfile/agent.yml`、`docker/compose-test.yml`、`docker/keycloak/realm.json`などの入力が変わらない変更で、動かない。
