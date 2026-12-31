@@ -13,7 +13,7 @@ buildscript {
 
 plugins {
     id 'java'
-    id 'org.springframework.boot' version '4.2.0'
+    id 'org.springframework.boot' version '4.2.1'
     id 'io.spring.dependency-management' version '1.1.7'
     id 'org.cyclonedx.bom' version '3.6.1'
     id 'jacoco'
@@ -90,7 +90,7 @@ dependencies {
 
     // --- API ドキュメント（OpenAPI / Swagger UI）---
     // springdoc 3.x が Spring Boot 4 系対応（2.x は Boot 3 系）。
-    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.0'
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.1'
     // Javadoc を OpenAPI の summary と description の正本にする（ADR-053）。
     // Spring BOM の管理外のため版を明示する。springdoc 3.1.1 が optional 依存にする版と同じ。
     // テストの scribe は、OpenAPI 生成を検証するサンプル Controller の Javadoc を記録する。
@@ -118,7 +118,7 @@ dependencies {
     implementation 'org.springframework.modulith:spring-modulith-events-core'
     // 失敗したイベント出版の再投入を、DB の時刻で期限を決めるロックで 1 つのインスタンスに絞る（ADR-079）。
     // Spring BOM の管理外のため版を明示する。jOOQ は Spring Boot が管理する版に解決される。
-    implementation 'net.javacrumbs.shedlock:shedlock-provider-jooq:7.12.0'
+    implementation 'net.javacrumbs.shedlock:shedlock-provider-jooq:7.13.0'
 
     // --- 可観測性・メトリクス ---
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
@@ -202,7 +202,7 @@ dependencyManagement {
         mavenBom "org.springframework.modulith:spring-modulith-bom:${springModulithVersion}"
         mavenBom "org.springframework.cloud:spring-cloud-dependencies:${springCloudVersion}"
         // AWS SDK for Java v2 の版をそろえる（ADR-125）。Spring BOM の管理外。
-        mavenBom "software.amazon.awssdk:bom:2.61.2"
+        mavenBom "software.amazon.awssdk:bom:2.61.7"
         // --- 脆弱性対応（Jackson BOM の推移的バージョン上書き） ---
         // jackson-databind の CVE-2026-68497 / CVE-2026-83557 / CVE-2026-19032 対応。
         // databind 単体ではなく BOM を上げ、core など同系列の版ずれを避ける。
